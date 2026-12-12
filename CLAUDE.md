@@ -213,7 +213,10 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   report says "chosen n/22" + NOT FOUND names. Round 3 (user: "the game has many more things, knives, bigger crates... I'd choose from those too"):
   PropItemWords widened (every crate/barrel/box, knives, tables, chairs, beds, stoves, lanterns, mugs, navigation tools, maps, paintings,
   pipes, tobacco...); [Props] ShowroomShows new (default) = every candidate NOT chosen yet, chosen = only the chosen, all (the old key
-  ShowroomOnlyChosen is gone). The rows grow south from the ice edge (more rows now; the report gives their z). Backups: backup_2026-12-12_09_before_props,
+  ShowroomOnlyChosen is gone). The rows grow south from the ice edge (more rows now; the report gives their z).
+  Round 4 (game: 186 in the showroom, 5 rows z 115.3..134.5, hidden by the houses; user: "put it round F9"): [Props] ShowroomCentre
+  "-101.9,70.8" (the user's F9 behind the houses, island metres) = the block of rows centred there; empty = the old ice-edge layout.
+  Rocks are built BEFORE the props, so PropsBlocks keeps a +-(RowLength/2+4) x +-18 m area round the centre free in advance. Backups: backup_2026-12-12_09_before_props,
   backup_2026-12-12_10_props_showroom, backup_2026-12-12_11_before_showroom_on_ice, backup_2026-12-12_12_showroom_on_ice.
 - NEW (to be tested) CLIMATE AND SEASONS step 1, the season clock (CapeMercySeason.cs; no visible change yet): two seasons,
   the user's option "B" (long arctic winter). Calendar = SailwindClimate's (com.raddude.climate, MIT; NOT installed on the

@@ -21,7 +21,7 @@ namespace LampOilIsland
         
         private static ConfigEntry<float> _cfgPropsX, _cfgPropsRowLength, _cfgPropsRowGap, _cfgPropsEdgeMargin;
         private static ConfigEntry<string> _cfgPropsChosen;
-        private static ConfigEntry<string> _cfgPropsShows;
+        private static ConfigEntry<string> _cfgPropsShows, _cfgPropsCentre;
         private static List<string> _chosenNames = new List<string>();
 
         // the user's first choice (2026-12-12, showroom numbers 33, 32, 31, 30, 29, 26, 25, 24, 22, 21, 47, 20, 16, 15, 11, 10, 5, 1, 51, 52, 34, 36)
@@ -89,6 +89,8 @@ namespace LampOilIsland
             _cfgPropsEdgeMargin = cfg.Bind("Props", "ShowroomEdgeMargin", 1.5f, "Free ice between the last row and the ice edge in metres.");
             _cfgPropsChosen = cfg.Bind("Props", "Chosen", ChosenDefault,
                 "The props the user chose for the village (names without the item number, separated by ';'). Marked CHOSEN in CapeMercy_props.txt.");
+            _cfgPropsCentre = cfg.Bind("Props", "ShowroomCentre", "-101.9,70.8",
+                "Middle of the showroom 'x,z' (island metres; the user's F9 behind the houses, where nothing hides it). Empty = the old place on the dock ice (rows from the ice edge south, starting at ShowroomX).");
             _cfgPropsShows = cfg.Bind("Props", "ShowroomShows", "new",
                 "What the showroom shows: new = every candidate NOT chosen yet (to choose more), chosen = only the chosen ones (in the order of the Chosen list), all = everything.");
             _chosenNames = new List<string>();
@@ -101,7 +103,14 @@ namespace LampOilIsland
 
         private static bool PropsBlocks(float x, float z)
         {
-            if (_cfgPropsShowroom == null || !_cfgPropsShowroom.Value || _showroomArea.width <= 0f) return false;
+            if (_cfgPropsShowroom == null || !_cfgPropsShowroom.Value) return false;
+            // the rocks are built BEFORE the showroom: with a given middle point keep a generous area free in advance
+            string[] cc = (_cfgPropsCentre != null ? _cfgPropsCentre.Value ?? "" : "").Split(',');
+            float a, b;
+            if (cc.Length == 2 && float.TryParse(cc[0].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out a)
+                && float.TryParse(cc[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out b))
+                return Mathf.Abs(x - a) < _cfgPropsRowLength.Value * 0.5f + 4f && Mathf.Abs(z - b) < 18f;
+            if (_showroomArea.width <= 0f) return false;
             return _showroomArea.Contains(new Vector2(x, z));
         }
         internal static string BuildProps(Transform island)
@@ -239,7 +248,14 @@ namespace LampOilIsland
 
         private static int Showroom(Transform island, List<PropCand> list)
         {
-            float x0 = _cfgPropsX.Value;
+            float x0 = _cfgPropsX.Value, cx0 = float.NaN, cz0 = float.NaN;
+            string[] cc = (_cfgPropsCentre.Value ?? "").Split(',');
+            if (cc.Length == 2)
+            {
+                float a, b;
+                if (float.TryParse(cc[0].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out a)
+                    && float.TryParse(cc[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out b)) { cx0 = a; cz0 = b; }
+            }
             float rowLen = Mathf.Max(10f, _cfgPropsRowLength.Value), clear = Mathf.Max(0.5f, _cfgPropsRowGap.Value);
             // 1) the layout along x: which row, where in the row
             var show = new List<PropCand>(); var px = new List<float>(); var prow = new List<int>(); var depth = new List<float>();
@@ -257,6 +273,13 @@ namespace LampOilIsland
                 x += w + 1.0f;
             }
             if (show.Count == 0) return 0;
+            // 2a) round a given middle point: rows centred on it, the last row north
+            if (!float.IsNaN(cx0))
+            {
+                float used = 0f;
+                for (int i = 0; i < px.Count; i++) used = Mathf.Max(used, px[i]);
+                x0 = cx0 - Mathf.Min(rowLen, used + 1f) * 0.5f;
+            }
             // 2) the rows stand on the ice: the LAST row just inside the ice edge, the others south of it (towards the houses)
             float edge = float.MaxValue;
             for (float sx = x0 - 1f; sx <= x0 + rowLen + 1f; sx += 1f)
@@ -269,7 +292,14 @@ namespace LampOilIsland
             var rz = new float[rows];
             rz[rows - 1] = edge - Mathf.Max(0.5f, _cfgPropsEdgeMargin.Value) - depth[rows - 1] * 0.5f;
             for (int r = rows - 2; r >= 0; r--) rz[r] = rz[r + 1] - depth[r + 1] * 0.5f - clear - depth[r] * 0.5f;
-            _showroomNote = "ice edge z " + edge.ToString("F1") + ", " + rows + " rows from z " + rz[0].ToString("F1") + " to " + rz[rows - 1].ToString("F1");
+            if (!float.IsNaN(cz0))
+            {
+                // shift the whole block so that its middle is on the given point
+                float mid = ((rz[0] - depth[0] * 0.5f) + (rz[rows - 1] + depth[rows - 1] * 0.5f)) * 0.5f;
+                for (int r = 0; r < rows; r++) rz[r] += cz0 - mid;
+                edge = rz[rows - 1] + depth[rows - 1] * 0.5f + 1f;
+            }
+            _showroomNote = (float.IsNaN(cz0) ? "ice edge z " + edge.ToString("F1") : "round x " + cx0.ToString("F1") + ", z " + cz0.ToString("F1")) + ", " + rows + " rows from z " + rz[0].ToString("F1") + " to " + rz[rows - 1].ToString("F1");
             _showroomArea = new Rect(x0 - 2f, rz[0] - depth[0] * 0.5f - 2f, rowLen + 4f, edge - (rz[0] - depth[0] * 0.5f) + 2f);
 
             Terrain ter = island.GetComponentInChildren<Terrain>();
