@@ -208,8 +208,14 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
 - Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.
 
 ## Building rules and validator (2026-12-12; user: "first the structure must be right, then we build the rest")
-- Versioning: NO git on this machine. Before changing anything make a dated copy of the project (without bin/obj):
-  ..\backup_YYYY-MM-DD_NN_<what> (robocopy, exit code 1 = OK). Done: backup_2026-12-12_01_before_validator (before),
+- Versioning (from 2026-12-12): GIT. Git for Windows 2.56 installed (winget); repo in the project folder, branch main,
+  first commit ca213fe "Starting point". If `git` is not found in a shell started before the install, reload PATH:
+  $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User').
+  Rule: before changing anything check `git status` is clean (commit the last state if not); after a finished step commit with a
+  short English message naming the thread (e.g. "Economy: ..."). Several threads (sessions) share this folder: commit ONLY your
+  own files (`git add <files>`, never `git add -A` while another thread has uncommitted work). .gitignore: bin/, obj/, .vs/.
+  The old robocopy backups (..\backup_*) stay; last one: backup_2026-12-12_14_before_git. Earlier rule (before git): a dated
+  copy of the project (without bin/obj): ..\backup_YYYY-MM-DD_NN_<what> (robocopy, exit code 1 = OK). Done: backup_2026-12-12_01_before_validator (before),
   backup_2026-12-12_02_rule_based_inn (after), backup_2026-12-12_03_before_winding_fix, backup_2026-12-12_04_winding_fixed, backup_2026-12-12_05_before_fish_house,
   backup_2026-12-12_06_rule_based_fish_house, backup_2026-12-12_07_before_lit_windows, backup_2026-12-12_08_lit_windows, backup_2026-12-12_11_before_moss003,
   backup_2026-12-12_09_before_window_glow, backup_2026-12-12_10_window_glow_before_trade_house,
