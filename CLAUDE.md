@@ -375,6 +375,11 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   WhaleBoat(parent, pos, rot, options) = reusable, one mesh per material, looks only (no collider). In the boathouse on the
   slipway (pitched 10 deg, bow to the gate, no steering oar: it would reach the back wall): [Boathouse] WhaleBoat true,
   WhaleBoatX 1.0 (independent of [Buildings] Furniture; the old RowingBoat stays unused).
+  The user approved the boat. UPTURNED BOATS (user: "the boats can go to the F9 points, upside down"): TradeHouse.UpturnedBoats
+  (called from BuildVillage): keel up (Euler(180,0,0)), gunwales on two timber trestles at x +-2.2, gear out, one hull collider;
+  [Village] UpturnedBoats "-177.1,167.9,53; -56.3,170.1,328; -62.5,166.3,328" (the user's 3 F9 points; bearing = bow, our
+  choice: #1 along the whale station's slipway, #2/#3 side by side, square to the 7.3 m line between them), UpturnedTrestleHeight
+  0.75 (stem heads ~0.15 m off the ground). Rocks skip 6 m round each (VillageBlocks).
 - Rule-based WHALE STATION (WhaleStationPlan.cs; TradeHouse.Harbour.BuildWhaleStation): house frame x = towards the water,
   yaw = SlipwayBearing - 90 (like the boathouse). Ground (map): falls ~0.1 m/m towards the water, shore at x ~9.5, sea floor
   -6 at the slipway's end. Deck 10 x 9 m (x -5..5), top at [WhaleStation] FloorHeight 2.5 (new key), site lowered to floor-0.35

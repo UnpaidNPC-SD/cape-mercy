@@ -59,7 +59,7 @@ namespace LampOilIsland
         private static bool VillageBlocks(float x, float z)
         {
             if (_cfgVillageOn == null || !_cfgVillageOn.Value) return false;
-            foreach (List<Spot> l in new[] { _fishRacks, _netRacks, _woodsheds, _wells })
+            foreach (List<Spot> l in new[] { _fishRacks, _netRacks, _woodsheds, _wells, _upturned })
                 foreach (Spot s in l)
                     if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < 36f) return true;
             return false;
@@ -105,6 +105,7 @@ namespace LampOilIsland
             string well = "";
             foreach (Spot s in _wells) well = Well(ter, island, s);
             rep += ", " + _wells.Count + " well(s): " + well;
+            rep += ", " + UpturnedBoats(ter, island);
             return rep + "; " + sw.ElapsedMilliseconds + " ms";
         }
 

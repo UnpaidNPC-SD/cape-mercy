@@ -14,10 +14,17 @@ namespace LampOilIsland
         private static ConfigEntry<bool> _cfgWhaleBoat;
         private static ConfigEntry<float> _cfgWhaleBoatX;
         private static Material _mBoatPaint, _mBoatSheer, _mBoatInside;
+        private static ConfigEntry<string> _cfgUpturned;
+        private static ConfigEntry<float> _cfgTrestleH;
+        private static List<Spot> _upturned = new List<Spot>();
 
         private static void BindWhaleBoatConfig(ConfigFile cfg)
         {
             _cfgWhaleBoat = cfg.Bind("Boathouse", "WhaleBoat", true, "The whaleboat (8.5 m, built in code) on the boathouse slipway, bow towards the gate.");
+            _cfgUpturned = cfg.Bind("Village", "UpturnedBoats", "-177.1,167.9,53; -56.3,170.1,328; -62.5,166.3,328",
+                "Whaleboats laid UPSIDE DOWN on two trestles ashore (the user's F9 points): 'x,z,bearing; ...' (island metres; bearing = where the bow points, 0 = north).");
+            _cfgTrestleH = cfg.Bind("Village", "UpturnedTrestleHeight", 0.75f, "Height of the trestles under the upturned boats in metres (the stem heads stay ~0.15 m off the ground).");
+            _upturned = ParseSpots(_cfgUpturned.Value);
             _cfgWhaleBoatX = cfg.Bind("Boathouse", "WhaleBoatX", 1.0f, "Where the boat's middle stands on the slipway (m along the house, + = towards the gate).");
         }
 
@@ -88,6 +95,46 @@ namespace LampOilIsland
                 case "rope": return _mRope ?? _mTimber;
                 default: return _mTimber;
             }
+        }
+
+        // Upturned whaleboats (user: "the boats can go to the F9 points, upside down"): keel up, the gunwales resting on two
+        // trestles 2.2 m fore and aft of the middle; the loose gear (oars, harpoons, tubs) is taken out. Turned over about its
+        // own length (x): boat y -> -y, z -> -z.
+        internal static string UpturnedBoats(Terrain ter, Transform island)
+        {
+            int n = 0;
+            const float TX = 2.2f;
+            float sheer = (float)WhaleBoatModel.Sheer(WhaleBoatModel.UAt(TX));       // the gunwale's height over the keel there
+            foreach (Spot s in _upturned)
+            {
+                float yaw = s.yaw - 90f;
+                Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+                // the ground under both trestles; the boat stays level over the higher one
+                float g0 = GroundAt(ter, island, s.x + (rot * new Vector3(-TX, 0f, 0f)).x, s.z + (rot * new Vector3(-TX, 0f, 0f)).z);
+                float g1 = GroundAt(ter, island, s.x + (rot * new Vector3(TX, 0f, 0f)).x, s.z + (rot * new Vector3(TX, 0f, 0f)).z);
+                float top = Mathf.Max(g0, g1) + _cfgTrestleH.Value;           // the trestles' top = the gunwale
+                Begin(island, "Cape Mercy upturned whaleboat " + (n + 1), new Vector3(s.x, 0f, s.z), yaw, false);
+                int tris;
+                WhaleBoat(_root, new Vector3(0f, top + sheer, 0f), Quaternion.Euler(180f, 0f, 0f),
+                          new BoatOptions { Oars = false, SteeringOar = false, Harpoons = false, Tubs = false }, out tris);
+                // the trestles: a cross bar under both gunwales, two splayed-looking legs each side down to the ground
+                foreach (float tx in new[] { -TX, TX })
+                {
+                    float g = tx < 0f ? g0 : g1;
+                    Box(_mTimber, new Vector3(tx, top - 0.06f, 0f), new Vector3(0.12f, 0.12f, 2.3f), true, 1f);
+                    foreach (float lz in new[] { -1.0f, 1.0f })
+                        foreach (float lx in new[] { -0.12f, 0.12f })
+                        {
+                            float h = top - 0.12f - (g - 0.1f);
+                            Box(_mTimber, new Vector3(tx + lx, g - 0.1f + h * 0.5f, lz), new Vector3(0.08f, h, 0.08f), true, 1f);
+                        }
+                }
+                // one box so nobody walks through the hull
+                Box(null, new Vector3(0f, top + sheer * 0.5f, 0f), new Vector3(7.2f, sheer, 1.7f), true, 1f);
+                _b.Flush(_root);
+                n++;
+            }
+            return n + " upturned whaleboat(s) on trestles";
         }
 
         // the whaleboat on the boathouse slipway (called with the boathouse's root = the house frame, floor y 0)
