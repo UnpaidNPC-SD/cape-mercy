@@ -229,6 +229,8 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   Round 4 (game: 186 in the showroom, 5 rows z 115.3..134.5, hidden by the houses; user: "put it round F9"): [Props] ShowroomCentre
   "-101.9,70.8" (the user's F9 behind the houses, island metres) = the block of rows centred there; empty = the old ice-edge layout.
   Rocks are built BEFORE the props, so PropsBlocks keeps a +-(RowLength/2+4) x +-18 m area round the centre free in advance.
+  Round 5 (user: "take the showroom out"): [Props] Showroom2 = false (renamed key; the old Showroom=true in the cfg is ignored).
+  The catalogue file is still written ([Props] Catalogue). Switch Showroom2 on to choose again.
 - SHARED PROPS LIST (for every thread): PROPS_list.md = all 226 copyable game props by group (key for ItemKind, size, source,
   CHOSEN / USED where / not usable) + how to place them in code (ItemKind, PutItem, LayFlat, TableUpright). Refer to props by KEY,
   not by showroom number. Rebuild it from BepInEx\CapeMercy_props.txt when the catalogue changes. Backups: backup_2026-12-12_09_before_props,

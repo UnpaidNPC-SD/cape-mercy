@@ -80,8 +80,9 @@ namespace LampOilIsland
         {
             _cfgPropsCatalogue = cfg.Bind("Props", "Catalogue", true,
                 "Write the list of the game's props that could be used in the village to BepInEx\\CapeMercy_props.txt (sizes, materials, where they come from).");
-            _cfgPropsShowroom = cfg.Bind("Props", "Showroom", true,
-                "Put one copy of every usable prop in rows on the dock ice, each with its number from CapeMercy_props.txt (looks only, for choosing).");
+            // renamed from "Showroom" (2026-12-12, user: "take the showroom out") so the old 'true' in the cfg does not keep it on
+            _cfgPropsShowroom = cfg.Bind("Props", "Showroom2", false,
+                "Put one copy of every usable prop in rows (at ShowroomCentre), each with its number from CapeMercy_props.txt (looks only, for choosing). Off: the user has chosen.");
             _cfgPropsX = cfg.Bind("Props", "ShowroomX", -150f,
                 "The rows start at this x (metres east of the island's centre) and run east. The last row stands just inside the ice edge, the others south of it.");
             _cfgPropsRowLength = cfg.Bind("Props", "ShowroomRowLength2", 76f, "Length of one row in metres.");
