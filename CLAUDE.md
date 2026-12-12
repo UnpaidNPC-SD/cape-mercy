@@ -338,6 +338,10 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   2 'slicing knife M', a bucket on the shelf ([FishHouse] BigTable). F9 now also prints island-local x / z (0.1 m).
   Round 3 (user's screenshot: the fish lay on the basket handles): basket fish now lie on the basket floor along its length,
   one each side of the middle ([FishHouse] BasketFloor 0.06 m over the bottom). The user approved the whaleboat ("jó lett").
+  Round 4: BARREL PYRAMID at the user's F9 (island -119.7, 121.7) against the fish house's EAST wall: 'barrel water' items on
+  their sides (axis along house x, just off the plinth), 4+3+2+1, each upper one in the groove (rise d*sin60), turned about its
+  own axis for variety, colliders; level base on the highest ground of the bottom row. [FishHouse] BarrelPyramidRows 4 (0 = off),
+  BarrelPyramidZ 0.7 (house z of the middle). The report's props line gives its height.
 - LIT WINDOWS (user, for ALL houses, also the later ones): the panes of the rooms you cannot enter glow softly
   (TradeHouse.LitWindows.cs: ModelMat("dark") -> an emissive warm material, no real lights; TickWindows from Island.Tick).
   [Buildings] LitWindows true, LitWindowsAlways true (0-24 h for testing; later only evenings: LitWindowsOnHour 18 /

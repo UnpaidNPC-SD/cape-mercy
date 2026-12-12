@@ -15,7 +15,8 @@ namespace LampOilIsland
     internal static partial class TradeHouse
     {
         private static ConfigEntry<bool> _cfgFishProps, _cfgFishTableFlip, _cfgFishBigTable;
-        private static ConfigEntry<float> _cfgFishRackTurn, _cfgFishBasketFloor;
+        private static ConfigEntry<float> _cfgFishRackTurn, _cfgFishBasketFloor, _cfgPyramidZ;
+        private static ConfigEntry<int> _cfgPyramidRows;
 
         private static void BindFishPropsConfig(ConfigFile cfg)
         {
@@ -26,6 +27,10 @@ namespace LampOilIsland
                 "Turn of the two smoking racks in degrees (user: they must face the inside of the house; if they still face away, try 90, 0 or 180).");
             _cfgFishBasketFloor = cfg.Bind("FishHouse", "BasketFloor", 0.06f,
                 "Height of the fish in the baskets over the basket's bottom in metres (raise it if the fish sink into the basket's floor).");
+            _cfgPyramidRows = cfg.Bind("FishHouse", "BarrelPyramidRows", 4,
+                "A pyramid of barrels lying on their sides against the house's EAST wall (the user's F9): rows from the bottom (4 = 4+3+2+1 = 10 barrels; 0 = none).");
+            _cfgPyramidZ = cfg.Bind("FishHouse", "BarrelPyramidZ", 0.7f,
+                "Middle of the barrel pyramid along the east wall, metres from the house's middle (+ = towards the front / dock). The user's F9: island z 121.7 = 0.7.");
             _cfgFishBigTable = cfg.Bind("FishHouse", "BigTable", true,
                 "A big fish processing table (3 x 1.1 m, built in code) in the middle of the workshop (the user's F9 point), with fish and knives on it.");
         }
@@ -202,9 +207,13 @@ namespace LampOilIsland
                 PutItem(done, isWater ? water : salt, Quaternion.Euler(0f, spot.z, 0f), p, true, false, "", ref n, ref missing, isWater ? "barrel water" : "salt barrel");
             }
 
+            // ---- the barrel pyramid against the east wall (user's F9 at island -119.7, 121.7): barrels on their sides, their
+            //      ends towards the viewer, each upper one in the groove between two below (rise = d * sin 60)
+            string pyr = BarrelPyramid(ter, island, done, water, ref n, ref missing);
+
             string faults = CheckFittings(done);
             return "props: " + n + " copies of the chosen game props" + (tableHow.Length > 0 ? " (work table " + tableHow + ")" : "")
-                   + (missing.Length > 0 ? "; NOT FOUND: " + missing : "") + "; prop check: " + faults;
+                   + (missing.Length > 0 ? "; NOT FOUND: " + missing : "") + (pyr.Length > 0 ? "; " + pyr : "") + "; prop check: " + faults;
         }
 
         // A big gutting / processing table built in code: a thick plank top with a lip on three sides, six legs, stretchers
@@ -249,6 +258,37 @@ namespace LampOilIsland
             }
             else missing += (missing.Length > 0 ? ", " : "") + "slicing knife M";
             PutItem(done, bucket, Quaternion.Euler(0f, 15f, 0f), new Vector3(BigX + 0.8f, Shelf + 0.03f, BigZ), false, true, "big table", ref n, ref missing, "bucket");
+        }
+
+        private static string BarrelPyramid(Terrain ter, Transform island, List<Placed> done, Kind barrel, ref int n, ref string missing)
+        {
+            int rows = _cfgPyramidRows.Value;
+            if (rows <= 0) return "";
+            if (barrel == null) { missing += (missing.Length > 0 ? ", " : "") + "barrel water"; return ""; }
+            Quaternion lie = Quaternion.Euler(0f, 0f, 90f);                      // the barrel's own axis (y) along house x
+            Bounds rb = RotBounds(barrel, lie);
+            float d = Mathf.Max(rb.size.y, rb.size.z) + 0.02f;                    // diameter + a hair of space
+            float len = rb.size.x;
+            float wallX = (float)(FishHousePlan.L * 0.5 + BuildingRules.PlinthLedge);   // the plinth's outer face
+            float cx = wallX + 0.03f + len * 0.5f, cz = _cfgPyramidZ.Value;
+            // one level base: the highest ground under the bottom row (the ice never lower than 1.15)
+            float g = float.MinValue;
+            for (int i = 0; i < rows; i++)
+                g = Mathf.Max(g, GroundRel(ter, island, new Vector3(cx, 0f, cz + (i - (rows - 1) * 0.5f) * d), (float)FishHousePlan.IceY));
+            int k = 0;
+            for (int r = 0; r < rows; r++)
+            {
+                int inRow = rows - r;
+                float y = g + r * d * 0.8660254f;
+                for (int i = 0; i < inRow; i++)
+                {
+                    float z = cz + (i - (inRow - 1) * 0.5f) * d;
+                    Quaternion q = lie * Quaternion.Euler(0f, (k * 47) % 360, 0f);   // each turned about its own axis: the staves differ
+                    PutItem(done, barrel, q, new Vector3(cx, y, z), true, false, r > 0 ? "pyramid" : "", ref n, ref missing, "barrel water");
+                    k++;
+                }
+            }
+            return "barrel pyramid: " + k + " barrels in " + rows + " rows against the east wall, " + (g + (rows - 1) * d * 0.866f + d).ToString("F1") + " m high over the floor line";
         }
 
         // every prop inside its room and clear of the others and of the workshop's posts (stacked ones may touch what they stand on)
