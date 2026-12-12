@@ -28,12 +28,13 @@ namespace LampOilIsland
                 else if (a == "lamps") lamps = true;
                 else if (a == "fish") fish = true;
                 else if (a == "trade") trade = true;
-                else if (a == "probe") { }
+                else if (a == "probe" || a == "whaleboat") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
             }
             if (self) return SelfTest();
+            if (Array.IndexOf(args, "whaleboat") >= 0) return BoatPicture(dir);
 
             string map = Path.Combine(dir, "CapeMercy", "cm_ground.bin");
             if (!File.Exists(map)) { Console.WriteLine("map not found: " + map + " (run it from the project folder)"); return 2; }
@@ -181,6 +182,75 @@ namespace LampOilIsland
         }
 
         // ---------------------------------------------------------------- a picture with real hiding (depth buffer), PNG
+
+        // ---------------------------------------------------------------- the whaleboat (WhaleBoatModel): 6 views -> rajzok\balnavadasz_csonak.png
+
+        private static int BoatPicture(string dir)
+        {
+            List<BoatTri> tris = WhaleBoatModel.Build(new BoatOptions());
+            var views = new[]
+            {
+                new[] { new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1) },                                   // port side
+                new[] { new V3(1, 0, 0), new V3(0, 0, -1), new V3(0, 1, 0) },                                  // from above
+                new[] { new V3(0, 0, 1), new V3(0, 1, 0), new V3(-1, 0, 0) },                                  // from astern
+                new[] { new V3(0, 0, -1), new V3(0, 1, 0), new V3(1, 0, 0) },                                  // from ahead
+                Cam(new V3(-0.6, 0.5, 0.65)),                                                                 // port quarter, above
+                Cam(new V3(0.6, 0.5, -0.65)),                                                                 // starboard bow, above
+            };
+            int cw = 900, ch = 330, cols = 2, rows = 3, W = cw * cols, H = ch * rows;
+            var img = new byte[W * H * 3];
+            for (int i = 0; i < img.Length; i++) img[i] = (byte)(i % 3 == 0 ? 0xf4 : i % 3 == 1 ? 0xf1 : 0xea);
+            V3 light = new V3(-0.4, 0.8, 0.45).Norm, mid = new V3(0, 0.6, 0);
+            double sc = 95;
+            for (int vi = 0; vi < views.Length; vi++)
+            {
+                V3 R = views[vi][0].Norm, U = views[vi][1].Norm, D = views[vi][2].Norm;
+                double ox = (vi % cols) * cw + cw / 2.0 - V3.Dot(mid, R) * sc, oy = (vi / cols) * ch + ch / 2.0 + V3.Dot(mid, U) * sc;
+                var zb = new double[cw * ch];
+                for (int i = 0; i < zb.Length; i++) zb[i] = double.MinValue;
+                int bx = (vi % cols) * cw, by = (vi / cols) * ch;
+                foreach (BoatTri t in tris)
+                {
+                    if (V3.Dot(V3.Cross(t.B - t.A, t.C - t.A), D) <= 1e-12) continue;   // the game shows only this side
+                    double lum = 0.45 + 0.55 * Math.Max(0, V3.Dot(t.N, light));
+                    string hex = BoatCol(t.Mat);
+                    int cr = (int)(Convert.ToInt32(hex.Substring(1, 2), 16) * lum), cg = (int)(Convert.ToInt32(hex.Substring(3, 2), 16) * lum), cb = (int)(Convert.ToInt32(hex.Substring(5, 2), 16) * lum);
+                    Tri(img, zb, W, bx, by, cw, ch, ox, oy, sc, R, U, D, t.A, t.B, t.C, cr, cg, cb);
+                }
+                for (int y = 1; y < ch - 1; y++)
+                    for (int x = 1; x < cw - 1; x++)
+                    {
+                        double z0 = zb[y * cw + x];
+                        if (z0 == double.MinValue) continue;
+                        double z1 = zb[y * cw + x + 1], z2 = zb[(y + 1) * cw + x];
+                        if (Math.Abs(z0 - z1) > 0.05 || Math.Abs(z0 - z2) > 0.05)
+                        {
+                            int o = ((by + y) * W + bx + x) * 3;
+                            img[o] = (byte)(img[o] * 0.55); img[o + 1] = (byte)(img[o + 1] * 0.55); img[o + 2] = (byte)(img[o + 2] * 0.55);
+                        }
+                    }
+            }
+            string png = Path.Combine(dir, "rajzok", "balnavadasz_csonak.png");
+            File.WriteAllBytes(png, Png(img, W, H));
+            Console.WriteLine("whaleboat: " + tris.Count + " triangles; drawing: " + png);
+            return 0;
+        }
+
+        // a view from direction d (towards the viewer), y kept up: (right, up, towards the viewer) with right x up = towards
+        private static V3[] Cam(V3 d)
+        {
+            V3 D = d.Norm, U = (V3.Y - D * V3.Dot(V3.Y, D)).Norm, R = V3.Cross(U, D).Norm;
+            return new[] { R, U, D };
+        }
+
+        private static string BoatCol(string mat)
+        {
+            switch (mat)
+            {
+                case "paint": return "#e2ddd0"; case "sheer": return "#2c3b40"; case "inside": return "#b89a6a";
+                case "timber": return "#6b4a30"; case "iron": return "#2b2b2b"; case "rope": return "#c9b48a"; default: return "#999999";
+            }
+        }
 
         private static byte[] Picture(Model m, List<BuildingIssue> issues)
         {

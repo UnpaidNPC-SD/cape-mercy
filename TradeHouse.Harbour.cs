@@ -45,6 +45,7 @@ namespace LampOilIsland
             BindValidatorConfig(cfg);
             BindLitWindowsConfig(cfg);
             BindSmokeConfig(cfg);
+            BindWhaleBoatConfig(cfg);
             BindFishPropsConfig(cfg);
         }
 

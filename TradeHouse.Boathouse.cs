@@ -55,6 +55,7 @@ namespace LampOilIsland
             Model m = BoathousePlan.Build(x, z, yaw, floor, GroundSampler(ter, island), Lamps);
             Begin(island, "Cape Mercy boathouse", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
+            string boat = BoathouseWhaleBoat();
             string check = CheckModel(m, island);
             // is the gate on open water?
             string water = "";
@@ -64,7 +65,7 @@ namespace LampOilIsland
                 water = "; at the slipway's end: " + (IslandIce.OpenAt(g.x, g.z) > 0.5f ? "open water" : "ice");
             }
             return "boathouse (rule-based): at x " + x.ToString("F0") + ", z " + z.ToString("F1") + ", gate bearing " + _cfgBoatBearing.Value.ToString("F0") + ", floor " + floor.ToString("F2")
-                   + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + water + "; " + check + "; " + sw.ElapsedMilliseconds + " ms";
+                   + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + boat + water + "; " + check + "; " + sw.ElapsedMilliseconds + " ms";
         }
         // A simple clinker-less rowing boat, 5 m, built of sections (frame m: z = towards the bow, y = up, keel at y 0).
         private static void RowingBoat(Matrix4x4 m)

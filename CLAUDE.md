@@ -338,6 +338,15 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
 - Boathouse: [Boathouse] RowingBoat (default false, user: "for now take the boat out"); the boat needs it AND Furniture. Pitfall: PowerShell Edit-Src with ONE pair needs
   @(,@('old','new')) - @( @(...)) silently does nothing.
 - Fish house, trading house, boathouse: tested in the game by the user (2026-12-12, OK, "jöhet a bálnafeldolgozó").
+- NEW (to be tested) WHALEBOAT (user: "for the boathouse and more places later"): WhaleBoatModel.cs (pure C#, triangles with a
+  material name; also compiled by tools\BuildingCheck: `dotnet run --project tools\BuildingCheck -- whaleboat` ->
+  rajzok\balnavadasz_csonak.png, 6 views). Double-ended, 8.5 m x 1.86 m, clinker (8 strakes, white, dark sheer strake), raked
+  stems rising over the gunwale with line chocks, keel, gunwale rails, floorboards, 5 thwarts on risers, stern sheets + bow box,
+  loggerhead, 2 line tubs, harpoon crotch + 2 harpoons (starboard bow), 5 oars on the thwarts, steering oar, thole pins
+  (BoatOptions turns the gear on/off). Frame: x = bow, y = up, z = port, keel bottom at y 0. Game: TradeHouse.WhaleBoat.cs
+  WhaleBoat(parent, pos, rot, options) = reusable, one mesh per material, looks only (no collider). In the boathouse on the
+  slipway (pitched 10 deg, bow to the gate, no steering oar: it would reach the back wall): [Boathouse] WhaleBoat true,
+  WhaleBoatX 1.0 (independent of [Buildings] Furniture; the old RowingBoat stays unused).
 - Rule-based WHALE STATION (WhaleStationPlan.cs; TradeHouse.Harbour.BuildWhaleStation): house frame x = towards the water,
   yaw = SlipwayBearing - 90 (like the boathouse). Ground (map): falls ~0.1 m/m towards the water, shore at x ~9.5, sea floor
   -6 at the slipway's end. Deck 10 x 9 m (x -5..5), top at [WhaleStation] FloorHeight 2.5 (new key), site lowered to floor-0.35
