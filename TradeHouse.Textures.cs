@@ -1,0 +1,210 @@
+using System.IO;
+using BepInEx.Configuration;
+using UnityEngine;
+
+namespace LampOilIsland
+{
+    // Real wood pictures (ambientCG packs the user put in CapeMercy\textures) for the harbour buildings:
+    // indoor floors, outdoor decks (porches, walkways, slipways, the whale deck), piles (also the dock posts), roofs.
+    // Missing pack = the picture drawn in code stays. Piles and roofs are turned 90 degrees: the grain runs up the
+    // pile, the shingle rows run along the ridge.
+    internal static partial class TradeHouse
+    {
+        private static ConfigEntry<string> _cfgTexFloor, _cfgTexDeck, _cfgTexPile, _cfgTexRoof;
+        private static ConfigEntry<string> _cfgTexWall, _cfgTexStone, _cfgTexTimber, _cfgTexIron, _cfgTexCopper, _cfgTexNet, _cfgTexRope, _cfgTexLogs;
+        private static Material _mRope;
+        private static bool _timberStrips;
+        private static ConfigEntry<int> _cfgStripBoards;
+        private static Material _mDeck, _mPile;
+        private static string _texNotes = "";
+
+        private static void BindTextureConfig(ConfigFile cfg)
+        {
+            _cfgTexFloor = cfg.Bind("Textures", "FloorTexture", "Planks023A", "Picture of the indoor floors (ambientCG pack name in CapeMercy\\textures; empty = drawn in code).");
+            _cfgTexDeck = cfg.Bind("Textures", "DeckTexture", "Planks023B", "Picture of the outdoor planks: porches, walkways, slipways, the whale deck.");
+            _cfgTexPile = cfg.Bind("Textures", "PileTexture", "Wood060", "Picture of the wooden piles and the dock posts.");
+            _cfgTexRoof = cfg.Bind("Textures", "RoofTexture", "WoodSiding013", "Picture of the roofs (shingle rows).");
+            _cfgTexWall = cfg.Bind("Textures", "WallTexture", "WoodSiding005", "Picture of the red board walls of the houses.");
+            _cfgTexStone = cfg.Bind("Textures", "StoneTexture", "Bricks102", "Picture of the stone plinths (houses, woodsheds).");
+            _cfgTexTimber = cfg.Bind("Textures", "TimberTexture2", "WoodSiding006",
+                "Picture of the beams, posts, doors, frames, furniture. A siding pack (horizontal boards, name with 'Siding') is cut into board strips: the seams between the boards are removed and the grain runs along every beam.");
+            _cfgStripBoards = cfg.Bind("Textures", "TimberBoards", 8, "How many boards are stacked in the timber siding picture (WoodSiding006: 8).");
+            _cfgTexIron = cfg.Bind("Textures", "IronTexture", "Metal053C", "Picture of the iron (railings, fittings; the lighthouse too).");
+            _cfgTexCopper = cfg.Bind("Textures", "CopperTexture", "Metal047B", "Picture of the lighthouse's copper roof.");
+            _cfgTexNet = cfg.Bind("Textures", "NetTexture", "Net004B", "Picture of the fishing nets (needs the pack's _Opacity.jpg too).");
+            _cfgTexRope = cfg.Bind("Textures", "RopeTexture", "Rope001", "Picture of the ropes and rope coils.");
+            _cfgTexLogs = cfg.Bind("Textures", "LogsTexture", "Logs001", "Picture of the stacked firewood in the woodsheds.");
+        }
+
+        internal static string PileTexture { get { return _cfgTexPile != null ? _cfgTexPile.Value : ""; } }
+
+        // a material from an ambientCG pack in CapeMercy\textures (null if the pack is missing); turn = rotate 90 degrees
+        internal static Material WoodPack(string pack, bool turn, string name)
+        {
+            return Pack(pack, turn, name, Color.white, 0f, 0.08f);
+        }
+
+        internal static string IronTexture { get { return _cfgTexIron != null ? _cfgTexIron.Value : ""; } }
+        internal static string CopperTexture { get { return _cfgTexCopper != null ? _cfgTexCopper.Value : ""; } }
+        internal static string TimberTexture { get { return _cfgTexTimber != null ? _cfgTexTimber.Value : ""; } }
+
+        internal static string TexDir()
+        {
+            return Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(TradeHouse).Assembly.Location), "CapeMercy"), "textures");
+        }
+
+        // tint multiplies the picture (e.g. darker iron); metallic / gloss as the Standard shader takes them
+        internal static Material Pack(string pack, bool turn, string name, Color tint, float metallic, float gloss, float cold = 0f)
+        {
+            if (string.IsNullOrEmpty(pack)) return null;
+            string dir = Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(TradeHouse).Assembly.Location), "CapeMercy"), "textures");
+            string cf = IslandTerrain.FindFile(dir, pack, "_Color.jpg");
+            if (cf == null) return null;
+            Texture2D col = IslandTerrain.LoadColor(cf, cold > 0f ? 0.9f : 1f, Color.grey, name, IslandTerrain.StoneHue, cold, true);
+            Texture2D nrm = IslandTerrain.LoadNormal(IslandTerrain.FindFile(dir, pack, "_NormalGL.jpg"), name, true);
+            if (turn)
+            {
+                col = Turn(col, false);
+                if (nrm != null) nrm = Turn(nrm, true);
+            }
+            Material m = Lighthouse.Plain(name, tint, metallic, gloss);
+            m.name = "cape mercy " + name;
+            m.mainTexture = col;
+            if (nrm != null) { m.SetTexture("_BumpMap", nrm); m.EnableKeyword("_NORMALMAP"); }
+            return m;
+        }
+
+        // the net picture with its see-through holes (alpha from the pack's _Opacity.jpg); null if missing
+        private static Material NetPack(out string from)
+        {
+            from = null;
+            string pack = _cfgTexNet != null ? _cfgTexNet.Value : "";
+            if (string.IsNullOrEmpty(pack)) return null;
+            string dir = TexDir();
+            string cf = IslandTerrain.FindFile(dir, pack, "_Color.jpg"), of = IslandTerrain.FindFile(dir, pack, "_Opacity.jpg");
+            if (cf == null || of == null) return null;
+            var c = new Texture2D(2, 2, TextureFormat.RGBA32, false); c.LoadImage(File.ReadAllBytes(cf));
+            var o = new Texture2D(2, 2, TextureFormat.RGBA32, false); o.LoadImage(File.ReadAllBytes(of));
+            if (c.width != o.width || c.height != o.height) { Object.Destroy(c); Object.Destroy(o); return null; }
+            Color32[] cp = c.GetPixels32(), op = o.GetPixels32();
+            for (int i = 0; i < cp.Length; i++) cp[i].a = op[i].r;
+            var tex = new Texture2D(c.width, c.height, TextureFormat.RGBA32, true) { name = "cape mercy net " + pack, wrapMode = TextureWrapMode.Repeat, anisoLevel = 4, mipMapBias = -0.5f };
+            tex.SetPixels32(cp); tex.Apply(true, false);
+            Object.Destroy(c); Object.Destroy(o);
+            from = pack;
+            return new Material(Shader.Find("Standard")) { name = "cape mercy net", mainTexture = tex };
+        }
+
+        // Timber from a siding picture (n boards stacked, the grain along u): every board is cut out without the dark
+        // seam (the middle half of its height: the boards are rounded, their edges dark) and stretched back to its full height, so a beam shows one board's grain
+        // and no mossy groove; the joins between boards are blended over a few pixels.
+        private static Material TimberStrips(string pack)
+        {
+            if (string.IsNullOrEmpty(pack) || pack.IndexOf("siding", System.StringComparison.OrdinalIgnoreCase) < 0) return null;
+            string dir = TexDir();
+            string cf = IslandTerrain.FindFile(dir, pack, "_Color.jpg");
+            if (cf == null) return null;
+            int boards = Mathf.Clamp(_cfgStripBoards.Value, 1, 32);
+            Texture2D col = Strip(cf, boards, false);
+            string nf = IslandTerrain.FindFile(dir, pack, "_NormalGL.jpg");
+            Texture2D nrm = nf != null ? Strip(nf, boards, true) : null;
+            Material m = Lighthouse.Plain("timber strips", Color.white, 0f, 0.08f);
+            m.name = "cape mercy timber strips";
+            m.mainTexture = col;
+            if (nrm != null) { m.SetTexture("_BumpMap", nrm); m.EnableKeyword("_NORMALMAP"); }
+            return m;
+        }
+
+        private static Texture2D Strip(string file, int boards, bool normal)
+        {
+            var src = new Texture2D(2, 2, TextureFormat.RGBA32, false, normal);
+            src.LoadImage(File.ReadAllBytes(file));
+            int w = src.width, h = src.height;
+            Color32[] s = src.GetPixels32();
+            Object.Destroy(src);
+            var o = new Color32[w * h];
+            float bh = h / (float)boards;
+            // Unity rows go bottom-up; the seams sit at the board edges either way
+            for (int y = 0; y < h; y++)
+            {
+                int k = (int)(y / bh);
+                float f = (y - k * bh) / bh;                   // 0..1 inside the output board
+                float sy = k * bh + bh * (0.25f + 0.5f * f);  // the clean middle half of the source board
+                int y0 = Mathf.Clamp((int)sy, 0, h - 1), y1 = Mathf.Min(y0 + 1, h - 1);
+                float t = sy - (int)sy;
+                // near the join, blend with the neighbouring board (wraps) so the change of board is soft
+                float edge = Mathf.Min(f, 1f - f) * bh;
+                int kn = f < 0.5f ? (k - 1 + boards) % boards : (k + 1) % boards;
+                float fn = f < 0.5f ? 0.75f : 0.25f;
+                int yn = Mathf.Clamp((int)(kn * bh + bh * fn), 0, h - 1);
+                float wn = edge < 5f ? 0.5f * (1f - edge / 5f) : 0f;
+                for (int x = 0; x < w; x++)
+                {
+                    Color32 a = s[y0 * w + x], b = s[y1 * w + x], c = s[yn * w + x];
+                    float r = Mathf.Lerp(a.r, b.r, t), g = Mathf.Lerp(a.g, b.g, t), bl = Mathf.Lerp(a.b, b.b, t), al = Mathf.Lerp(a.a, b.a, t);
+                    r = Mathf.Lerp(r, c.r, wn); g = Mathf.Lerp(g, c.g, wn); bl = Mathf.Lerp(bl, c.b, wn);
+                    o[y * w + x] = new Color32((byte)r, (byte)g, (byte)bl, (byte)al);
+                }
+            }
+            int nw = w, nh = h;
+            if (normal)
+            {
+                o = IslandTerrain.SoftNormal(o, ref nw, ref nh);
+                for (int i = 0; i < o.Length; i++) { byte x = o[i].r, y = o[i].g; o[i] = new Color32(255, y, y, x); }
+            }
+            else
+            {
+                for (int i = 0; i < o.Length; i++) o[i].a = 0;
+                o = IslandTerrain.SoftBuilding(o, ref nw, ref nh);
+            }
+            var tex = new Texture2D(nw, nh, TextureFormat.RGBA32, true, normal) { name = "cape mercy timber strips" + (normal ? " normal" : ""), wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            tex.SetPixels32(o);
+            tex.Apply(true, false);
+            return tex;
+        }
+
+        // transposes the picture (u <-> v); a normal map (packed 1, y, y, x) gets its x and y swapped too
+        private static Texture2D Turn(Texture2D t, bool normal)
+        {
+            int w = t.width, h = t.height;
+            Color32[] src = t.GetPixels32();
+            var dst = new Color32[w * h];
+            for (int y = 0; y < w; y++)
+                for (int x = 0; x < h; x++)
+                {
+                    Color32 c = src[x * w + y];
+                    if (normal) c = new Color32(255, c.a, c.a, c.g);
+                    dst[y * h + x] = c;
+                }
+            var r = new Texture2D(h, w, TextureFormat.RGBA32, true, normal) { name = t.name, wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            r.SetPixels32(dst);
+            r.Apply(true, false);
+            Object.Destroy(t);
+            return r;
+        }
+
+        // called at the end of MakeMaterials: the real pictures replace the drawn ones where there are any
+        private static void UseWoodPictures()
+        {
+            _texNotes = "";
+            _mDeck = _mFloor; _mPile = _mTimber;
+            Material m;
+            if (_cfgTexFloor == null) return;
+            if ((m = WoodPack(_cfgTexFloor.Value, false, "floor planks")) != null) { _mFloor = m; _texNotes += " floors " + _cfgTexFloor.Value; }
+            if ((m = WoodPack(_cfgTexDeck.Value, false, "deck planks")) != null) { _mDeck = m; _texNotes += ", decks " + _cfgTexDeck.Value; }
+            else _mDeck = _mFloor;
+            if ((m = WoodPack(_cfgTexPile.Value, true, "piles")) != null) { _mPile = m; _texNotes += ", piles " + _cfgTexPile.Value; }
+            if ((m = WoodPack(_cfgTexRoof.Value, true, "roof")) != null) { _mRoof = m; _texNotes += ", roofs " + _cfgTexRoof.Value; }
+            if ((m = WoodPack(_cfgTexWall.Value, false, "walls")) != null) { _mWall = m; _texNotes += ", walls " + _cfgTexWall.Value; }
+            if ((m = Pack(_cfgTexStone.Value, false, "stone", Color.white, 0f, 0.08f, IslandTerrain.StoneCold)) != null) { _mStone = m; _texNotes += ", stone " + _cfgTexStone.Value; }
+            _timberStrips = false;
+            if ((m = TimberStrips(_cfgTexTimber.Value)) != null) { _mTimber = m; _timberStrips = true; _texNotes += ", timber strips cut from " + _cfgTexTimber.Value; }
+            else if ((m = WoodPack(_cfgTexTimber.Value, false, "timber")) != null) { _mTimber = m; _texNotes += ", timber " + _cfgTexTimber.Value; }
+            if ((m = Pack(_cfgTexIron.Value, false, "iron", new Color(0.55f, 0.52f, 0.5f), 0.45f, 0.3f)) != null) { _mIron = m; _texNotes += ", iron " + _cfgTexIron.Value; }
+            _mRope = WoodPack(_cfgTexRope.Value, false, "rope");
+            if (_mRope != null) _texNotes += ", rope " + _cfgTexRope.Value;
+            else _mRope = Lighthouse.Plain("rope", new Color(0.42f, 0.36f, 0.26f), 0f, 0.05f);
+            if (_texNotes.Length == 0) _texNotes = " none (drawn in code)";
+        }
+    }
+}

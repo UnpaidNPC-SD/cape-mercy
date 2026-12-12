@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>LampOilIsland</AssemblyName>
+    <RootNamespace>LampOilIsland</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <DebugType>none</DebugType>
+
+    <!-- ============================================================ -->
+    <!-- THE ONLY LINE TO EDIT: the Sailwind game folder.             -->
+    <!-- (Steam: right-click the game > Manage > Browse local files,  -->
+    <!--  and use the path of the folder that opens.)                 -->
+    <SailwindDir>G:\SteamLibrary\steamapps\common\Sailwind</SailwindDir>
+    <!-- ============================================================ -->
+
+    <ManagedDir>$(SailwindDir)\Sailwind_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The tools folder holds separate programs (e.g. the map generator); they are not part of the mod. -->
+    <Compile Remove="tools\**" />
+    <None Remove="tools\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Downloads the .NET Framework 4.7.2 reference assemblies, so nothing extra has to be installed. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx">
+      <HintPath>$(SailwindDir)\BepInEx\core\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(SailwindDir)\BepInEx\core\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <UnityDlls Include="$(ManagedDir)\UnityEngine*.dll" />
+    <UnityDlls Include="$(ManagedDir)\Unity.*.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="@(UnityDlls)">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- After the build, copies the finished DLL into the BepInEx\plugins folder. -->
+  <Target Name="CopyToGame" AfterTargets="Build" Condition="Exists('$(SailwindDir)\BepInEx\plugins')">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland" />
+    <!-- Cape Mercy's fixed map (made by tools\CapeMercyGen). -->
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\CapeMercy\cm_ground.bin" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy" />
+    <!-- The ground textures (ambientCG, CC0): colour and normal maps. -->
+    <ItemGroup>
+      <CmTextures Include="$(MSBuildProjectDirectory)\CapeMercy\textures\*.jpg" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CmTextures)" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy\textures" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="LampOilIsland.dll copied to: $(SailwindDir)\BepInEx\plugins\LampOilIsland" />
+  </Target>
+
+</Project>

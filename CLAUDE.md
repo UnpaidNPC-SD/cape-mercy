@@ -1,0 +1,321 @@
+# LampOilIsland – Sailwind mod ("Cape Mercy")
+
+## Language
+- The working language of the project is ENGLISH: code, comments, config sections/keys/descriptions,
+  log and report messages, docs. (Translated from Hungarian on 2026-12-11; backup of the Hungarian
+  version: ..\backup_hungarian_2026-12-11.)
+- Chat with the user in HUNGARIAN. The user is a beginner at modding: simple, step-by-step explanations.
+
+## Goal
+An arctic island with its own port and trade: **Cape Mercy** (earlier working name: Norrvik).
+Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel. Extra: refilling lanterns from the barrel.
+
+## Environment
+- Sailwind 1.0.2, BepInEx 5 + Harmony, project: net472, C# 7.3
+- Game: G:\SteamLibrary\steamapps\common\Sailwind
+- The build copies the DLL and the CapeMercy folder (cm_ground.bin map, textures) to BepInEx\plugins\LampOilIsland
+- Many other mods are installed; the Tamarack Island mod (MartelloTowerPlugin) STAYS, we must work next to it
+- Custom Island API (com.winter.customislandapi 1.1.0) installed: stretches the port lists to 100.
+  No licence -> dependency only, no code copied from it.
+- Test with a NEW save (prices and barrels can get stuck in an old save).
+- Logs: BepInEx\LogOutput.log and BepInEx\LampOilIsland_report.txt
+- Config: BepInEx\config\hu.lampoilisland.hordo.cfg. The plugin GUID "hu.lampoilisland.hordo" is kept on
+  purpose (changing it would rename the config file). Edit the cfg only while the game is closed.
+
+## Decisions
+- No Unity: everything is built in code from fixed data files (not a random world).
+  The map is generated once by tools\CapeMercyGen (a separate .NET program, not part of the mod).
+- Location: 45 N, 3 W (final; the test location was 30.952 N, 5.477 W).
+- Location -> world: x = lon*9000, z = (lat-36)*9000, FloatingOriginManager.RealPosToShiftingPos,
+  parent: Refs.shiftingWorld. Ground: Unity Terrain (IslandTerrain.cs) on layer 14; fallback: the old
+  mesh ground (Island.cs).
+- The island's shape comes from the user's height map (CapeMercy\forras_heightmap2.webp, rotated
+  90 degrees left): about 930 x 960 m, peak ~22 m, the bay faces north. The user wants gentle terrain
+  (they rejected the first, too steep map).
+- Textures: ambientCG (CC0), CapeMercy\textures. Tundra Ground036 (mixed at 2 sizes against
+  repetition), rock Rock031, snow Snow010A, shore Gravel024, patches Ground110, rare moss Moss003 (was Snow015; Rock057 also extracted, unused).
+  The user dislikes a lot of moss and visible repetition. Land saturation 0.4, brightness 0.7.
+- Wreck (Horror): built from the game's own ships at runtime (like Terra Incognita).
+
+## Done and working (approved by the user)
+- Lamp oil barrel (Plugin.cs): item slot directory[215], good slot 45, base price 12000, weight 61.
+  In the trade list at slot 63; a Transpiler rewrites the 63 cut-off.
+  Price reports (markets, player, trader boats) recomputed after loading.
+- Cape Mercy ground with textures (Island.cs + IslandTerrain.cs). Land raised +1 m (Island.RaiseLand,
+  [Island] LandRaiseM; 4 m was too much).
+- Inner ice sheet (IslandIce.cs): a FLOATING mesh in 128 m chunks (top with the game's terrain shader +
+  a 2 m blend map per chunk), the edge cut smoothly with marching squares + a vertical wall down to the
+  bottom; wall and bottom use the same Standard material as the floes. Radius 1260 m, snow Snow007A +
+  bare ice Ice002 tinted blue ([Ice] IceBlueTint; Snow006 NOT on the open ice, it has footprints),
+  ridges max 4.5 m ([Ice] RidgeHeight). In the bay the area spanned by the user's 4 F9 points (+22 m)
+  is ice-free (IslandIce._bayOpen); a 25 m (+-6 m) wide, gently winding channel (max ~30 m off) from
+  x=-120, north from the bottom of the bay (z=110). Bay water deepened to ~9 m (Island.DeepenBay).
+  On the bay's ice strip (dock zone) trodden snow Snow006 ([Ice] BaySnowTexture), no cracks.
+  Our own port is skipped when cutting ice holes round ports. Old Terrain version: IslandIce.cs.terrain.bak.
+- Outer ice floe field (IceFloes.cs): ~4100 static, FLOATING floes; size mix from the user: 50% large
+  (34-68 m radius), 20% medium (17-30), 30% small (6-14), shrinking outwards to 40%. Own mesh: snow top,
+  Ice002 side and bottom, 2.8 m thick, 0.5 m above water, out to 5 km, 600 m chunks with MeshColliders.
+- CapeMercyEnv.cs: wave damping with Crest.OceanDepthCache (reflection, layer 14, 3.2 km) and an own
+  region (a copy of "Region Medi", Tamarack method, 8 km), because after a teleport the game keeps the
+  old region's colours (e.g. Al'Ankh). The copy keeps the name "Region Medi" (Simple Tides and Tamarack
+  look regions up by that name) and portRegion medi.
+- NEW (to be tested): arctic region look (CapeMercyEnv.MakeArctic): our region gets its OWN WeatherSet /
+  VolufogSet copies and sky materials (so Aestrin is untouched), then colours are desaturated and
+  cooled, fog denser, sunlight duller. [Environment] ArcticLook, ArcticDesaturation 0.45,
+  ArcticCoolness 0.6, ArcticFogMultiplier 1.6, ArcticSunlight 0.85. The report logs before/after values.
+- NEW (to be tested): stronger wave damping (storm waves still flooded the bay): only during the Crest
+  depth capture (PopulateCache is synchronous) a hidden "false sea floor" disc at -2 m inside the ice ring
+  (+60 m, fading to -45 m over 450 m) is put on layer 14, then destroyed. [Environment] CalmInsideIce,
+  CalmDepthM. Floes share IslandIce.WallMaterial / WallTile (same side colour as the ice sheet wall).
+- Investigated (2026-12-11): a full own ECONOMIC region (5th currency/reputation/ledger page) is not worth
+  it: reputation, currency, rates, day logs are fixed [4] arrays saved in the save, and other mods
+  assume 4. Middle option for later: an own 5th trade-ledger page (clone a region button), Aestrin money.
+- CapeMercyPort.cs: port with the Tamarack method (MIT): Port/IslandEconomy/IslandMarket/WarehouseArea
+  from code, the first free slot above 34 (not 67; Tamarack picks from the back), Aestrin region, lamp oil
+  production 3, starting stock 30, warehouse area 10x8 m at the dock (island-local -112, 128), crate +
+  clickable book (LedgerButton) + PortDude; the stock is in GameState.modData key "CapeMercy.Port".
+  The Neverdin test production is OFF (2026-12-12): key renamed to [Test] ProducerPortIndex2, default -1, so only Cape Mercy
+  produces lamp oil (an old save may still hold some barrels at Neverdin; the mod no longer raises production there; not yet checked in the game). F8 spawn
+  key kept for testing. Backup: backup_2026-12-12_13_before_test_off.
+- IslandRocks.cs: about 2100 flat-sided stones/boulders built in code (fixed layout, the terrain's Rock031
+  picture, triplanar projection), 96 m chunks, stones above 0.6 m collide, layer 14. Denser on rocky parts
+  and the shore, rare groups on the tundra, none at the dock. [Rocks] Density, Size, TextureSize.
+- CapeMercyDock.cs: the user wants NO deck/quay. Wooden posts (r 0.24 m, down to the bottom) on the
+  northern edge of the ice strip (found with IslandIce.OpenAt), x -150..-74, every 12 m, tops at 2.1 m;
+  on top a copy of the game's mooring bollard ([Dock] BollardTemplate, default "dock_mooring M"; the user
+  wants the WOODEN cylindrical one, not the metal "back"; the log lists the kinds). Built AFTER the ice.
+  Textures (wood) to be revisited later.
+- NEW (to be tested): Lighthouse.cs, from the user's drawing (1:100: total 22.5 m, shaft+deck 16.5, gallery 2,
+  lantern 4; base dia 8, deck 6.2, lantern 4.5). Outside only, solid inside (the user's wish). The user approved the
+  MODEL. Place: the user wants it on the island's WESTERN side, high up (the NW headland at 10.5 m was hidden behind the
+  island): now the highest flat western point (-167, -68), ground ~18.5 m, lamp ~37 m above the sea, door bearing 15
+  (config keys X2/Z2/DoorBearing2: renamed so the old cfg values are dropped). Reshaping the island is allowed if needed.
+  Levels the terrain under itself (r 7 m, blend to 15 m), built BEFORE the rocks; rocks skip 11 m round it.
+  Light round 3. User feedback on round 2: the constant floodlight round the tower was odd, it looked ELECTRIC (the
+  setting has no electricity), banded hard beams; not visible from 1.6 km; wanted: visible from BEFORE THE ICE FLOES
+  (~5-6 km) for navigation. Now: oil-lamp style - point light only 14 m (LightRange3), warm; beams = 3 crossed soft
+  planes, faint, 600 m (BeamLength3, BeamBrightness2); far glow (GlareSize2 0.35 deg) uses a copy of the game's halo
+  material ("lighthouse halo", shader "Standard (No fog)", alpha blend + emission, so fog does not hide it), drawn at
+  most 300 m from the camera and scaled (no far-clip/cull problems), hidden by a layer-14 raycast behind hills.
+  Round 4: the halo material made the BEAMS solid white bands with a black core -> beams always use our own additive
+  material; the glow's halo copy now fades by both colour alpha and emission. The user wants the lamp lit 0-24 h:
+  [Lighthouse] LightAlwaysOn = true (default).
+  Round 5: beams now soft and warm (OK on screenshots), but the far glow was nearly invisible even at 600 m (the
+  halo material is alpha * emission: our emission 1.5*a was far too dark). Now emission 3 (steady) .. 12 (flash),
+  alpha 0.55..1, GlareSize3 0.6 deg, flash ~+-10 deg (~1 s). The user's teleport tool mis-read our coordinates
+  (landed at 0 N): test spots are given as distance/bearing via F9 instead.
+  Stone plinth, whitewashed shaft, 3x4 windows, door with pediment + steps, 16 corbels, iron railing, 12-sided glazed
+  lantern with lens, copper roof, ball, vane. Textures are DRAWN IN CODE for now (blocks + normal map); the user will
+  pick real ones later: [Lighthouse] WallTexture / BaseTexture (ambientCG pack name in CapeMercy\textures).
+  At night (Sun.sun.localTime, [Lighthouse] LightOnHour 19 / LightOffHour 6) lens glows, point light, 2 turning beams.
+  The report lists the game's own LighthouseHalo objects (maybe copy their glow later).
+- Lighthouse light: the user is happy with the current state ("jelenleg jó") - far glow / beams as in round 5.
+- NEW (to be tested): TradeHouse.cs, the trading house + warehouse from the user's drawing (1:100: 18 x 9 m, eaves 4.5,
+  ridge 7.2 from the ground, ~35 deg roof, porch along the long FRONT side facing the dock; rooms: trading house 7.5 m
+  (west) + warehouse/goods receiving 10.5 m (east), door between). WALKABLE inside (user's wish): BoxColliders on
+  layer 14 for plinth/floor, wall segments round the openings, window glass, roof, porch deck, posts, furniture;
+  invisible slopes for the steps / cart ramp / back steps; doors drawn open. Place: the user's F9 point
+  (45.014 N, -3.011 E = island-local -99, 126): centre [TradeHouse] X -99, Z 122, FrontBearing 0 (front = north),
+  floor at 2.0 m (dock ice 1.15 m). Barrels/crates/lanterns are static copies of the LOOKS of the game's item
+  prefabs (PrefabsDirectory names with barrel/cask/keg, crate/box, lantern; first LOD only), not items (user's
+  wish). Textures drawn in code (red board-and-batten, floor boards, timber, shingles, Lighthouse.DrawBlocks
+  granite). NO signs (user's wish, removed). The house is built MIRRORED (TradeMirror, MX/MQ in the builder): seen
+  from the dock the trading house is on the LEFT (east), the warehouse on the right (west) - the user's correction.
+  CapeMercyPort: with the house on, the warehouse area (IslandMarketWarehouseArea trigger) = the warehouse room,
+  the ledger book (LedgerButton + PortDude) lies on the counter (no crate).
+- NEW (to be tested): TradeHouse.Harbour.cs (same kit, partial class):
+  Fish house from the user's drawing (1:100: 20 x 9 m, eaves 4.5, ridge 7.2): closed part 12 m on the east
+  (tryworks + salting room; NOT walkable, doors shut, dark panes) + open roofed workshop 8 m on the west (walkable:
+  floor, posts with braces, open trusses, work table with fish, a rail with hanging fish, barrels, crates, steps).
+  Place: the user's F9 (45.013 N, -3.015 E = -135, 117) -> [FishHouse] X -135, Z 121, FrontBearing 0, floor 2.2;
+  the terrain under it is lowered to floor-0.45 (LowerRect, 6 m blend). Fish = the game's fish item looks.
+  Whale station (the user: "only planks, if no better idea"): 10 x 9 m plank deck on piles at the user's F9
+  (45.017 N, -3.019 E = -171, 153), a 7 m wide slipway at 13 deg down to -1.8 m towards [WhaleStation] SlipwayBearing 53
+  (the water), a whale-jaw arch, capstan, rope coil, flensing-spade rack, barrels, a lamp post.
+  Rocks skip all three buildings (TradeHouse.BlocksAny).
+- REPLACED (2026-12-12) by the rule-based inn (see "Building rules and validator" below); the old hand-placed version is in
+  ..\backup_2026-12-12_01_before_validator. Old notes: TradeHouse.Inn.cs, the inn ("Fogadó", user's 1:100 drawing: 18 x 9 m, eaves 3.2, ridge 5.6 from the
+  ground; gabled entrance porch 4 x 1.8 m in the middle of the front, double door). NO chimney (user: wrong place on
+  the drawing). Only the guest hall is walkable (open trusses, 2 lamps); kitchen/pantry (east, +x) and the 2 guest rooms
+  (west) are closed rooms: shut doors, dark panes, inner gables up to the roof. NO furniture yet: the user will
+  furnish the hall with Aestrin furniture later. Place: the user's F9 on the bay's EAST shore (45.015 N, -3.007 E),
+  then the user: "turn 45 deg right, 6 m further back" -> [Inn] X3 -58.8, Z3 130.8, FrontBearing3 315 (NW, clockwise from 270;
+  back = along bearing 135), FloorHeight 0 = automatic (ground in the middle
+  + 0.45; terrain lowered under it). Shared helpers now use _e/_r (eave/ridge, reset in Begin); MB.Face = quad with
+  own uvs (porch roof with valleys).
+- NEW (to be tested): TradeHouse.Boathouse.cs, the boathouse from OUR drawing rajzok\csonakhaz_terv.svg (the user asked
+  for a multi-view drawing first, then gave the place): 12 x 7 m, eaves 3.2, ridge 6.14, ~40 deg, no chimney.
+  Local +z = gate (water). Front 5.2 m on piles with an open boat bay between two walkways, slipway 13.4 deg down into
+  the water, workshop at the back on a stone plinth; walkable (side/back doors open, gate leaves open outwards); loft
+  over the back half = looks only. A rowing boat built in code (RowingBoat) on the slipway, capstan, workbench, oars,
+  rope coils, barrels/crates. Place: user's F9 "right next to the ice" (45.020 N, -3.005 E): [Boathouse] X -44,
+  Z 179.5, GateBearing 300 (WNW, the shore normal), FloorHeight 2.0. (IslandIce.OpenAt was null at build time, so
+  the report's open-water check stays empty.)
+- NEW (to be tested): TradeHouse.Village.cs, village things for authenticity; places are TEMPORARY (user: "put them as
+  you like, we'll arrange them later"): [Village] FishRacks / NetRacks / Woodsheds2 / Well (the inn's woodshed moved behind the turned inn) = lists "x,z,bearing; ...".
+  Fish racks: A-frame poles with the game's (northern) fish looks hanging; net racks: posts + pole, a net drawn in
+  code (Standard cutout) draped both sides, cork floats; woodsheds: open lean-to with a log-ends texture drawn in code,
+  chopping block + axe; well: copies the LOOKS of a game scene object named "...well..." (e.g. building_arab_well;
+  [Village] WellTemplate auto / a name / code), else a stone well with windlass built in code. The report lists the
+  well candidates. Rocks skip 6 m round every spot.
+  User round 2: ONLY two fish models anywhere (fish house too): "north fish" and "trout" (Gather filters). NO well
+  ([Village] Well2 = ""; the auto search had found the game's 'well_M'). Round 3: NetRacks3 "-171,135,45; -162,126,30; -153,126,20" (user's 2 new F9 points, 30/20 deg); fish slices/fillets excluded
+  ("slice"/"fillet"). Earlier places from the user's F9: NetRacks2
+  "-171,135,45; -162,135,40; -153,126,35" (bearing = the way the net faces), FishRacks2 "-144,135,0; -135,135,0;
+  -126,135,0" (on the dock ice north of the fish house: GroundAt/GroundRel never go below the ice, 1.15 m).
+  Woodsheds: the game's hatchet looks (PrefabsDirectory name with "hatchet"/"axe") lie on the chopping block.
+- NEW (to be tested): real wood pictures from the user (zips in the plugin's CapeMercy folder, extracted to
+  CapeMercy\textures): TradeHouse.Textures.cs, [Textures] FloorTexture Planks023A (indoor floors), DeckTexture
+  Planks023B (outdoor planks: porches, walkways, slipways, whale deck = _mDeck), PileTexture Wood060 (Pile() piles AND
+  the dock posts in CapeMercyDock), RoofTexture WoodSiding013 (all roofs). Piles/roofs are TURNED 90 deg (Turn():
+  transpose; normal map x/y swapped) so the grain runs up the pile and the shingle rows run along the ridge.
+- NEW (to be tested): round 2 of the user's pictures: [Textures] WallTexture WoodSiding005 (house walls, horizontal siding),
+  StoneTexture Bricks102 (plinths), TimberTexture Wood098 (beams/posts/doors/furniture + lighthouse door), IronTexture
+  Metal053C (tinted darker; houses + lighthouse), CopperTexture Metal047B (lighthouse roof), NetTexture Net004B (alpha from
+  _Opacity.jpg, cutout, 1 m per picture), RopeTexture Rope001 (_mRope), LogsTexture Logs001 (woodshed stacks).
+  [Lighthouse] WallTexture2 PaintedPlaster017, BaseTexture2 Bricks102 (renamed keys). Every pack falls back to the drawn one.
+- NEW (to be tested): PAINTERLY style (user: Cape Mercy looked too realistic next to the game's hand-painted look; they
+  sent game screenshots: flat colour patches, soft gradients, sharp simple edges, weak relief). IslandTerrain.Painterly()
+  runs in LoadColor/LoadNormal: block average (soft), Kuwahara filter (paint radius; flat patches, edges kept, wraps for
+  tiling), contrast towards the mean, saturation; normals averaged + flattened. building=true for TradeHouse.Pack and
+  Lighthouse.StoneMaterial, else ground/ice/floes. [Style] Painterly, BuildingSoftness 4, BuildingPaint 2,
+  BuildingContrast 0.7, BuildingSaturation 0.85, BuildingRelief 0.35, GroundSoftness 4, GroundPaint 2, GroundContrast 0.8,
+  GroundRelief 0.5. Preview: CapeMercy\stilus_elonezet.png (scratchpad stylepreview2.ps1).
+- NEW (to be tested): lighthouse round 6 (user: the stone was far too warm, a small gap, wants RED STRIPES - a white
+  tower is lost in the snow): [Lighthouse] RedStripes 3 (shaft 1.1..14.55 m in 2n+1 equal bands, odd ones red = copy of
+  the wall material with StripeColor 0.62/0.13/0.11), plinth profile now closes inwards onto the shaft (was an open
+  ring 0.07 m wide). Building stone (lighthouse granite + TradeHouse StoneTexture) hue-shifted to cold grey-blue
+  (IslandTerrain.StoneHue, [Style] StoneColdness 0.85, brightness 0.9). Plinth looked pixelated close up ->
+  [Style] BuildingSoftness2 2, BuildingPaint2 3 (renamed keys; 512 px pictures).
+- NEW (to be tested): timber from board STRIPS (user's idea, WoodSiding006 = 8 horizontal boards): [Textures] TimberTexture2
+  WoodSiding006 + TimberBoards 8. TradeHouse.TimberStrips/Strip(): each board's clean middle half is stretched to the full
+  board height (the dark mossy seams and rounded edges cut away), joins blended 5 px, then the building style. MB.Grain
+  (only for _mTimber when strips are used): in Quad the uv is swapped so u (the grain) runs along the longer edge of every
+  face (beams, posts, Pole/Cyl too). A pack without "siding" in its name is used as a plain picture.
+- NEW (to be tested): PROP CATALOGUE + SHOWROOM (TradeHouse.Props.cs; user: collect the game's ready props for the fishing
+  village). Offline name scan of the game's data files -> PROPS_catalogue.md (items + objects on other islands, M = Aestrin
+  style preferred; the game has NO nets/buoys/traps/boats/harpoons/whale bones -> those stay code-built). In the game (built
+  after the ICE + dock, it needs CapeMercyDock.IceEdgeZ): candidates = PrefabsDirectory items whose name starts with a word in PropItemWords + scene objects whose
+  name (without " (n)") is in PropSceneNames; per name the first copyable one (static-batched = "Combined Mesh" cannot be
+  copied). [Props] Catalogue -> BepInEx\CapeMercy_props.txt (number, source scene/item index, real size with the source's
+  scale, tris, LOD, colliders, materials/shaders, particles/light/sound). [Props] Showroom: one copy of each (looks only, no
+  colliders, max 14 x 16 x 14 m) in rows on the dock ice, running east from ShowroomX -150 (RowLength2 76 m); round 1 stood
+  in open water (z 146 is past the ice edge), so now the LAST row stands just inside the ice edge (min IceEdgeZ over the rows' x
+  range, ShowroomEdgeMargin 1.5 m) and the others go SOUTH of it with RowGap2 1.6 m free space (row depth = its deepest prop);
+  the report gives the edge z and the rows' z. A dark plate under each and a TextMesh label "number name" (readable from the
+  south). Both on by default for now; switch the showroom OFF once the user has chosen. Backups: backup_2026-12-12_09_before_props,
+  backup_2026-12-12_10_props_showroom, backup_2026-12-12_11_before_showroom_on_ice, backup_2026-12-12_12_showroom_on_ice.
+- Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.
+
+## Building rules and validator (2026-12-12; user: "first the structure must be right, then we build the rest")
+- Versioning: NO git on this machine. Before changing anything make a dated copy of the project (without bin/obj):
+  ..\backup_YYYY-MM-DD_NN_<what> (robocopy, exit code 1 = OK). Done: backup_2026-12-12_01_before_validator (before),
+  backup_2026-12-12_02_rule_based_inn (after), backup_2026-12-12_03_before_winding_fix, backup_2026-12-12_04_winding_fixed, backup_2026-12-12_05_before_fish_house,
+  backup_2026-12-12_06_rule_based_fish_house, backup_2026-12-12_07_before_lit_windows, backup_2026-12-12_08_lit_windows, backup_2026-12-12_11_before_moss003,
+  backup_2026-12-12_09_before_window_glow, backup_2026-12-12_10_window_glow_before_trade_house,
+  backup_2026-12-12_11_trade_house_before_boathouse, backup_2026-12-12_12_all_four_rule_based.
+- Off for now (user's wish, structure first): [Buildings] Furniture false (all furniture, fittings, the game's barrel/crate/
+  fish looks, the boathouse's rowing boat/oars/workbench, whale-station capstan/spade rack), Chimneys false (trading house 2,
+  fish house 1), Lamps false (lanterns + lights of every house; the user: wrong places/models). With the furniture off the
+  trade ledger lies on a crate on the trading house floor (CapeMercyPort.MakeLedger).
+- Pure C# (no Unity; also compiled by tools\BuildingCheck): BuildingRules.cs = EVERY threshold and module size in one place
+  (grid 0.25 m, ContactTol 5 cm, gap 2..15 cm, overlap 10 cm, chimney 0.6..1.0 m over the roof / max 2 / only over a stove,
+  MinPier 0.5, MinLintel 0.25, window sill >= 0.5, plinth >= 10 cm in the ground, floor 0.15..1.5 m over it, sink 5 cm,
+  piles 30 cm, risers <= 22 cm and even). BuildingModel.cs = parts as convex solids (Prism/Box/FrameBox, Cut by a plane),
+  WallSpec/Opening/StairSpec, Model (house frame -> island: same turn as Quaternion.Euler(0, yaw, 0)).
+  BuildingKit.cs = modules: Wall (panels round openings + window/door modules; open leaves fold flat BESIDE the opening),
+  Shell (long walls full length, end walls between them, corner boards), Plinth (down to the lowest ground - 0.3),
+  GableRoof (ridge FROM the wall width and the pitch; slab profiles meet exactly at z = 0 and sit on the walls' outer top
+  edge; wall-plate wedges, end gables, barge boards, fascias, ridge cap; "noOverhang" x ranges where a porch joins),
+  InnerGable, Truss, RidgeBeam, Porch (its roof cut where it meets the main roof: 3 bands), Steps (from the ground: n risers
+  <= StepRiseMax, each block down to its ground - 0.1, invisible slope collider), HangingLamp / WallLamp (WallLampY: clear of
+  the eaves), Stove + Chimney (the chimney is COMPUTED from the stove and the roof). BuildingCheck.cs = the validator.
+- Validator checks (fault types): FLOATING (nothing within 5 cm, or not connected to a part standing on the ground),
+  GAP (only between FACING sides and only if no third part fills the space), OVERLAP (chimney-roof allowed), CHIMNEY,
+  OPENING (grid, corner / other opening / joining wall, lintel, sill, door at the floor), GRID (plan sizes), GROUND (plinth
+  depth, floor sinks into the snow / too high), SUNK, STEPS (reach the ground, risers), PILE, LAMP (lamp on hook/bracket,
+  hook on beam/bracket, bracket on wall/post/beam), MESH (every drawn triangle faces OUTWARDS: Part.DrawOrder is the one
+  corner order used by the game, the collider and the offline picture; Unity draws (a, b, c) only from the side
+  Cross(b - a, c - a) points to). Round 1 in the game (user: "rengeteg a hiba"): the game side REVERSED the order, so
+  every part was inside out (no step tops, see-through plinth, dark seams between wall panels) - the validator only
+  checked shapes, and the offline picture hid faces by their normal. Fixed; the picture now hides by corner order too.
+  Rule: every NEW fault type gets a rule in BuildingRules.cs, a check
+  in BuildingCheck.cs, a case in the self test, and a line here.
+- In the game (TradeHouse.Rules.cs): BuildModel = parts -> meshes (MB.Poly, one mesh per material, uvs like MB.Box) + ONE
+  collider mesh (solid parts + step slopes, layer 14) + lights; CheckModel runs the validator on the real terrain ->
+  BepInEx\CapeMercy_building_check.txt, a summary line in the report, red balls at the faults ([Validator] Enabled,
+  ShowMarkers).
+- Offline (tools\BuildingCheck, net10, compiles the same 5 files): from the project folder
+  `dotnet run --project tools\BuildingCheck` = the inn on the real map ground (cm_ground.bin + DeepenBay + RaiseLand + the
+  site lowering) -> log + tools\BuildingCheck\last_inn_check.txt + picture rajzok\fogado_ellenorzes.png (6 views, depth
+  buffer, faults as red dots); `-- lamps` with the lamps; `-- selftest` = a correct test house must have no faults and
+  every rule must catch its planted fault; `-- explain "<part A>" "<part B>"` = distance / facing of two parts.
+- Work order (user): validator -> fix -> rerun until the log is EMPTY, on the simplest house; the other houses ONLY after
+  the user's approval. Rule-based so far: the INN (InnPlan.cs): 18 x 9 m, eaves 2.75, pitch 28 deg -> ridge 5.14 m over the
+  floor; porch 4 x 1.75 m, 35 deg, eave overhang 0.125; windows 1.0 x 1.25 m (sill 1.0); doors 2.25 m high; hall walls
+  at x 3 / 4.75 / -4.5, z -0.5; trusses every 2.25 m; site lowered to floor - 0.35 over house + porch + 0.5 m. Offline log:
+  NO FAULTS (also with the lamps). APPROVED by the user in the game (after the MESH fix).
+- Rule-based FISH HOUSE (FishHousePlan.cs; TradeHouse.Harbour.BuildFishHouse places it): 20 x 9 m, eaves 4.0, pitch 31 deg
+  -> ridge 6.70 m over the floor (floor 2.2 from [FishHouse] FloorHeight). Closed part x -2..10 (front wall from x -2, east
+  wall, partition at x -2 with a shut door, barn door 3..6.5 shut, dark panes; inner gable over the partition); open
+  workshop x -10..-2: back wall runs the full length (2 glass windows), posts at x -10 / -6 (front) and the west middle,
+  front beam + west beam at the eave, truss at x -6, ridge beam. Steps: front 7.5 m (down to the dock ice), west 2.5 m,
+  back door 1.5 m. Ground = max(terrain, IceY 1.15). Chimney (with [Buildings] Chimneys) over a tryworks stove at
+  (8.25, -2.75). Lamp (with Lamps) under the truss. Offline: `dotnet run --project tools\BuildingCheck -- fish`
+  (`-- fish lamps` = lamps + chimney) -> tools\BuildingCheck\last_fish_check.txt + rajzok\halaszhaz_ellenorzes.png:
+  NO FAULTS. Furniture/hoist arm/fish rail of the old version: later. To be seen in the game.
+- Fish house chimney back (user: the closed part is not walkable, it is decoration): [FishHouse] Chimney true (independent
+  of [Buildings] Chimneys).
+- LIT WINDOWS (user, for ALL houses, also the later ones): the panes of the rooms you cannot enter glow softly
+  (TradeHouse.LitWindows.cs: ModelMat("dark") -> an emissive warm material, no real lights; TickWindows from Island.Tick).
+  [Buildings] LitWindows true, LitWindowsAlways true (0-24 h for testing; later only evenings: LitWindowsOnHour 18 /
+  LitWindowsOffHour 23, half-hour fade). Round 2 (user: same colour as the lighthouse + a glow): pane emission = the
+  lighthouse lens colour (3, 2.1, 1) * 0.6 * [Buildings] LitWindowsBrightness2 (1); a soft additive glow quad (the
+  lighthouse's GlowTexture, Legacy Particles/Additive) just outside every lit EXTERIOR window (Model.Glows, made by
+  BuildingKit.WindowParts; not a part, the validator ignores it): LitWindowsGlow 0.6, LitWindowsGlowSize 2.2.
+- Rule-based TRADING HOUSE (TradeHousePlan.cs; TradeHouse.Build): built in its FINAL orientation (no mirroring): trading
+  room east (+x, 7.25 m), warehouse west (10.25 m), partition axis x 1.5 with an open door + inner gable; 18 x 9, eaves 4.0,
+  pitch 31 (ridge 6.70); all glass (both rooms walkable); front door 4.25..5.25 open, barn door -5.5..-3.0 open double,
+  back door -6..-5 open; trusses -6.25/-3.75/-1.25/3.75/6.25. Lean-to porch along the whole front (new module
+  BuildingKit.ShedPorch: deck + stone base, ledger beam on the wall (top 3.25, BuildingRules.LedgerT 0.15), posts every
+  3 m, front beam, roof slab 15 deg through the two outer top edges, 0.25 overhang). Steps: door 2.0, barn 2.5 (the old
+  cart ramp: later), back 1.5. Ground = max(terrain, ice 1.15). Port: WarehouseLocal = middle of the warehouse room.
+  Offline `-- trade`.
+- Rule-based BOATHOUSE (BoathousePlan.cs; TradeHouse.Boathouse.BuildBoathouse): house frame x = towards the gate, yaw =
+  GateBearing - 90. 12 x 7, eaves 3.25, pitch 40 (ridge 6.19). Map: land back to x ~2, water from ~2.5. Workshop
+  x -6..-3.5 on a plinth; slipway 10 deg from x -3.5 to 8.5 (end -0.12 m = in the water), stone base on land (x < 1),
+  piles beyond; walkways both sides (plinth strips on land, beams on piles over water), gate sill beam; gate = open
+  gateway (new DoorState.NoLeaf); side door + back door open; trusses -3/0/3; 2 mooring piles. New PartKind.Jetty: deck /
+  slipway on piles over water: NO "stands too high" rule (the sea floor is far below), all other checks apply.
+  Offline `-- boat`; `-- probe` prints the natural ground under the boathouse. Loft, gate leaves, hoist, boat: later.
+- Kit fixes found by the validator on these houses: Steps: the number of risers now grows one by one until the rise
+  onto the ground at that foot fits (the old fixed-point loop could stop with a 26 cm last riser on sloping ground);
+  ridge cap = two prisms whose undersides lie ON the slopes (the flat one overlapped a 40 deg roof by 10 cm).
+- Boathouse: [Boathouse] RowingBoat (default false, user: "for now take the boat out"); the boat needs it AND Furniture. Pitfall: PowerShell Edit-Src with ONE pair needs
+  @(,@('old','new')) - @( @(...)) silently does nothing.
+
+## Game mechanics we learned
+- Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.
+- Water: Crest; waves are damped in shallow water (AttenuationInShallows 0.95) by sea floor depth.
+- Port.ports is originally Port[34] (Refs.portCount), every slot taken (8 = Tamarack). Slot 7
+  "Test Port" is used by Terra Incognita too -> NOT usable. New port: a slot above 34 with the Custom
+  Island API (avoid 67, another mod uses it).
+- The goods array is 65 long; good index -> item index: i<=30 the same, otherwise +170.
+- Price: IslandMarket.GetGoodPriceAtSupply from the base price and the stock; the display comes from PriceReports.
+- GoPointerButton (clickable button): RequireComponent(Renderer) -> only on a visible model; on an empty
+  object AddComponent returns null. (The Cape Mercy port was created at slot 34, the book on the crate.)
+- ShipItem: spawn at the root (not under shiftingWorld), sold=true, then SaveablePrefab.RegisterToSave().
+- Tamarack creates a port by adding Port, IslandEconomy, IslandMarket, IslandMarketWarehouseArea to an
+  empty object in code (PortMake), with its own clickable trade office (EconomyUI is global).
+
+## Next steps
+(Done: ice sheet + channel, floe field, port and market, rocks, mooring posts.)
+1. Textures of the dock (wood).
+2. Village, lights (lighthouse and trading house built; their textures still to be chosen; keeper's house later).
+   NOW: inn approved; fish house, trading house and boathouse rule-based (offline NO FAULTS), waiting for the game test; next:
+   whale station; then furniture / chimneys / lamps back, each validated.
+3. Horror wreck.
+4. Weather, own map.
+5. Seasons (winter/summer) by the game's date: gradually changing snow cover + texture swap
+   (details: CAPE_MERCY_design.md 11/b).
+6. Refilling lanterns from the barrel (ShipItemLanternFuel).

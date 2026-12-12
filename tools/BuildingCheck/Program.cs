@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using R = LampOilIsland.BuildingRules;
+using K = LampOilIsland.BuildingKit;
+
+namespace LampOilIsland
+{
+    // Offline building validator (see BuildingCheck.csproj). The ground: CapeMercy\cm_ground.bin with the same
+    // changes the mod makes (bay deepened, land raised 1 m, the ground under the house lowered).
+    internal static class Program
+    {
+        private static int _nx, _nz;
+        private static float _g, _x0, _z0;
+        private static float[] _h;
+
+        private static int Main(string[] args)
+        {
+            string dir = Directory.GetCurrentDirectory();
+            bool self = false, lamps = false, fish = false, trade = false, boat = false;
+            string exA = null, exB = null;
+            for (int k = 0; k < args.Length; k++)
+            {
+                string a = args[k];
+                if (a == "explain" && k + 2 < args.Length) { exA = args[k + 1]; exB = args[k + 2]; k += 2; }
+                else if (a == "selftest") self = true;
+                else if (a == "lamps") lamps = true;
+                else if (a == "fish") fish = true;
+                else if (a == "trade") trade = true;
+                else if (a == "probe") { }
+                else if (a == "boat") boat = true;
+                else dir = a;
+            }
+            if (self) return SelfTest();
+
+            string map = Path.Combine(dir, "CapeMercy", "cm_ground.bin");
+            if (!File.Exists(map)) { Console.WriteLine("map not found: " + map + " (run it from the project folder)"); return 2; }
+            LoadMap(map);
+            if (Array.IndexOf(args, "probe") >= 0)
+            {
+                // the natural ground under the boathouse: local x = along the house towards the gate, z = across
+                double bx = -44, bz = 179.5, a = (300 - 90) * Math.PI / 180;
+                for (double lx = -8; lx <= 10.01; lx += 1)
+                {
+                    string row = "x " + lx.ToString("F0").PadLeft(3) + ":";
+                    for (double lz = -3.5; lz <= 3.51; lz += 1.75)
+                        row += " " + Natural(bx + lx * Math.Cos(a) + lz * Math.Sin(a), bz - lx * Math.Sin(a) + lz * Math.Cos(a)).ToString("F2").PadLeft(6);
+                    Console.WriteLine(row);
+                }
+                return 0;
+            }
+
+            // the inn with the mod's default settings ([Inn] X3, Z3, FrontBearing3, FloorHeight = automatic),
+            // or ("fish") the fish house ([FishHouse] X, Z, FrontBearing, FloorHeight; ground never below the dock's ice)
+            double x, z, yaw, floor;
+            Model m;
+            string tag, pic;
+            if (boat)
+            {
+                x = -44; z = 179.5; yaw = 300 - 90; floor = 2.0;
+                m = BoathousePlan.Build(x, z, yaw, floor, Leveled(x, z, yaw, floor, BoathousePlan.SiteX0, BoathousePlan.SiteX1, BoathousePlan.SiteZ0, BoathousePlan.SiteZ1), lamps);
+                tag = "boat"; pic = "csonakhaz_ellenorzes.png";
+            }
+            else if (trade)
+            {
+                x = -99; z = 122; yaw = 0; floor = 2.0;
+                Func<double, double, double> lv = Leveled(x, z, yaw, floor, TradeHousePlan.SiteX0, TradeHousePlan.SiteX1, TradeHousePlan.SiteZ0, TradeHousePlan.SiteZ1);
+                m = TradeHousePlan.Build(x, z, yaw, floor, (px, pz) => Math.Max(lv(px, pz), TradeHousePlan.IceY), lamps, lamps);
+                tag = "trade"; pic = "kereskedohaz_ellenorzes.png";
+            }
+            else if (fish)
+            {
+                x = -135; z = 121; yaw = 0; floor = 2.2;
+                Func<double, double, double> lv = Leveled(x, z, yaw, floor, FishHousePlan.SiteX0, FishHousePlan.SiteX1, FishHousePlan.SiteZ0, FishHousePlan.SiteZ1);
+                m = FishHousePlan.Build(x, z, yaw, floor, (px, pz) => Math.Max(lv(px, pz), FishHousePlan.IceY), lamps, lamps);
+                tag = "fish"; pic = "halaszhaz_ellenorzes.png";
+            }
+            else
+            {
+                x = -58.8; z = 130.8; yaw = 315;
+                floor = Natural(x, z) + 0.45;
+                m = InnPlan.Build(x, z, yaw, floor, Leveled(x, z, yaw, floor, InnPlan.SiteX0, InnPlan.SiteX1, InnPlan.SiteZ0, InnPlan.SiteZ1), lamps);
+                tag = "inn"; pic = "fogado_ellenorzes.png";
+            }
+            if (exA != null)
+            {
+                Part pa = m.Parts.Find(p => p.Name == exA), pb = m.Parts.Find(p => p.Name == exB);
+                if (pa == null || pb == null) { Console.WriteLine("no such part"); return 2; }
+                V3 ax;
+                double dd = BuildingCheck.Distance(pa, pb, out ax);
+                bool fc = BuildingCheck.Facing(pa, pb);
+                Console.WriteLine(exA + " " + pa.Min + ".." + pa.Max + "\n" + exB + " " + pb.Min + ".." + pb.Max + "\ndistance " + dd.ToString("F3") + ", facing " + fc + ": " + BuildingCheck.Explain);
+                return 0;
+            }
+            List<BuildingIssue> issues = BuildingCheck.Run(m);
+            string rep = BuildingCheck.Report(m, issues);
+            Console.WriteLine("floor " + floor.ToString("F2") + " m (natural ground in the middle " + Natural(x, z).ToString("F2") + " m); " + string.Join("; ", m.Notes));
+            Console.Write(rep);
+            File.WriteAllText(Path.Combine(dir, "tools", "BuildingCheck", "last_" + tag + "_check.txt"), rep);
+            string png = Path.Combine(dir, "rajzok", pic);
+            File.WriteAllBytes(png, Picture(m, issues));
+            Console.WriteLine("drawing: " + png);
+            return issues.Count == 0 ? 0 : 1;
+        }
+
+        // ---------------------------------------------------------------- a drawing of the model: 4 views, faults as red dots
+
+        private static string Col(string mat)
+        {
+            switch (mat)
+            {
+                case "stone": return "#8a9099"; case "floor": return "#9c7a55"; case "deck": return "#a68660"; case "wall": return "#7a3328";
+                case "timber": return "#6b4a30"; case "roof": return "#5b4636"; case "trim": return "#d8d2c4"; case "glass": return "#9fc3d6";
+                case "dark": return "#1d1a18"; case "iron": return "#2b2b2b"; case "pile": return "#5a4028"; default: return "#999999";
+            }
+        }
+
+        private static string Shade(string hex, double f)
+        {
+            int r = Convert.ToInt32(hex.Substring(1, 2), 16), g = Convert.ToInt32(hex.Substring(3, 2), 16), b = Convert.ToInt32(hex.Substring(5, 2), 16);
+            Func<int, int> s = c => Math.Max(0, Math.Min(255, (int)(c * f)));
+            return "#" + s(r).ToString("x2") + s(g).ToString("x2") + s(b).ToString("x2");
+        }
+
+        private static string Svg(Model m, List<BuildingIssue> issues)
+        {
+            // views: (right, up, toward the viewer) axes in house coords
+            var views = new[]
+            {
+                new { Name = "front (from the bay)", R = new V3(1, 0, 0), U = new V3(0, 1, 0), D = new V3(0, 0, 1) },
+                new { Name = "east side", R = new V3(0, 0, -1), U = new V3(0, 1, 0), D = new V3(1, 0, 0) },
+                new { Name = "from above", R = new V3(1, 0, 0), U = new V3(0, 0, -1), D = new V3(0, 1, 0) },
+                new { Name = "from the front-east, above", R = new V3(0.7071, 0, -0.7071), U = new V3(-0.3536, 0.866, -0.3536), D = new V3(0.6124, 0.5, 0.6124) },
+            };
+            double sc = 28, cw = 640, chh = 420;
+            var sb = new StringBuilder();
+            sb.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + (2 * cw) + "\" height=\"" + (2 * chh + 40) + "\" style=\"background:#f4f1ea;font-family:sans-serif\">");
+            sb.Append("<text x=\"12\" y=\"26\" font-size=\"18\">" + m.Name + " - " + m.Parts.Count + " parts, " + (issues.Count == 0 ? "validator: NO FAULTS" : "validator: " + issues.Count + " FAULT(S) (red)") + "</text>");
+            V3 light = new V3(-0.4, 0.8, 0.45).Norm;
+            for (int vi = 0; vi < views.Length; vi++)
+            {
+                var v = views[vi];
+                double ox = (vi % 2) * cw + cw / 2, oy = 40 + (vi / 2) * chh + chh / 2 + (vi < 2 ? 60 : 0);
+                if (vi == 2) oy -= 20;
+                var faces = new List<Tuple<double, string>>();
+                foreach (Part p in m.Parts)
+                    for (int f = 0; f < p.Faces.Count; f++)
+                    {
+                        V3 nrm = p.FaceN[f];
+                        if (V3.Dot(nrm, v.D) <= 1e-6) continue;   // back face
+                        double depth = 0;
+                        var pts = new StringBuilder();
+                        foreach (V3 q in p.Faces[f])
+                        {
+                            depth += V3.Dot(q, v.D);
+                            pts.Append((ox + V3.Dot(q, v.R) * sc).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + ","
+                                       + (oy - V3.Dot(q, v.U) * sc).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " ");
+                        }
+                        depth /= p.Faces[f].Length;
+                        double lum = 0.55 + 0.45 * Math.Max(0, V3.Dot(nrm, light));
+                        faces.Add(Tuple.Create(depth, "<polygon points=\"" + pts + "\" fill=\"" + Shade(Col(p.Mat), lum) + "\" stroke=\"#00000033\" stroke-width=\"0.5\"/>"));
+                    }
+                faces.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+                foreach (var f in faces) sb.Append(f.Item2);
+                foreach (BuildingIssue i in issues)
+                    sb.Append("<circle cx=\"" + (ox + V3.Dot(i.House, v.R) * sc).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + "\" cy=\""
+                              + (oy - V3.Dot(i.House, v.U) * sc).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + "\" r=\"5\" fill=\"red\"/>");
+                sb.Append("<text x=\"" + ((vi % 2) * cw + 12) + "\" y=\"" + (40 + (vi / 2) * chh + 24) + "\" font-size=\"15\" fill=\"#444\">" + v.Name + "</text>");
+            }
+            sb.Append("</svg>");
+            return sb.ToString();
+        }
+
+        // ---------------------------------------------------------------- a picture with real hiding (depth buffer), PNG
+
+        private static byte[] Picture(Model m, List<BuildingIssue> issues)
+        {
+            var views = new[]
+            {
+                new[] { new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1) },                                  // front (from the bay)
+                new[] { new V3(0, 0, -1), new V3(0, 1, 0), new V3(1, 0, 0) },                                 // east side
+                new[] { new V3(1, 0, 0), new V3(0, 0, -1), new V3(0, 1, 0) },                                 // from above
+                new[] { new V3(0.7071, 0, -0.7071), new V3(-0.3536, 0.866, -0.3536), new V3(0.6124, 0.5, 0.6124) },   // front-east, above
+                new[] { new V3(-0.7071, 0, 0.7071), new V3(0.3536, 0.866, 0.3536), new V3(-0.6124, 0.5, -0.6124) },   // back-west, above
+                new[] { new V3(-1, 0, 0), new V3(0, 1, 0), new V3(0, 0, -1) },                                // back
+            };
+            int cw = 700, ch = 430, cols = 2, rows = 3, W = cw * cols, H = ch * rows;
+            var img = new byte[W * H * 3];
+            for (int i = 0; i < img.Length; i++) img[i] = (byte)(i % 3 == 0 ? 0xf4 : i % 3 == 1 ? 0xf1 : 0xea);
+            V3 light = new V3(-0.4, 0.8, 0.45).Norm;
+            double sc = 30;
+            for (int vi = 0; vi < views.Length; vi++)
+            {
+                V3 R = views[vi][0], U = views[vi][1], D = views[vi][2];
+                double ox = (vi % cols) * cw + cw / 2.0, oy = (vi / cols) * ch + ch / 2.0 + (vi == 2 ? 0 : 50);
+                var zb = new double[cw * ch];
+                for (int i = 0; i < zb.Length; i++) zb[i] = double.MinValue;
+                int bx = (vi % cols) * cw, by = (vi / cols) * ch;
+                foreach (Part p in m.Parts)
+                    for (int f = 0; f < p.Faces.Count; f++)
+                    {
+                        V3 nrm = p.FaceN[f];
+                        V3[] q = Part.DrawOrder(p.Faces[f]);
+                        // hide faces exactly as the game does: by the corner order, not by the normal
+                        if (q.Length < 3 || V3.Dot(V3.Cross(q[1] - q[0], q[2] - q[0]), D) <= 1e-9) continue;
+                        double lum = 0.5 + 0.5 * Math.Max(0, V3.Dot(nrm, light));
+                        string hex = Col(p.Mat);
+                        int cr = (int)(Convert.ToInt32(hex.Substring(1, 2), 16) * lum), cg = (int)(Convert.ToInt32(hex.Substring(3, 2), 16) * lum), cb = (int)(Convert.ToInt32(hex.Substring(5, 2), 16) * lum);
+                        for (int k = 1; k + 1 < q.Length; k++)
+                            Tri(img, zb, W, bx, by, cw, ch, ox, oy, sc, R, U, D, q[0], q[k], q[k + 1], cr, cg, cb);
+                    }
+                // outlines where the depth jumps, so the parts read better
+                for (int y = 1; y < ch - 1; y++)
+                    for (int x = 1; x < cw - 1; x++)
+                    {
+                        double z0 = zb[y * cw + x];
+                        if (z0 == double.MinValue) continue;
+                        double z1 = zb[y * cw + x + 1], z2 = zb[(y + 1) * cw + x];
+                        if (Math.Abs(z0 - z1) > 0.08 || Math.Abs(z0 - z2) > 0.08)
+                        {
+                            int o = ((by + y) * W + bx + x) * 3;
+                            img[o] = (byte)(img[o] * 0.55); img[o + 1] = (byte)(img[o + 1] * 0.55); img[o + 2] = (byte)(img[o + 2] * 0.55);
+                        }
+                    }
+                foreach (BuildingIssue i in issues)
+                {
+                    int cx = (int)(ox + V3.Dot(i.House, R) * sc), cy = (int)(oy - V3.Dot(i.House, U) * sc);
+                    for (int dy = -5; dy <= 5; dy++)
+                        for (int dx = -5; dx <= 5; dx++)
+                            if (dx * dx + dy * dy <= 25 && cx + dx >= bx && cx + dx < bx + cw && cy + dy >= by && cy + dy < by + ch)
+                            { int o = ((cy + dy) * W + cx + dx) * 3; img[o] = 230; img[o + 1] = 20; img[o + 2] = 20; }
+                }
+            }
+            return Png(img, W, H);
+        }
+
+        private static void Tri(byte[] img, double[] zb, int W, int bx, int by, int cw, int ch, double ox, double oy, double sc, V3 R, V3 U, V3 D,
+                                V3 a, V3 b, V3 c, int cr, int cg, int cb)
+        {
+            double ax = ox + V3.Dot(a, R) * sc - bx, ay = oy - V3.Dot(a, U) * sc - by, az = V3.Dot(a, D);
+            double bxx = ox + V3.Dot(b, R) * sc - bx, byy = oy - V3.Dot(b, U) * sc - by, bz = V3.Dot(b, D);
+            double cx = ox + V3.Dot(c, R) * sc - bx, cy = oy - V3.Dot(c, U) * sc - by, cz = V3.Dot(c, D);
+            double area = (bxx - ax) * (cy - ay) - (byy - ay) * (cx - ax);
+            if (Math.Abs(area) < 1e-9) return;
+            int x0 = Math.Max(0, (int)Math.Floor(Math.Min(ax, Math.Min(bxx, cx)))), x1 = Math.Min(cw - 1, (int)Math.Ceiling(Math.Max(ax, Math.Max(bxx, cx))));
+            int y0 = Math.Max(0, (int)Math.Floor(Math.Min(ay, Math.Min(byy, cy)))), y1 = Math.Min(ch - 1, (int)Math.Ceiling(Math.Max(ay, Math.Max(byy, cy))));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    double px = x + 0.5, py = y + 0.5;
+                    double w0 = ((bxx - px) * (cy - py) - (byy - py) * (cx - px)) / area;
+                    double w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
+                    double w2 = 1 - w0 - w1;
+                    if (w0 < -1e-9 || w1 < -1e-9 || w2 < -1e-9) continue;
+                    double z = w0 * az + w1 * bz + w2 * cz;
+                    int k = y * cw + x;
+                    if (z <= zb[k]) continue;
+                    zb[k] = z;
+                    int o = ((by + y) * W + bx + x) * 3;
+                    img[o] = (byte)cr; img[o + 1] = (byte)cg; img[o + 2] = (byte)cb;
+                }
+        }
+
+        private static byte[] Png(byte[] rgb, int w, int h)
+        {
+            var raw = new MemoryStream();
+            for (int y = 0; y < h; y++) { raw.WriteByte(0); raw.Write(rgb, y * w * 3, w * 3); }
+            var z = new MemoryStream();
+            using (var zs = new System.IO.Compression.ZLibStream(z, System.IO.Compression.CompressionLevel.Optimal, true)) raw.WriteTo(zs);
+            var o = new MemoryStream();
+            o.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, 0, 8);
+            var hdr = new byte[13];
+            BE(hdr, 0, w); BE(hdr, 4, h); hdr[8] = 8; hdr[9] = 2;
+            Chunk(o, "IHDR", hdr); Chunk(o, "IDAT", z.ToArray()); Chunk(o, "IEND", new byte[0]);
+            return o.ToArray();
+        }
+
+        private static void BE(byte[] b, int at, int v) { b[at] = (byte)(v >> 24); b[at + 1] = (byte)(v >> 16); b[at + 2] = (byte)(v >> 8); b[at + 3] = (byte)v; }
+
+        private static void Chunk(Stream o, string type, byte[] data)
+        {
+            var len = new byte[4]; BE(len, 0, data.Length); o.Write(len, 0, 4);
+            byte[] t = Encoding.ASCII.GetBytes(type);
+            o.Write(t, 0, 4); o.Write(data, 0, data.Length);
+            uint crc = 0xffffffff;
+            foreach (byte[] part in new[] { t, data })
+                foreach (byte bb in part)
+                {
+                    crc ^= bb;
+                    for (int k = 0; k < 8; k++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xedb88320 : crc >> 1;
+                }
+            crc ^= 0xffffffff;
+            var c = new byte[4]; BE(c, 0, (int)crc); o.Write(c, 0, 4);
+        }
+
+        // ---------------------------------------------------------------- the map (as Island.cs loads it)
+
+        private static void LoadMap(string file)
+        {
+            using (var br = new BinaryReader(File.OpenRead(file)))
+            {
+                string magic = Encoding.ASCII.GetString(br.ReadBytes(4));
+                if (magic != "CMG1") throw new Exception("unknown map format " + magic);
+                _nx = br.ReadInt32(); _nz = br.ReadInt32();
+                _g = br.ReadSingle(); _x0 = br.ReadSingle(); _z0 = br.ReadSingle();
+                _h = new float[_nx * _nz];
+                for (int k = 0; k < _h.Length; k++) _h[k] = br.ReadSingle();
+            }
+            // Island.DeepenBay
+            for (int j = 0; j < _nz; j++)
+            {
+                float zz = _z0 + j * _g;
+                if (zz < 60f) continue;
+                for (int i = 0; i < _nx; i++)
+                {
+                    float xx = _x0 + i * _g;
+                    if (xx < -250f || xx > 10f) continue;
+                    int k = j * _nx + i;
+                    float h = _h[k];
+                    if (h >= 0f) continue;
+                    float w = C01((xx + 250f) / 20f) * C01((10f - xx) / 20f) * C01((zz - 60f) / 20f);
+                    float target = Math.Min(h, -9f * C01(-h / 2.5f));
+                    float nh = h + (target - h) * w;
+                    if (nh < h - 0.01f) _h[k] = nh;
+                }
+            }
+            // Island.RaiseLand (default 1 m)
+            for (int k = 0; k < _h.Length; k++)
+            {
+                float t = C01((_h[k] + 1.5f) / 2f);
+                _h[k] += t * t * (3f - 2f * t);
+            }
+        }
+
+        private static float C01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+        // bilinear ground height at island-local (x, z)
+        private static double Natural(double x, double z)
+        {
+            double fi = (x - _x0) / _g, fj = (z - _z0) / _g;
+            int i = (int)Math.Floor(fi), j = (int)Math.Floor(fj);
+            double u = fi - i, v = fj - j;
+            return H(i, j) * (1 - u) * (1 - v) + H(i + 1, j) * u * (1 - v) + H(i, j + 1) * (1 - u) * v + H(i + 1, j + 1) * u * v;
+        }
+
+        private static double H(int i, int j)
+        {
+            i = Math.Max(0, Math.Min(_nx - 1, i)); j = Math.Max(0, Math.Min(_nz - 1, j));
+            return _h[j * _nx + i];
+        }
+
+        // the ground after the mod lowers the house's site (TradeHouse.LowerRect: never raises, blends over SiteBlend)
+        private static Func<double, double, double> Leveled(double x, double z, double yaw, double floor, double sx0, double sx1, double sz0, double sz1)
+        {
+            var frame = new Model { X = x, Z = z, Yaw = yaw, FloorY = floor };
+            double cx = (sx0 + sx1) / 2, cz = (sz0 + sz1) / 2;
+            double hx = (sx1 - sx0) / 2, hz = (sz1 - sz0) / 2;
+            V3 c = frame.ToIsland(new V3(cx, 0, cz));
+            double target = floor - R.SiteDrop, a = yaw * Math.PI / 180, ca = Math.Cos(a), sa = Math.Sin(a);
+            return (px, pz) =>
+            {
+                double h = Natural(px, pz);
+                double dx = px - c.x, dz = pz - c.z;
+                double lx = dx * ca - dz * sa, lz = dx * sa + dz * ca;      // inverse turn
+                double ex = Math.Max(0, Math.Abs(lx) - hx), ez = Math.Max(0, Math.Abs(lz) - hz);
+                double dist = Math.Sqrt(ex * ex + ez * ez);
+                if (dist >= R.SiteBlend) return h;
+                double t = dist / R.SiteBlend; t = t * t * (3 - 2 * t);
+                return Math.Min(h, target + (h - target) * t);
+            };
+        }
+
+        // ---------------------------------------------------------------- self test: every rule must catch its fault
+
+        private static Model TestHouse(Func<double, double, double> ground, bool stove)
+        {
+            var m = new Model { Name = "test house", X = 0, Z = 0, Yaw = 30, FloorY = 0, Ground = ground };
+            K.Plinth(m, 6, 4);
+            K.Shell(m, 6, 4, 2.5,
+                new List<Opening> { K.Window(-2, -1, 1, 2, false, "w1"), K.Door(0, 1, 2, DoorState.Open, "door") },
+                new List<Opening> { K.Window(0.5, 1.5, 1, 2, false, "w2") },
+                new List<Opening>(), new List<Opening>());
+            K.Roof roof = K.GableRoof(m, 6, 4, 2.5, 30, null);
+            K.Truss(m, roof, 0, "truss");
+            K.RidgeBeam(m, roof, -2.8, 2.8);
+            if (stove) { Part s = K.Stove(m, "stove", -2, -1); K.Chimney(m, s, "chimney"); }
+            K.Steps(m, "steps", new V3(0.5, -R.FloorT, 2 + R.PlinthLedge), V3.Z, 1.5);
+            K.HangingLamp(m, "lamp", new V3(0, roof.E + R.WallT * roof.K - R.BeamH, 1.0), 3);
+            K.WallLamp(m, "wall lamp", new V3(-0.5, 1.8, 2), V3.Z, 3);
+            return m;
+        }
+
+        private static int SelfTest()
+        {
+            Func<double, double, double> flat = (x, z) => -0.45;
+            int fails = 0;
+
+            List<BuildingIssue> good = BuildingCheck.Run(TestHouse(flat, true));
+            Console.WriteLine((good.Count == 0 ? "PASS" : "FAIL") + "  a correct house (stove, chimney, lamps, steps) has no faults");
+            if (good.Count > 0) { fails++; foreach (var i in good) Console.WriteLine("        " + i); }
+
+            var cases = new List<Tuple<string, string, Action<Model>>>
+            {
+                Case("FLOATING", "loose beam", m => m.Add(Part.Box("loose beam", PartKind.Beam, "timber", false, -1, 1, 1.5, 1.7, 0, 0.2))),
+                Case("GAP", "shelf near the wall", m => m.Add(Part.Box("shelf near the wall", PartKind.Beam, "timber", false, -1, 1, 0, 0.1, 1.62, 1.72))),
+                Case("OVERLAP", "post in the wall", m => m.Add(Part.Box("post in the wall", PartKind.Post, "timber", false, 2.5, 2.9, 0, 2, 1.6, 2.0))),
+                Case("CHIMNEY", "stray chimney", m => m.Add(Part.Box("stray chimney", PartKind.Chimney, "stone", false, 1.7, 2.3, 0, 4.4, -0.3, 0.3))),
+                Case("CHIMNEY", "low chimney", m => { Part s = K.Stove(m, "stove 2", 1.5, -1); m.Add(Part.Box("low chimney", PartKind.Chimney, "stone", false, 1.2, 1.8, 0.8, 3.2, -1.3, -0.7)); }),
+                Case("CHIMNEY", "3 chimneys", m => { for (int i = 0; i < 2; i++) { Part s = K.Stove(m, "extra stove " + i, 0.8 * i - 0.4, 1); K.Chimney(m, s, "extra chimney " + i); } }),
+                Case("OPENING", "corner window", m => K.Wall(m, new WallSpec { Name = "test wall", Axis = 'z', Line = 0, U0 = -1.8, U1 = 1.8, Y0 = 0, Y1 = 2.5, Openings = { K.Window(-1.6, -0.6, 1, 2, false, "corner window") } })),
+                Case("OPENING", "off-grid window", m => K.Wall(m, new WallSpec { Name = "test wall", Axis = 'z', Line = 0, U0 = -1.8, U1 = 1.8, Y0 = 0, Y1 = 2.5, Openings = { K.Window(-0.4, 0.43, 1, 2, false, "off-grid window") } })),
+                Case("OPENING", "test wall b", m => K.Wall(m, new WallSpec { Name = "test wall", Axis = 'z', Line = 0, U0 = -1.8, U1 = 1.8, Y0 = 0, Y1 = 2.5, Openings = { K.Window(-1, 0, 1, 2, false, "a"), K.Window(0.25, 1, 1, 2.5, false, "b") } })),
+                Case("GRID", "odd length", m => m.OnGrid("odd length", 6.1)),
+                Case("GROUND", "shallow plinth", m => m.Add(Part.Box("shallow plinth", PartKind.Plinth, "stone", true, 4, 5, -0.4, -0.1, 0, 1))),
+                Case("STEPS", "short step", m => m.Add(Part.Box("short step", PartKind.Step, "stone", false, 4, 5, -0.3, -0.1, 3, 3.3))),
+                Case("STEPS", "steep stair", m => m.Stairs.Add(new StairSpec { Name = "steep stair", TopY = 0, Foot = new V3(5, 0, 3) })),
+                Case("PILE", "short pile", m => m.Add(Part.Box("short pile", PartKind.Pile, "timber", false, 4, 4.2, -0.5, 0.5, 0, 0.2))),
+                Case("SUNK", "buried beam", m => m.Add(Part.Box("buried beam", PartKind.Beam, "timber", false, 4, 5, -1.0, -0.2, 0, 0.2))),
+                Case("LAMP", "lamp on nothing", m => m.Add(Part.Box("lamp on nothing", PartKind.Lamp, "iron", false, 0, 0.2, 1.5, 1.8, 0, 0.2))),
+                Case("MESH", "inside-out box", m => { Part b = m.Add(Part.Box("inside-out box", PartKind.Beam, "timber", false, -1, 1, 0, 0.2, 0, 0.2)); Array.Reverse(b.Faces[0]); }),
+                Case("LAMP", "lamp on a floor", m => m.Add(Part.Box("lamp on a floor", PartKind.Lamp, "iron", false, 0, 0.2, 0, 0.3, 0, 0.2))),
+            };
+            foreach (var c in cases)
+            {
+                Model m = TestHouse(flat, true);
+                c.Item3(m);
+                List<BuildingIssue> found = BuildingCheck.Run(m);
+                Predicate<BuildingIssue> mine = i => i.Type == c.Item1 && (i.Part.Contains(c.Item2) || i.Detail.Contains(c.Item2));
+                bool hit = found.Exists(mine);
+                Console.WriteLine((hit ? "PASS" : "FAIL") + "  " + c.Item1.PadRight(9) + (hit ? found.Find(mine).ToString().Substring(10) : "not found: " + c.Item2));
+                if (!hit) { fails++; foreach (var i in found) Console.WriteLine("        " + i); }
+            }
+
+            // the sunk house: ground above the floor
+            List<BuildingIssue> sunk = BuildingCheck.Run(TestHouse((x, z) => 0.1, false));
+            bool s1 = sunk.Exists(i => i.Type == "GROUND" && i.Detail.Contains("sinks"));
+            Console.WriteLine((s1 ? "PASS" : "FAIL") + "  GROUND    a floor under the snow is caught");
+            if (!s1) fails++;
+
+            Console.WriteLine(fails == 0 ? "SELF TEST OK" : "SELF TEST: " + fails + " FAILED");
+            return fails;
+        }
+
+        private static Tuple<string, string, Action<Model>> Case(string type, string key, Action<Model> a) { return Tuple.Create(type, key, a); }
+    }
+}

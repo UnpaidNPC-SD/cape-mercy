@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline building validator: builds the rule-based houses from the SAME source files as the mod
+       (BuildingRules / BuildingModel / BuildingKit / BuildingCheck / InnPlan), on the real map ground, and
+       prints the validator's log. Not part of the mod. Run it from the project folder:
+         dotnet run (space) project switch (space) tools\BuildingCheck
+       with "selftest" after the double dash to check that every rule catches its fault. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>LampOilIsland</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\BuildingRules.cs" Link="Shared\BuildingRules.cs" />
+    <Compile Include="..\..\BuildingModel.cs" Link="Shared\BuildingModel.cs" />
+    <Compile Include="..\..\BuildingKit.cs" Link="Shared\BuildingKit.cs" />
+    <Compile Include="..\..\BuildingCheck.cs" Link="Shared\BuildingCheck.cs" />
+    <Compile Include="..\..\InnPlan.cs" Link="Shared\InnPlan.cs" />
+    <Compile Include="..\..\FishHousePlan.cs" Link="Shared\FishHousePlan.cs" />
+    <Compile Include="..\..\TradeHousePlan.cs" Link="Shared\TradeHousePlan.cs" />
+    <Compile Include="..\..\BoathousePlan.cs" Link="Shared\BoathousePlan.cs" />
+  </ItemGroup>
+</Project>

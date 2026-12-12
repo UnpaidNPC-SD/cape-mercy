@@ -1,0 +1,9 @@
+# Build output (main project and tools)
+bin/
+obj/
+
+# Editor / OS junk
+.vs/
+*.user
+Thumbs.db
+desktop.ini

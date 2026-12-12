@@ -1,0 +1,661 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using BepInEx.Configuration;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace LampOilIsland
+{
+    // CAPE MERCY - the island's ground.
+    //
+    //  - The fixed map (CapeMercy\cm_ground.bin) was made by the tools\CapeMercyGen program:
+    //    height and surface type (sea, shore, tundra, rock, snow, lake, village) for every grid point.
+    //  - The ground is a Unity Terrain with real textures (IslandTerrain.cs). Fallback: the old mesh
+    //    ground in 256 m chunks with levels of detail, collision, on the game's island layer (14).
+    //    (Like the Tamarack Island mod - MIT.)
+    //  - F9: tells how far and in which direction the island is from the player.
+    //
+    // Place -> world coordinates (by the game's map): x = longitude * 9000, z = (latitude - 36) * 9000,
+    // then FloatingOriginManager.RealPosToShiftingPos, and it goes under "shiftingWorld".
+    internal static class Island
+    {
+        internal static ConfigEntry<bool> CfgOn;
+        internal static ConfigEntry<float> CfgLat;
+        internal static ConfigEntry<float> CfgLon;
+        internal static ConfigEntry<KeyCode> CfgWhereKey;
+        internal static ConfigEntry<float> CfgScale;
+        internal static ConfigEntry<float> CfgHeightScale;
+        internal static ConfigEntry<bool> CfgTerrain;
+
+        // surface types (the same as in the generator)
+        private const byte SEA = 0, SHORE = 1, TUNDRA = 2, ROCK = 3, SNOW = 4, LAKE = 5, VILLAGE = 6;
+
+        private const int Chunk = 64;          // one mesh chunk is this many grid cells
+        private const int FarStep = 4;         // the far level uses every 4th point
+        private const float SkipBelow = -19f;  // deeper sea floor is not built
+
+        private static GameObject _root;
+        private static bool _failed;
+        private static float _nextTry;
+
+        // the loaded map
+        private static int _nx, _nz;
+        private static float _g, _x0, _z0;
+        private static float[] _h;
+        private static byte[] _mat;
+
+        internal static void BindConfig(ConfigFile cfg)
+        {
+            CfgOn = cfg.Bind("Island", "Enabled", true, "Whether the island is created.");
+            CfgLat = cfg.Bind("Island", "Latitude", 45f, "Centre of the island: north latitude (degrees).");
+            CfgLon = cfg.Bind("Island", "Longitude", -3f, "Centre of the island: east longitude (degrees; west = minus).");
+            CfgWhereKey = cfg.Bind("Island", "WhereKey", KeyCode.F9, "This key tells how far away and in which direction the island is.");
+            CfgScale = cfg.Bind("Island", "Scale", 1f,
+                "For testing: the island's horizontal size is this many times the designed size (1 = unchanged; 0.1 = a tenth).");
+            CfgHeightScale = cfg.Bind("Island", "HeightScale", 1f,
+                "For testing: the island's height is this many times the designed height (1 = unchanged).");
+            CfgTerrain = cfg.Bind("Island", "TerrainWithTextures", true,
+                "true = Unity terrain with the textures of the CapeMercy folder; false = the old single-coloured mesh ground.");
+            CfgRaise = cfg.Bind("Island", "LandRaiseM", 1f, "The land is raised by this many metres (the ice sheet joins it at this height).");
+            IslandTerrain.BindConfig(cfg);
+            IslandRocks.BindConfig(cfg);
+            CapeMercyDock.BindConfig(cfg);
+            Lighthouse.BindConfig(cfg);
+            TradeHouse.BindConfig(cfg);
+            IslandIce.BindConfig(cfg);
+            IceFloes.BindConfig(cfg);
+            CapeMercyEnv.BindConfig(cfg);
+            CapeMercyPort.BindConfig(cfg);
+        }
+
+        internal static Vector3 RealCenter()
+        {
+            return new Vector3(CfgLon.Value * 9000f, 0f, (CfgLat.Value - 36f) * 9000f);
+        }
+
+        // Called by Plugin.Update every frame.
+        internal static void Tick()
+        {
+            if (_root != null)
+            {
+                CapeMercyEnv.Tick(_root.transform); CapeMercyPort.Tick(_root.transform);
+                try { TradeHouse.TickWindows(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lit windows: " + e); }
+            try { Lighthouse.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lighthouse light: " + e); }
+            }
+            if (Input.GetKeyDown(CfgWhereKey.Value))
+            {
+                try { SayWhere(); }
+                catch (Exception e) { Plugin.Note("ERROR while telling the island's position: " + e); }
+            }
+
+            if (!CfgOn.Value || _failed || _root != null) return;
+            if (Time.unscaledTime < _nextTry) return;
+            _nextTry = Time.unscaledTime + 2f;
+            if (!GameState.playing || GameState.currentlyLoading) return;
+            if (Refs.shiftingWorld == null || FloatingOriginManager.instance == null) return;
+
+            try { Build(); }
+            catch (Exception e)
+            {
+                _failed = true;
+                if (_root != null) UnityEngine.Object.Destroy(_root);
+                _root = null;
+                Plugin.Note("ERROR: the island was not built: " + e);
+            }
+        }
+
+        // ------------------------------------------------------------ loading the map
+
+        private static string DataDir()
+        {
+            return Path.Combine(Path.GetDirectoryName(typeof(Island).Assembly.Location), "CapeMercy");
+        }
+
+        private static void LoadMap()
+        {
+            if (_h != null) return;
+            string file = Path.Combine(DataDir(), "cm_ground.bin");
+            if (!File.Exists(file)) throw new Exception("map not found: " + file);
+            using (var br = new BinaryReader(File.OpenRead(file)))
+            {
+                string magic = Encoding.ASCII.GetString(br.ReadBytes(4));
+                if (magic != "CMG1") throw new Exception("unknown map format: " + magic);
+                _nx = br.ReadInt32(); _nz = br.ReadInt32();
+                _g = br.ReadSingle(); _x0 = br.ReadSingle(); _z0 = br.ReadSingle();
+                _h = new float[_nx * _nz];
+                for (int k = 0; k < _h.Length; k++) _h[k] = br.ReadSingle();
+                _mat = br.ReadBytes(_nx * _nz);
+                if (_mat.Length != _nx * _nz) throw new Exception("the map file is truncated");
+            }
+            DeepenBay();
+            RaiseLand();
+        }
+
+        // The land is raised (by default 1 m; the ice sheet joins it at this height), so the waves
+        // do not show through the island and the ice. In the shore band (-1.5..+0.5 m) it is gradual,
+        // so the shore has no step; deep water does not change.
+        private static void RaiseLand()
+        {
+            float up = CfgRaise != null ? CfgRaise.Value : 1f;
+            if (up <= 0f) return;
+            for (int k = 0; k < _h.Length; k++)
+            {
+                float t = Mathf.Clamp01((_h[k] + 1.5f) / 2f);
+                _h[k] += up * t * t * (3f - 2f * t);
+            }
+        }
+        internal static ConfigEntry<float> CfgRaise;
+
+        // The water of the north bay (the harbour) and the channel is naturally shallow: we deepen it to about 9 m,
+        // so ships can sail in. Along the shore with a short, steep "quay" slope.
+        // Area: x -250..10 m, z from 60 m to the north edge of the map, with a 20 m transition at the edges.
+        private static void DeepenBay()
+        {
+            const float Deep = -9f;
+            int changed = 0;
+            for (int j = 0; j < _nz; j++)
+            {
+                float z = _z0 + j * _g;
+                if (z < 60f) continue;
+                for (int i = 0; i < _nx; i++)
+                {
+                    float x = _x0 + i * _g;
+                    if (x < -250f || x > 10f) continue;
+                    int k = j * _nx + i;
+                    float h = _h[k];
+                    if (h >= 0f) continue;
+                    float wgt = Mathf.Clamp01((x + 250f) / 20f) * Mathf.Clamp01((10f - x) / 20f) * Mathf.Clamp01((z - 60f) / 20f);   // the transition falls on land: no straight edge along the shore
+                    float target = Mathf.Min(h, Deep * Mathf.Clamp01(-h / 2.5f));
+                    float nh = Mathf.Lerp(h, target, wgt);
+                    if (nh < h - 0.01f) { _h[k] = nh; changed++; }
+                }
+            }
+            Plugin.Note("Cape Mercy: bay deepened (" + changed + " points, about " + (-Deep).ToString("F0") + " m).");
+        }
+
+        private static float H(int i, int j)
+        {
+            return _h[Mathf.Clamp(j, 0, _nz - 1) * _nx + Mathf.Clamp(i, 0, _nx - 1)];
+        }
+
+        // ------------------------------------------------------------ colours (fallback ground)
+
+        private static Color MatColor(byte m, float y)
+        {
+            switch (m)
+            {
+                // dark, greyish shades (the game's lights warm the colours, so they are kept muted)
+                case SHORE: return new Color(0.19f, 0.18f, 0.17f);   // dark gravel
+                case TUNDRA: return new Color(0.15f, 0.15f, 0.11f);  // (the pattern gives moss and dry grass)
+                case ROCK: return new Color(0.17f, 0.17f, 0.18f);    // dark grey rock
+                case SNOW: return new Color(0.70f, 0.72f, 0.76f);    // dull, greyish snow
+                case LAKE: return new Color(0.48f, 0.57f, 0.64f);    // frozen lake
+                case VILLAGE: return new Color(0.18f, 0.16f, 0.14f); // trodden earth
+                default:                                             // sea floor: dark gravel
+                    float t = Mathf.InverseLerp(0f, -15f, y);
+                    return Color.Lerp(new Color(0.19f, 0.18f, 0.17f), new Color(0.10f, 0.11f, 0.11f), t);
+            }
+        }
+
+        // a simple "random" that always gives the same value for a grid point (for small colour changes)
+        private static float Hash(int i, int j)
+        {
+            uint x = (uint)(i * 73856093) ^ (uint)(j * 19349663);
+            x ^= x >> 13; x *= 0x5bd1e995; x ^= x >> 15;
+            return (x & 0xFFFF) / 65535f;
+        }
+
+        // value noise (0..1) measured in world metres, always the same
+        private static float VNoise(float x, float z)
+        {
+            int xi = Mathf.FloorToInt(x), zi = Mathf.FloorToInt(z);
+            float fx = x - xi, fz = z - zi;
+            fx = fx * fx * (3f - 2f * fx); fz = fz * fz * (3f - 2f * fz);
+            float a = Hash(xi, zi), b = Hash(xi + 1, zi), c = Hash(xi, zi + 1), d = Hash(xi + 1, zi + 1);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fz);
+        }
+
+        private static float Fbm(float x, float z)
+        {
+            return 0.5f * VNoise(x, z) + 0.3f * VNoise(x * 2.1f + 17f, z * 2.1f - 5f) + 0.2f * VNoise(x * 4.3f - 9f, z * 4.3f + 3f);
+        }
+
+        // The surface pattern per ground type (the colour is already the type's base colour).
+        private static Color Detail(byte m, Color c, float x, float z)
+        {
+            float big = Fbm(x / 9f, z / 9f);          // big patches (~10 m)
+            float mid = Fbm(x / 2.2f + 40f, z / 2.2f); // medium (~2 m)
+            float fine = Hash(Mathf.FloorToInt(x * 2.5f), Mathf.FloorToInt(z * 2.5f)); // fine grain
+            switch (m)
+            {
+                case TUNDRA:
+                {
+                    // patches of moss (dark green) and dry grass (brown), here and there pale lichen
+                    Color moss = new Color(0.11f, 0.13f, 0.08f), dry = new Color(0.19f, 0.16f, 0.11f);
+                    Color t = Color.Lerp(moss, dry, Mathf.SmoothStep(0.25f, 0.75f, big));
+                    t *= 0.85f + 0.3f * mid;
+                    if (fine > 0.93f) t = Color.Lerp(t, new Color(0.28f, 0.28f, 0.22f), 0.6f);
+                    if (fine < 0.05f) t *= 0.7f;
+                    return t;
+                }
+                case ROCK:
+                {
+                    Color r = c * (0.75f + 0.5f * big) * (0.9f + 0.2f * mid);
+                    float crack = Mathf.Abs(Fbm(x / 3.5f - 11f, z / 1.8f + 7f) - 0.5f); // layered cracks
+                    if (crack < 0.025f) r *= 0.55f;
+                    return r * (0.93f + 0.14f * fine);
+                }
+                case SHORE:
+                {
+                    // gravel: small stones of different shades
+                    float peb = Hash(Mathf.FloorToInt(x * 4f), Mathf.FloorToInt(z * 4f));
+                    return c * (0.7f + 0.6f * peb) * (0.9f + 0.2f * big);
+                }
+                case SNOW:
+                {
+                    Color s = c * (0.94f + 0.08f * mid + 0.03f * fine);
+                    // the dark ground shows through the thin snow here and there
+                    float thin = Mathf.SmoothStep(0.72f, 0.82f, big);
+                    return Color.Lerp(s, MatColor(ROCK, 1f) * 0.9f, thin * 0.8f);
+                }
+                case LAKE:
+                    return c * (0.95f + 0.1f * big);
+                default:
+                    return c * (0.85f + 0.3f * mid) * (0.95f + 0.1f * fine);
+            }
+        }
+
+        private const int TexPerCell = 3; // the colour map has this many pixels per grid cell
+
+        private static Texture2D MakeColorMap()
+        {
+            int w = _nx * TexPerCell, hgt = _nz * TexPerCell;
+            var tex = new Texture2D(w, hgt, TextureFormat.RGB24, true);
+            tex.name = "cape mercy ground colours";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.anisoLevel = 8;
+            var px = new Color32[w * hgt];
+            for (int ty = 0; ty < hgt; ty++)
+            {
+                float gy = (ty + 0.5f) / TexPerCell - 0.5f;
+                int j0 = Mathf.Clamp(Mathf.FloorToInt(gy), 0, _nz - 1), j1 = Mathf.Min(j0 + 1, _nz - 1);
+                float fy = Mathf.Clamp01(gy - j0);
+                for (int tx = 0; tx < w; tx++)
+                {
+                    float gx = (tx + 0.5f) / TexPerCell - 0.5f;
+                    int i0 = Mathf.Clamp(Mathf.FloorToInt(gx), 0, _nx - 1), i1 = Mathf.Min(i0 + 1, _nx - 1);
+                    float fx = Mathf.Clamp01(gx - i0);
+                    float x = _x0 + gx * _g, z = _z0 + gy * _g;
+                    // the type of the four neighbouring grid points, with a noise-blurred edge
+                    float jx = fx + (VNoise(x * 0.7f, z * 0.7f) - 0.5f) * 0.8f;
+                    float jz = fy + (VNoise(x * 0.7f + 31f, z * 0.7f) - 0.5f) * 0.8f;
+                    int ii = jx < 0.5f ? i0 : i1, jj = jz < 0.5f ? j0 : j1;
+                    int k = jj * _nx + ii;
+                    float y = Mathf.Lerp(Mathf.Lerp(_h[j0 * _nx + i0], _h[j0 * _nx + i1], fx),
+                                         Mathf.Lerp(_h[j1 * _nx + i0], _h[j1 * _nx + i1], fx), fy);
+                    Color c = Detail(_mat[k], MatColor(_mat[k], y), x, z);
+                    px[ty * w + tx] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, false);
+            return tex;
+        }
+
+        private static Material MakeMaterial(Texture2D colors, out string from)
+        {
+            Material src = null;
+            from = "Standard (the game's island material was not found)";
+            if (Refs.islands != null)
+            {
+                foreach (Transform t in Refs.islands)
+                {
+                    if (t == null || src != null) continue;
+                    foreach (MeshRenderer mr in t.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr != null && mr.name.StartsWith("island_terrain_original") && mr.sharedMaterial != null
+                            && mr.sharedMaterial.mainTexture != null)
+                        {
+                            src = mr.sharedMaterial;
+                            from = "the game's island material '" + src.name + "' (shader " + src.shader.name + ", " + t.name + ")";
+                            break;
+                        }
+                    }
+                }
+            }
+            Material m = src != null ? new Material(src) : new Material(Shader.Find("Standard"));
+            m.name = "cape mercy ground";
+            m.mainTexture = colors;
+            m.mainTextureScale = Vector2.one;
+            m.mainTextureOffset = Vector2.zero;
+            m.color = Color.white;
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.05f);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+            if (m.HasProperty("_DetailAlbedoMap")) m.SetTexture("_DetailAlbedoMap", null);
+            return m;
+        }
+
+        // ------------------------------------------------------------ building the ground (fallback)
+
+        private static Mesh MakeChunkMesh(int ci, int cj, int w, int d, int step, string name, bool skirt = true)
+        {
+            int vw = w / step + 1, vd = d / step + 1;
+            var verts = new List<Vector3>(vw * vd);
+            var norms = new List<Vector3>(vw * vd);
+            var uvs = new List<Vector2>(vw * vd);
+            var idx = new List<int>((vw - 1) * (vd - 1) * 6);
+            for (int b = 0; b < vd; b++)
+            {
+                int j = Mathf.Min(cj + b * step, cj + d);
+                for (int a = 0; a < vw; a++)
+                {
+                    int i = Mathf.Min(ci + a * step, ci + w);
+                    float x = _x0 + i * _g, z = _z0 + j * _g;
+                    float dx = (H(i + 1, j) - H(i - 1, j)) / (2f * _g);
+                    float dz = (H(i, j + 1) - H(i, j - 1)) / (2f * _g);
+                    verts.Add(new Vector3(x, H(i, j), z));
+                    norms.Add(new Vector3(-dx, 1f, -dz).normalized);
+                    uvs.Add(new Vector2((i + 0.5f) / _nx, (j + 0.5f) / _nz));
+                }
+            }
+            for (int b = 0; b < vd - 1; b++)
+                for (int a = 0; a < vw - 1; a++)
+                {
+                    int p = b * vw + a, q = p + 1, r = p + vw, s = r + 1;
+                    if (Mathf.Max(Mathf.Max(verts[p].y, verts[q].y), Mathf.Max(verts[r].y, verts[s].y)) < SkipBelow) continue;
+                    idx.Add(p); idx.Add(r); idx.Add(s);
+                    idx.Add(p); idx.Add(s); idx.Add(q);
+                }
+            if (idx.Count == 0) return null;
+
+            // "Skirt": a short band hanging down along the chunk's edges. If the neighbouring chunk is shown
+            // at another level of detail, it hides the thin gaps that open between them.
+            if (skirt)
+            {
+                float drop = 0.6f + 0.5f * step * _g;
+                var edges = new List<int[]>();
+                var e0 = new int[vw]; var e1 = new int[vw];
+                for (int a = 0; a < vw; a++) { e0[a] = a; e1[a] = (vd - 1) * vw + a; }
+                var e2 = new int[vd]; var e3 = new int[vd];
+                for (int b = 0; b < vd; b++) { e2[b] = b * vw; e3[b] = b * vw + vw - 1; }
+                edges.Add(e0); edges.Add(e1); edges.Add(e2); edges.Add(e3);
+                foreach (int[] e in edges)
+                {
+                    int start = verts.Count;
+                    for (int n = 0; n < e.Length; n++)
+                    {
+                        Vector3 v = verts[e[n]];
+                        verts.Add(new Vector3(v.x, v.y - drop, v.z));
+                        norms.Add(norms[e[n]]);
+                        uvs.Add(uvs[e[n]]);
+                    }
+                    for (int n = 0; n < e.Length - 1; n++)
+                    {
+                        if (Mathf.Max(verts[e[n]].y, verts[e[n + 1]].y) < SkipBelow) continue;
+                        int p = e[n], q = e[n + 1], r = start + n, s = start + n + 1;
+                        // visible from both sides
+                        idx.Add(p); idx.Add(q); idx.Add(s); idx.Add(p); idx.Add(s); idx.Add(r);
+                        idx.Add(p); idx.Add(s); idx.Add(q); idx.Add(p); idx.Add(r); idx.Add(s);
+                    }
+                }
+            }
+
+            var mesh = new Mesh { name = name };
+            if (verts.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(idx, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static void Build()
+        {
+            LoadMap();
+
+            Vector3 pos = FloatingOriginManager.instance.RealPosToShiftingPos(RealCenter());
+            pos.y = 0f;
+
+            _root = new GameObject("Cape Mercy");
+            _root.transform.SetParent(Refs.shiftingWorld, true);
+            _root.transform.position = pos;
+            _root.transform.rotation = Quaternion.identity;
+            float s = Mathf.Clamp(CfgScale.Value, 0.02f, 1f);
+            float sv = Mathf.Clamp(CfgHeightScale.Value, 0.02f, 1f);
+            _root.transform.localScale = Vector3.one;
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Vector3 globe0 = FloatingOriginManager.instance.GetGlobeCoords(_root.transform);
+            // 1) Unity Terrain with real textures (this is the normal way)
+            if (CfgTerrain.Value)
+            {
+                try
+                {
+                    string info = IslandTerrain.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, _mat, s, sv, DataDir());
+                    LogNearbyIslands();
+                    Plugin.Note("Cape Mercy built (terrain): " + CfgLat.Value.ToString("F3") + " N, " + CfgLon.Value.ToString("F3") + " E (the game reads "
+                        + globe0.z.ToString("F3") + " N, " + globe0.x.ToString("F3") + " E); " + info + "; " + sw.ElapsedMilliseconds + " ms.");
+                    // the lighthouse first: it levels the ground under itself, the stones come after it
+                    try { Plugin.Note("Cape Mercy " + Lighthouse.Build(_root.transform, DataDir()) + "."); }
+                    catch (Exception le) { Plugin.Note("ERROR: the lighthouse was not built: " + le); }
+                    try { Plugin.Note("Cape Mercy " + IslandRocks.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, _mat) + "."); }
+                    catch (Exception re) { Plugin.Note("ERROR: the rocks were not built: " + re); }
+                    try { Plugin.Note("Cape Mercy " + TradeHouse.Build(_root.transform) + "."); }
+                    catch (Exception te) { Plugin.Note("ERROR: the trading house was not built: " + te); }
+                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildFishHouse(_root.transform) + "."); }
+                    catch (Exception fe) { Plugin.Note("ERROR: the fish house was not built: " + fe); }
+                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildWhaleStation(_root.transform) + "."); }
+                    catch (Exception we) { Plugin.Note("ERROR: the whale station was not built: " + we); }
+                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildInn(_root.transform) + "."); }
+                    catch (Exception ie) { Plugin.Note("ERROR: the inn was not built: " + ie); }
+                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildBoathouse(_root.transform) + "."); }
+                    catch (Exception be) { Plugin.Note("ERROR: the boathouse was not built: " + be); }
+                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildVillage(_root.transform) + "."); }
+                    catch (Exception ve) { Plugin.Note("ERROR: the village things were not built: " + ve); }                    BuildIce();
+                    return;
+                }
+                catch (Exception e)
+                {
+                    Plugin.Note("The terrain failed, building the old mesh ground instead. Error: " + e);
+                    foreach (Transform ch in _root.transform) UnityEngine.Object.Destroy(ch.gameObject);
+                }
+            }
+            // 2) fallback: the old ground made of mesh chunks
+            _root.transform.localScale = new Vector3(s, sv, s);
+            Texture2D colors = MakeColorMap();
+            long texMs = sw.ElapsedMilliseconds;
+            string matFrom;
+            Material mat = MakeMaterial(colors, out matFrom);
+
+            GameObject ground = new GameObject("ground");
+            ground.transform.SetParent(_root.transform, false);
+
+            int chunks = 0, nearTris = 0, farTris = 0;
+            for (int cj = 0; cj < _nz - 1; cj += Chunk)
+            {
+                for (int ci = 0; ci < _nx - 1; ci += Chunk)
+                {
+                    int w = Mathf.Min(Chunk, _nx - 1 - ci);
+                    int d = Mathf.Min(Chunk, _nz - 1 - cj);
+                    Mesh near = MakeChunkMesh(ci, cj, w, d, 1, "cape mercy ground " + ci + "," + cj);
+                    if (near == null) continue;
+                    Mesh mid = MakeChunkMesh(ci, cj, w, d, 2, "cape mercy ground mid " + ci + "," + cj);
+                    Mesh far = MakeChunkMesh(ci, cj, w, d, FarStep, "cape mercy ground far " + ci + "," + cj);
+
+                    GameObject piece = new GameObject("ground " + ci + "," + cj);
+                    piece.transform.SetParent(ground.transform, false);
+                    piece.layer = 14; // the game's island layer
+                    // the collider needs a mesh without the skirt; it overlaps the neighbours by one cell,
+                    // so nobody can slip through at the chunk edges
+                    int ki = Mathf.Max(0, ci - 1), kj = Mathf.Max(0, cj - 1);
+                    int kw = Mathf.Min(_nx - 1, ci + w + 1) - ki, kd = Mathf.Min(_nz - 1, cj + d + 1) - kj;
+                    piece.AddComponent<MeshCollider>().sharedMesh =
+                        MakeChunkMesh(ki, kj, kw, kd, 1, "cape mercy collider " + ci + "," + cj, false);
+
+                    GameObject g0 = new GameObject("near");
+                    g0.transform.SetParent(piece.transform, false);
+                    g0.layer = 14;
+                    g0.AddComponent<MeshFilter>().sharedMesh = near;
+                    MeshRenderer r0 = g0.AddComponent<MeshRenderer>();
+                    r0.sharedMaterial = mat;
+                    r0.shadowCastingMode = ShadowCastingMode.TwoSided;
+
+                    // three levels of detail: near, medium and far grid
+                    var lods = new List<LOD>();
+                    lods.Add(new LOD(0.25f, new Renderer[] { r0 }));
+                    if (mid != null)
+                    {
+                        GameObject gm = new GameObject("mid");
+                        gm.transform.SetParent(piece.transform, false);
+                        gm.layer = 14;
+                        gm.AddComponent<MeshFilter>().sharedMesh = mid;
+                        MeshRenderer rm = gm.AddComponent<MeshRenderer>();
+                        rm.sharedMaterial = mat;
+                        rm.shadowCastingMode = ShadowCastingMode.On;
+                        lods.Add(new LOD(0.06f, new Renderer[] { rm }));
+                    }
+                    if (far != null)
+                    {
+                        GameObject g1 = new GameObject("far");
+                        g1.transform.SetParent(piece.transform, false);
+                        g1.layer = 14;
+                        g1.AddComponent<MeshFilter>().sharedMesh = far;
+                        MeshRenderer r1 = g1.AddComponent<MeshRenderer>();
+                        r1.sharedMaterial = mat;
+                        r1.shadowCastingMode = ShadowCastingMode.On;
+                        lods.Add(new LOD(0f, new Renderer[] { r1 })); // 0 = never disappears
+                        farTris += far.triangles.Length / 3;
+                    }
+                    LODGroup lg = piece.AddComponent<LODGroup>();
+                    lg.SetLODs(lods.ToArray());
+                    lg.RecalculateBounds();
+
+                    chunks++;
+                    nearTris += near.triangles.Length / 3;
+                }
+            }
+
+            LogNearbyIslands();
+
+            Vector3 globe = FloatingOriginManager.instance.GetGlobeCoords(_root.transform);
+            Plugin.Note("Cape Mercy built: " + CfgLat.Value.ToString("F2") + " N, " + CfgLon.Value.ToString("F2") + " E (the game reads "
+                + globe.z.ToString("F3") + " N, " + globe.x.ToString("F3") + " E); scale " + s + ", height scale " + sv + "; map " + _nx + " x " + _nz + " points (" + _g + " m); "
+                + chunks + " mesh chunks, near " + nearTris + " / far " + farTris + " triangles; colour map "
+                + colors.width + " x " + colors.height + " (" + texMs + " ms), total " + sw.ElapsedMilliseconds + " ms; material: " + matFrom + ".");
+            BuildIce();
+        }
+
+        // The ice sheet round the island, the dock, the floe field and the wave shelter.
+        // If one of them fails, the island itself still stays.
+        private static void BuildIce()
+        {
+            if (!IslandIce.CfgOn.Value) return;
+            try
+            {
+                // the centres of the other islands and ports relative to ours (no ice round them)
+                var others = new List<Vector2>();
+                Vector3 c = RealCenter();
+                if (Refs.islands != null)
+                    foreach (Transform t in Refs.islands)
+                    {
+                        if (t == null) continue;
+                        Vector3 p = FloatingOriginManager.instance.ShiftingPosToRealPos(t.position) - c;
+                        others.Add(new Vector2(p.x, p.z));
+                    }
+                if (Port.ports != null)
+                    foreach (Port pt in Port.ports)
+                    {
+                        if (pt == null) continue;
+                        Vector3 p = FloatingOriginManager.instance.ShiftingPosToRealPos(pt.transform.position) - c;
+                        if (p.magnitude < 1500f) continue;   // no hole round our own port
+                        others.Add(new Vector2(p.x, p.z));
+                    }
+                Plugin.Note("Cape Mercy " + IslandIce.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, others, DataDir()) + ".");
+                try { Plugin.Note("Cape Mercy " + CapeMercyDock.Build(_root.transform) + "."); }
+                catch (Exception de) { Plugin.Note("ERROR: the dock was not built: " + de); }
+                // after the ice: the showroom needs the ice edge
+                try { Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + "."); }
+                catch (Exception pe) { Plugin.Note("ERROR: the prop catalogue failed: " + pe); }
+                if (IceFloes.CfgOn.Value)
+                {
+                    try
+                    {
+                        Plugin.Note("Cape Mercy " + IceFloes.Build(_root.transform, others, IslandIce.CfgClearAround.Value, DataDir()) + ".");
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Note("ERROR: the floe field was not built: " + e);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("ERROR: the ice sheet was not built: " + e);
+            }
+            try { Plugin.Note("Cape Mercy " + CapeMercyEnv.BuildWaveShelter(_root.transform) + ".");  }
+            catch (Exception e) { Plugin.Note("ERROR: the wave shelter was not created: " + e); }
+        }
+
+        // Cape Mercy's world is about 10 x 10 km: we log the nearest islands and ports,
+        // to see whether the ice field reaches into anything.
+        private static void LogNearbyIslands()
+        {
+            Vector3 c = RealCenter();
+            var found = new List<KeyValuePair<float, string>>();
+            if (Refs.islands != null)
+            {
+                foreach (Transform t in Refs.islands)
+                {
+                    if (t == null) continue;
+                    Vector3 p = FloatingOriginManager.instance.ShiftingPosToRealPos(t.position) - c;
+                    p.y = 0f;
+                    found.Add(new KeyValuePair<float, string>(p.magnitude, "island '" + t.name + "' " + Dir(p)));
+                }
+            }
+            if (Port.ports != null)
+            {
+                foreach (Port pt in Port.ports)
+                {
+                    if (pt == null) continue;
+                    Vector3 p = FloatingOriginManager.instance.ShiftingPosToRealPos(pt.transform.position) - c;
+                    p.y = 0f;
+                    found.Add(new KeyValuePair<float, string>(p.magnitude, "port [" + pt.portIndex + "] " + pt.GetPortName() + " " + Dir(p)));
+                }
+            }
+            found.Sort((a, b) => a.Key.CompareTo(b.Key));
+            var sb = new StringBuilder("Nearest islands/ports from the island's centre:");
+            for (int i = 0; i < found.Count && i < 8; i++)
+                sb.Append("\n    ").Append((found[i].Key / 1000f).ToString("F1")).Append(" km  ").Append(found[i].Value);
+            Plugin.Note(sb.ToString());
+        }
+
+        // bearing from the island's centre (degrees, north = 0, east = 90)
+        private static string Dir(Vector3 p)
+        {
+            float b = Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg;
+            if (b < 0f) b += 360f;
+            return "(bearing " + b.ToString("F0") + " deg)";
+        }
+
+        // ------------------------------------------------------------ where is it? (F9)
+
+        private static void SayWhere()
+        {
+            if (FloatingOriginManager.instance == null || Camera.main == null) return;
+            Vector3 me = FloatingOriginManager.instance.ShiftingPosToRealPos(Camera.main.transform.position);
+            Vector3 to = RealCenter() - me;
+            to.y = 0f;
+            float km = to.magnitude / 1000f;
+            float bearing = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+            if (bearing < 0f) bearing += 360f;
+            float myLat = me.z / 9000f + 36f, myLon = me.x / 9000f;
+            string text = "Cape Mercy: " + km.ToString("F1") + " km, bearing " + bearing.ToString("F0") + " deg"
+                + (_root == null ? " (not built yet)" : "");
+            Plugin.Note(text + "  | you are at: " + myLat.ToString("F3") + " N, " + myLon.ToString("F3") + " E");
+            if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(text, 6f);
+        }
+    }
+}
