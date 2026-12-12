@@ -34,11 +34,12 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             _cfgOn = cfg.Bind("TradeHouse", "Enabled", true, "The trading house and warehouse at the dock (the port's ledger and warehouse area move into it).");
-            _cfgX = cfg.Bind("TradeHouse", "X", -99f, "Middle of the building: metres east of the island's centre.");
+            _cfgX = cfg.Bind("TradeHouse", "X2", -104f, "Middle of the building: metres east of the island's centre (X2: moved 5 m west for the market hall; the old key X is dropped).");
             _cfgZ = cfg.Bind("TradeHouse", "Z", 122f, "Middle of the building (without the porch): metres north of the island's centre.");
             _cfgBearing = cfg.Bind("TradeHouse", "FrontBearing", 0f, "The long front side with the porch faces this direction (0 = north, the dock).");
             _cfgFloor = cfg.Bind("TradeHouse", "FloorHeight", 2.0f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
             BindTradePropsConfig(cfg);
+            BindMarketConfig(cfg);
             _cfgFireplace = cfg.Bind("TradeHouse", "Fireplace", true, "A brick fireplace with a chimney (and smoke) in the trading room, against the partition right of its door (the user's F9); independent of [Buildings] Chimneys.");
             BindHarbourConfig(cfg);
         }

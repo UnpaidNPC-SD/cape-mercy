@@ -18,7 +18,7 @@ namespace LampOilIsland
         private static int Main(string[] args)
         {
             string dir = Directory.GetCurrentDirectory();
-            bool self = false, lamps = false, fish = false, trade = false, boat = false, whale = false;
+            bool self = false, lamps = false, fish = false, trade = false, boat = false, whale = false, market = false;
             string exA = null, exB = null;
             for (int k = 0; k < args.Length; k++)
             {
@@ -28,6 +28,7 @@ namespace LampOilIsland
                 else if (a == "lamps") lamps = true;
                 else if (a == "fish") fish = true;
                 else if (a == "trade") trade = true;
+                else if (a == "market") market = true;
                 else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
@@ -76,9 +77,16 @@ namespace LampOilIsland
                 m = BoathousePlan.Build(x, z, yaw, floor, Leveled(x, z, yaw, floor, BoathousePlan.SiteX0, BoathousePlan.SiteX1, BoathousePlan.SiteZ0, BoathousePlan.SiteZ1), lamps);
                 tag = "boat"; pic = "csonakhaz_ellenorzes.png";
             }
+            else if (market)
+            {
+                x = -80.5; z = 118.5; yaw = 15; floor = 2.0;
+                Func<double, double, double> lv = Leveled(x, z, yaw, floor, MarketHallPlan.SiteX0, MarketHallPlan.SiteX1, MarketHallPlan.SiteZ0, MarketHallPlan.SiteZ1);
+                m = MarketHallPlan.Build(x, z, yaw, floor, (px, pz) => Math.Max(lv(px, pz), MarketHallPlan.IceY), lamps, true);
+                tag = "market"; pic = "vasarcsarnok_ellenorzes.png";
+            }
             else if (trade)
             {
-                x = -99; z = 122; yaw = 0; floor = 2.0;
+                x = -104; z = 122; yaw = 0; floor = 2.0;
                 Func<double, double, double> lv = Leveled(x, z, yaw, floor, TradeHousePlan.SiteX0, TradeHousePlan.SiteX1, TradeHousePlan.SiteZ0, TradeHousePlan.SiteZ1);
                 m = TradeHousePlan.Build(x, z, yaw, floor, (px, pz) => Math.Max(lv(px, pz), TradeHousePlan.IceY), lamps, lamps);
                 tag = "trade"; pic = "kereskedohaz_ellenorzes.png";

@@ -454,6 +454,8 @@ namespace LampOilIsland
                     catch (Exception we) { Plugin.Note("ERROR: the whale station was not built: " + we); }
                     try { Plugin.Note("Cape Mercy " + TradeHouse.BuildInn(_root.transform) + "."); }
                     catch (Exception ie) { Plugin.Note("ERROR: the inn was not built: " + ie); }
+                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildMarketHall(_root.transform) + "."); }
+                    catch (Exception mhe) { Plugin.Note("ERROR: the market hall was not built: " + mhe); }
                     try { Plugin.Note("Cape Mercy " + TradeHouse.BuildBoathouse(_root.transform) + "."); }
                     catch (Exception be) { Plugin.Note("ERROR: the boathouse was not built: " + be); }
                     try { Plugin.Note("Cape Mercy " + TradeHouse.BuildVillage(_root.transform) + "."); }

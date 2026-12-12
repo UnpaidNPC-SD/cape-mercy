@@ -59,7 +59,7 @@ namespace LampOilIsland
                 return true;
             if (_cfgWhaleOn != null && _cfgWhaleOn.Value && InRect(x, z, _cfgWhaleX.Value, _cfgWhaleZ.Value, _cfgWhaleBearing.Value, 9f, -9f, 30f))
                 return true;
-            if (InnBlocks(x, z) || BoatBlocks(x, z) || VillageBlocks(x, z) || PropsBlocks(x, z)) return true;
+            if (InnBlocks(x, z) || MarketBlocks(x, z) || BoatBlocks(x, z) || VillageBlocks(x, z) || PropsBlocks(x, z)) return true;
             return false;
         }
 

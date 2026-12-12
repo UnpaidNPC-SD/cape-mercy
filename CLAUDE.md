@@ -564,7 +564,15 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   hall centre (-80.5, 118.5), FrontBearing 15; trading house X -99 -> -104 (its woodshed -92.5 -> -97.5); a market square
   between hall, trading house and inn; a village path behind the waterfront row (whale station -> fish house -> square ->
   inn -> boathouse); dwellings 10 x 7 m: (-110.5, 101) bearing 355 and (-61, 101) bearing 340, each with a woodshed.
-  Nothing built yet.
+  APPROVED by the user ("Igen, építsd"). BUILT (structure only, to be tested): MarketHallPlan.cs (rule-based; offline
+  `dotnet run --project tools\BuildingCheck -- market` (+ `lamps`) -> rajzok\vasarcsarnok_ellenorzes.png: NO FAULTS; high
+  back windows y 2.5..3.25 = on the panel grid), game: TradeHouse.Market.cs BuildMarketHall (Island.cs, after the inn),
+  [MarketHall] Enabled, X -80.5, Z 118.5, FrontBearing 15, FloorHeight 2.0, Stove true (independent of [Buildings] Chimneys);
+  ground = max(terrain, ice 1.15), site lowered to floor - 0.35; rocks skip it (MarketBlocks in BlocksAny). Trading house
+  moved: [TradeHouse] X2 -104 (renamed key; offline `-- trade` now at -104: NO FAULTS), woodshed [Village] Woodsheds4
+  "-48.1,130.7,315; -97.5,114.4,0; -126.5,113.4,0". NEXT (after the user's game test): the stalls' fittings (counters with
+  room for the NPC sellers, shelves/racks, goods; anchor points for the Economy thread like TradeHouse.CounterTopLocal),
+  then the dwellings and the path.
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.
