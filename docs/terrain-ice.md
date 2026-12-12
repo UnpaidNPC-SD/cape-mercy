@@ -1,0 +1,54 @@
+# Ground, ice, floes, region look, rocks, dock
+
+- Cape Mercy ground with textures (Island.cs + IslandTerrain.cs). Land raised +1 m (Island.RaiseLand,
+  [Island] LandRaiseM; 4 m was too much).
+- Inner ice sheet (IslandIce.cs): a FLOATING mesh in 128 m chunks (top with the game's terrain shader +
+  a 2 m blend map per chunk), the edge cut smoothly with marching squares + a vertical wall down to the
+  bottom; wall and bottom use the same Standard material as the floes. Radius 1260 m, snow Snow007A +
+  bare ice Ice002 tinted blue ([Ice] IceBlueTint; Snow006 NOT on the open ice, it has footprints),
+  ridges max 4.5 m ([Ice] RidgeHeight). In the bay the area spanned by the user's 4 F9 points (+22 m)
+  is ice-free (IslandIce._bayOpen); a 25 m (+-6 m) wide, gently winding channel (max ~30 m off) from
+  x=-120, north from the bottom of the bay (z=110). Bay water deepened to ~9 m (Island.DeepenBay).
+  On the bay's ice strip (dock zone) trodden snow Snow006 ([Ice] BaySnowTexture), no cracks.
+  Our own port is skipped when cutting ice holes round ports.
+  Seams fixed (2026-12-12, user's F9 at x 898 z -250): cracks/ridges (Line) now use LineFbm = turned + warped octaves (plain
+  value noise made long straight N-S / E-W bare-ice bands); the top's control-map uv = local m / 128 (the terrain shader maps
+  uv 0..1 onto the first..last texel centre; the old uv shifted the map up to 1 m at chunk edges). Ridges moved a little.
+  Side effect: the moved ridges put a 3 m wedge onto the bay's dock strip (user's screenshots) -> IslandIce.DockZone (x -260..40, z 90..177,
+  soft edges) = no pressure ridges there (the control map's 'dock' uses the same function). Old Terrain version: IslandIce.cs.terrain.bak.
+- Outer ice floe field (IceFloes.cs): ~4100 static, FLOATING floes; size mix from the user: 50% large
+  (34-68 m radius), 20% medium (17-30), 30% small (6-14), shrinking outwards to 40%. Own mesh: snow top,
+  Ice002 side and bottom, 2.8 m thick, 0.5 m above water, out to 5 km, 600 m chunks with MeshColliders.
+- NEW (to be tested, 2026-12-12) floe field REWORK (user: natural sea ice, not evenly spread pieces): layout + shapes in
+  FloeLayout.cs (pure C#, also compiled by tools\FloePreview: `dotnet run --project tools\FloePreview` -> rajzok\jegtablak.png:
+  old | new by kind | zooms NW/S/far E | one ridged floe oblique). Power-diagram cells (Poisson seeds of varying size) = floes,
+  shrunk by half the lane; cells kept by an ice-cover field (packed fields + loose ice + long leads + the north channel lane).
+  Kinds by ICE AREA (user): [IceFloes] MixLarge 0.40 (smooth, rounded, gently wavy), MixBroken 0.35 (plates split by
+  0.5-2 m cracks, drifted/tilted), MixRidged 0.25 (two plates, one rafted 0.55 m up, rubble mound 1.5-4.5 m + tilted blocks
+  along the crack); RidgeSideBearing 295 (more ridging W/NW), CalmSideBearing 180 (big calm floes S), LaneMin 2.5 / LaneMax 30,
+  Leads 1, PackLevel 0.40, SizeScale 1. Preview: 7042 floes, 9.9 km2 ice (old 4310 / 6.2), ~790k render vertices (old ~300k),
+  separate simpler collider mesh (no blocks/bottoms), layout ~0.5 s. FloeParams.Extent (0..1) is for a later summer field
+  (Climate thread). IslandIce.cs untouched (W/NW edge ridging there = possible later).
+  Game round 1 (user: 59 fps but felt slower; the dark tilted ridge blocks looked bad, "not needed if it is faster"):
+  [IceFloes] RidgeBlocks false (only the snowy mound; 790k -> 594k render vertices), CastShadows false (floes only receive).
+- CapeMercyEnv.cs: wave damping with Crest.OceanDepthCache (reflection, layer 14, 3.2 km) and an own
+  region (a copy of "Region Medi", Tamarack method, 8 km), because after a teleport the game keeps the
+  old region's colours (e.g. Al'Ankh). The copy keeps the name "Region Medi" (Simple Tides and Tamarack
+  look regions up by that name) and portRegion medi.
+- NEW (to be tested): arctic region look (CapeMercyEnv.MakeArctic): our region gets its OWN WeatherSet /
+  VolufogSet copies and sky materials (so Aestrin is untouched), then colours are desaturated and
+  cooled, fog denser, sunlight duller. [Environment] ArcticLook, ArcticDesaturation 0.45,
+  ArcticCoolness 0.6, ArcticFogMultiplier 1.6, ArcticSunlight 0.85. The report logs before/after values.
+- NEW (to be tested): stronger wave damping (storm waves still flooded the bay): only during the Crest
+  depth capture (PopulateCache is synchronous) a hidden "false sea floor" disc at -2 m inside the ice ring
+  (+60 m, fading to -45 m over 450 m) is put on layer 14, then destroyed. [Environment] CalmInsideIce,
+  CalmDepthM. Floes share IslandIce.WallMaterial / WallTile (same side colour as the ice sheet wall).
+- IslandRocks.cs: about 2100 flat-sided stones/boulders built in code (fixed layout, the terrain's Rock031
+  picture, triplanar projection), 96 m chunks, stones above 0.6 m collide, layer 14. Denser on rocky parts
+  and the shore, rare groups on the tundra, none at the dock. [Rocks] Density, Size, TextureSize.
+- CapeMercyDock.cs: the user wants NO deck/quay. Wooden posts (r 0.24 m, down to the bottom) on the
+  northern edge of the ice strip (found with IslandIce.OpenAt), x -150..-74, every 12 m, tops at 2.1 m;
+  on top a copy of the game's mooring bollard ([Dock] BollardTemplate, default "dock_mooring M"; the user
+  wants the WOODEN cylindrical one, not the metal "back"; the log lists the kinds). Built AFTER the ice.
+  Textures (wood) to be revisited later.
+- Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.

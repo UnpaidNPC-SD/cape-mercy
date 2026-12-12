@@ -1,0 +1,28 @@
+# Effects thread: lights, smoke, lamps, lit windows
+
+## Effects thread (VFX + SFX; from 2026-12-12, user's decision)
+- Every effect is handled by ONE separate thread (session) from now on: lights (lighthouse, lamps, lit windows, fire glow),
+  smoke, particles, emissive/glow materials, sounds. Other threads only call the effect helpers (e.g. ChimneySmoke) and
+  leave changing them to the Effects thread.
+- Existing effects (2026-12-12): Lighthouse.cs (point light, beams, far glow/halo, lens); TradeHouse.Smoke.cs (ChimneySmoke +
+  SmokeWind, used by BuildModel and the whale tryworks); TradeHouse.LitWindows.cs (emissive panes + glow quads);
+  oil lamps (below); fireplace firebox = "dark" lit-window material. NO sound effects yet (no AudioSource anywhere in the mod).
+- NEW (to be tested) OIL LAMPS (TradeHouse.Lamps.cs; user: model = the game's 'lantern M big', lit evening to morning, places:
+  entrances outside + walkable rooms inside + harbour/paths). MakeLamp = static copy of the lantern's LOOKS + from the game's own
+  ShipItemLight (private fields via AccessTools): its flame ParticleSystem (Instantiate of that child, everything but renderers/
+  particles stripped), its lit "paper" material on the glass slot, a point Light with the game lantern's colour/intensity (the
+  report line "lamps:" gives the values found); a camera-facing additive glow (Lighthouse.GlowTexture). TickLamps (Island.Tick):
+  [Lamps] OnHour 18 / OffHour 6, FadeMinutes 20, AlwaysOn false (true for testing), Flicker 0.08, only the nearest MaxLights 8
+  real lights within LightDistance 70 m (the rest: flame + glow), Brightness, RangeScale, Glow 0.5, GlowSize 1.1, Model.
+  Validator side: BuildingKit.Lantern = one PartKind.Lamp box BuildingRules.LanternW/H/D (0.35 x 0.56 x 0.28), material
+  "lantern" (not drawn: the game model goes there); LightSpec has Top/Side/Outdoor; LampDrop 0.16 (0.15 hit the GAP band
+  under a bracket arm). All 4 houses `-- <house> lamps` NO FAULTS. Places: trading house 2 over the counter (truss 3.75/6.25,
+  z -1.2), warehouse (-3.75, 0.5), wall lamps beside the front door (5.75) and the barn door (-2.5) at 2.75 under the porch;
+  inn: hall trusses -2.25 / 2.25, entrance wall lamp in the porch right of the door (1.3, 2.5); the old back-door lamp gone;
+  fish house: over the big table (-6, 0) + barn door wall lamp (2.4); boathouse: walkway + workshop (inside), side door wall
+  lamp (-3.25) and gate lamp on the gate wall (z 2.85, 3.2 m). Lantern posts: the game's 'lantern post' + a lantern under the
+  arm end (PostHook: found from the post's mesh, the report says where): the whale station's post (lit now) and [Lamps] Posts
+  "-116.5,134,0; -84,134,0" on the dock (temporary, rocks skip 3 m). Game round 1 (user): dock posts turned 90 deg right ->
+  [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
+  0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key).
+

@@ -1,0 +1,52 @@
+# Fittings of the buildings
+
+- WHALE STATION FITTINGS (user: "furnish the whale station"; TradeHouse.WhaleProps.cs, called after BuildModel; [WhaleStation]
+  Props true, independent of [Buildings] Furniture; TryworksSmoke true; LanternPost true). House frame of WhaleStationPlan.
+  Built in code (the game has no whaling gear): capstan on the centre line at x -2.25 (drum, head, 2 crossing bars, reach
+  1.5 m, collider), hauling rope off the drum along the deck through the arch and 14 m down the slipway on the cleats, 2 rope
+  coils (-0.6, 3.8), tryworks in the SW corner (brick 2.4 x 1.3 x 0.95 at (-3.5, -3.75), 2 iron try-pot rims, fire holes
+  facing the deck, stack with ChimneySmoke), flensing-spade rack on the N edge (x 0.7..3.1, rail 1.5 m, 4 spades leaning
+  13 deg), mincing block (1.3, -3.7). Game props (PROPS_list keys): 5 x barrel water (= the lamp oil barrel's model) NW,
+  crate of firewood + 2 buckets by the tryworks, axe + 2 slicing knives M on the block, basket A, lantern post (4.3, -4.1)
+  unlit. Kept free: flensing floor x 0..5 / z +-2.5, the steps' landing, the jaw bones' feet. CheckWhaleFittings -> report
+  "fittings check". Not seen in the game yet.
+- BOATHOUSE FITTINGS (user: "furnish the boathouse too"; TradeHouse.BoatProps.cs, called after the whaleboat in BuildBoathouse;
+  [Boathouse] Props true, independent of [Buildings] Furniture). BoathousePlan frame (inner faces x +-5.8, z +-3.3; workshop
+  x -5.8..-3.5). Code-built: workbench on the south wall (x -5.7..-3.7, top 0.9, shelf, back board below the window sill),
+  2 sawhorses with a strake plank (x -4.6, z -1.75), rope coils on both walkways (x -2.6). Game props: hammer, axe, oakum on
+  the bench; 3 oars leaning on the back wall (z -0.85..), 2 oars lying on the south walkway; oakum + bucket NW corner; crate
+  of fishing hooks + bucket north walkway; basket A south walkway by the gate. Kept free: the boat bay (whaleboat), back door,
+  side door. CheckBoatFittings -> the report's boathouse line "fittings check". Not seen in the game yet.
+- ROPE COILS + WOODSHEDS (user's screenshot: "the rope looks odd everywhere" = the coils were two plain drums with the rope
+  picture; "the firewood places look randomly dropped next to the houses"): TradeHouse.RopeCoil (BoatProps.cs) = smooth rope
+  rings (new MB.Ring, a torus with smooth normals, rope r 2.8 cm, u along the rope) side by side from the outside in, layers a
+  little narrower (domed); used by the boathouse (2) and the whale station (1). The whaleboat's line tubs (WhaleBoatModel.cs,
+  Boats thread) still have a flat disc of line. Woodsheds: [Village] Woodsheds3 (renamed, so the old values are dropped)
+  "-48.1,130.7,315; -92.5,114.4,0; -126.5,113.4,0" = the back yard of each house with a stove: 3 m behind the back wall at the
+  kitchen / stove end, open front + chopping block facing the house (inn: behind the kitchen by its back door, house-local
+  (7.5, -7.6); trading house: behind the trading room (6.5, -7.6); fish house: behind the tryworks by the back door (8.5, -7.6)).
+  Ground there varies <= 0.3 m (map probe).
+- TRADING ROOM FITTINGS (user: "take the ledger out, the Economy thread places it; a bigger table with room behind it for the
+  NPC, and shop shelves"; TradeHouse.TradeProps.cs, called after BuildModel in TradeHouse.Build; [TradeHouse] Props true,
+  independent of [Buildings] Furniture). House frame of TradeHousePlan: trading room x 1.6..8.8, z -4.3..4.3. Code-built shop
+  counter x 2.0..7.6, z -1.2 (depth 0.65, top 1.0, panelled front to the customers, shelf on the trader's side, collider),
+  its TOP KEPT FREE for the ledger; a 1.2 m passage at its east end; 2.3 m free floor behind it for the trader. For the
+  Economy thread: TradeHouse.CounterTopLocal (middle of the counter top) and TraderLocal (where the NPC stands), house frame
+  -> TradeHouse.ToIsland. Two tall shop shelves (2.32 m, 4 boards) on the back wall either side of its window (x 1.7..5.05,
+  6.45..8.7), filled with game props (tobacco crates, coffee boxes, candle crates, lamp oil bottles, bottles; lanterns e, lantern m,
+  candles); crate generic goods + coffee box + tobacco in the front corner by the partition. Kept free: front door's way in,
+  partition door, the passage, the trader's floor, the stove's place (8.0, 1.5). CheckTradeFittings -> the report's trading
+  house line "fittings check". Not seen in the game yet.
+  Round 2 (user's screenshots: items reached into the shelves' dividers/boards; "a fireplace at F9 right of the door";
+  "furnish the warehouse too"): shelves 0.5 m deep, FillRow fills BAY BY BAY (between the dividers, board top .. next board),
+  spread evenly; CheckRoomFittings: every item "on shelf" must lie inside one bay (else "reaches out of its bay").
+  FIREPLACE (TradeHousePlan, rule-based, validated: offline `-- trade` and `-- trade lamps` NO FAULTS): user's F9 = island
+  (-96.7, 124.4) = house (2.3, 2.4) -> brick K.Fireplace (new BuildingKit module = a Stove-kind part) against the partition's
+  east face x 1.6..2.2, z 1.75..3.25, h 1.2; glowing firebox ("dark" = lit-window material), mantel shelf, hearth stone,
+  K.Chimney through the front roof slope + smoke. [TradeHouse] Fireplace true (independent of [Buildings] Chimneys). The
+  corner crate moved to the front-EAST corner. WAREHOUSE FITTINGS (WarehouseFittings, same file; it is the port's warehouse
+  area, so the middle x -7.3..0.1, z -2.4..2.4 stays FREE for bought goods): 3 barrel water on the west wall between its
+  windows, crate salmon (e) / crate tea (good) in the west corners, barrel + crate grain + salt barrels on the back wall between
+  its windows, 2 salt barrels stacked by the partition, salt barrels beside the barn door's open leaves (x -6.67..-5.5,
+  -3..-1.83), crate generic goods + crate of firewood in the front-east corner, crate iron along the partition (z -2.85).
+  Kept free: barn door way, back door + leaf (x -6.84..-6), partition door + leaf. Report: "warehouse fittings ... check".

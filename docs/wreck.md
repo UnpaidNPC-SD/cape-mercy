@@ -1,0 +1,32 @@
+# Wreck
+
+- Wreck (Horror): built from the game's own ships at runtime (like Terra Incognita; idea only, no code copied).
+  Own thread (Wreck). PLACE (user's F9, final, 2026-12-12): island-local x 865.2, z -588.6 (44.935 N, -2.904 E),
+  1046 m from the centre, bearing 124 (SE), INSIDE the solid inner ice sheet ~137 m from its edge (edge at 1183 m
+  there) - on purpose, the user did NOT want it near the edge. Nearest floe ~230 m. The village (bay) is ~1.2 km away
+  behind the island. Vanilla boats in memory (scene names): dhow small/medium/large, junk small/medium/large,
+  medi small/medium (Aestrin), no European three-master. User's choice: the BRIG ("medi medium") + a broken third mast stump.
+  NEW (to be tested) Wreck.cs v1: Island.BuildIce calls Wreck.Build after the ice (ice top by a layer-14 raycast); not found
+  -> Wreck.Tick retries every 15 s for 10 min. Copies the LOD0 MeshRenderers of the scene boat "BOAT <[Wreck] Boat>" (not
+  NPC/WALK; SkipParts regex: sails, water masks, triggers...), materials copied + weathered ([Wreck] Weathering 0.35), all on
+  layer 14, MeshColliders except NoColliderParts (ropes, yards...). Bow found by rudder/bowsprit ([Wreck] FlipBow). Pose:
+  Heading 215, ListDeg 13 (port), PitchDeg 3 (bow up), waterline LiftM 0.4 above the ice top (waterline from the source's
+  float height, or WaterlineM). Third mast: the main mast's lower mesh cut into a stump (StumpHeight 2.6 over the deck found by a
+  ray onto the wreck, StumpSplinters 0.45, StumpAft 0.7 x fore-main distance aft of the main), the broken-off top lies across the
+  low side down onto the ice (FallenMast); non-readable mesh -> a code-made spar. Survey of the source boat's parts ->
+  BepInEx\CapeMercy_wreck_survey.txt; the report line gives size, masts, waterline, ice top, stump.
+  Game round 1 (user: "the ship is atmospheric"; faults): white capsules = the game's climbing targets 'tp_target_*'
+  (Default-Material) -> parts with Default-Material are skipped, SkipParts2 (renamed) adds tp_target|purchase|ui|fender (the
+  shipyard's 'purchase boat UI' was copied too); floating coils = 'mooring_rope_*_right' thrown to the source's dock -> parts whose
+  centre lies outside the hull ('.../hull' bounds + 0.6 m) are dropped (not sprit/stay/rig/shroud/rudder); the fallen mast was
+  21.7 m sticking out -> [Wreck] FallenLength 8 (far end broken too). The brig has a HIDDEN mizzen option
+  'structure_container/mast_mizzen_0' (z -10.44, 23.8 m, + metal_parts_002): [Wreck] StumpFrom = that, the stump + fallen piece are cut
+  from it (and its bands) at its own place; the main-mast copy (StumpAft) is only the fallback. Brig (survey): 7.9 x 41 m with
+  bowsprit, hull 29.7 m, masts fore z 6.6 / main -5.5, deck ~3.1 midships, quarterdeck ~4.6, waterline 1.82 over the keel,
+  other hidden options: option_top_cabin, option_forecastle, mast_Back_1, crow's nests. Other mods' boats in memory too
+  (SAN JUAN, ASTURIAS, SANTA MARIA) - not used.
+  Game round 2: capsules gone; the right-side mooring coils still floated (the keep-list regex "rig" matched "right" -> now
+  static_rig); the stump had a fan of bars from its top = the mizzen's own shrouds 'static_rig_011' cut with it -> rigging
+  (static_rig|stay|shroud) is no longer taken from StumpFrom (kept: the mast, metal_parts_002, trim_007 chainwale).
+  Later: torn sails/rigging,
+  ice pressure ridge + snow drifts round the hull, snow on deck, horror mood (Effects thread).
