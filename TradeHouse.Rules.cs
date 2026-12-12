@@ -56,7 +56,7 @@ namespace LampOilIsland
 
         private static float ModelTile(string mat)
         {
-            return mat == "stone" ? 2.4f : mat == "wall" || mat == "roof" ? 2f : 1f;
+            return mat == "stone" ? 2.4f : mat == "wall" || mat == "roof" ? 2f : mat == "deck" ? DeckTile : 1f;
         }
 
         private static Vector3 U(V3 p) { return new Vector3((float)p.x, (float)p.y, (float)p.z); }

@@ -304,7 +304,7 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   Offline `-- trade`.
 - Rule-based BOATHOUSE (BoathousePlan.cs; TradeHouse.Boathouse.BuildBoathouse): house frame x = towards the gate, yaw =
   GateBearing - 90. 12 x 7, eaves 3.25, pitch 40 (ridge 6.19). Map: land back to x ~2, water from ~2.5. Workshop
-  x -6..-3.5 on a plinth; slipway 10 deg from x -3.5 to 8.5 (end -0.12 m = in the water), stone base on land (x < 1),
+  x -6..-3.5 on a plinth; slipway 10 deg from x -3.5 to 9.5 (user: 1 m longer; end -0.29 m = in the water; piles 3.5/5.5/7.5/9.0), stone base on land (x < 1),
   piles beyond; walkways both sides (plinth strips on land, beams on piles over water), gate sill beam; gate = open
   gateway (new DoorState.NoLeaf); side door + back door open; trusses -3/0/3; 2 mooring piles. New PartKind.Jetty: deck /
   slipway on piles over water: NO "stands too high" rule (the sea floor is far below), all other checks apply.
@@ -324,6 +324,12 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   z 0), new material "bone". Back steps 3 m. BoathousePlan.Pile is now internal (shared). Offline `-- whale`
   (`-- probe whale` = ground) -> rajzok\balnaallomas_ellenorzes.png: NO FAULTS. Capstan, rope, spade rack, barrels, lamp
   post: later (furniture/lamps).
+- DECK SEAMS (user, whale station in the game: the slipway planks did not look like planks, no lines between them):
+  Planks023B has 12 evenly spaced boards per picture with very faint seams that the painterly style wipes out. TradeHouse.
+  DeckSeams paints a dark seam between the rows after loading: [Textures] DeckBoards 12 (0 = off), DeckSeamWidth 4 (px of
+  1024), DeckSeamDarkness 0.35; the deck picture now covers [Textures] DeckTileM 2 m (boards ~17 cm; was 1 m = 8 cm). Applies
+  to every "deck" surface (porches, walkways, slipways, whale deck). On flat faces uv =
+  (z, x), so the board rows run along house z (across the slipways, parallel to the cleats).
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

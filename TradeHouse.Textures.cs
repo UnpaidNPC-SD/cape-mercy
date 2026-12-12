@@ -14,7 +14,8 @@ namespace LampOilIsland
         private static ConfigEntry<string> _cfgTexWall, _cfgTexStone, _cfgTexTimber, _cfgTexIron, _cfgTexCopper, _cfgTexNet, _cfgTexRope, _cfgTexLogs;
         private static Material _mRope;
         private static bool _timberStrips;
-        private static ConfigEntry<int> _cfgStripBoards;
+        private static ConfigEntry<int> _cfgStripBoards, _cfgDeckBoards;
+        private static ConfigEntry<float> _cfgDeckSeamWidth, _cfgDeckSeamDark, _cfgDeckTile;
         private static Material _mDeck, _mPile;
         private static string _texNotes = "";
 
@@ -22,6 +23,10 @@ namespace LampOilIsland
         {
             _cfgTexFloor = cfg.Bind("Textures", "FloorTexture", "Planks023A", "Picture of the indoor floors (ambientCG pack name in CapeMercy\\textures; empty = drawn in code).");
             _cfgTexDeck = cfg.Bind("Textures", "DeckTexture", "Planks023B", "Picture of the outdoor planks: porches, walkways, slipways, the whale deck.");
+            _cfgDeckBoards = cfg.Bind("Textures", "DeckBoards", 12, "How many boards lie side by side in the deck picture (Planks023B: 12, evenly spaced). A dark seam is painted between them, because the picture's own faint seams vanish in the painterly style; 0 = no painted seams.");
+            _cfgDeckSeamWidth = cfg.Bind("Textures", "DeckSeamWidth", 4f, "Width of the painted deck seams, in pixels of a 1024 px picture.");
+            _cfgDeckSeamDark = cfg.Bind("Textures", "DeckSeamDarkness", 0.35f, "Brightness left in the middle of a deck seam (0 = black, 1 = no seam).");
+            _cfgDeckTile = cfg.Bind("Textures", "DeckTileM", 2f, "One deck picture covers this many metres (Planks023B, 12 boards: 2 m = boards of ~17 cm).");
             _cfgTexPile = cfg.Bind("Textures", "PileTexture", "Wood060", "Picture of the wooden piles and the dock posts.");
             _cfgTexRoof = cfg.Bind("Textures", "RoofTexture", "WoodSiding013", "Picture of the roofs (shingle rows).");
             _cfgTexWall = cfg.Bind("Textures", "WallTexture", "WoodSiding005", "Picture of the red board walls of the houses.");
@@ -164,6 +169,35 @@ namespace LampOilIsland
         }
 
         // transposes the picture (u <-> v); a normal map (packed 1, y, y, x) gets its x and y swapped too
+        internal static float DeckTile { get { return _cfgDeckTile != null ? Mathf.Max(0.25f, _cfgDeckTile.Value) : 1f; } }
+
+        // Paints a dark seam between the boards of the deck picture (the boards are rows of the picture, evenly
+        // spaced; their own seams are too faint once the painterly style has softened the picture).
+        private static string DeckSeams(Material m)
+        {
+            int n = _cfgDeckBoards != null ? _cfgDeckBoards.Value : 0;
+            var t = m.mainTexture as Texture2D;
+            if (n <= 0 || t == null) return "";
+            int w = t.width, h = t.height;
+            Color32[] px = t.GetPixels32();
+            float period = h / (float)n, half = Mathf.Max(0.75f, _cfgDeckSeamWidth.Value * h / 1024f * 0.5f), dark = Mathf.Clamp01(_cfgDeckSeamDark.Value);
+            for (int y = 0; y < h; y++)
+            {
+                float d = Mathf.Repeat(y + 0.5f, period);
+                d = Mathf.Min(d, period - d);                 // distance to the nearest seam (the picture's edge is one)
+                if (d >= half * 1.6f) continue;
+                float f = d <= half ? dark : Mathf.Lerp(dark, 1f, Mathf.SmoothStep(0f, 1f, (d - half) / (half * 0.6f)));
+                for (int x = 0; x < w; x++)
+                {
+                    Color32 c = px[y * w + x];
+                    px[y * w + x] = new Color32((byte)(c.r * f), (byte)(c.g * f), (byte)(c.b * f), c.a);
+                }
+            }
+            t.SetPixels32(px);
+            t.Apply(true, false);
+            return " (" + n + " painted seams)";
+        }
+
         private static Texture2D Turn(Texture2D t, bool normal)
         {
             int w = t.width, h = t.height;
@@ -191,7 +225,7 @@ namespace LampOilIsland
             Material m;
             if (_cfgTexFloor == null) return;
             if ((m = WoodPack(_cfgTexFloor.Value, false, "floor planks")) != null) { _mFloor = m; _texNotes += " floors " + _cfgTexFloor.Value; }
-            if ((m = WoodPack(_cfgTexDeck.Value, false, "deck planks")) != null) { _mDeck = m; _texNotes += ", decks " + _cfgTexDeck.Value; }
+            if ((m = WoodPack(_cfgTexDeck.Value, false, "deck planks")) != null) { _mDeck = m; _texNotes += ", decks " + _cfgTexDeck.Value + DeckSeams(m); }
             else _mDeck = _mFloor;
             if ((m = WoodPack(_cfgTexPile.Value, true, "piles")) != null) { _mPile = m; _texNotes += ", piles " + _cfgTexPile.Value; }
             if ((m = WoodPack(_cfgTexRoof.Value, true, "roof")) != null) { _mRoof = m; _texNotes += ", roofs " + _cfgTexRoof.Value; }

@@ -22,7 +22,7 @@ namespace LampOilIsland
         public const double ShopX = -3.5;          // the workshop floor ends here; the slipway starts
         public const double WetX = 1.0;            // stone (land) behind this, piles in front of it
         public const double BayHW = 1.75;          // half width of the boat bay / slipway
-        public const double SlipDeg = 10, SlipEnd = 8.5, SlipT = 0.14;
+        public const double SlipDeg = 10, SlipEnd = 9.5, SlipT = 0.14;
         public const double WinY0 = 1.0, WinY1 = 2.25, DoorY1 = 2.25, GateY1 = 3.0;
 
         public const double SiteX0 = -L / 2 - R.PlinthLedge - 0.5, SiteX1 = WetX + 0.5;
@@ -76,7 +76,7 @@ namespace LampOilIsland
             V3 down = new V3(cos, -Math.Sin(SlipDeg * Math.PI / 180), 0), up = new V3(Math.Sin(SlipDeg * Math.PI / 180), cos, 0);
             double slipLen = (SlipEnd - ShopX) / cos;
             m.Add(Part.FrameBox("slipway", PartKind.Jetty, "deck", true, new V3(ShopX, 0, 0), V3.Z, up, down, -BayHW, BayHW, -SlipT, 0, 0, slipLen));
-            foreach (double px in new[] { 3.5, 5.5, 7.5 })
+            foreach (double px in new[] { 3.5, 5.5, 7.5, 9.0 })
                 foreach (double pz in new[] { -1.0, 1.0 })
                     Pile(m, "slipway pile " + px.ToString("F1") + (pz > 0 ? " n" : " s"), px - bw / 2, px + bw / 2, pz - bw / 2, pz + bw / 2, SlipTop(px) - SlipT / cos);
             m.OnGrid("slipway end", SlipEnd);
