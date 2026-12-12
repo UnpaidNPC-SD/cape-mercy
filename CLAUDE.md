@@ -287,6 +287,20 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   NO FAULTS. Furniture/hoist arm/fish rail of the old version: later. To be seen in the game.
 - Fish house chimney back (user: the closed part is not walkable, it is decoration): [FishHouse] Chimney true (independent
   of [Buildings] Chimneys).
+- CHIMNEY SMOKE (user: fish house first, later every chimney; TradeHouse.Smoke.cs): BuildingKit.Chimney adds a SmokeSpec
+  (Model.Smokes, an effect, not a part) at the chimney top; BuildModel calls ChimneySmoke(parent, localPos, size) for each = a
+  ParticleSystem (local space, prewarm, cone up, puffs grow ~4x, fade in/out, noise; puff picture drawn in code; Legacy
+  Particles/Alpha Blended) + SmokeWind (Wind.currentWind by reflection every 0.5 s -> force over lifetime). [Smoke] Enabled,
+  PuffsPerSecond 2.5, Lifetime 9, Size 1, RiseSpeed 0.9, Shade 0.62, Opacity 0.45, WindDrift 0.12. Reusable for any chimney.
+- FISH HOUSE FITTINGS from the user's chosen props (TradeHouse.FishProps.cs, [FishHouse] Props true, independent of [Buildings]
+  Furniture; TableFlip false): items found by name (ItemKind = PrefabsDirectory + PropKey; ChosenProps is filled too late, after
+  the ice). Workshop: work table 'table M large' on the back wall at x -5 (item lies on its side: TableUpright turns its thinnest
+  axis up, top end guessed from the mesh's outward face area, the report says which), on it pot big, lantern M big (unlit), axe,
+  3 fish; buckets, pot, broom by the table; 3 salt barrels in the back corner at the partition, barrel water + crate generic goods
+  along the partition (its door z -1.75..-0.75 free); 2 smoking racks M + crate of firewood at the west end (clear of the west
+  steps); 2 baskets A with fish at the front edge. Outside the barn door on the ice: 3 salt barrels + barrel water. Big ones
+  solid (BoxCollider, layer 14). CheckFittings: inside the workshop, no prop-prop / prop-post overlap (2 cm) -> report line
+  'prop check'. Not used here: oakum, hammer, oar (boathouse), chair/clock/kettle/stove (inn), lantern oil bottle / candle crate (trading house).
 - LIT WINDOWS (user, for ALL houses, also the later ones): the panes of the rooms you cannot enter glow softly
   (TradeHouse.LitWindows.cs: ModelMat("dark") -> an emissive warm material, no real lights; TickWindows from Island.Tick).
   [Buildings] LitWindows true, LitWindowsAlways true (0-24 h for testing; later only evenings: LitWindowsOnHour 18 /

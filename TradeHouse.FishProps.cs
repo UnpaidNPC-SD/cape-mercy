@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Generic;
+using BepInEx.Configuration;
+using UnityEngine;
+
+namespace LampOilIsland
+{
+    // The fish house's fittings from the user's chosen game props ([Props] Chosen; looks only, the big ones collide).
+    // Only the open workshop (west, x -10..-2) is walkable, so nearly everything stands there; two groups of barrels
+    // wait on the dock ice by the closed part's barn door. House frame: floor top y = 0, +z = the front (the dock),
+    // back wall inner face z = -4.3, the partition at x = -2 (its door z -1.75..-0.75 stays free), the west steps
+    // come in at x = -10, z -3.25..-0.75, the front steps along x -9.75..-2.25.
+    // A light check: every prop must stand on the floor (or on what it is put on), inside the room, and must not
+    // overlap another prop or a post; the faults go to the report line.
+    internal static partial class TradeHouse
+    {
+        private static ConfigEntry<bool> _cfgFishProps, _cfgFishTableFlip;
+
+        private static void BindFishPropsConfig(ConfigFile cfg)
+        {
+            _cfgFishProps = cfg.Bind("FishHouse", "Props", true,
+                "The chosen game props in the fish house's open workshop and by its barn door (looks only; independent of [Buildings] Furniture).");
+            _cfgFishTableFlip = cfg.Bind("FishHouse", "TableFlip", false, "Turn the work table over, if it stands upside down (its upright side is guessed from its mesh).");
+        }
+
+        // the game's item whose name (without the number) is key; null if none
+        private static Kind ItemKind(string key)
+        {
+            GameObject[] dir = PrefabsDirectory.instance != null ? PrefabsDirectory.instance.directory : null;
+            if (dir == null) return null;
+            key = key.ToLowerInvariant();
+            foreach (GameObject g in dir)
+            {
+                if (g == null || PropKey(g.name) != key) continue;
+                Bounds b;
+                if (VisualBounds(g, out b)) return new Kind { src = g, b = b, name = g.name };
+            }
+            return null;
+        }
+
+        // the bounds of the item's looks after turning it by rot (building frame, not yet moved)
+        private static Bounds RotBounds(Kind k, Quaternion rot)
+        {
+            var rb = new Bounds();
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = k.b.center + Vector3.Scale(k.b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                p = rot * p;
+                if (i == 0) rb = new Bounds(p, Vector3.zero); else rb.Encapsulate(p);
+            }
+            return rb;
+        }
+
+        // A table item lies on its side in the item list (its thinnest axis is the height). Turns that axis up; which end is
+        // the top is guessed from the mesh: the top end has a big flat outward face, the other end only the leg feet.
+        private static Quaternion TableUpright(Kind k, bool flip, out string how)
+        {
+            Vector3 s = k.b.size;
+            int ax = s.x <= s.y && s.x <= s.z ? 0 : s.y <= s.z ? 1 : 2;
+            Vector3 a = ax == 0 ? Vector3.right : ax == 1 ? Vector3.up : Vector3.forward;
+            float top = 0f, bot = 0f;
+            bool read = false;
+            try
+            {
+                Matrix4x4 inv = k.src.transform.worldToLocalMatrix;
+                float hi = Vector3.Dot(k.b.max, a), lo = Vector3.Dot(k.b.min, a), band = (hi - lo) * 0.06f;
+                foreach (MeshRenderer r in Looks(k.src))
+                {
+                    Mesh m = r.GetComponent<MeshFilter>().sharedMesh;
+                    if (!m.isReadable) continue;
+                    read = true;
+                    Matrix4x4 mm = inv * r.transform.localToWorldMatrix;
+                    Vector3[] v = m.vertices;
+                    for (int sub = 0; sub < m.subMeshCount; sub++)
+                    {
+                        int[] t = m.GetTriangles(sub);
+                        for (int i = 0; i + 2 < t.Length; i += 3)
+                        {
+                            Vector3 p0 = mm.MultiplyPoint3x4(v[t[i]]), p1 = mm.MultiplyPoint3x4(v[t[i + 1]]), p2 = mm.MultiplyPoint3x4(v[t[i + 2]]);
+                            Vector3 c = Vector3.Cross(p1 - p0, p2 - p0);
+                            float area = c.magnitude * 0.5f;
+                            if (area <= 0f) continue;
+                            float nd = Vector3.Dot(c / (area * 2f), a), cd = Vector3.Dot((p0 + p1 + p2) / 3f, a);
+                            if (nd > 0.85f && cd > hi - band) top += area;
+                            else if (nd < -0.85f && cd < lo + band) bot += area;
+                        }
+                    }
+                }
+            }
+            catch { read = false; }
+            bool up = !read || top >= bot;
+            if (flip) up = !up;
+            how = "axis " + "xyz"[ax] + (up ? "+" : "-") + (read ? " (top " + top.ToString("F2") + " m2, feet " + bot.ToString("F2") + " m2)" : " (mesh not readable: guessed)") + (flip ? ", flipped" : "");
+            Quaternion q = Quaternion.FromToRotation(up ? a : -a, Vector3.up);
+            // the long side along x
+            Bounds rb = RotBounds(k, q);
+            if (rb.size.z > rb.size.x) q = Quaternion.Euler(0f, 90f, 0f) * q;
+            return q;
+        }
+
+        private sealed class Placed { public string name; public Bounds b; public bool inside; public string on; }
+
+        // places the item so that its bottom is at pos.y and its middle at pos.x/z; records it for the check
+        private static Bounds PutItem(List<Placed> done, Kind k, Quaternion rot, Vector3 pos, bool solid, bool inside, string on, ref int n, ref string missing, string key)
+        {
+            if (k == null) { if (!missing.Contains(key)) missing += (missing.Length > 0 ? ", " : "") + key; return new Bounds(pos, Vector3.zero); }
+            Bounds rb = RotBounds(k, rot);
+            if (PropAt(k, rot, pos, false, solid)) n++;
+            var placed = new Bounds(new Vector3(pos.x, pos.y + rb.size.y * 0.5f, pos.z), rb.size);
+            done.Add(new Placed { name = PropKey(k.name), b = placed, inside = inside, on = on });
+            return placed;
+        }
+
+        private static string FishHouseFittings(Terrain ter, Transform island)
+        {
+            if (_cfgFishProps == null || !_cfgFishProps.Value) return "props: off";
+            if (PrefabsDirectory.instance == null) return "props: the game's item list is not ready";
+            Gather();   // the two fish kinds (north fish, trout)
+            var done = new List<Placed>();
+            int n = 0; string missing = "", tableHow = "";
+            Kind table = ItemKind("table M large"), potBig = ItemKind("pot big"), pot = ItemKind("pot"), lantern = ItemKind("lantern M big"),
+                 axe = ItemKind("axe"), bucket = ItemKind("bucket"), salt = ItemKind("salt barrel"), water = ItemKind("barrel water"),
+                 goods = ItemKind("crate generic goods"), fire = ItemKind("crate of firewood"), rack = ItemKind("smoking rack M"),
+                 basket = ItemKind("basket A"), broom = ItemKind("broom");
+            List<Kind> fish = DryFish();
+            Quaternion none = Quaternion.identity, turn = Quaternion.Euler(0f, 90f, 0f);
+            const float BackZ = -4.3f;
+
+            // ---- the work table along the back wall, between the two windows' middles
+            float topY = 0f, tz = BackZ + 0.6f;
+            if (table != null)
+            {
+                Quaternion tq = TableUpright(table, _cfgFishTableFlip.Value, out tableHow);
+                Bounds rb = RotBounds(table, tq);
+                tz = BackZ + rb.size.z * 0.5f + 0.08f;
+                topY = PutItem(done, table, tq, new Vector3(-5.0f, 0f, tz), true, true, "", ref n, ref missing, "table M large").max.y;
+                // on the table: the big pot, the unlit lantern, the axe and the day's fish
+                PutItem(done, potBig, Quaternion.Euler(0f, 20f, 0f), new Vector3(-5.55f, topY, tz - 0.1f), false, true, "table", ref n, ref missing, "pot big");
+                PutItem(done, lantern, none, new Vector3(-4.35f, topY, tz - 0.3f), false, true, "table", ref n, ref missing, "lantern M big");
+                if (axe != null) PutItem(done, axe, Quaternion.Euler(0f, 75f, 0f) * LayFlat(axe.b), new Vector3(-4.35f, topY, tz + 0.2f), false, true, "table", ref n, ref missing, "axe");
+                for (int i = 0; i < 3 && fish.Count > 0; i++)
+                {
+                    Kind f = fish[i % fish.Count];
+                    PutItem(done, f, Quaternion.Euler(0f, 8f - i * 11f, 0f) * LayFlat(f.b), new Vector3(-4.95f, topY, tz - 0.28f + i * 0.24f), false, true, "table", ref n, ref missing, "fish");
+                }
+            }
+            else missing += (missing.Length > 0 ? ", " : "") + "table M large";
+
+            // ---- by the table: buckets, the small pot on the floor, the broom against the back wall
+            PutItem(done, bucket, none, new Vector3(-6.4f, 0f, BackZ + 0.32f), false, true, "", ref n, ref missing, "bucket");
+            PutItem(done, bucket, Quaternion.Euler(0f, 40f, 0f), new Vector3(-3.65f, 0f, BackZ + 0.32f), false, true, "", ref n, ref missing, "bucket");
+            PutItem(done, pot, none, new Vector3(-3.6f, 0f, BackZ + 0.85f), false, true, "", ref n, ref missing, "pot");
+            if (broom != null) PutItem(done, broom, none, new Vector3(-8.4f, 0f, BackZ + broom.b.size.z * 0.5f + 0.04f), false, true, "", ref n, ref missing, "broom");
+
+            // ---- along the partition (x -2): salt barrels in the back corner, the water barrel and a goods crate in front of the door's side
+            PutItem(done, salt, none, new Vector3(-2.3f, 0f, BackZ + 0.26f), true, true, "", ref n, ref missing, "salt barrel");
+            PutItem(done, salt, Quaternion.Euler(0f, 30f, 0f), new Vector3(-2.3f, 0f, BackZ + 0.74f), true, true, "", ref n, ref missing, "salt barrel");
+            PutItem(done, salt, Quaternion.Euler(0f, 70f, 0f), new Vector3(-2.78f, 0f, BackZ + 0.26f), true, true, "", ref n, ref missing, "salt barrel");
+            PutItem(done, water, none, new Vector3(-2.62f, 0f, 0.45f), true, true, "", ref n, ref missing, "barrel water");
+            PutItem(done, goods, turn, new Vector3(-2.66f, 0f, 2.05f), true, true, "", ref n, ref missing, "crate generic goods");
+
+            // ---- the smoking corner at the west end (out of the west steps' way), firewood beside it
+            PutItem(done, rack, none, new Vector3(-9.3f, 0f, 0.65f), true, true, "", ref n, ref missing, "smoking rack M");
+            PutItem(done, rack, Quaternion.Euler(0f, 90f, 0f), new Vector3(-9.3f, 0f, 1.75f), true, true, "", ref n, ref missing, "smoking rack M");
+            PutItem(done, fire, turn, new Vector3(-9.3f, 0f, 3.0f), true, true, "", ref n, ref missing, "crate of firewood");
+
+            // ---- fish baskets at the front edge, where the catch comes up the steps; a fish or two in each
+            for (int i = 0; i < 2; i++)
+            {
+                Bounds bb = PutItem(done, basket, Quaternion.Euler(0f, i * 12f - 4f, 0f), new Vector3(-3.25f - i * 1.2f, 0f, 3.7f), true, true, "", ref n, ref missing, "basket A");
+                if (basket != null && fish.Count > 0)
+                    for (int j = 0; j < 2; j++)
+                    {
+                        Kind f = fish[(i + j) % fish.Count];
+                        PutItem(done, f, Quaternion.Euler(0f, 25f + j * 140f, 0f) * LayFlat(f.b), new Vector3(bb.center.x - 0.15f + j * 0.3f, bb.max.y - 0.12f, bb.center.z), false, true, "basket", ref n, ref missing, "fish");
+                    }
+            }
+
+            // ---- outside by the barn door (the closed part, x 3..6.5): barrels waiting on the dock ice
+            foreach (var spot in new[] { new Vector4(2.25f, 5.0f, 0f, 1f), new Vector4(2.72f, 5.0f, 40f, 1f), new Vector4(2.48f, 5.42f, 80f, 1f), new Vector4(7.45f, 5.25f, 0f, 2f) })
+            {
+                var p = new Vector3(spot.x, 0f, spot.y);
+                p.y = GroundRel(ter, island, p, (float)FishHousePlan.IceY);
+                bool isWater = spot.w > 1.5f;
+                PutItem(done, isWater ? water : salt, Quaternion.Euler(0f, spot.z, 0f), p, true, false, "", ref n, ref missing, isWater ? "barrel water" : "salt barrel");
+            }
+
+            string faults = CheckFittings(done);
+            return "props: " + n + " copies of the chosen game props" + (tableHow.Length > 0 ? " (work table " + tableHow + ")" : "")
+                   + (missing.Length > 0 ? "; NOT FOUND: " + missing : "") + "; prop check: " + faults;
+        }
+
+        // every prop inside its room and clear of the others and of the workshop's posts (stacked ones may touch what they stand on)
+        private static string CheckFittings(List<Placed> done)
+        {
+            const float Tol = 0.02f;
+            var faults = new List<string>();
+            var posts = new[] { new Bounds(new Vector3(-9.9f, 2f, 4.4f), new Vector3(0.2f, 4f, 0.2f)), new Bounds(new Vector3(-6.0f, 2f, 4.4f), new Vector3(0.2f, 4f, 0.2f)),
+                                new Bounds(new Vector3(-9.9f, 2f, 0f), new Vector3(0.2f, 4f, 0.2f)) };
+            for (int i = 0; i < done.Count; i++)
+            {
+                Placed a = done[i];
+                if (a.inside && (a.b.min.x < -10.001f || a.b.max.x > -1.999f || a.b.min.z < -4.301f || a.b.max.z > 4.501f))
+                    faults.Add(a.name + " sticks out of the workshop");
+                foreach (Bounds p in posts)
+                    if (Overlap(a.b, p, Tol)) faults.Add(a.name + " hits a post");
+                for (int j = i + 1; j < done.Count; j++)
+                {
+                    Placed b = done[j];
+                    if (a.on.Length > 0 || b.on.Length > 0) continue;   // things on a table / in a basket
+                    if (Overlap(a.b, b.b, Tol)) faults.Add(a.name + " overlaps " + b.name);
+                }
+            }
+            return faults.Count == 0 ? "NO FAULTS" : faults.Count + " fault(s): " + string.Join("; ", faults.ToArray());
+        }
+
+        private static bool Overlap(Bounds a, Bounds b, float tol)
+        {
+            return a.min.x < b.max.x - tol && b.min.x < a.max.x - tol && a.min.y < b.max.y - tol && b.min.y < a.max.y - tol
+                   && a.min.z < b.max.z - tol && b.min.z < a.max.z - tol;
+        }
+    }
+}

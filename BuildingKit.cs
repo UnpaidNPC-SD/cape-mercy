@@ -466,6 +466,7 @@ namespace LampOilIsland
             }
             if (roofTop == double.MinValue) { m.Notes.Add(name + ": no roof over the stove, no chimney"); return; }
             m.Add(Part.Box(name, PartKind.Chimney, "stone", false, c.x - h, c.x + h, stove.Max.y, roofTop + R.ChimneyAbove, c.z - h, c.z + h));
+            m.Smokes.Add(new SmokeSpec { Name = name, P = new V3(c.x, roofTop + R.ChimneyAbove, c.z), Size = R.ChimneySize });
         }
     }
 }

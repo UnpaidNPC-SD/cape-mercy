@@ -292,6 +292,9 @@ namespace LampOilIsland
     // the soft glow in front of a lit window (not a part: light only, the validator does not check it)
     internal sealed class GlowSpec { public string Name; public V3 P, N, Up; public double W, H; }
 
+    // smoke from a chimney top (not a part: an effect only, the validator does not check it)
+    internal sealed class SmokeSpec { public string Name; public V3 P; public double Size; }
+
     // one building: its parts and the specs the validator checks
     internal sealed class Model
     {
@@ -303,6 +306,7 @@ namespace LampOilIsland
         public List<StairSpec> Stairs = new List<StairSpec>();
         public List<LightSpec> Lights = new List<LightSpec>();
         public List<GlowSpec> Glows = new List<GlowSpec>();
+        public List<SmokeSpec> Smokes = new List<SmokeSpec>();
         public List<KeyValuePair<string, double>> GridValues = new List<KeyValuePair<string, double>>();
         public List<string> Notes = new List<string>();
         public Func<double, double, double> Ground;   // island-local ground height at island-local (x, z)

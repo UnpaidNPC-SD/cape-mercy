@@ -44,6 +44,8 @@ namespace LampOilIsland
             _cfgLamps = cfg.Bind("Buildings", "Lamps", false, "The oil lamps (lanterns and their lights) of the buildings.");
             BindValidatorConfig(cfg);
             BindLitWindowsConfig(cfg);
+            BindSmokeConfig(cfg);
+            BindFishPropsConfig(cfg);
         }
 
         // no stones on any of the harbour buildings (IslandRocks asks this)
@@ -90,9 +92,10 @@ namespace LampOilIsland
             Model m = FishHousePlan.Build(x, z, yaw, floor, ground, Lamps, Chimneys || _cfgFishChimney.Value);
             Begin(island, "Cape Mercy fish house", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
+            string fit = FishHouseFittings(ter, island);
             string check = CheckModel(m, island);
             return "fish house (rule-based): at x " + x.ToString("F0") + ", z " + z.ToString("F0") + ", front bearing " + yaw.ToString("F0") + ", floor " + floor.ToString("F2")
-                   + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + "; " + check + "; " + sw.ElapsedMilliseconds + " ms";
+                   + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + "; " + fit + "; " + check + "; " + sw.ElapsedMilliseconds + " ms";
         }
         // a post from the floor to the plate, with knee braces towards -x/+x (bx) and -z/+z (bz)
         private static void Post(Vector3 p, int bx0, int bx1, int bz0, int bz1)

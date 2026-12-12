@@ -96,6 +96,7 @@ namespace LampOilIsland
             cgo.AddComponent<MeshCollider>().sharedMesh = cm;
 
             AddWindowGlows(m);
+            foreach (SmokeSpec sm in m.Smokes) ChimneySmoke(_root, U(sm.P), (float)sm.Size);
 
             foreach (LightSpec ls in m.Lights)
             {
