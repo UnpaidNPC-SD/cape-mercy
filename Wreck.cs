@@ -200,7 +200,7 @@ namespace LampOilIsland
                     + " | " + V(b.center) + " | " + V(b.size) + " | " + string.Join(", ", mats.ToArray()));
                 // the hidden mizzen mast (and its metal bands): the stump is cut from it
                 if (mr != null && mesh != null && mizName.Length > 0 && path.ToLowerInvariant().Contains(mizName)
-                    && !Regex.IsMatch(path, "sail|flag|rope|winch|crow", RegexOptions.IgnoreCase))
+                    && !Regex.IsMatch(path, "sail|flag|rope|winch|crow|static_rig|stay|shroud", RegexOptions.IgnoreCase))
                     miz.Add(new Part { r = mr, mesh = mesh, m = m, path = path, b = b });
                 if (why != null) continue;
                 parts.Add(new Part { r = mr, mesh = mesh, m = m, path = path, b = b, collider = !noColRx.IsMatch(path) && b.size.magnitude > 0.6f });
@@ -219,7 +219,8 @@ namespace LampOilIsland
                 {
                     Vector3 c = parts[i].b.center;
                     if (c.x >= hb.min.x && c.x <= hb.max.x && c.z >= hb.min.z && c.z <= hb.max.z) continue;
-                    if (Regex.IsMatch(parts[i].path, "sprit|stay|rig|shroud|rudder", RegexOptions.IgnoreCase)) continue;
+                    // (not a bare "rig": it is also in "right" - the mooring ropes of the right side slipped through)
+                    if (Regex.IsMatch(parts[i].path, @"sprit|stay|static_rig|shroud|rudder", RegexOptions.IgnoreCase)) continue;
                     survey.AppendLine("left out (outside the hull): " + parts[i].path);
                     parts.RemoveAt(i); nSkipOut++;
                 }

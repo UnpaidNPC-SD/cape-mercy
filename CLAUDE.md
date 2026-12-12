@@ -59,7 +59,11 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   from it (and its bands) at its own place; the main-mast copy (StumpAft) is only the fallback. Brig (survey): 7.9 x 41 m with
   bowsprit, hull 29.7 m, masts fore z 6.6 / main -5.5, deck ~3.1 midships, quarterdeck ~4.6, waterline 1.82 over the keel,
   other hidden options: option_top_cabin, option_forecastle, mast_Back_1, crow's nests. Other mods' boats in memory too
-  (SAN JUAN, ASTURIAS, SANTA MARIA) - not used. Later: torn sails/rigging,
+  (SAN JUAN, ASTURIAS, SANTA MARIA) - not used.
+  Game round 2: capsules gone; the right-side mooring coils still floated (the keep-list regex "rig" matched "right" -> now
+  static_rig); the stump had a fan of bars from its top = the mizzen's own shrouds 'static_rig_011' cut with it -> rigging
+  (static_rig|stay|shroud) is no longer taken from StumpFrom (kept: the mast, metal_parts_002, trim_007 chainwale).
+  Later: torn sails/rigging,
   ice pressure ridge + snow drifts round the hull, snow on deck, horror mood (Effects thread).
 
 ## Done and working (approved by the user)
