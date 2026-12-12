@@ -318,7 +318,14 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   when CapeMercySnow.Version changes (new cover written), stones under snow (CoverAt > 0.5) are re-sorted and the changed
   96 m chunks rebuilt one per frame: rock mesh without the buried stones, child "snow" mesh (terrain snow picture, Standard,
   no shadows, no collider) in the chunk's LODGroup; rock colliders untouched. [Season] RockSnow true, SnowDepthM 0.2,
-  RockSnowRing true. Later (user): trodden PATHS in the snow, e.g. to the lighthouse.
+  RockSnowRing true. Game test (user): the snow on the stones works.
+- NEW (to be tested) Climate step 4, SNOW SURFACE you walk in (user: "the snow stayed a texture, I cannot walk into it"):
+  SnowSurface.cs = a second Terrain (same heightmap resolution/size/position, snow layers 2 + 7 of the ground, the game's
+  terrain material), NO collider, layer 0 (not 14: Crest depth capture, lighthouse ray), no shadows. Heights = the ground
+  (read fresh each time: houses lower it) + SnowDepthM * cover - 0.25 * (1 - cover) (under the ground below ~45% cover: the
+  edge thins out). Not over TradeHouse.BlocksAny / Lighthouse.Blocks (cleared yards; no snow through floors; mask cached once).
+  Rebuilt (one SetHeights) when CapeMercySnow.Version changes; found lazily via Terrain.activeTerrains. [Season] SnowSurface true.
+  Later (user): trodden PATHS in the snow, e.g. to the lighthouse (= lower the surface along path lines).
 - Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.
 
 ## Building rules and validator (2026-12-12; user: "first the structure must be right, then we build the rest")

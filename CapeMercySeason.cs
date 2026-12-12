@@ -77,7 +77,7 @@ namespace LampOilIsland
         internal static void Tick()
         {
             if (CfgOn == null) return;
-            try { CapeMercySnow.Tick(); RockSnow.Tick(); }
+            try { CapeMercySnow.Tick(); RockSnow.Tick(); SnowSurface.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal snow: " + e); }
             if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
             {

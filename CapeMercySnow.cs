@@ -36,6 +36,7 @@ namespace LampOilIsland
         /// <summary>Goes up by one every time a new snow cover is written to the terrain (RockSnow follows it).</summary>
         internal static int Version { get; private set; }
         internal static bool Active { get { return _td != null; } }
+        internal static TerrainData TerrainData { get { return _td; } }
 
         /// <summary>Snow weight 0..1 of the CURRENT cover at island-local (x, z); 0 at the sea, lakes and the waterline.</summary>
         internal static float CoverAt(float x, float z)
@@ -55,6 +56,7 @@ namespace LampOilIsland
                 "Share of the land that keeps its snow even in summer (0..1): north-facing hollows high up, the old snow fields.");
             CfgWinter = cfg.Bind("Season", "WinterSnowShare2", 1.0f,
                 "Share of the land under snow in full winter (0..1; 1 = all of it, the shore too). Never snowy: cliffs steeper than 39 deg and a 2 m band along the open water of the bay. (Key renamed from WinterSnowShare.)");
+            SnowSurface.BindConfig(cfg);
             CfgRockSnow = cfg.Bind("Season", "RockSnow", true,
                 "With SnowCover: the stones get a snow layer too - small ones disappear under it, bigger ones get a snow cap and a snow ring at the foot.");
             CfgDepth = cfg.Bind("Season", "SnowDepthM", 0.2f,
