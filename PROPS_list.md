@@ -78,16 +78,16 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 26 | `crate medicine` | item [26] | 1.06 x 0.46 x 0.63 | 340 |  |  |
 | 27 | `crate seafood` | item [27] | 1.06 x 0.46 x 0.63 | 340 |  |  |
 | 28 | `crate silk` | item [28] | 1.27 x 0.71 x 1.03 | 676 |  |  |
-| 29 | `crate generic goods` | item [29] | 1.27 x 0.71 x 1.03 | 676 |  | CHOSEN, USED: fish house |
+| 29 | `crate generic goods` | item [29] | 1.27 x 0.71 x 1.03 | 676 |  | CHOSEN, USED: fish house, trading room corner |
 | 30 | `crate books` | item [30] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 77 | `crate of firewood` | item [108] | 1.06 x 0.46 x 0.63 | 340 |  | CHOSEN, USED: fish house, whale station |
-| 100 | `lantern candle crate` | item [131] | 0.48 x 0.23 x 0.37 | 656 |  | CHOSEN |
-| 150 | `crate of tobacco white` | item [311] | 0.48 x 0.23 x 0.37 | 656 |  |  |
-| 152 | `crate of tobacco green` | item [313] | 0.48 x 0.23 x 0.37 | 656 |  |  |
+| 100 | `lantern candle crate` | item [131] | 0.48 x 0.23 x 0.37 | 656 |  | CHOSEN, USED: trading room shelves |
+| 150 | `crate of tobacco white` | item [311] | 0.48 x 0.23 x 0.37 | 656 |  || USED: trading room shelves |
+| 152 | `crate of tobacco green` | item [313] | 0.48 x 0.23 x 0.37 | 656 |  || USED: trading room shelves |
 | 154 | `crate of tobacco black` | item [315] | 0.48 x 0.23 x 0.37 | 656 |  |  |
-| 156 | `crate of tobacco brown` | item [317] | 0.48 x 0.23 x 0.37 | 656 |  |  |
+| 156 | `crate of tobacco brown` | item [317] | 0.48 x 0.23 x 0.37 | 656 |  || USED: trading room shelves |
 | 158 | `crate of tobacco blue` | item [319] | 0.48 x 0.23 x 0.37 | 656 |  |  |
-| 167 | `coffee box` | item [373] | 0.48 x 0.23 x 0.37 | 656 |  |  |
+| 167 | `coffee box` | item [373] | 0.48 x 0.23 x 0.37 | 656 |  || USED: trading room shelves |
 | 201 | `crate with goods` | scene 'the ocean' | 0.00 x 0.00 x 0.00 | 0 |  | NOT USABLE (no visible mesh) |
 | 203 | `crate (static)` | scene 'the ocean' | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 209 | `crate small (static)` | scene 'island 21 M (siren song)' | 0.00 x 0.00 x 0.00 | 0 |  | NOT USABLE (no visible mesh) |
@@ -145,8 +145,8 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 
 | No | key (for ItemKind) | source | size W x H x D (m) | tris | has | status |
 |---|---|---|---|---|---|---|
-| 34 | `empty bottle` | item [40] | 0.25 x 0.36 x 0.23 | 252 |  |  |
-| 35 | `water bottle` | item [55] | 0.21 x 0.36 x 0.15 | 212 |  |  |
+| 34 | `empty bottle` | item [40] | 0.25 x 0.36 x 0.23 | 252 |  || USED: trading room shelves |
+| 35 | `water bottle` | item [55] | 0.21 x 0.36 x 0.15 | 212 |  || USED: trading room shelves |
 | 36 | `wine` | item [59] | 0.15 x 0.53 x 0.15 | 152 |  |  |
 | 69 | `mug wood` | item [100] | 0.18 x 0.18 x 0.14 | 278 | particles, sound |  |
 | 70 | `mug clay` | item [101] | 0.14 x 0.18 x 0.14 | 686 | particles, sound |  |
@@ -167,16 +167,16 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 |---|---|---|---|---|---|---|
 | 56 | `lamp hanger generic` | item [79] | 0.19 x 0.25 x 0.17 | 128 |  |  |
 | 79 | `lantern a` | item [110] | 0.21 x 0.48 x 0.21 | 2062 | light, particles |  |
-| 80 | `lantern e yellow` | item [111] | 0.23 x 0.45 x 0.23 | 744 | light |  |
-| 81 | `lantern e red` | item [112] | 0.23 x 0.45 x 0.23 | 744 | light |  |
-| 82 | `lantern e green` | item [113] | 0.23 x 0.45 x 0.23 | 744 | light |  |
-| 83 | `lantern m` | item [114] | 0.28 x 0.51 x 0.19 | 878 | light, particles |  |
-| 99 | `lantern candle` | item [130] | 0.07 x 0.17 x 0.08 | 82 |  |  |
+| 80 | `lantern e yellow` | item [111] | 0.23 x 0.45 x 0.23 | 744 | light || USED: trading room shelves |
+| 81 | `lantern e red` | item [112] | 0.23 x 0.45 x 0.23 | 744 | light || USED: trading room shelves |
+| 82 | `lantern e green` | item [113] | 0.23 x 0.45 x 0.23 | 744 | light || USED: trading room shelves |
+| 83 | `lantern m` | item [114] | 0.28 x 0.51 x 0.19 | 878 | light, particles || USED: trading room shelves |
+| 99 | `lantern candle` | item [130] | 0.07 x 0.17 x 0.08 | 82 |  || USED: trading room shelves |
 | 102 | `lantern m big` | item [133] | 0.35 x 0.56 x 0.28 | 974 | light, particles | CHOSEN, USED: fish house table (unlit) |
 | 103 | `lantern e blu` | item [134] | 0.23 x 0.45 x 0.23 | 744 | light |  |
 | 193 | `lantern post` | item [20550] | 0.92 x 2.39 x 0.60 | 1440 |  || USED: whale station (unlit) |
 | 213 | `streetlamp medi` | scene 'island 21 M (siren song)' | 0.51 x 0.58 x 0.56 | 16 | light |  |
-| 101 | `lantern oil bottle` | item [132] | 0.20 x 0.35 x 0.21 | 200 |  | CHOSEN |
+| 101 | `lantern oil bottle` | item [132] | 0.20 x 0.35 x 0.21 | 200 |  | CHOSEN, USED: trading room shelves |
 
 ### Tools, wood, boat gear
 

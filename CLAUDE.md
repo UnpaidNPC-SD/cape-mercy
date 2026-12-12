@@ -134,7 +134,7 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   granite). NO signs (user's wish, removed). The house is built MIRRORED (TradeMirror, MX/MQ in the builder): seen
   from the dock the trading house is on the LEFT (east), the warehouse on the right (west) - the user's correction.
   CapeMercyPort: with the house on, the warehouse area (IslandMarketWarehouseArea trigger) = the warehouse room,
-  the ledger book (LedgerButton + PortDude) lies on the counter (no crate).
+  the ledger book (LedgerButton + PortDude) lay on the counter (no crate) - REMOVED 2026-12-12, see TRADING ROOM FITTINGS.
 - NEW (to be tested): TradeHouse.Harbour.cs (same kit, partial class):
   Fish house from the user's drawing (1:100: 20 x 9 m, eaves 4.5, ridge 7.2): closed part 12 m on the east
   (tryworks + salting room; NOT walkable, doors shut, dark panes) + open roofed workshop 8 m on the west (walkable:
@@ -267,8 +267,9 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   backup_2026-12-12_11_trade_house_before_boathouse, backup_2026-12-12_12_all_four_rule_based.
 - Off for now (user's wish, structure first): [Buildings] Furniture false (all furniture, fittings, the game's barrel/crate/
   fish looks, the boathouse's rowing boat/oars/workbench, whale-station capstan/spade rack), Chimneys false (trading house 2,
-  fish house 1), Lamps false (lanterns + lights of every house; the user: wrong places/models). With the furniture off the
-  trade ledger lies on a crate on the trading house floor (CapeMercyPort.MakeLedger).
+  fish house 1), Lamps false (lanterns + lights of every house; the user: wrong places/models). NO trade ledger in the
+  trading house any more (user: the Economy thread places it; CapeMercyPort.MakeLedger returns when the house is on, so the
+  port's book cannot be opened until then; without the house the old crate + book at the dock stays).
 - Pure C# (no Unity; also compiled by tools\BuildingCheck): BuildingRules.cs = EVERY threshold and module size in one place
   (grid 0.25 m, ContactTol 5 cm, gap 2..15 cm, overlap 10 cm, chimney 0.6..1.0 m over the roof / max 2 / only over a stove,
   MinPier 0.5, MinLintel 0.25, window sill >= 0.5, plinth >= 10 cm in the ground, floor 0.15..1.5 m over it, sink 5 cm,
@@ -427,6 +428,17 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   kitchen / stove end, open front + chopping block facing the house (inn: behind the kitchen by its back door, house-local
   (7.5, -7.6); trading house: behind the trading room (6.5, -7.6); fish house: behind the tryworks by the back door (8.5, -7.6)).
   Ground there varies <= 0.3 m (map probe).
+- TRADING ROOM FITTINGS (user: "take the ledger out, the Economy thread places it; a bigger table with room behind it for the
+  NPC, and shop shelves"; TradeHouse.TradeProps.cs, called after BuildModel in TradeHouse.Build; [TradeHouse] Props true,
+  independent of [Buildings] Furniture). House frame of TradeHousePlan: trading room x 1.6..8.8, z -4.3..4.3. Code-built shop
+  counter x 2.0..7.6, z -1.2 (depth 0.65, top 1.0, panelled front to the customers, shelf on the trader's side, collider),
+  its TOP KEPT FREE for the ledger; a 1.2 m passage at its east end; 2.3 m free floor behind it for the trader. For the
+  Economy thread: TradeHouse.CounterTopLocal (middle of the counter top) and TraderLocal (where the NPC stands), house frame
+  -> TradeHouse.ToIsland. Two tall shop shelves (2.32 m, 4 boards) on the back wall either side of its window (x 1.7..5.05,
+  6.45..8.7), filled with game props (tobacco crates, coffee boxes, candle crates, lamp oil bottles, bottles; lanterns e, lantern m,
+  candles); crate generic goods + coffee box + tobacco in the front corner by the partition. Kept free: front door's way in,
+  partition door, the passage, the trader's floor, the stove's place (8.0, 1.5). CheckTradeFittings -> the report's trading
+  house line "fittings check". Not seen in the game yet.
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.
