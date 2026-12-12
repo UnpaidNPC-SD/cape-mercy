@@ -100,3 +100,50 @@ The user wants to choose from more of the game's things (knives, bigger crates..
 crate / barrel / box, the slicing knives, tables, chairs, beds, stoves, lanterns, mugs, navigation tools, maps, paintings,
 pipes, tobacco crates etc. The showroom ([Props] ShowroomShows = new) shows only the ones NOT chosen yet, numbered as in
 BepInEx\CapeMercy_props.txt. Already used without choosing: slicing knife M (on the fish house's big table).
+
+## 8. Numbers and names looked up (2026-12-12, user's request)
+
+Two numberings exist: ROUND 1 = the first showroom (only the 22 chosen ones are known, from section 6; that list file was
+overwritten), TODAY = BepInEx\CapeMercy_props.txt of the game run at 15:30:01 (226 candidates; the showroom labels now show
+these). 83 and 195 are larger than the round-1 list, so they are today's; 17, 49, 50, 75 were not in the round-1 choice, so
+they are read as today's numbers too.
+
+| Szám | Tárgy neve | Megjegyzés |
+|---|---|---|
+| 33 | oakum | round 1 number (CHOSEN). CONFLICT: today No 33 = north fish (M) |
+| 32 | hammer | round 1 number (CHOSEN). CONFLICT: today No 32 = trout (M) |
+| 31 | axe | round 1 number (CHOSEN). CONFLICT: today No 31 = salmon (E) |
+| 30 | pot big | round 1 number (CHOSEN). CONFLICT: today No 30 = crate books |
+| 29 | pot | round 1 number (CHOSEN). CONFLICT: today No 29 = crate generic goods |
+| 26 | lantern M big | round 1 number (CHOSEN). CONFLICT: today No 26 = crate medicine |
+| 25 | lantern oil bottle | round 1 number (CHOSEN). CONFLICT: today No 25 = crate grain |
+| 24 | lantern candle crate | round 1 number (CHOSEN). CONFLICT: today No 24 = barrel spices |
+| 22 | basket A | round 1 number (CHOSEN). CONFLICT: today No 22 = crate gold |
+| 21 | crate of firewood | round 1 number (CHOSEN). CONFLICT: today No 21 = crate iron |
+| 47 | smoking rack M | round 1 number (CHOSEN). CONFLICT: today No 47 = bucket |
+| 20 | stove_small_M | round 1 number (CHOSEN). CONFLICT: today No 20 = crate gems |
+| 16 | broom | round 1 number (CHOSEN). CONFLICT: today No 16 = crate pork |
+| 15 | chair M large 2 | round 1 number (CHOSEN). CONFLICT: today No 15 = crate sausages |
+| 11 | bucket | round 1 number (CHOSEN). CONFLICT: today No 11 = barrel rum |
+| 10 | table M large | round 1 number (CHOSEN). CONFLICT: today No 10 = barrel water |
+| 5 | crate generic goods | round 1 number (CHOSEN). CONFLICT: today No 5 = crate tea (good) |
+| 1 | barrel water | round 1 number (CHOSEN). CONFLICT: today No 1 = crate salmon (E) |
+| 51 | kettle M | round 1 number (CHOSEN). CONFLICT: today No 51 = chair M small |
+| 52 | salt barrel | round 1 number (CHOSEN). CONFLICT: today No 52 = chair M large 1 |
+| 34 | oar | round 1 number (CHOSEN). CONFLICT: today No 34 = empty bottle |
+| 36 | clock M | round 1 number (CHOSEN). CONFLICT: today No 36 = wine |
+| 17 | 17 crate bananas | today's number; item [17], 1.27 x 1.09 x 1.23 m |
+| 83 | 114 lantern M | today's number; item [114], 0.28 x 0.51 x 0.19 m, has a light |
+| 195 | ladder | today's number; scene object of "the ocean", 0.71 x 0.22 x 0.54 m |
+| 49 | 72 table generic | today's number; item [72], 0.94 x 2.15 x 0.70 m (lies on its side in the item frame) |
+| 50 | 73 table generic 2 | today's number; item [73], 1.40 x 2.15 x 0.77 m (lies on its side in the item frame) |
+| 75 | 106 stove_small_E | today's number; item [106], 0.88 x 0.78 x 0.88 m, East (E) style |
+| - | logs huge bundle | nincs a katalógusban |
+| - | lumber very large bundle | nincs a katalógusban |
+| - | marble very large crate | nincs a katalógusban |
+
+Missing (not in the catalogue): logs huge bundle, lumber very large bundle, marble very large crate. No number was found; the
+game's data contains the words "huge bundle", "very large bundle" and "marble", but none of these items is in our catalogue.
+Conflicting numbers: all 22 round-1 numbers (33, 32, 31, 30, 29, 26, 25, 24, 22, 21, 47, 20, 16, 15, 11, 10, 5, 1, 51, 52, 34, 36)
+mean a DIFFERENT item in today's list (see the last column). Duplicates inside the request: none (no number and no item twice).
+Always refer to props by NAME (PROPS_list.md), not by number.

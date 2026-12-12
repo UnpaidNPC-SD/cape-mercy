@@ -15,7 +15,7 @@ namespace LampOilIsland
     internal static partial class TradeHouse
     {
         private static ConfigEntry<bool> _cfgFishProps, _cfgFishTableFlip, _cfgFishBigTable;
-        private static ConfigEntry<float> _cfgFishRackTurn;
+        private static ConfigEntry<float> _cfgFishRackTurn, _cfgFishBasketFloor;
 
         private static void BindFishPropsConfig(ConfigFile cfg)
         {
@@ -24,6 +24,8 @@ namespace LampOilIsland
             _cfgFishTableFlip = cfg.Bind("FishHouse", "TableFlip", false, "Turn the work table over, if it stands upside down (its upright side is guessed from its mesh).");
             _cfgFishRackTurn = cfg.Bind("FishHouse", "SmokingRackTurn", 270f,
                 "Turn of the two smoking racks in degrees (user: they must face the inside of the house; if they still face away, try 90, 0 or 180).");
+            _cfgFishBasketFloor = cfg.Bind("FishHouse", "BasketFloor", 0.06f,
+                "Height of the fish in the baskets over the basket's bottom in metres (raise it if the fish sink into the basket's floor).");
             _cfgFishBigTable = cfg.Bind("FishHouse", "BigTable", true,
                 "A big fish processing table (3 x 1.1 m, built in code) in the middle of the workshop (the user's F9 point), with fish and knives on it.");
         }
@@ -175,14 +177,19 @@ namespace LampOilIsland
             PutItem(done, fire, turn, new Vector3(-9.3f, 0f, 3.0f), true, true, "", ref n, ref missing, "crate of firewood");
 
             // ---- fish baskets at the front edge, where the catch comes up the steps; a fish or two in each
+            // (round 2, user's screenshot: the fish lay on the handle, high above the basket. The basket's height 0.56 m is mostly
+            //  its handle: the fish now lie on its floor, along its length, one on each side of the handle's middle line.)
             for (int i = 0; i < 2; i++)
             {
-                Bounds bb = PutItem(done, basket, Quaternion.Euler(0f, i * 12f - 4f, 0f), new Vector3(-3.25f - i * 1.2f, 0f, 3.7f), true, true, "", ref n, ref missing, "basket A");
+                float by = i * 12f - 4f;
+                Bounds bb = PutItem(done, basket, Quaternion.Euler(0f, by, 0f), new Vector3(-3.25f - i * 1.2f, 0f, 3.7f), true, true, "", ref n, ref missing, "basket A");
                 if (basket != null && fish.Count > 0)
                     for (int j = 0; j < 2; j++)
                     {
                         Kind f = fish[(i + j) % fish.Count];
-                        PutItem(done, f, Quaternion.Euler(0f, 25f + j * 140f, 0f) * LayFlat(f.b), new Vector3(bb.center.x - 0.15f + j * 0.3f, bb.max.y - 0.12f, bb.center.z), false, true, "basket", ref n, ref missing, "fish");
+                        Vector3 off = Quaternion.Euler(0f, by, 0f) * new Vector3(j == 0 ? -0.04f : 0.05f, 0f, j == 0 ? -0.14f : 0.14f);
+                        PutItem(done, f, Quaternion.Euler(0f, by + (j == 0 ? 4f : 176f), 0f) * LayFlat(f.b),
+                                new Vector3(bb.center.x + off.x, bb.min.y + _cfgFishBasketFloor.Value + j * 0.02f, bb.center.z + off.z), false, true, "basket", ref n, ref missing, "fish");
                     }
             }
 
