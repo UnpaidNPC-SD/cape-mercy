@@ -1,0 +1,156 @@
+using System;
+using BepInEx.Configuration;
+using UnityEngine;
+
+namespace LampOilIsland
+{
+    // CLIMATE AND SEASONS, step 2: THE SEASONAL SNOW COVER ON THE GROUND.
+    //
+    // OFF by default ([Season] SnowCover = false): then nothing here runs and the ground looks as before.
+    // When on: IslandTerrain.Build hands over its finished layer weights (the "today's look"); SnowMap.cs
+    // gives every land cell a persistence number (where the snow stays: high, north-facing, hollows, lee
+    // sides, the map's old snow fields; not on cliffs, ridges, the shore). From the season's snow amount
+    // (CapeMercySeason.Snow, 0 summer .. 1 winter) a share of the land is snowy: SummerSnowShare in summer
+    // (some snow always stays), WinterSnowShare in full winter. The rest shows the summer ground: the map's
+    // old snow fields become tundra. Frozen lakes and the sea are not changed.
+    // The weights are recomputed only when the snow amount changes by more than 0.01, spread over several
+    // frames (no hitch), then written to the terrain in one go.
+    // Offline preview of the same calculation: tools\SnowPreview -> rajzok\ho_evszakok.png.
+    internal static class CapeMercySnow
+    {
+        internal static ConfigEntry<bool> CfgOn;
+        internal static ConfigEntry<float> CfgSummer, CfgWinter, CfgWind;
+
+        private const int RowsPerFrame = 48;
+
+        private static TerrainData _td;
+        private static float[,,] _base, _out;
+        private static float[] _p, _mix, _sorted;     // persistence and big/small mix per alphamap pixel
+        private static int _ar, _nl, _tundra, _tundraBig, _snow, _snowBig;
+        private static float _band;
+        private static float _applied = -1f, _target, _cut;
+        private static int _row = -1;
+
+        internal static void BindConfig(ConfigFile cfg)
+        {
+            CfgOn = cfg.Bind("Season", "SnowCover", false,
+                "Seasonal snow cover on the ground of Cape Mercy (needs [Season] Enabled). false = the ground looks as before (today's snow fields).");
+            CfgSummer = cfg.Bind("Season", "SummerSnowShare", 0.10f,
+                "Share of the land that keeps its snow even in summer (0..1): north-facing hollows high up, the old snow fields.");
+            CfgWinter = cfg.Bind("Season", "WinterSnowShare", 0.93f,
+                "Share of the land under snow in full winter (0..1); the rest (cliffs, wind-scoured tops, the surf line) stays dark.");
+            CfgWind = cfg.Bind("Season", "WindFromBearing", 270f,
+                "The main snow-carrying wind comes from this bearing (270 = west): the drifts lie on the opposite (lee) sides. Only the look, not the game's wind.");
+        }
+
+        internal static SnowSettings Settings()
+        {
+            var s = new SnowSettings();
+            if (CfgSummer != null) s.SummerShare = Mathf.Clamp01(CfgSummer.Value);
+            if (CfgWinter != null) s.WinterShare = Mathf.Clamp(CfgWinter.Value, s.SummerShare, 1f);
+            if (CfgWind != null) s.WindFrom = CfgWind.Value;
+            return s;
+        }
+
+        /// <summary>Called by IslandTerrain.Build after SetAlphamaps. Returns a report text, or null when off.</summary>
+        internal static string Attach(TerrainData td, float[,,] baseWeights, float sx0, float sz0, float S,
+                                      int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat,
+                                      int tundra, int tundraBig, int snow, int snowBig)
+        {
+            _td = null;
+            if (CfgOn == null || !CfgOn.Value || CapeMercySeason.CfgOn == null || !CapeMercySeason.CfgOn.Value) return null;
+
+            SnowSettings s = Settings();
+            float[] grid = SnowMap.Persistence(nx, nz, g, x0, z0, h, mat, s);
+            _sorted = SnowMap.SortedValid(grid);
+            if (_sorted.Length == 0) return "seasonal snow: no land cells";
+            _band = 0.012f * (_sorted[_sorted.Length - 1] - _sorted[0]);
+
+            _ar = baseWeights.GetLength(0); _nl = baseWeights.GetLength(2);
+            _tundra = tundra; _tundraBig = tundraBig; _snow = snow; _snowBig = snowBig;
+            _p = new float[_ar * _ar]; _mix = new float[_ar * _ar];
+            float astep = S / _ar;
+            for (int r = 0; r < _ar; r++)
+                for (int c = 0; c < _ar; c++)
+                {
+                    float x = sx0 + (c + 0.5f) * astep, z = sz0 + (r + 0.5f) * astep;
+                    // the same "shaken" sampling as the base layers, so the edges match
+                    float jx = (IslandTerrain.Noise(x * 0.35f, z * 0.35f) - 0.5f) * 3f;
+                    float jz = (IslandTerrain.Noise(x * 0.35f + 31f, z * 0.35f) - 0.5f) * 3f;
+                    int gi = Mathf.RoundToInt((x + jx - x0) / g), gj = Mathf.RoundToInt((z + jz - z0) / g);
+                    float v = float.NaN;
+                    if (gi >= 0 && gj >= 0 && gi < nx && gj < nz) v = Bilinear(grid, nx, nz, (x - x0) / g, (z - z0) / g, grid[gj * nx + gi]);
+                    _p[r * _ar + c] = v;
+                    _mix[r * _ar + c] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, IslandTerrain.Fbm(x / 38f, z / 38f)));
+                }
+            _base = baseWeights;
+            _out = new float[_ar, _ar, _nl];
+            _td = td;
+            _applied = -1f; _row = -1;
+            return "seasonal snow ON: summer " + (s.SummerShare * 100f).ToString("0") + "% .. winter " + (s.WinterShare * 100f).ToString("0")
+                + "% of the land, wind from " + s.WindFrom.ToString("0") + " deg";
+        }
+
+        // bilinear between the 4 cells, NaN cells left out; "fallback" when none is valid
+        private static float Bilinear(float[] a, int nx, int nz, float fi, float fj, float fallback)
+        {
+            if (float.IsNaN(fallback)) return float.NaN; // the surface under the pixel is sea / lake: no change
+            int i0 = Mathf.Clamp((int)fi, 0, nx - 2), j0 = Mathf.Clamp((int)fj, 0, nz - 2);
+            float fx = Mathf.Clamp01(fi - i0), fz = Mathf.Clamp01(fj - j0);
+            float sum = 0f, w = 0f;
+            Acc(a[j0 * nx + i0], (1 - fx) * (1 - fz), ref sum, ref w);
+            Acc(a[j0 * nx + i0 + 1], fx * (1 - fz), ref sum, ref w);
+            Acc(a[(j0 + 1) * nx + i0], (1 - fx) * fz, ref sum, ref w);
+            Acc(a[(j0 + 1) * nx + i0 + 1], fx * fz, ref sum, ref w);
+            return w > 1e-4f ? sum / w : fallback;
+        }
+
+        private static void Acc(float v, float wt, ref float sum, ref float w)
+        {
+            if (float.IsNaN(v)) return;
+            sum += v * wt; w += wt;
+        }
+
+        /// <summary>Called every frame (from CapeMercySeason.Tick).</summary>
+        internal static void Tick()
+        {
+            if (_td == null) return;
+            if (_row < 0)
+            {
+                float want = CapeMercySeason.Snow;
+                if (_applied >= 0f && Mathf.Abs(want - _applied) < 0.01f) return;
+                _target = want;
+                _cut = SnowMap.Cut(_sorted, SnowMap.Share(_target, Settings()));
+                _row = 0;
+            }
+            int end = Mathf.Min(_ar, _row + RowsPerFrame);
+            for (int r = _row; r < end; r++)
+                for (int c = 0; c < _ar; c++)
+                {
+                    float v = _p[r * _ar + c];
+                    if (float.IsNaN(v))
+                    {
+                        for (int l = 0; l < _nl; l++) _out[r, c, l] = _base[r, c, l];
+                        continue;
+                    }
+                    float cover = SnowMap.Cover(v, _cut, _band);
+                    float mix = _mix[r * _ar + c];
+                    float oldSnow = _base[r, c, _snow] + _base[r, c, _snowBig];
+                    for (int l = 0; l < _nl; l++) _out[r, c, l] = _base[r, c, l] * (1f - cover);
+                    // summer ground: today's snow fields become tundra
+                    _out[r, c, _snow] = 0f; _out[r, c, _snowBig] = 0f;
+                    _out[r, c, _tundra] += oldSnow * (1f - cover) * (1f - mix);
+                    _out[r, c, _tundraBig] += oldSnow * (1f - cover) * mix;
+                    _out[r, c, _snow] += cover * (1f - mix);
+                    _out[r, c, _snowBig] += cover * mix;
+                }
+            _row = end;
+            if (_row < _ar) return;
+            _row = -1;
+            _td.SetAlphamaps(0, 0, _out);
+            bool first = _applied < 0f;
+            _applied = _target;
+            if (first) Plugin.Note("Seasonal snow applied: snow " + _target.ToString("0.00") + " (" + (SnowMap.Share(_target, Settings()) * 100f).ToString("0") + "% of the land).");
+        }
+    }
+}

@@ -219,7 +219,16 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   BepInEx config (Chainloader, no reference), else [Season] DaysInYear 92. Snow 0..1: Winter + Spring 1st half = 1, thaw in
   Spring 2nd half, Summer 0, freeze-up in Autumn 1st half (smoothstep, time of day included). [Season] Enabled, ForceSnow -1,
   TestDayOffset 0, ReportKey None; a log line every new game day. Rules: never touch winds/fog/rain globally, never items
-  820-825, save key "CapeMercy.Season" (reserved). Next: snow cover on the terrain (IslandTerrain = Island thread's file).
+  820-825, save key "CapeMercy.Season" (reserved).
+- WRITTEN, NOT SWITCHED ON (user: "write it, but do not swap it in yet; some snow must stay in summer; think where it stays"):
+  Climate step 2, seasonal snow cover. SnowMap.cs (pure C#, also compiled by tools\SnowPreview) gives every land cell a
+  persistence: height, north-facing side, hollows (drift), lee side of [Season] WindFromBearing 270, the map's old SNOW
+  fields (+); steep slopes, the shore, ridges (-); a 30 m noise; smoothed 5 m (whole patches, no strips). Snowy share =
+  SummerSnowShare 0.10 .. WinterSnowShare 0.93 by CapeMercySeason.Snow; the rest = summer ground (old snow fields -> tundra);
+  sea and frozen lakes unchanged. CapeMercySnow.cs: IslandTerrain.Build calls Attach (one line, keeps "soft" = today's look),
+  recompute over frames when the snow changes > 0.01, one SetAlphamaps. [Season] SnowCover = false (default) = today's look
+  (today's snow fields = 24.8% of the land). Offline: `dotnet run --project tools\SnowPreview` -> rajzok\ho_evszakok.png
+  (today | summer | 1/3 | 2/3 | winter | persistence). Not yet seen in the game.
 - Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.
 
 ## Building rules and validator (2026-12-12; user: "first the structure must be right, then we build the rest")

@@ -71,11 +71,14 @@ namespace LampOilIsland
                 "For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date.");
             CfgKey = cfg.Bind("Season", "ReportKey", KeyCode.None,
                 "For testing: this key writes the current season into the log (None = off).");
+            CapeMercySnow.BindConfig(cfg);
         }
 
         internal static void Tick()
         {
             if (CfgOn == null) return;
+            try { CapeMercySnow.Tick(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal snow: " + e); }
             if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
             {
                 try { Update(); Plugin.Note("Season (key): " + Describe()); }
