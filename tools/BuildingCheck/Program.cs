@@ -28,7 +28,7 @@ namespace LampOilIsland
                 else if (a == "lamps") lamps = true;
                 else if (a == "fish") fish = true;
                 else if (a == "trade") trade = true;
-                else if (a == "probe" || a == "whaleboat") { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -39,6 +39,7 @@ namespace LampOilIsland
             string map = Path.Combine(dir, "CapeMercy", "cm_ground.bin");
             if (!File.Exists(map)) { Console.WriteLine("map not found: " + map + " (run it from the project folder)"); return 2; }
             LoadMap(map);
+            if (Array.IndexOf(args, "villagemap") >= 0) return VillageMap(dir);
             if (Array.IndexOf(args, "probe") >= 0)
             {
                 // the natural ground under the boathouse (or "whale": the whale station): local x = towards the water, z = across
@@ -370,6 +371,108 @@ namespace LampOilIsland
                 }
             crc ^= 0xffffffff;
             var c = new byte[4]; BE(c, 0, (int)crc); o.Write(c, 0, 4);
+        }
+
+        // ---------------------------------------------------------------- top view of the village (heights, houses, village things)
+
+        private static int VillageMap(string dir)
+        {
+            const double X0 = -200, X1 = -20, Z0 = 95, Z1 = 215, S = 5;
+            int w = (int)((X1 - X0) * S), h = (int)((Z1 - Z0) * S);
+            var rgb = new byte[w * h * 3];
+            var bay = new[] { new V3(-171, 0, 162), new V3(-108, 0, 216), new V3(-54, 0, 171), new V3(-135, 0, 171) };
+            for (int py = 0; py < h; py++)
+                for (int px = 0; px < w; px++)
+                {
+                    double x = X0 + (px + 0.5) / S, z = Z1 - (py + 0.5) / S;
+                    double g = Natural(x, z);
+                    double r, gg, b;
+                    if (g < 1.15)
+                    {
+                        bool open = InPoly(bay, x, z);
+                        if (open) { double d = Math.Min(1, -g / 9); r = 0.25 - 0.15 * d; gg = 0.45 - 0.2 * d; b = 0.75 - 0.25 * d; }
+                        else { r = 0.80; gg = 0.86; b = 0.92; }   // (dock) ice
+                    }
+                    else
+                    {
+                        double t = Math.Min(1, (g - 1.15) / 12);
+                        r = 0.55 + 0.35 * t; gg = 0.62 + 0.25 * t; b = 0.45 + 0.4 * t;
+                        double c = g * 2, f = c - Math.Floor(c);   // contour every 0.5 m, thicker every 2 m
+                        bool major = Math.Abs(g / 2 - Math.Round(g / 2)) * 2 < 0.03 * (1 + Slope(x, z));
+                        if (f < 0.04 * (1 + Slope(x, z)) || major) { r *= 0.7; gg *= 0.7; b *= 0.7; }
+                    }
+                    int k = (py * w + px) * 3;
+                    rgb[k] = (byte)(255 * r); rgb[k + 1] = (byte)(255 * gg); rgb[k + 2] = (byte)(255 * b);
+                }
+            Action<double, double, byte, byte, byte> dot = (x, z, cr, cg, cb) =>
+            {
+                int px = (int)((x - X0) * S), py = (int)((Z1 - z) * S);
+                if (px < 0 || py < 0 || px >= w || py >= h) return;
+                int k = (py * w + px) * 3; rgb[k] = cr; rgb[k + 1] = cg; rgb[k + 2] = cb;
+            };
+            // a rectangle (lx0..lx1, lz0..lz1) in a frame at (fx, fz) turned by yaw, filled
+            Action<double, double, double, double, double, double, double, byte, byte, byte> rect = (fx, fz, yaw, lx0, lx1, lz0, lz1, cr, cg, cb) =>
+            {
+                double a = yaw * Math.PI / 180;
+                for (double lx = lx0; lx <= lx1; lx += 0.1)
+                    for (double lz = lz0; lz <= lz1; lz += 0.1)
+                        dot(fx + lx * Math.Cos(a) + lz * Math.Sin(a), fz - lx * Math.Sin(a) + lz * Math.Cos(a), cr, cg, cb);
+            };
+            rect(-58.8, 130.8, 315, -9, 9, -4.5, 6.3, 140, 60, 50);                 // inn (+ porch)
+            rect(-99, 122, 0, -9, 9, -4.5, 7, 140, 60, 50);                         // trading house (+ porch, steps)
+            rect(-135, 121, 0, -10, 10, -4.5, 7.5, 140, 60, 50);                    // fish house (+ front steps)
+            rect(-44, 179.5, 210, -6, 9.5, -3.5, 3.5, 140, 60, 50);                 // boathouse
+            rect(-171, 153, -37, -5, 5, -4.5, 4.5, 140, 90, 50);                    // whale station deck
+            rect(-171, 153, -37, 5, 22.5, -3.5, 3.5, 160, 120, 70);                 // slipway
+            foreach (var s in new[] { new[] { -48.1, 130.7, 315 }, new[] { -92.5, 114.4, 0 }, new[] { -126.5, 113.4, 0 } })
+                rect(s[0], s[1], s[2], -1.5, 1.5, -0.65, 0.65, 110, 80, 40);         // woodsheds
+            foreach (var s in new[] { new[] { -177.1, 167.9, 53 }, new[] { -56.3, 170.1, 328 }, new[] { -62.5, 166.3, 328 } })
+                rect(s[0], s[1], s[2] - 90, -4.3, 4.3, -0.9, 0.9, 240, 240, 240);   // upturned boats
+            foreach (var s in new[] { new[] { -116.5, 134.0 }, new[] { -84, 134.0 } })
+                rect(s[0], s[1], 0, -0.4, 0.4, -0.4, 0.4, 255, 200, 0);              // lantern posts
+            // racks: from args file racks.txt if present ("net|fish x,z,yaw" per line), else the current config
+            string rf = Path.Combine(dir, "tools", "BuildingCheck", "racks.txt");
+            var racks = new List<string>();
+            if (File.Exists(rf)) racks.AddRange(File.ReadAllLines(rf));
+            else racks.AddRange(new[] { "net -171,135,45", "net -162,126,30", "net -153,126,20", "fish -144,135,0", "fish -135,135,0", "fish -126,135,0" });
+            foreach (string line in racks)
+            {
+                string[] p = line.Trim().Split(' ');
+                if (p.Length < 2) continue;
+                string[] f = p[1].Split(',');
+                double rx = double.Parse(f[0], System.Globalization.CultureInfo.InvariantCulture), rz = double.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture), ry = double.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture);
+                if (p[0] == "net") { rect(rx, rz, ry, -3.35, 3.35, -0.35, 0.35, 30, 30, 120); rect(rx, rz, ry, -0.3, 0.3, 0.35, 1.2, 255, 255, 0); }
+                else rect(rx, rz, ry, -3.4, 3.4, -0.95, 0.95, 150, 40, 150);
+                Console.WriteLine(p[0] + " at " + rx + "," + rz + " ground " + Natural(rx, rz).ToString("F2"));
+            }
+            // a 10 m grid
+            for (double gx = Math.Ceiling(X0 / 10) * 10; gx <= X1; gx += 10) for (double gz = Z0; gz <= Z1; gz += 0.4) dot(gx, gz, 90, 90, 90);
+            for (double gz = Math.Ceiling(Z0 / 10) * 10; gz <= Z1; gz += 10) for (double gx = X0; gx <= X1; gx += 0.4) dot(gx, gz, 90, 90, 90);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "grid") >= 0)
+                for (double gz = 125; gz >= 90; gz -= 5)
+                {
+                    string row = "z " + gz + ":";
+                    for (double gx = -190; gx <= -105; gx += 5) row += " " + Natural(gx, gz).ToString("F1").PadLeft(5) + "/" + (Slope(gx, gz) / 4 * 100).ToString("F0").PadLeft(2);
+                    Console.WriteLine(row);
+                }
+            string outp = Path.Combine(dir, "rajzok", "falu_terkep.png");
+            File.WriteAllBytes(outp, Png(rgb, w, h));
+            Console.WriteLine("village map: " + outp + " (x " + X0 + ".." + X1 + ", z " + Z0 + ".." + Z1 + ", 10 m grid)");
+            return 0;
+        }
+
+        private static double Slope(double x, double z)
+        {
+            double dx = Natural(x + 0.5, z) - Natural(x - 0.5, z), dz = Natural(x, z + 0.5) - Natural(x, z - 0.5);
+            return Math.Sqrt(dx * dx + dz * dz) * 4;
+        }
+
+        private static bool InPoly(V3[] q, double x, double z)
+        {
+            bool inside = false;
+            for (int i = 0, j = q.Length - 1; i < q.Length; j = i++)
+                if ((q[i].z > z) != (q[j].z > z) && x < (q[j].x - q[i].x) * (z - q[i].z) / (q[j].z - q[i].z) + q[i].x) inside = !inside;
+            return inside;
         }
 
         // ---------------------------------------------------------------- the map (as Island.cs loads it)

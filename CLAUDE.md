@@ -202,6 +202,12 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   "-171,135,45; -162,135,40; -153,126,35" (bearing = the way the net faces), FishRacks2 "-144,135,0; -135,135,0;
   -126,135,0" (on the dock ice north of the fish house: GroundAt/GroundRel never go below the ice, 1.15 m).
   Woodsheds: the game's hatchet looks (PrefabsDirectory name with "hatchet"/"axe") lie on the chopping block.
+  Round 4 (user: net racks "a bit of a half-arc, the group facing the bay"; fish racks "very artificial, find a sensible
+  place and layout"): [Village] NetRacks4 = 4 racks on an arc (r 17 m round (-148, 139)) on the west shore between the fish
+  house and the whale station, each net facing the arc's centre / the bay; FishRacks3 = a loose staggered group of 4 on the
+  open windy slope behind (SW of) the fish house, each along the slope's contour (yaw 42..51) so it stands level.
+  Layout picture: `dotnet run --project tools\BuildingCheck -- villagemap` -> rajzok\falu_terkep.png (heights, contours,
+  houses, racks; tools\BuildingCheck\racks.txt = "net|fish x,z,yaw" lines to try other layouts; `grid` prints heights/slopes).
 - NEW (to be tested): real wood pictures from the user (zips in the plugin's CapeMercy folder, extracted to
   CapeMercy\textures): TradeHouse.Textures.cs, [Textures] FloorTexture Planks023A (indoor floors), DeckTexture
   Planks023B (outdoor planks: porches, walkways, slipways, whale deck = _mDeck), PileTexture Wood060 (Pile() piles AND
