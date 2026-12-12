@@ -22,8 +22,14 @@ namespace LampOilIsland
     internal sealed class SnowSettings
     {
         public float SummerShare = 0.15f;  // share of the land that keeps snow all summer
-        public float WinterShare = 0.97f;  // share of the land under snow in full winter (only cliffs and scoured tops stay dark; the shore is snowy too)
-        public float WaterlineM = 2f;      // this wide band at the sea never gets snow (surf, spray): it keeps its own look
+        public float WinterShare = 1.0f;   // share of the snow-capable land under snow in full winter (the shore too)
+        public float SteepNoSnow = 0.8f;   // slopes steeper than this (0.8 = 39 deg) never hold snow: cliffs keep their look all year
+        public float WaterlineM = 2f;      // this wide band at OPEN water never gets snow (surf, spray): it keeps its own look
+        // Open water = only the bay (everywhere else the island is frozen into the ice sheet, so the shore is snowy to the edge):
+        // the same 4 points as IslandIce._bayOpen (the user's F9 points) + a margin. Keep them in step with IslandIce.cs.
+        public float[] OpenWaterX = { -171f, -108f, -54f, -135f };
+        public float[] OpenWaterZ = { 162f, 216f, 171f, 171f };
+        public float OpenWaterMarginM = 30f;
         public float WindFrom = 270f;      // the main wind comes from this bearing (270 = west -> drifts on the east sides)
         public float Height = 0.30f, North = 0.32f, Hollow = 0.28f, Lee = 0.15f, Noise = 0.22f;
         public float SlopeSmoothM = 7f;    // slopes / sides are measured on this scale (smaller bumps do not count)
@@ -55,15 +61,21 @@ namespace LampOilIsland
             float wdx = (float)Math.Sin(wr), wdz = (float)Math.Cos(wr);   // bearing: 0 = north (+z), 90 = east (+x)
 
             int wl = (int)Math.Round(s.WaterlineM / g);
+            var open = new bool[n];   // sea cells of the open water (the bay)
+            for (int j = 0; j < nz; j++)
+                for (int i = 0; i < nx; i++)
+                    if (mat[j * nx + i] == SEA && DistToHull(x0 + i * g, z0 + j * g, s.OpenWaterX, s.OpenWaterZ) <= s.OpenWaterMarginM)
+                        open[j * nx + i] = true;
             var p = new float[n];
             for (int j = 0; j < nz; j++)
                 for (int i = 0; i < nx; i++)
                 {
                     int k = j * nx + i;
-                    if (!Seasonal(mat[k]) || NearSea(mat, nx, nz, i, j, wl)) { p[k] = float.NaN; continue; }
+                    if (!Seasonal(mat[k]) || NearOpenSea(open, nx, nz, i, j, wl)) { p[k] = float.NaN; continue; }
                     float dx = (At(hs, nx, nz, i + 1, j) - At(hs, nx, nz, i - 1, j)) / (2f * g);
                     float dz = (At(hs, nx, nz, i, j + 1) - At(hs, nx, nz, i, j - 1)) / (2f * g);
                     float slope = (float)Math.Sqrt(dx * dx + dz * dz);
+                    if (slope > s.SteepNoSnow) { p[k] = float.NaN; continue; }
                     float aspectOn = C01(slope / 0.12f);                  // flat ground has no "side"
                     float inv = slope > 1e-5f ? 1f / slope : 0f;
 
@@ -118,17 +130,49 @@ namespace LampOilIsland
 
         // ---------------------------------------------------------------- helpers
 
-        // a sea cell within r cells (the waterline band)
-        private static bool NearSea(byte[] mat, int nx, int nz, int i, int j, int r)
+        // an open-water sea cell within r cells (the waterline band)
+        private static bool NearOpenSea(bool[] open, int nx, int nz, int i, int j, int r)
         {
             for (int dj = -r; dj <= r; dj++)
                 for (int di = -r; di <= r; di++)
                 {
                     int ii = i + di, jj = j + dj;
                     if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
-                    if (mat[jj * nx + ii] == SEA) return true;
+                    if (open[jj * nx + ii]) return true;
                 }
             return false;
+        }
+
+        // distance to the convex hull of the points (0 inside), like IslandIce.DistToBayOpen
+        internal static float DistToHull(float x, float z, float[] qx, float[] qz)
+        {
+            int n = qx.Length;
+            for (int a = 0; a < n; a++)
+                for (int b = a + 1; b < n; b++)
+                    for (int c = b + 1; c < n; c++)
+                        if (InTri(x, z, qx[a], qz[a], qx[b], qz[b], qx[c], qz[c])) return 0f;
+            float best = float.MaxValue;
+            for (int a = 0; a < n; a++)
+                for (int b = a + 1; b < n; b++)
+                    best = Math.Min(best, DistSeg(x, z, qx[a], qz[a], qx[b], qz[b]));
+            return best;
+        }
+
+        private static bool InTri(float px, float pz, float ax, float az, float bx, float bz, float cx, float cz)
+        {
+            float d1 = (px - bx) * (az - bz) - (ax - bx) * (pz - bz);
+            float d2 = (px - cx) * (bz - cz) - (bx - cx) * (pz - cz);
+            float d3 = (px - ax) * (cz - az) - (cx - ax) * (pz - az);
+            bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+            return !(neg && pos);
+        }
+
+        private static float DistSeg(float px, float pz, float ax, float az, float bx, float bz)
+        {
+            float dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+            float t = l2 > 1e-9f ? C01(((px - ax) * dx + (pz - az) * dz) / l2) : 0f;
+            float ex = ax + t * dx - px, ez = az + t * dz - pz;
+            return (float)Math.Sqrt(ex * ex + ez * ez);
         }
 
         private static float At(float[] a, int nx, int nz, int i, int j)

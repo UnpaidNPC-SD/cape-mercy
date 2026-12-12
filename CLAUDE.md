@@ -264,8 +264,9 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   (today's snow fields = 24.8% of the land). Offline: `dotnet run --project tools\SnowPreview` -> rajzok\ho_evszakok.png
   (today | summer | 1/3 | 2/3 | winter | persistence). Game test (user): the change works.
 - NEW (to be tested) Climate step 3, 20 cm SNOW LAYER (user: "the shore can be snowy in winter; the snow must cover the pebbles
-  and rocks"): SnowMap WinterShare 0.97 ([Season] WinterSnowShare2, renamed), shore penalty smaller, a 2 m waterline band
-  (WaterlineM, cells next to the sea) never changes (keeps the gravel). Stones: RockSnowGeom.cs (pure C#, in tools\SnowPreview
+  and rocks"): SnowMap WinterShare 1.0 ([Season] WinterSnowShare2, renamed), shore penalty smaller. Never snowy (NaN = keeps its
+  look): slopes > SteepNoSnow 0.8 (39 deg, cliffs) and a 2 m WaterlineM band only along the OPEN water of the bay (user: "only in
+  the bay can the water wash the shore"; open water = IslandIce._bayOpen's 4 points + 30 m, copied into SnowSettings). Stones: RockSnowGeom.cs (pure C#, in tools\SnowPreview
   -> rajzok\ko_hosapka.png): Buried (sticks out < depth), Cap (up-facing faces, normal.y > 0.35, lifted straight up: thickest
   on flat faces, 2 cm at the cap's edge; max 35% of the stone's height), Skirt (14-segment ring: inner edge inside the stone at
   the depth, outer edge 3 cm under the ground). RockSnow.cs: IslandRocks calls Reset/Collect/ChunkMade/Finish (4 small hooks);

@@ -53,8 +53,8 @@ namespace LampOilIsland
                 "Seasonal snow cover on the ground of Cape Mercy (needs [Season] Enabled). false = the ground looks as before (today's snow fields).");
             CfgSummer = cfg.Bind("Season", "SummerSnowShare", 0.15f,
                 "Share of the land that keeps its snow even in summer (0..1): north-facing hollows high up, the old snow fields.");
-            CfgWinter = cfg.Bind("Season", "WinterSnowShare2", 0.97f,
-                "Share of the land under snow in full winter (0..1); the rest (cliffs, wind-scoured tops, the surf line) stays dark. (Key renamed from WinterSnowShare: the shore is snowy in winter now.)");
+            CfgWinter = cfg.Bind("Season", "WinterSnowShare2", 1.0f,
+                "Share of the land under snow in full winter (0..1; 1 = all of it, the shore too). Never snowy: cliffs steeper than 39 deg and a 2 m band along the open water of the bay. (Key renamed from WinterSnowShare.)");
             CfgRockSnow = cfg.Bind("Season", "RockSnow", true,
                 "With SnowCover: the stones get a snow layer too - small ones disappear under it, bigger ones get a snow cap and a snow ring at the foot.");
             CfgDepth = cfg.Bind("Season", "SnowDepthM", 0.2f,
