@@ -64,7 +64,9 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   along the crack); RidgeSideBearing 295 (more ridging W/NW), CalmSideBearing 180 (big calm floes S), LaneMin 2.5 / LaneMax 30,
   Leads 1, PackLevel 0.40, SizeScale 1. Preview: 7042 floes, 9.9 km2 ice (old 4310 / 6.2), ~790k render vertices (old ~300k),
   separate simpler collider mesh (no blocks/bottoms), layout ~0.5 s. FloeParams.Extent (0..1) is for a later summer field
-  (Climate thread). IslandIce.cs untouched (W/NW edge ridging there = possible later). Not yet seen in the game.
+  (Climate thread). IslandIce.cs untouched (W/NW edge ridging there = possible later).
+  Game round 1 (user: 59 fps but felt slower; the dark tilted ridge blocks looked bad, "not needed if it is faster"):
+  [IceFloes] RidgeBlocks false (only the snowy mound; 790k -> 594k render vertices), CastShadows false (floes only receive).
 - CapeMercyEnv.cs: wave damping with Crest.OceanDepthCache (reflection, layer 14, 3.2 km) and an own
   region (a copy of "Region Medi", Tamarack method, 8 km), because after a teleport the game keeps the
   old region's colours (e.g. Al'Ankh). The copy keeps the name "Region Medi" (Simple Tides and Tamarack

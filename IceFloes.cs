@@ -23,6 +23,7 @@ namespace LampOilIsland
         private static ConfigEntry<string> _cfgSnow, _cfgIce;
         private static ConfigEntry<float> _cfgMixLarge, _cfgMixBroken, _cfgMixRidged, _cfgRidgeSide, _cfgCalmSide,
             _cfgGapMin, _cfgGapMax, _cfgLeads, _cfgPack, _cfgSize;
+        private static ConfigEntry<bool> _cfgBlocks, _cfgShadows;
 
         internal static void BindConfig(ConfigFile cfg)
         {
@@ -42,6 +43,8 @@ namespace LampOilIsland
             _cfgLeads = cfg.Bind("IceFloes", "Leads", 1f, "Width of the long open leads through the field (0 = none).");
             _cfgPack = cfg.Bind("IceFloes", "PackLevel", 0.40f, "Lower = more of the field is packed ice, higher = more open water (0.3 .. 0.55).");
             _cfgSize = cfg.Bind("IceFloes", "SizeScale", 1f, "Multiplier for the floe sizes.");
+            _cfgBlocks = cfg.Bind("IceFloes", "RidgeBlocks", false, "Tilted ice blocks on the pressure ridges (looks only; costs many vertices). Off = only the snowy ridge mound.");
+            _cfgShadows = cfg.Bind("IceFloes", "CastShadows", false, "Whether the floes cast shadows (costly over a 10 km field; they still receive shadows).");
         }
 
         // the settings for FloeLayout (the Climate thread can later change Extent / Density / SizeScale for summer)
@@ -139,7 +142,7 @@ namespace LampOilIsland
             int verts = 0, tris = 0, cverts = 0;
             foreach (var kv in chunks)
             {
-                var b = new FloeMeshBuf { SnowTile = SnowTile, IceTile = IceTile };
+                var b = new FloeMeshBuf { SnowTile = SnowTile, IceTile = IceTile, RidgeBlocks = _cfgBlocks.Value };
                 Vector3 origin = new Vector3(kv.Value[0].x, 0f, kv.Value[0].z);
                 var fo = new FV3(origin.x, 0f, origin.z);
                 foreach (FloeSpot f in kv.Value) FloeLayout.AddFloe(b, f, fo, thick);
@@ -164,7 +167,8 @@ namespace LampOilIsland
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterials = new[] { snowMat, iceMat };
-                mr.shadowCastingMode = ShadowCastingMode.On;
+                mr.shadowCastingMode = _cfgShadows.Value ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                mr.receiveShadows = true;
                 // collider: the plates, mounds and walls only (no blocks, no bottoms)
                 var cmesh = new Mesh { name = "cape mercy floes collider" };
                 cmesh.indexFormat = b.cv.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;

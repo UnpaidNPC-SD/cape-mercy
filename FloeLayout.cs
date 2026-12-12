@@ -81,6 +81,7 @@ namespace LampOilIsland
         public List<FV3> cv = new List<FV3>();
         public List<int> ct = new List<int>();
         public float SnowTile = 8f, IceTile = 9f;
+        public bool RidgeBlocks = false;   // tilted ice blocks on the ridges (looks only; costly, the user turned them off)
     }
 
     internal static class FloeLayout
@@ -675,6 +676,7 @@ namespace LampOilIsland
             }
 
             // blocks (looks only): broken ice slabs leaning on the mound
+            if (!b.RidgeBlocks) return;
             int nb = (int)Clamp((float)Math.Round(L / 3.2f * (0.6f + 0.6f * f.rough)), 3, 9);
             for (int k = 0; k < nb; k++)
             {
