@@ -21,7 +21,7 @@ namespace LampOilIsland
         
         private static ConfigEntry<float> _cfgPropsX, _cfgPropsRowLength, _cfgPropsRowGap, _cfgPropsEdgeMargin;
         private static ConfigEntry<string> _cfgPropsChosen;
-        private static ConfigEntry<bool> _cfgPropsOnlyChosen;
+        private static ConfigEntry<string> _cfgPropsShows;
         private static List<string> _chosenNames = new List<string>();
 
         // the user's first choice (2026-12-12, showroom numbers 33, 32, 31, 30, 29, 26, 25, 24, 22, 21, 47, 20, 16, 15, 11, 10, 5, 1, 51, 52, 34, 36)
@@ -45,9 +45,15 @@ namespace LampOilIsland
             "crate north fish", "crate of fishing hooks", "crate of firewood", "crate generic goods", "fishing rod",
             "fuel wood", "junk driftwood", "axe", "hammer", "broom", "oar", "oakum", "pot", "kettle", "stove_small_m",
             "basket", "bucket", "lantern m big", "lantern candle", "lantern oil bottle", "table m", "chair m",
-            "wall shelf m", "shelves", "barrel water", "barrel rum", "barrel beer", "mug wood", "clock m", "wind chimes"
+            "wall shelf m", "shelves", "barrel water", "barrel rum", "barrel beer", "mug wood", "clock m", "wind chimes",
+            // round 2 (user: "the game has many more things: knives, bigger crates, ..."): every crate / barrel / box, the
+            // knives, tables, chairs, beds, stoves, lanterns, mugs, the navigation tools, maps, paintings, pots, pipes...
+            "crate", "barrel", "box", "slicing knife", "table", "chair", "bed ", "stove", "lantern", "lamp hanger", "mug",
+            "wall shelf", "clock", "compass", "chronometer", "quadrant", "chip log", "spyglass", "map", "ink set", "pipe",
+            "painting", "flower pot", "model ship", "empty bottle", "water bottle", "wine", "fishing hook", "fuel wood chopped",
+            "coffee box", "tobacco", "totem"
         };
-        private static readonly string[] PropItemNot = { "slice", "potato", "fillet", "pottery" };
+        private static readonly string[] PropItemNot = { "slice", "potato", "fillet", "pottery", "(test)", "no mesh" };
 
         // objects placed on other islands (exact name, without the " (n)" copy number)
         private static readonly string[] PropSceneNames =
@@ -83,7 +89,8 @@ namespace LampOilIsland
             _cfgPropsEdgeMargin = cfg.Bind("Props", "ShowroomEdgeMargin", 1.5f, "Free ice between the last row and the ice edge in metres.");
             _cfgPropsChosen = cfg.Bind("Props", "Chosen", ChosenDefault,
                 "The props the user chose for the village (names without the item number, separated by ';'). Marked CHOSEN in CapeMercy_props.txt.");
-            _cfgPropsOnlyChosen = cfg.Bind("Props", "ShowroomOnlyChosen", true, "The showroom shows only the chosen props (in the order of the Chosen list).");
+            _cfgPropsShows = cfg.Bind("Props", "ShowroomShows", "new",
+                "What the showroom shows: new = every candidate NOT chosen yet (to choose more), chosen = only the chosen ones (in the order of the Chosen list), all = everything.");
             _chosenNames = new List<string>();
             foreach (string s in (_cfgPropsChosen.Value ?? "").Split(';'))
                 if (s.Trim().Length > 0) _chosenNames.Add(s.Trim().ToLowerInvariant());
@@ -125,8 +132,11 @@ namespace LampOilIsland
             int shown = 0;
             if (show)
             {
-                bool only = _cfgPropsOnlyChosen != null && _cfgPropsOnlyChosen.Value && chosen.Count > 0;
-                try { shown = Showroom(island, only ? chosen : list); } catch (Exception e) { err += " showroom: " + e.Message; }
+                string mode = (_cfgPropsShows != null ? _cfgPropsShows.Value : "new").Trim().ToLowerInvariant();
+                List<PropCand> what = list;
+                if (mode == "chosen" && chosen.Count > 0) what = chosen;
+                else if (mode == "new") what = list.FindAll(c => !c.chosen);
+                try { shown = Showroom(island, what); } catch (Exception e) { err += " showroom: " + e.Message; }
             }
             string file = "";
             if (cat)

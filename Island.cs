@@ -654,7 +654,9 @@ namespace LampOilIsland
             float myLat = me.z / 9000f + 36f, myLon = me.x / 9000f;
             string text = "Cape Mercy: " + km.ToString("F1") + " km, bearing " + bearing.ToString("F0") + " deg"
                 + (_root == null ? " (not built yet)" : "");
-            Plugin.Note(text + "  | you are at: " + myLat.ToString("F3") + " N, " + myLon.ToString("F3") + " E");
+            Vector3 loc = me - RealCenter();
+            Plugin.Note(text + "  | you are at: " + myLat.ToString("F3") + " N, " + myLon.ToString("F3") + " E"
+                        + "  | island-local x " + loc.x.ToString("F1") + ", z " + loc.z.ToString("F1") + " m");
             if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(text, 6f);
         }
     }

@@ -210,7 +210,10 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   pot big, pot, lantern M big, lantern oil bottle, lantern candle crate, basket A, crate of firewood, smoking rack M,
   stove_small_M, broom, chair M large 2, bucket, table M large, crate generic goods, barrel water, kettle M, salt barrel, oar,
   clock M. TradeHouse.ChosenProps (name -> source GameObject) is filled for placing them later; CHOSEN in the list file; the
-  report says "chosen n/22" + NOT FOUND names; [Props] ShowroomOnlyChosen true = the showroom shows only these, in this order. Backups: backup_2026-12-12_09_before_props,
+  report says "chosen n/22" + NOT FOUND names. Round 3 (user: "the game has many more things, knives, bigger crates... I'd choose from those too"):
+  PropItemWords widened (every crate/barrel/box, knives, tables, chairs, beds, stoves, lanterns, mugs, navigation tools, maps, paintings,
+  pipes, tobacco...); [Props] ShowroomShows new (default) = every candidate NOT chosen yet, chosen = only the chosen, all (the old key
+  ShowroomOnlyChosen is gone). The rows grow south from the ice edge (more rows now; the report gives their z). Backups: backup_2026-12-12_09_before_props,
   backup_2026-12-12_10_props_showroom, backup_2026-12-12_11_before_showroom_on_ice, backup_2026-12-12_12_showroom_on_ice.
 - NEW (to be tested) CLIMATE AND SEASONS step 1, the season clock (CapeMercySeason.cs; no visible change yet): two seasons,
   the user's option "B" (long arctic winter). Calendar = SailwindClimate's (com.raddude.climate, MIT; NOT installed on the
@@ -310,6 +313,11 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   steps); 2 baskets A with fish at the front edge. Outside the barn door on the ice: 3 salt barrels + barrel water. Big ones
   solid (BoxCollider, layer 14). CheckFittings: inside the workshop, no prop-prop / prop-post overlap (2 cm) -> report line
   'prop check'. Not used here: oakum, hammer, oar (boathouse), chair/clock/kettle/stove (inn), lantern oil bottle / candle crate (trading house).
+  Round 2 (user's screenshot): the smoking racks must face the inside -> both turned the same way, [FishHouse] SmokingRackTurn 270
+  (the prefab's front is a guess: try 90/0/180 if wrong). BIG FISH TABLE at the user's F9 (45.013 N, -3.016 E = about island
+  -144, 117 = the workshop's middle; F9 has only 3 decimals = +-4.5 m): BigFishTable() built in code, 3 x 1.1 m, top 0.92, two
+  plank top + lip on 3 sides, 6 legs, apron, stretchers, slatted shelf, colliders; centre house (-6, 0), along x; on it 6 fish +
+  2 'slicing knife M', a bucket on the shelf ([FishHouse] BigTable). F9 now also prints island-local x / z (0.1 m).
 - LIT WINDOWS (user, for ALL houses, also the later ones): the panes of the rooms you cannot enter glow softly
   (TradeHouse.LitWindows.cs: ModelMat("dark") -> an emissive warm material, no real lights; TickWindows from Island.Tick).
   [Buildings] LitWindows true, LitWindowsAlways true (0-24 h for testing; later only evenings: LitWindowsOnHour 18 /

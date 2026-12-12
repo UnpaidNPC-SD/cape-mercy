@@ -93,3 +93,10 @@ Showroom numbers 33, 32, 31, 30, 29, 26, 25, 24, 22, 21, 47, 20, 16, 15, 11, 10,
 oakum, hammer, axe, pot big, pot, lantern M big, lantern oil bottle, lantern candle crate, basket A, crate of firewood,
 smoking rack M, stove_small_M, broom, chair M large 2, bucket, table M large, crate generic goods, barrel water, kettle M,
 salt barrel, oar, clock M. Stored by name in [Props] Chosen (all are the game's items). Where they go: next step.
+
+## 7. Round 2 of choosing (2026-12-12)
+
+The user wants to choose from more of the game's things (knives, bigger crates...). The in-game catalogue now takes every
+crate / barrel / box, the slicing knives, tables, chairs, beds, stoves, lanterns, mugs, navigation tools, maps, paintings,
+pipes, tobacco crates etc. The showroom ([Props] ShowroomShows = new) shows only the ones NOT chosen yet, numbered as in
+BepInEx\CapeMercy_props.txt. Already used without choosing: slicing knife M (on the fish house's big table).
