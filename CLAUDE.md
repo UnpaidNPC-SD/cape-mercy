@@ -55,6 +55,16 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
 - Outer ice floe field (IceFloes.cs): ~4100 static, FLOATING floes; size mix from the user: 50% large
   (34-68 m radius), 20% medium (17-30), 30% small (6-14), shrinking outwards to 40%. Own mesh: snow top,
   Ice002 side and bottom, 2.8 m thick, 0.5 m above water, out to 5 km, 600 m chunks with MeshColliders.
+- NEW (to be tested, 2026-12-12) floe field REWORK (user: natural sea ice, not evenly spread pieces): layout + shapes in
+  FloeLayout.cs (pure C#, also compiled by tools\FloePreview: `dotnet run --project tools\FloePreview` -> rajzok\jegtablak.png:
+  old | new by kind | zooms NW/S/far E | one ridged floe oblique). Power-diagram cells (Poisson seeds of varying size) = floes,
+  shrunk by half the lane; cells kept by an ice-cover field (packed fields + loose ice + long leads + the north channel lane).
+  Kinds by ICE AREA (user): [IceFloes] MixLarge 0.40 (smooth, rounded, gently wavy), MixBroken 0.35 (plates split by
+  0.5-2 m cracks, drifted/tilted), MixRidged 0.25 (two plates, one rafted 0.55 m up, rubble mound 1.5-4.5 m + tilted blocks
+  along the crack); RidgeSideBearing 295 (more ridging W/NW), CalmSideBearing 180 (big calm floes S), LaneMin 2.5 / LaneMax 30,
+  Leads 1, PackLevel 0.40, SizeScale 1. Preview: 7042 floes, 9.9 km2 ice (old 4310 / 6.2), ~790k render vertices (old ~300k),
+  separate simpler collider mesh (no blocks/bottoms), layout ~0.5 s. FloeParams.Extent (0..1) is for a later summer field
+  (Climate thread). IslandIce.cs untouched (W/NW edge ridging there = possible later). Not yet seen in the game.
 - CapeMercyEnv.cs: wave damping with Crest.OceanDepthCache (reflection, layer 14, 3.2 km) and an own
   region (a copy of "Region Medi", Tamarack method, 8 km), because after a teleport the game keeps the
   old region's colours (e.g. Al'Ankh). The copy keeps the name "Region Medi" (Simple Tides and Tamarack
