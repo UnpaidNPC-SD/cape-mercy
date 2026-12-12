@@ -27,7 +27,7 @@ namespace LampOilIsland
         private static readonly Vector3 DockLocal = new Vector3(-112f, 0f, 128f);
 
         internal static ConfigEntry<bool> CfgOn;
-        internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn;
+        internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn, CfgLedgerSpread;
         internal static ConfigEntry<bool> CfgGameLedger, CfgMissions;
 
         private static GameObject _holder, _go, _ledger;
@@ -51,6 +51,8 @@ namespace LampOilIsland
                 + "false = a plain book that opens the trade ledger.");
             CfgMissions = cfg.Bind("Port", "Missions", true,
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
+            CfgLedgerSpread = cfg.Bind("Port", "LedgerSpread", 2.2f,
+                "How far apart the book and the scrolls lie along the counter (1 = as in the game's own port, about 0.8 m; 2.2 = about 1.7 m).");
             CfgLedgerTurn = cfg.Bind("Port", "LedgerTurn", 0f,
                 "Extra turn of the book + scrolls on the counter (degrees), if they face the wrong way.");
         }
@@ -464,13 +466,13 @@ namespace LampOilIsland
             _copies.transform.SetParent(_ledger.transform, false);
             _copies.transform.localRotation = Quaternion.Euler(0f, CfgLedgerTurn.Value, 0f);
 
-            CopyButton(book, _copies.transform, new Vector3(rBook.x - mid.x, rBook.y + top - bookBottom, rBook.z + bookDz), inv * book.rotation);
-            CopyButton(scroll, _copies.transform, new Vector3(rScroll.x - mid.x, rScroll.y + top - scrollBottom, rScroll.z + scrollDz), inv * scroll.rotation);
+            CopyButton(book, _copies.transform, new Vector3((rBook.x - mid.x) * CfgLedgerSpread.Value, rBook.y + top - bookBottom, rBook.z + bookDz), inv * book.rotation);
+            CopyButton(scroll, _copies.transform, new Vector3((rScroll.x - mid.x) * CfgLedgerSpread.Value, rScroll.y + top - scrollBottom, rScroll.z + scrollDz), inv * scroll.rotation);
 
             // the mission list UI is hung on this (MissionListUI puts itself at its origin, unturned)
             var mt = new GameObject("mission table");
             mt.transform.SetParent(_copies.transform, false);
-            mt.transform.localPosition = new Vector3(rTable.x - mid.x, rTable.y + top - bookBottom, rTable.z + bookDz);
+            mt.transform.localPosition = new Vector3((rTable.x - mid.x) * CfgLedgerSpread.Value, rTable.y + top - bookBottom, rTable.z + bookDz);
             mt.transform.localRotation = inv * table.rotation;
             mt.transform.localScale = table.lossyScale;
             SetField(_dude, "missionTable", mt.transform);

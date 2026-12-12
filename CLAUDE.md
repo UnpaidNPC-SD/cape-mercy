@@ -134,6 +134,7 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   The report names the source port and the layout. Save of the office's warehouse with slot > 34: not checked yet.
   Game round 1: copied from Mount Malefic (ui_book + mission_details_UI_bg_001), mission office from Fort Aestrin; the book
   hung over the counter's front (source lays them diagonally) -> each keeps its x, its depth is centred on the top (CounterMidZ).
+  Round 2 (user: move them further apart): [Port] LedgerSpread 2.2 multiplies their distance along the counter (x of the source frame).
 - IslandRocks.cs: about 2100 flat-sided stones/boulders built in code (fixed layout, the terrain's Rock031
   picture, triplanar projection), 96 m chunks, stones above 0.6 m collide, layer 14. Denser on rocky parts
   and the shore, rare groups on the tundra, none at the dock. [Rocks] Density, Size, TextureSize.
