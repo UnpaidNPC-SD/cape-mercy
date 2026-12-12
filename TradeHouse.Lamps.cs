@@ -40,9 +40,9 @@ namespace LampOilIsland
             _cfgLampMax = cfg.Bind("Lamps", "MaxLights", 8, "At most this many lamp lights at once (the nearest ones).");
             _cfgLampGlow = cfg.Bind("Lamps", "Glow", 0.5f, "Strength of the soft glow round a lit lantern, seen from afar (0 = none).");
             _cfgLampGlowSize = cfg.Bind("Lamps", "GlowSize", 1.1f, "Size of the glow in metres.");
-            _cfgLampPosts = cfg.Bind("Lamps", "Posts", "-116.5,134,0; -84,134,0",
+            _cfgLampPosts = cfg.Bind("Lamps", "Posts2", "-116.5,134,90; -84,134,90",
                 "Lantern posts on the dock: 'x,z,bearing; ...' (island metres; bearing = the arm's direction). Default: between the fish house "
-                + "and the trading house, and east of the trading house towards the inn (temporary places: give F9 points).");
+                + "and the trading house, and east of the trading house towards the inn (temporary places: give F9 points). User round 1: turned 90 deg right (bearing 0 -> 90).");
             _lampPosts = ParseSpots(_cfgLampPosts.Value);
         }
 

@@ -525,7 +525,9 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   fish house: over the big table (-6, 0) + barn door wall lamp (2.4); boathouse: walkway + workshop (inside), side door wall
   lamp (-3.25) and gate lamp on the gate wall (z 2.85, 3.2 m). Lantern posts: the game's 'lantern post' + a lantern under the
   arm end (PostHook: found from the post's mesh, the report says where): the whale station's post (lit now) and [Lamps] Posts
-  "-116.5,134,0; -84,134,0" on the dock (temporary, rocks skip 3 m). Not seen in the game yet.
+  "-116.5,134,0; -84,134,0" on the dock (temporary, rocks skip 3 m). Game round 1 (user): dock posts turned 90 deg right ->
+  [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
+  0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys.
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

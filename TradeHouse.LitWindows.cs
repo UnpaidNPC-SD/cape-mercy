@@ -26,8 +26,8 @@ namespace LampOilIsland
             _cfgLitAlways = cfg.Bind("Buildings", "LitWindowsAlways", true, "true = lit day and night (0-24 h, for testing); false = only between LitWindowsOnHour and LitWindowsOffHour.");
             _cfgLitOnHour = cfg.Bind("Buildings", "LitWindowsOnHour", 18f, "The windows light up at this hour (game time).");
             _cfgLitOffHour = cfg.Bind("Buildings", "LitWindowsOffHour", 23f, "The windows go dark at this hour (game time; may be after midnight, e.g. 1).");
-            _cfgLitBright = cfg.Bind("Buildings", "LitWindowsBrightness2", 1f, "Brightness of the lit panes, in the lighthouse lens's colour (0.5 = dim, 1 = like the lens, softened).");
-            _cfgLitGlow = cfg.Bind("Buildings", "LitWindowsGlow", 0.6f, "Strength of the soft glow round the lit windows (0 = no glow).");
+            _cfgLitBright = cfg.Bind("Buildings", "LitWindowsBrightness3", 0.35f, "Brightness of the lit panes, in the lighthouse lens's colour (1 = like the lens, softened; user round 3: 1 was blinding white -> 0.35, a soft amber).");
+            _cfgLitGlow = cfg.Bind("Buildings", "LitWindowsGlow2", 0.35f, "Strength of the soft glow round the lit windows (0 = no glow; was 0.6).");
             _cfgLitGlowSize = cfg.Bind("Buildings", "LitWindowsGlowSize", 2.2f, "Size of the glow compared with the window (2.2 = a little over twice as big).");
         }
 
