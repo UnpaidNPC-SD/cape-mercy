@@ -83,7 +83,9 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   Our own port is skipped when cutting ice holes round ports.
   Seams fixed (2026-12-12, user's F9 at x 898 z -250): cracks/ridges (Line) now use LineFbm = turned + warped octaves (plain
   value noise made long straight N-S / E-W bare-ice bands); the top's control-map uv = local m / 128 (the terrain shader maps
-  uv 0..1 onto the first..last texel centre; the old uv shifted the map up to 1 m at chunk edges). Ridges moved a little. Old Terrain version: IslandIce.cs.terrain.bak.
+  uv 0..1 onto the first..last texel centre; the old uv shifted the map up to 1 m at chunk edges). Ridges moved a little.
+  Side effect: the moved ridges put a 3 m wedge onto the bay's dock strip (user's screenshots) -> IslandIce.DockZone (x -260..40, z 90..177,
+  soft edges) = no pressure ridges there (the control map's 'dock' uses the same function). Old Terrain version: IslandIce.cs.terrain.bak.
 - Outer ice floe field (IceFloes.cs): ~4100 static, FLOATING floes; size mix from the user: 50% large
   (34-68 m radius), 20% medium (17-30), 30% small (6-14), shrinking outwards to 40%. Own mesh: snow top,
   Ice002 side and bottom, 2.8 m thick, 0.5 m above water, out to 5 km, 600 m chunks with MeshColliders.

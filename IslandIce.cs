@@ -263,6 +263,13 @@ namespace LampOilIsland
             return p.top;
         }
 
+        // 1 on the bay's ice strip (where the houses and the quay stand), softly 0 outside
+        internal static float DockZone(float x, float z)
+        {
+            return Mathf.Clamp01((x + 260f) / 15f) * Mathf.Clamp01((40f - x) / 15f)
+                 * Mathf.Clamp01((z - 90f) / 15f) * Mathf.Clamp01((ChannelCutZ + 25f - z) / 15f);
+        }
+
         private static float IceSurface(float x, float z, float d, float edgeR, float chDist, float halfW, float bt, float hl)
         {
             float y = bt + 0.35f * (Fbm(x / 80f, z / 80f) - 0.5f);
@@ -272,7 +279,9 @@ namespace LampOilIsland
             float amp = (1.3f + 1.6f * nw) * k;                                 // higher in the west / north-west
             float r1 = Mathf.Pow(Mathf.Clamp01((Line(x, z, 230f, 11f) - 0.88f) / 0.12f), 1.5f) * amp;
             float r2 = Mathf.Pow(Mathf.Clamp01((Line(x, z, 95f, 37f) - 0.90f) / 0.10f), 1.5f) * amp * 0.45f;
-            float ridges = r1 + r2;
+            // the bay's ice strip (the village quay) stays flat: no pressure ridges there
+            float dock = DockZone(x, z);
+            float ridges = (r1 + r2) * (1f - dock);
             y += ridges + (Fbm(x / 5f, z / 5f) - 0.5f) * 0.8f * Mathf.Clamp01(ridges / 0.8f);
             if (z > BayEndZ + 60f)
             {
@@ -506,8 +515,7 @@ namespace LampOilIsland
                             float edgeBare = Mathf.Clamp01(1f - (p.chd - ChannelHalfWidth(z)) / 8f) * (z > ChannelCutZ ? 0.35f : 0f);
                             float dark = Mathf.Clamp01(Mathf.Max(crack, Mathf.Max(ridge, Mathf.Max(bare, edgeBare))));
                             // the bay's ice strip (the dock's place): smooth snow, no cracks or bare patches
-                            float dock = Mathf.Clamp01((x + 260f) / 15f) * Mathf.Clamp01((40f - x) / 15f)
-                                       * Mathf.Clamp01((z - 90f) / 15f) * Mathf.Clamp01((ChannelCutZ + 25f - z) / 15f);
+                            float dock = DockZone(x, z);
                             dark *= 1f - dock;
                             float big = Mathf.Clamp01((Fbm(x / 34f + 4f, z / 34f) - 0.35f) / 0.3f);
                             // layer 3: trodden snow on the bay's ice strip
