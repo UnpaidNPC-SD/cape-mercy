@@ -86,3 +86,10 @@ whale-jaw arch, flensing-spade rack, capstan, rope coil).
 - [Props] Showroom = true -> one copy of each usable candidate in rows on the dock ice north of the trading house
   (ShowroomStart "-124,146", rows run east, the next row 7 m further north), a yellow label "number name" above each.
 - After choosing: write down the numbers you like, then [Props] Showroom = false.
+
+## 6. The user's first choice (2026-12-12)
+
+Showroom numbers 33, 32, 31, 30, 29, 26, 25, 24, 22, 21, 47, 20, 16, 15, 11, 10, 5, 1, 51, 52, 34, 36 =
+oakum, hammer, axe, pot big, pot, lantern M big, lantern oil bottle, lantern candle crate, basket A, crate of firewood,
+smoking rack M, stove_small_M, broom, chair M large 2, bucket, table M large, crate generic goods, barrel water, kettle M,
+salt barrel, oar, clock M. Stored by name in [Props] Chosen (all are the game's items). Where they go: next step.

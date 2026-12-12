@@ -20,6 +20,23 @@ namespace LampOilIsland
         private static ConfigEntry<bool> _cfgPropsCatalogue, _cfgPropsShowroom;
         
         private static ConfigEntry<float> _cfgPropsX, _cfgPropsRowLength, _cfgPropsRowGap, _cfgPropsEdgeMargin;
+        private static ConfigEntry<string> _cfgPropsChosen;
+        private static ConfigEntry<bool> _cfgPropsOnlyChosen;
+        private static List<string> _chosenNames = new List<string>();
+
+        // the user's first choice (2026-12-12, showroom numbers 33, 32, 31, 30, 29, 26, 25, 24, 22, 21, 47, 20, 16, 15, 11, 10, 5, 1, 51, 52, 34, 36)
+        private const string ChosenDefault = "oakum; hammer; axe; pot big; pot; lantern M big; lantern oil bottle; lantern candle crate; basket A; "
+            + "crate of firewood; smoking rack M; stove_small_M; broom; chair M large 2; bucket; table M large; crate generic goods; barrel water; "
+            + "kettle M; salt barrel; oar; clock M";
+
+        // the chosen props found in the game (name as in the Chosen list, lower case -> its looks); for placing them later
+        internal static readonly Dictionary<string, GameObject> ChosenProps = new Dictionary<string, GameObject>();
+
+        // the name without the leading item number and the " (n)" copy number, lower case
+        private static string PropKey(string name)
+        {
+            return Regex.Replace(Regex.Replace(name.ToLowerInvariant(), @"^\d+\s+", ""), @"\s*\(\d+\)$", "").Trim();
+        }
 
         // the game's items (name without the leading index starts with one of these)
         private static readonly string[] PropItemWords =
@@ -50,7 +67,7 @@ namespace LampOilIsland
         private sealed class PropCand
         {
             public Kind k; public string name, from; public int tris; public string mats; public bool lod; public int cols;
-            public bool batched; public string extra; public int no; public bool shown;
+            public bool batched; public string extra; public int no; public bool shown, chosen;
         }
 
         private static void BindPropsConfig(ConfigFile cfg)
@@ -64,6 +81,12 @@ namespace LampOilIsland
             _cfgPropsRowLength = cfg.Bind("Props", "ShowroomRowLength2", 76f, "Length of one row in metres.");
             _cfgPropsRowGap = cfg.Bind("Props", "ShowroomRowGap2", 1.6f, "Free space between two rows in metres.");
             _cfgPropsEdgeMargin = cfg.Bind("Props", "ShowroomEdgeMargin", 1.5f, "Free ice between the last row and the ice edge in metres.");
+            _cfgPropsChosen = cfg.Bind("Props", "Chosen", ChosenDefault,
+                "The props the user chose for the village (names without the item number, separated by ';'). Marked CHOSEN in CapeMercy_props.txt.");
+            _cfgPropsOnlyChosen = cfg.Bind("Props", "ShowroomOnlyChosen", true, "The showroom shows only the chosen props (in the order of the Chosen list).");
+            _chosenNames = new List<string>();
+            foreach (string s in (_cfgPropsChosen.Value ?? "").Split(';'))
+                if (s.Trim().Length > 0) _chosenNames.Add(s.Trim().ToLowerInvariant());
         }
 
         private static string _showroomNote = "";
@@ -85,10 +108,25 @@ namespace LampOilIsland
             try { FindPropScene(list, island); } catch (Exception e) { err += " scene: " + e.Message; }
             for (int i = 0; i < list.Count; i++) list[i].no = i + 1;
 
+            // the user's choice: mark them, remember their looks, list the ones not found
+            ChosenProps.Clear();
+            var chosen = new List<PropCand>();
+            string missing = "";
+            foreach (string want in _chosenNames)
+            {
+                PropCand hit = null;
+                foreach (PropCand c in list) if (c.k != null && !c.batched && PropKey(c.name) == want) { hit = c; break; }
+                if (hit == null) { missing += (missing.Length > 0 ? ", " : "") + want; continue; }
+                hit.chosen = true;
+                chosen.Add(hit);
+                ChosenProps[want] = hit.k.src;
+            }
+
             int shown = 0;
             if (show)
             {
-                try { shown = Showroom(island, list); } catch (Exception e) { err += " showroom: " + e.Message; }
+                bool only = _cfgPropsOnlyChosen != null && _cfgPropsOnlyChosen.Value && chosen.Count > 0;
+                try { shown = Showroom(island, only ? chosen : list); } catch (Exception e) { err += " showroom: " + e.Message; }
             }
             string file = "";
             if (cat)
@@ -97,7 +135,8 @@ namespace LampOilIsland
             }
             int usable = 0;
             foreach (PropCand c in list) if (c.k != null && !c.batched) usable++;
-            return "prop catalogue: " + list.Count + " candidates (" + usable + " can be copied), " + (show ? shown + " in the showroom (" + _showroomNote + ")" : "showroom off")
+            return "prop catalogue: " + list.Count + " candidates (" + usable + " can be copied), chosen " + chosen.Count + "/" + _chosenNames.Count
+                   + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "") + ", " + (show ? shown + " in the showroom (" + _showroomNote + ")" : "showroom off")
                    + (file.Length > 0 ? ", list: " + file : "") + (err.Length > 0 ? "; ERRORS:" + err : "") + "; " + sw.ElapsedMilliseconds + " ms";
         }
 
@@ -307,6 +346,7 @@ namespace LampOilIsland
             {
                 Vector3 s = RealSize(c);
                 var notes = new List<string>();
+                if (c.chosen) notes.Add("CHOSEN");
                 if (c.shown) notes.Add("SHOWROOM");
                 if (c.batched) notes.Add("STATIC BATCH");
                 if (c.k == null) notes.Add("no visible mesh");

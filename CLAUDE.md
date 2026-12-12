@@ -203,7 +203,14 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   in open water (z 146 is past the ice edge), so now the LAST row stands just inside the ice edge (min IceEdgeZ over the rows' x
   range, ShowroomEdgeMargin 1.5 m) and the others go SOUTH of it with RowGap2 1.6 m free space (row depth = its deepest prop);
   the report gives the edge z and the rows' z. A dark plate under each and a TextMesh label "number name" (readable from the
-  south). Both on by default for now; switch the showroom OFF once the user has chosen. Backups: backup_2026-12-12_09_before_props,
+  south). Both on by default for now; switch the showroom OFF once the user has chosen.
+  Round 2 (game log: edge z 142.3, rows z 132.9..138.2 = on the ice; only "the ocean" scene's objects were found, the other
+  islands' scenes are not loaded at build time). USER'S FIRST CHOICE (by showroom number 33, 32, 31, 30, 29, 26, 25, 24, 22,
+  21, 47, 20, 16, 15, 11, 10, 5, 1, 51, 52, 34, 36) = [Props] Chosen, stored BY NAME (numbers can change): oakum, hammer, axe,
+  pot big, pot, lantern M big, lantern oil bottle, lantern candle crate, basket A, crate of firewood, smoking rack M,
+  stove_small_M, broom, chair M large 2, bucket, table M large, crate generic goods, barrel water, kettle M, salt barrel, oar,
+  clock M. TradeHouse.ChosenProps (name -> source GameObject) is filled for placing them later; CHOSEN in the list file; the
+  report says "chosen n/22" + NOT FOUND names; [Props] ShowroomOnlyChosen true = the showroom shows only these, in this order. Backups: backup_2026-12-12_09_before_props,
   backup_2026-12-12_10_props_showroom, backup_2026-12-12_11_before_showroom_on_ice, backup_2026-12-12_12_showroom_on_ice.
 - NEW (to be tested) CLIMATE AND SEASONS step 1, the season clock (CapeMercySeason.cs; no visible change yet): two seasons,
   the user's option "B" (long arctic winter). Calendar = SailwindClimate's (com.raddude.climate, MIT; NOT installed on the
