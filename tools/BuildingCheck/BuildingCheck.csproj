@@ -20,6 +20,7 @@
     <Compile Include="..\..\FishHousePlan.cs" Link="Shared\FishHousePlan.cs" />
     <Compile Include="..\..\TradeHousePlan.cs" Link="Shared\TradeHousePlan.cs" />
     <Compile Include="..\..\MarketHallPlan.cs" Link="Shared\MarketHallPlan.cs" />
+    <Compile Include="..\..\DwellingPlan.cs" Link="Shared\DwellingPlan.cs" />
     <Compile Include="..\..\BoathousePlan.cs" Link="Shared\BoathousePlan.cs" />
     <Compile Include="..\..\WhaleStationPlan.cs" Link="Shared\WhaleStationPlan.cs" />
     <Compile Include="..\..\WhaleBoatModel.cs" Link="Shared\WhaleBoatModel.cs" />

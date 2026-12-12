@@ -40,6 +40,7 @@ namespace LampOilIsland
             _cfgFloor = cfg.Bind("TradeHouse", "FloorHeight", 2.0f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
             BindTradePropsConfig(cfg);
             BindMarketConfig(cfg);
+            BindDwellingConfig(cfg);
             _cfgFireplace = cfg.Bind("TradeHouse", "Fireplace", true, "A brick fireplace with a chimney (and smoke) in the trading room, against the partition right of its door (the user's F9); independent of [Buildings] Chimneys.");
             BindHarbourConfig(cfg);
         }

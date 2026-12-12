@@ -153,6 +153,15 @@
   lanes: fish/trading x -122.5, both sides of the hall. Dwellings (next): (-117, 91) and (-75, 91), bearing 0, across the
   back street. Boathouse, whale station, racks, lamp posts unchanged. Offline (Program.cs now at these places): market,
   trade, fish, inn (+ lamps) ALL NO FAULTS. Earlier squeezed-in places (hall at -80.5/118.5/15 etc.): commit 0552ac5.
+
+- DWELLINGS (2026-12-13, user: "the two not-walkable dwellings"; to be tested in the game): DwellingPlan.cs (rule-based) from
+  the user's drawing "Vintage Hungarian Residence Blueprint.png": 14 x 8 m, eaves 3.0, pitch 35 (ridge 5.80), gabled porch
+  3 x 1.5 m with a SHUT door, 3 m steps, 4 + 4 windows (dark panes -> lit windows), a window in each gable end; no rooms inside,
+  only trusses + a brick fireplace carrying the chimney (smoke). Variant 2 = mirror image (windows, fireplace). Game:
+  TradeHouse.Dwelling.cs, [Dwelling1] X -117 / Z 91 and [Dwelling2] X -75 / Z 91, FrontBearing 0 (onto the back street),
+  FloorHeight 0 = ground + 0.45, site lowered to floor - SiteDrop; rocks skip them (DwellingBlocks). Offline:
+  `dotnet run --project tools\BuildingCheck -- dwelling lamps` / `-- dwelling2 lamps` -> rajzok\lakohaz1/2_ellenorzes.png:
+  NO FAULTS. NEXT: woodsheds / village path round them, shutters (kit has none yet).
 
 - NEW (to be tested): TradeHouse.cs, the trading house + warehouse from the user's drawing (1:100: 18 x 9 m, eaves 4.5,
   ridge 7.2 from the ground, ~35 deg roof, porch along the long FRONT side facing the dock; rooms: trading house 7.5 m

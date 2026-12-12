@@ -19,6 +19,7 @@ namespace LampOilIsland
         {
             string dir = Directory.GetCurrentDirectory();
             bool self = false, lamps = false, fish = false, trade = false, boat = false, whale = false, market = false;
+            int dwell = 0;
             string exA = null, exB = null;
             for (int k = 0; k < args.Length; k++)
             {
@@ -29,6 +30,8 @@ namespace LampOilIsland
                 else if (a == "fish") fish = true;
                 else if (a == "trade") trade = true;
                 else if (a == "market") market = true;
+                else if (a == "dwelling" || a == "dwelling1") dwell = 1;
+                else if (a == "dwelling2") dwell = 2;
                 else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
@@ -76,6 +79,13 @@ namespace LampOilIsland
                 x = -44; z = 179.5; yaw = 300 - 90; floor = 2.0;
                 m = BoathousePlan.Build(x, z, yaw, floor, Leveled(x, z, yaw, floor, BoathousePlan.SiteX0, BoathousePlan.SiteX1, BoathousePlan.SiteZ0, BoathousePlan.SiteZ1), lamps);
                 tag = "boat"; pic = "csonakhaz_ellenorzes.png";
+            }
+            else if (dwell > 0)
+            {
+                x = dwell == 1 ? -117 : -75; z = 91; yaw = 0;
+                floor = Natural(x, z) + 0.45;
+                m = DwellingPlan.Build(dwell, x, z, yaw, floor, Leveled(x, z, yaw, floor, DwellingPlan.SiteX0, DwellingPlan.SiteX1, DwellingPlan.SiteZ0, DwellingPlan.SiteZ1), lamps);
+                tag = "dwelling" + dwell; pic = "lakohaz" + dwell + "_ellenorzes.png";
             }
             else if (market)
             {
