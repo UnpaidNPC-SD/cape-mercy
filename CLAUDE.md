@@ -205,6 +205,14 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   the report gives the edge z and the rows' z. A dark plate under each and a TextMesh label "number name" (readable from the
   south). Both on by default for now; switch the showroom OFF once the user has chosen. Backups: backup_2026-12-12_09_before_props,
   backup_2026-12-12_10_props_showroom, backup_2026-12-12_11_before_showroom_on_ice, backup_2026-12-12_12_showroom_on_ice.
+- NEW (to be tested) CLIMATE AND SEASONS step 1, the season clock (CapeMercySeason.cs; no visible change yet): two seasons,
+  the user's option "B" (long arctic winter). Calendar = SailwindClimate's (com.raddude.climate, MIT; NOT installed on the
+  user's machine): dayOfYear = GameState.day % year; 92: Winter 0-22, Spring 23-45, Summer 46-68, Autumn 69-91; 365: Winter
+  355-80, Spring 81-171, Summer 172-263, Autumn 264-354. With Climate installed its "Days In A Year" is read from its public
+  BepInEx config (Chainloader, no reference), else [Season] DaysInYear 92. Snow 0..1: Winter + Spring 1st half = 1, thaw in
+  Spring 2nd half, Summer 0, freeze-up in Autumn 1st half (smoothstep, time of day included). [Season] Enabled, ForceSnow -1,
+  TestDayOffset 0, ReportKey None; a log line every new game day. Rules: never touch winds/fog/rain globally, never items
+  820-825, save key "CapeMercy.Season" (reserved). Next: snow cover on the terrain (IslandTerrain = Island thread's file).
 - Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.
 
 ## Building rules and validator (2026-12-12; user: "first the structure must be right, then we build the rest")

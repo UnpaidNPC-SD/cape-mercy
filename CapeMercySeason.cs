@@ -1,0 +1,201 @@
+using System;
+using System.Globalization;
+using BepInEx.Bootstrap;
+using BepInEx.Configuration;
+using UnityEngine;
+
+namespace LampOilIsland
+{
+    // CLIMATE AND SEASONS, step 1: THE SEASON CLOCK (no visible change yet).
+    //
+    // Cape Mercy has two seasons, winter and summer, with a thaw and a freeze-up between them
+    // (the user's choice "B": a long arctic winter).
+    //
+    // The calendar is the SAME as the SailwindClimate mod's (github.com/bryon82/SailwindClimate,
+    // GUID com.raddude.climate), so installing it later changes nothing:
+    //   day of the year = GameState.day % year length (no offset);
+    //   92-day year: Winter 0-22, Spring 23-45, Summer 46-68, Autumn 69-91 (23 days each);
+    //   365-day year: Winter 355-80, Spring 81-171, Summer 172-263, Autumn 264-354.
+    // If Climate is installed, its own "Days In A Year" setting is read (through its public BepInEx
+    // config, no compile-time reference); otherwise our [Season] DaysInYear is used.
+    //
+    // Our snow cover (0 = bare summer tundra, 1 = full winter snow):
+    //   Climate's Winter                       -> 1
+    //   Spring, first half                     -> 1
+    //   Spring, second half                    -> thaw, 1 -> 0 (smooth)
+    //   Summer                                 -> 0
+    //   Autumn, first half                     -> freeze-up, 0 -> 1 (smooth)
+    //   Autumn, second half                    -> 1
+    // The time of day is included, so the change is continuous (no jump at midnight).
+    //
+    // Hard rules (never conflict with Climate): we do not touch winds, fog, rain or clouds here,
+    // we never use item indexes 820-825, and our save key (if ever needed) is "CapeMercy.Season".
+    internal static class CapeMercySeason
+    {
+        internal const string ClimateGuid = "com.raddude.climate";
+        internal const string SaveKey = "CapeMercy.Season"; // reserved, not used yet
+
+        internal static ConfigEntry<bool> CfgOn;
+        internal static ConfigEntry<int> CfgDays;
+        internal static ConfigEntry<bool> CfgUseClimate;
+        internal static ConfigEntry<float> CfgForceSnow;
+        internal static ConfigEntry<int> CfgDayOffset;
+        internal static ConfigEntry<KeyCode> CfgKey;
+
+        internal enum Phase { Winter, Thaw, Summer, FreezeUp }
+
+        /// <summary>Snow cover 0..1 at Cape Mercy right now (1 when the season system is off).</summary>
+        internal static float Snow { get; private set; } = 1f;
+        internal static Phase Current { get; private set; } = Phase.Winter;
+        internal static string ClimateSeason { get; private set; } = "";
+        internal static int YearLength { get; private set; } = 92;
+        internal static string Source { get; private set; } = "own";
+
+        private static bool _climateChecked;
+        private static ConfigEntry<int> _climateDays;
+        private static int _lastLoggedDay = int.MinValue;
+        private static float _nextUpdate;
+
+        internal static void BindConfig(ConfigFile cfg)
+        {
+            CfgOn = cfg.Bind("Season", "Enabled", true,
+                "Two seasons at Cape Mercy (winter / summer) by the game's date. Off = always full winter.");
+            CfgDays = cfg.Bind("Season", "DaysInYear", 92,
+                "Length of the year in game days, used only when the Climate mod is NOT installed "
+                + "(same default as Climate: 92; Climate also allows 365). Minimum 8.");
+            CfgUseClimate = cfg.Bind("Season", "FollowClimateMod", true,
+                "If the Climate mod (com.raddude.climate) is installed, use its 'Days In A Year' setting.");
+            CfgForceSnow = cfg.Bind("Season", "ForceSnow", -1f,
+                "For testing: -1 = by the date; 0..1 = fixed snow cover (0 = summer, 1 = winter).");
+            CfgDayOffset = cfg.Bind("Season", "TestDayOffset", 0,
+                "For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date.");
+            CfgKey = cfg.Bind("Season", "ReportKey", KeyCode.None,
+                "For testing: this key writes the current season into the log (None = off).");
+        }
+
+        internal static void Tick()
+        {
+            if (CfgOn == null) return;
+            if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
+            {
+                try { Update(); Plugin.Note("Season (key): " + Describe()); }
+                catch (Exception e) { Plugin.NoteOnce("ERROR in the season clock: " + e); }
+            }
+            if (Time.unscaledTime < _nextUpdate) return;
+            _nextUpdate = Time.unscaledTime + 1f;
+            try
+            {
+                Update();
+                int day = GameState.day;
+                if (GameState.playing && day != _lastLoggedDay)
+                {
+                    _lastLoggedDay = day;
+                    Plugin.Note("Season: " + Describe());
+                }
+            }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the season clock: " + e); }
+        }
+
+        internal static string Describe()
+        {
+            return "game day " + GameState.day + (CfgDayOffset.Value != 0 ? " (+" + CfgDayOffset.Value + " test offset)" : "")
+                + ", year " + YearLength + " days (" + Source + "), Climate-style season " + ClimateSeason
+                + ", Cape Mercy: " + Current + ", snow " + Snow.ToString("0.00", CultureInfo.InvariantCulture)
+                + (CfgForceSnow.Value >= 0f ? " (forced by [Season] ForceSnow)" : "");
+        }
+
+        private static void Update()
+        {
+            YearLength = ReadYearLength();
+            float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
+            float d = Mod((GameState.day + CfgDayOffset.Value) + Mathf.Clamp(hour, 0f, 24f) / 24f, YearLength);
+
+            int season; float progress, seasonLen; int seasonDay;
+            Locate(d, YearLength, out season, out progress, out seasonLen, out seasonDay);
+            ClimateSeason = SeasonName(season) + " " + seasonDay + "/" + Mathf.RoundToInt(seasonLen);
+
+            float snow; Phase phase;
+            switch (season)
+            {
+                case 0: snow = 1f; phase = Phase.Winter; break;
+                case 1:
+                    if (progress < 0.5f) { snow = 1f; phase = Phase.Winter; }
+                    else { snow = 1f - Smooth((progress - 0.5f) * 2f); phase = Phase.Thaw; }
+                    break;
+                case 2: snow = 0f; phase = Phase.Summer; break;
+                default:
+                    if (progress < 0.5f) { snow = Smooth(progress * 2f); phase = Phase.FreezeUp; }
+                    else { snow = 1f; phase = Phase.Winter; }
+                    break;
+            }
+            if (!CfgOn.Value) { snow = 1f; phase = Phase.Winter; }
+            if (CfgForceSnow.Value >= 0f) snow = Mathf.Clamp01(CfgForceSnow.Value);
+            Snow = snow;
+            Current = phase;
+        }
+
+        // Season index (0 Winter, 1 Spring, 2 Summer, 3 Autumn), progress 0..1 inside it, its length,
+        // and the 1-based day inside it, with Climate's boundaries.
+        private static void Locate(float d, int year, out int season, out float progress, out float len, out int seasonDay)
+        {
+            float[] starts;
+            if (year == 365) starts = new float[] { 355f, 81f, 172f, 264f };
+            else { float q = year / 4f; starts = new float[] { 0f, q, 2f * q, 3f * q }; }
+
+            season = 0; progress = 0f; len = year / 4f; seasonDay = 1;
+            for (int s = 0; s < 4; s++)
+            {
+                float a = starts[s], b = starts[(s + 1) % 4];
+                float l = Mod(b - a, year);
+                float into = Mod(d - a, year);
+                if (into < l)
+                {
+                    season = s; len = l; progress = into / l; seasonDay = (int)into + 1;
+                    return;
+                }
+            }
+        }
+
+        private static int ReadYearLength()
+        {
+            if (CfgUseClimate.Value)
+            {
+                if (!_climateChecked)
+                {
+                    _climateChecked = true;
+                    try
+                    {
+                        BepInEx.PluginInfo info;
+                        if (Chainloader.PluginInfos.TryGetValue(ClimateGuid, out info) && info != null && info.Instance != null)
+                        {
+                            var def = new ConfigDefinition("Settings", "Days In A Year");
+                            ConfigFile c = info.Instance.Config;
+                            if (c != null && c.ContainsKey(def)) _climateDays = c[def] as ConfigEntry<int>;
+                            Plugin.Note("Season: the Climate mod " + info.Metadata.Version + " is installed; "
+                                + (_climateDays != null ? "its year length is used (" + _climateDays.Value + " days)."
+                                                        : "its 'Days In A Year' setting was NOT found, our own is used."));
+                        }
+                        else Plugin.Note("Season: the Climate mod is not installed, our own calendar is used ([Season] DaysInYear "
+                            + CfgDays.Value + ").");
+                    }
+                    catch (Exception e) { Plugin.Note("Season: could not read the Climate mod's settings (" + e.Message + "), our own calendar is used."); }
+                }
+                if (_climateDays != null)
+                {
+                    Source = "Climate mod";
+                    return _climateDays.Value == 92 ? 92 : 365; // Climate treats every other value as 365
+                }
+            }
+            Source = "own";
+            return Math.Max(8, CfgDays.Value);
+        }
+
+        private static string SeasonName(int s)
+        {
+            switch (s) { case 0: return "Winter"; case 1: return "Spring"; case 2: return "Summer"; default: return "Autumn"; }
+        }
+
+        private static float Mod(float a, float m) { float r = a % m; return r < 0f ? r + m : r; }
+        private static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+    }
+}

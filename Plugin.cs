@@ -81,6 +81,7 @@ namespace LampOilIsland
                 "This key spawns a lamp oil barrel in front of the player (for testing).");
 
             Island.BindConfig(Config);
+            CapeMercySeason.BindConfig(Config);
 
             try
             {
@@ -103,6 +104,7 @@ namespace LampOilIsland
                 catch (Exception e) { Note("ERROR while spawning the barrel: " + e); }
             }
             Island.Tick();
+            CapeMercySeason.Tick();
         }
 
         // ------------------------------------------------------------ reflection helpers
