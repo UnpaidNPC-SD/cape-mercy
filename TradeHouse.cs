@@ -38,6 +38,7 @@ namespace LampOilIsland
             _cfgZ = cfg.Bind("TradeHouse", "Z", 122f, "Middle of the building (without the porch): metres north of the island's centre.");
             _cfgBearing = cfg.Bind("TradeHouse", "FrontBearing", 0f, "The long front side with the porch faces this direction (0 = north, the dock).");
             _cfgFloor = cfg.Bind("TradeHouse", "FloorHeight", 2.0f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
+            BindTradePropsConfig(cfg);
             BindHarbourConfig(cfg);
         }
 
@@ -55,8 +56,6 @@ namespace LampOilIsland
         // the port's warehouse area: the warehouse room (island-local centre on the floor, size)
         internal static Vector3 WarehouseLocal { get { return new Vector3((float)((-TradeHousePlan.L / 2 + BuildingRules.WallT + TradeHousePlan.PartX - BuildingRules.WallT / 2) / 2), 0f, 0f); } }
         internal static Vector3 WarehouseSize { get { return new Vector3(L * 0.5f - PartX - 0.45f, 2.6f, W - 0.5f); } }
-        // the trade ledger: on the counter in the trading house
-        internal static Vector3 LedgerLocal { get { return MX(new Vector3(-4.9f, CounterH, -1.2f), TradeMirror); } }
         private const float CounterH = 1.0f;
 
         // no stones here (IslandRocks asks this; the dock zone is already free of stones)
@@ -94,10 +93,11 @@ namespace LampOilIsland
             Model m = TradeHousePlan.Build(x, z, yaw, floor, ground, Lamps, Chimneys);
             Begin(root, "Cape Mercy trading house", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
+            string fit = TradeRoomFittings();
             string check = CheckModel(m, root);
             return "trading house (rule-based): at x " + x.ToString("F0") + ", z " + z.ToString("F0") + ", front bearing " + yaw.ToString("F0") + ", floor " + floor.ToString("F2")
                    + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + "; " + check
-                   + "; wood pictures:" + _texNotes + "; " + sw.ElapsedMilliseconds + " ms";
+                   + fit + "; wood pictures:" + _texNotes + "; " + sw.ElapsedMilliseconds + " ms";
         }
         // ------------------------------------------------------------ materials (drawn in code; real pictures can come later)
 

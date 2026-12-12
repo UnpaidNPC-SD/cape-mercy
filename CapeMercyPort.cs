@@ -270,24 +270,22 @@ namespace LampOilIsland
         private static void MakeLedger()
         {
             if (_ledger != null) UnityEngine.Object.Destroy(_ledger);
+            // user: no ledger in the trading house; the Economy thread places it (by the counter: TradeHouse.CounterTopLocal,
+            // the trader's place: TradeHouse.TraderLocal, both in the house frame -> TradeHouse.ToIsland)
+            if (TradeHouse.Active)
+            {
+                Plugin.Note("Cape Mercy: no trade ledger in the trading house (the Economy thread places it); the port works, but its book cannot be opened yet.");
+                return;
+            }
             _ledger = new GameObject("Cape Mercy trade ledger");
             _ledger.transform.SetParent(_go.transform, false);
-            bool house = TradeHouse.Active;
             float top = 0.9f;   // height of what the book lies on
-            if (house)
-            {
-                // on the trading house's counter (the offset from the warehouse area, in the building's frame)
-                Vector3 off = TradeHouse.LedgerLocal - TradeHouse.WarehouseLocal;
-                // with the furniture off there is no counter: the book lies on a crate standing on the floor
-                _ledger.transform.localPosition = new Vector3(off.x, off.y - (TradeHouse.Furniture ? 0.9f : 1.0f), off.z);
-            }
-            else _ledger.transform.localPosition = new Vector3(0f, 0f, -5f);   // at the southern edge of the warehouse area
+            _ledger.transform.localPosition = new Vector3(0f, 0f, -5f);   // at the southern edge of the warehouse area (no trading house)
 
             Shader std = Shader.Find("Standard");
             var wood = new Material(std) { name = "cape mercy crate wood", color = new Color(0.42f, 0.30f, 0.20f) };
             var cover = new Material(std) { name = "cape mercy ledger", color = new Color(0.36f, 0.17f, 0.13f) };
 
-            if (!house || !TradeHouse.Furniture)
             {
                 GameObject crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 crate.name = "crate";
