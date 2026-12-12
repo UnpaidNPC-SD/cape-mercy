@@ -469,6 +469,15 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   -3..-1.83), crate generic goods + crate of firewood in the front-east corner, crate iron along the partition (z -2.85).
   Kept free: barn door way, back door + leaf (x -6.84..-6), partition door + leaf. Report: "warehouse fittings ... check".
 
+## Effects thread (VFX + SFX; from 2026-12-12, user's decision)
+- Every effect is handled by ONE separate thread (session) from now on: lights (lighthouse, lamps, lit windows, fire glow),
+  smoke, particles, emissive/glow materials, sounds. Other threads only call the effect helpers (e.g. ChimneySmoke) and
+  leave changing them to the Effects thread.
+- Existing effects (2026-12-12): Lighthouse.cs (point light, beams, far glow/halo, lens); TradeHouse.Smoke.cs (ChimneySmoke +
+  SmokeWind, used by BuildModel and the whale tryworks); TradeHouse.LitWindows.cs (emissive panes + glow quads);
+  house lamps (TradeHouse.Rules.cs BuildModel lights, TradeHouse.cs, TradeHouse.Harbour.cs; off with [Buildings] Lamps false);
+  fireplace firebox = "dark" lit-window material. NO sound effects yet (no AudioSource anywhere in the mod).
+
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.
 - Water: Crest; waves are damped in shallow water (AttenuationInShallows 0.95) by sea floor depth.
