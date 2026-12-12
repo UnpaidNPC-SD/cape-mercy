@@ -29,7 +29,8 @@ namespace LampOilIsland
             _cfgFishRacks = cfg.Bind("Village", "FishRacks2", "-144,135,0; -135,135,0; -126,135,0",
                 "Fish drying racks: 'x,z,bearing' separated by ';' (metres east/north of the island's centre; bearing = direction of the rack's length, 0 = east-west... any angle).");
             _cfgNetRacks = cfg.Bind("Village", "NetRacks3", "-171,135,45; -162,126,30; -153,126,20", "Net drying racks: 'x,z,bearing; ...' (bearing = the way the net faces).");
-            _cfgWoodsheds = cfg.Bind("Village", "Woodsheds2", "-53.1,125.1,315; -94,112,180; -121,113,180", "Woodsheds: 'x,z,bearing; ...' (bearing = the open front faces this way, 0 = north).");
+            _cfgWoodsheds = cfg.Bind("Village", "Woodsheds3", "-48.1,130.7,315; -92.5,114.4,0; -126.5,113.4,0",
+                "Woodsheds: 'x,z,bearing; ...' (bearing = the open front faces this way, 0 = north). Default (user: \"find them a sensible place\"): one in the back yard of each house with a stove, 3 m behind the back wall at its kitchen / stove end, the open front and the chopping block facing the house: the inn (behind the kitchen, by its back door), the trading house (behind the trading room and its stove), the fish house (behind the tryworks, by its back door).");
             _cfgWell = cfg.Bind("Village", "Well2", "", "Wells: 'x,z,bearing; ...' (empty = none; the user did not want one).");
             _cfgWellTemplate = cfg.Bind("Village", "WellTemplate", "auto",
                 "Name of the game object whose looks the well copies (the report lists the candidates); 'auto' = the first usable; 'code' = always the stone well built in code.");

@@ -54,10 +54,9 @@ namespace LampOilIsland
             RopeSeg(rope, head + up * R, head + down * 0.45f + up * (0.08f + R));
             RopeSeg(rope, head + down * 0.45f + up * (0.08f + R), head + down * 14f + up * (0.08f + R));
 
-            // ---- spare rope: two coils on the north side behind the spade rack
-            _b.Get(rope).Cyl(Matrix4x4.identity, new Vector3(-0.6f, 0f, 3.8f), 0.42f, 0.42f, 0.18f, 16, 1f);
-            _b.Get(rope).Cyl(Matrix4x4.identity, new Vector3(-0.6f, 0.18f, 3.8f), 0.38f, 0.38f, 0.16f, 16, 1f);
-            done.Add(new Placed { name = "rope coils", b = new Bounds(new Vector3(-0.6f, 0.17f, 3.8f), new Vector3(0.84f, 0.34f, 0.84f)), inside = true, on = "" });
+            // ---- spare rope: a coil on the north side behind the spade rack
+            float ch = RopeCoil(rope, new Vector3(-0.6f, 0f, 3.8f), 0.42f, 0.15f, 4);
+            done.Add(new Placed { name = "rope coils", b = new Bounds(new Vector3(-0.6f, ch * 0.5f, 3.8f), new Vector3(0.84f, ch, 0.84f)), inside = true, on = "" });
 
             // ---- the tryworks in the south-west corner: brick furnace, two iron try-pots, fire holes, a short stack
             const float TX = -3.5f, TZ = -3.75f, TL = 2.4f, TW = 1.3f, TH = 0.95f;

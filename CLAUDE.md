@@ -418,6 +418,15 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   the bench; 3 oars leaning on the back wall (z -0.85..), 2 oars lying on the south walkway; oakum + bucket NW corner; crate
   of fishing hooks + bucket north walkway; basket A south walkway by the gate. Kept free: the boat bay (whaleboat), back door,
   side door. CheckBoatFittings -> the report's boathouse line "fittings check". Not seen in the game yet.
+- ROPE COILS + WOODSHEDS (user's screenshot: "the rope looks odd everywhere" = the coils were two plain drums with the rope
+  picture; "the firewood places look randomly dropped next to the houses"): TradeHouse.RopeCoil (BoatProps.cs) = smooth rope
+  rings (new MB.Ring, a torus with smooth normals, rope r 2.8 cm, u along the rope) side by side from the outside in, layers a
+  little narrower (domed); used by the boathouse (2) and the whale station (1). The whaleboat's line tubs (WhaleBoatModel.cs,
+  Boats thread) still have a flat disc of line. Woodsheds: [Village] Woodsheds3 (renamed, so the old values are dropped)
+  "-48.1,130.7,315; -92.5,114.4,0; -126.5,113.4,0" = the back yard of each house with a stove: 3 m behind the back wall at the
+  kitchen / stove end, open front + chopping block facing the house (inn: behind the kitchen by its back door, house-local
+  (7.5, -7.6); trading house: behind the trading room (6.5, -7.6); fish house: behind the tryworks by the back door (8.5, -7.6)).
+  Ground there varies <= 0.3 m (map probe).
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

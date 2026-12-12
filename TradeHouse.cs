@@ -935,6 +935,35 @@ namespace LampOilIsland
                 else Quad(pa, pb, pc, pd, nn, ua, ub, uc, ud);
             }
 
+            // a ring of rope (a torus lying flat) with smooth normals: centre c, ring radius R, rope radius r;
+            // u runs along the rope, v round it (one picture per "tile" metres of rope)
+            internal void Ring(Vector3 c, float R, float r, int seg, int sides, float tile)
+            {
+                int i0 = v.Count;
+                float len = 2f * Mathf.PI * R;
+                for (int i = 0; i <= seg; i++)
+                {
+                    float th = i * 2f * Mathf.PI / seg;
+                    Vector3 dir = new Vector3(Mathf.Cos(th), 0f, Mathf.Sin(th));
+                    for (int j = 0; j <= sides; j++)
+                    {
+                        float ph = j * 2f * Mathf.PI / sides;
+                        Vector3 nn = dir * Mathf.Cos(ph) + Vector3.up * Mathf.Sin(ph);
+                        v.Add(c + dir * R + nn * r);
+                        n.Add(nn);
+                        uv.Add(new Vector2(i * len / seg / tile, j / (float)sides * 0.25f));
+                    }
+                }
+                for (int i = 0; i < seg; i++)
+                    for (int j = 0; j < sides; j++)
+                    {
+                        int a = i0 + i * (sides + 1) + j, b = a + sides + 1, cc = b + 1, d = a + 1;
+                        // the side Cross(b - a, c - a) points to is drawn: make it the outward side
+                        if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[cc] - v[a]), n[a] + n[cc]) < 0f) { int tmp = b; b = d; d = tmp; }
+                        t.Add(a); t.Add(b); t.Add(cc); t.Add(a); t.Add(cc); t.Add(d);
+                    }
+            }
+
             // an upright cylinder (or a tapering one, r1 at the top) in the frame m: centre of the bottom c, height h
             internal void Cyl(Matrix4x4 m, Vector3 c, float r0, float r1, float h, int sides, float tile)
             {

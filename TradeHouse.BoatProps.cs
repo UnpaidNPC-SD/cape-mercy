@@ -59,9 +59,8 @@ namespace LampOilIsland
             // ---- rope coils against the walls of both walkways
             foreach (var c in new[] { new Vector2(-2.6f, BZin - 0.42f), new Vector2(-2.6f, -BZin + 0.42f) })
             {
-                _b.Get(rope).Cyl(Matrix4x4.identity, new Vector3(c.x, 0f, c.y), 0.38f, 0.38f, 0.16f, 16, 1f);
-                _b.Get(rope).Cyl(Matrix4x4.identity, new Vector3(c.x, 0.16f, c.y), 0.34f, 0.34f, 0.14f, 16, 1f);
-                done.Add(new Placed { name = "rope coil", b = new Bounds(new Vector3(c.x, 0.15f, c.y), new Vector3(0.76f, 0.3f, 0.76f)), inside = true, on = "" });
+                float ch = RopeCoil(rope, new Vector3(c.x, 0f, c.y), 0.38f, 0.14f, 3);
+                done.Add(new Placed { name = "rope coil", b = new Bounds(new Vector3(c.x, ch * 0.5f, c.y), new Vector3(0.76f, ch, 0.76f)), inside = true, on = "" });
             }
             _b.Flush(_root);
 
@@ -105,6 +104,23 @@ namespace LampOilIsland
 
             return "; fittings: workbench, sawhorses, rope coils, " + n + " game props" + (missing.Length > 0 ? "; NOT FOUND: " + missing : "")
                    + "; fittings check: " + CheckBoatFittings(done);
+        }
+
+        // A coil of rope lying on the floor (user: the old coils were plain drums): rope rings (smooth tori) laid side by side
+        // from the outside in, in layers; every layer a little narrower, so the coil is domed. Returns its height.
+        internal static float RopeCoil(Material m, Vector3 c, float rOut, float rIn, int layers)
+        {
+            const float Rope = 0.028f;
+            var mb = _b.Get(m);
+            float y = Rope;
+            for (int l = 0; l < layers; l++)
+            {
+                float outer = rOut - Rope - l * Rope * 1.2f, inner = rIn + Rope + l * Rope * 0.6f;
+                for (float R = outer; R >= inner - 0.001f; R -= Rope * 1.9f)
+                    mb.Ring(c + new Vector3(0f, y, 0f), R, Rope, Mathf.Clamp((int)(R * 80f), 12, 36), 7, 0.5f);
+                y += Rope * 1.75f;
+            }
+            return y - Rope * 0.75f;
         }
 
         // inside the walls, clear of each other, the boat bay and the two doors
