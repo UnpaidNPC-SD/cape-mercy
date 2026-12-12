@@ -21,7 +21,7 @@ namespace LampOilIsland
     // A noise makes the edges patchy and natural. Sea and frozen lakes are not changed (NaN).
     internal sealed class SnowSettings
     {
-        public float SummerShare = 0.10f;  // share of the land that keeps snow all summer
+        public float SummerShare = 0.15f;  // share of the land that keeps snow all summer
         public float WinterShare = 0.93f;  // share of the land under snow in full winter (cliffs, scoured tops stay dark)
         public float WindFrom = 270f;      // the main wind comes from this bearing (270 = west -> drifts on the east sides)
         public float Height = 0.30f, North = 0.32f, Hollow = 0.28f, Lee = 0.15f, Noise = 0.22f;

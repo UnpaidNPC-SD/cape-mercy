@@ -35,7 +35,7 @@ namespace LampOilIsland
         {
             CfgOn = cfg.Bind("Season", "SnowCover", false,
                 "Seasonal snow cover on the ground of Cape Mercy (needs [Season] Enabled). false = the ground looks as before (today's snow fields).");
-            CfgSummer = cfg.Bind("Season", "SummerSnowShare", 0.10f,
+            CfgSummer = cfg.Bind("Season", "SummerSnowShare", 0.15f,
                 "Share of the land that keeps its snow even in summer (0..1): north-facing hollows high up, the old snow fields.");
             CfgWinter = cfg.Bind("Season", "WinterSnowShare", 0.93f,
                 "Share of the land under snow in full winter (0..1); the rest (cliffs, wind-scoured tops, the surf line) stays dark.");

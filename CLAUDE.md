@@ -224,7 +224,7 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   Climate step 2, seasonal snow cover. SnowMap.cs (pure C#, also compiled by tools\SnowPreview) gives every land cell a
   persistence: height, north-facing side, hollows (drift), lee side of [Season] WindFromBearing 270, the map's old SNOW
   fields (+); steep slopes, the shore, ridges (-); a 30 m noise; smoothed 5 m (whole patches, no strips). Snowy share =
-  SummerSnowShare 0.10 .. WinterSnowShare 0.93 by CapeMercySeason.Snow; the rest = summer ground (old snow fields -> tundra);
+  SummerSnowShare 0.15 (user) .. WinterSnowShare 0.93 by CapeMercySeason.Snow; the rest = summer ground (old snow fields -> tundra);
   sea and frozen lakes unchanged. CapeMercySnow.cs: IslandTerrain.Build calls Attach (one line, keeps "soft" = today's look),
   recompute over frames when the snow changes > 0.01, one SetAlphamaps. [Season] SnowCover = false (default) = today's look
   (today's snow fields = 24.8% of the land). Offline: `dotnet run --project tools\SnowPreview` -> rajzok\ho_evszakok.png
