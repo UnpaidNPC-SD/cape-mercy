@@ -47,6 +47,7 @@ namespace LampOilIsland
             BindWhalePropsConfig(cfg);
             BindSmokeConfig(cfg);
             BindWhaleBoatConfig(cfg);
+            BindSmallModelsConfig(cfg);
             BindFishPropsConfig(cfg);
         }
 

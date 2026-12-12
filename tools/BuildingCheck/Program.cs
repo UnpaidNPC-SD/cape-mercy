@@ -28,13 +28,17 @@ namespace LampOilIsland
                 else if (a == "lamps") lamps = true;
                 else if (a == "fish") fish = true;
                 else if (a == "trade") trade = true;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid") { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
             }
             if (self) return SelfTest();
             if (Array.IndexOf(args, "whaleboat") >= 0) return BoatPicture(dir);
+            if (Array.IndexOf(args, "crabtrap") >= 0)
+                return ModelPicture(dir, CrabTrapModel.Build(new TrapOptions()), 300, new V3(0.05, 0.2, 0.2), "rakcsapda.png", "crab trap");
+            if (Array.IndexOf(args, "kingcrab") >= 0)
+                return ModelPicture(dir, KingCrabModel.Build(1.0), 380, new V3(0, 0.1, 0), "kiralyrak.png", "king crab");
 
             string map = Path.Combine(dir, "CapeMercy", "cm_ground.bin");
             if (!File.Exists(map)) { Console.WriteLine("map not found: " + map + " (run it from the project folder)"); return 2; }
@@ -188,7 +192,12 @@ namespace LampOilIsland
 
         private static int BoatPicture(string dir)
         {
-            List<BoatTri> tris = WhaleBoatModel.Build(new BoatOptions());
+            return ModelPicture(dir, WhaleBoatModel.Build(new BoatOptions()), 95, new V3(0, 0.6, 0), "balnavadasz_csonak.png", "whaleboat");
+        }
+
+        // 6 views of a small model (x = forward, y = up, z = left): side, top, back, front, two 3/4 views from above
+        private static int ModelPicture(string dir, List<BoatTri> tris, double sc, V3 mid, string file, string what)
+        {
             var views = new[]
             {
                 new[] { new V3(1, 0, 0), new V3(0, 1, 0), new V3(0, 0, 1) },                                   // port side
@@ -201,8 +210,7 @@ namespace LampOilIsland
             int cw = 900, ch = 330, cols = 2, rows = 3, W = cw * cols, H = ch * rows;
             var img = new byte[W * H * 3];
             for (int i = 0; i < img.Length; i++) img[i] = (byte)(i % 3 == 0 ? 0xf4 : i % 3 == 1 ? 0xf1 : 0xea);
-            V3 light = new V3(-0.4, 0.8, 0.45).Norm, mid = new V3(0, 0.6, 0);
-            double sc = 95;
+            V3 light = new V3(-0.4, 0.8, 0.45).Norm;
             for (int vi = 0; vi < views.Length; vi++)
             {
                 V3 R = views[vi][0].Norm, U = views[vi][1].Norm, D = views[vi][2].Norm;
@@ -231,9 +239,9 @@ namespace LampOilIsland
                         }
                     }
             }
-            string png = Path.Combine(dir, "rajzok", "balnavadasz_csonak.png");
+            string png = Path.Combine(dir, "rajzok", file);
             File.WriteAllBytes(png, Png(img, W, H));
-            Console.WriteLine("whaleboat: " + tris.Count + " triangles; drawing: " + png);
+            Console.WriteLine(what + ": " + tris.Count + " triangles; drawing: " + png);
             return 0;
         }
 
@@ -249,7 +257,10 @@ namespace LampOilIsland
             switch (mat)
             {
                 case "paint": return "#e2ddd0"; case "sheer": return "#2c3b40"; case "inside": return "#b89a6a";
-                case "timber": return "#6b4a30"; case "iron": return "#2b2b2b"; case "rope": return "#c9b48a"; default: return "#999999";
+                case "timber": return "#6b4a30"; case "iron": return "#2b2b2b"; case "rope": return "#c9b48a";
+                case "net": return "#8a7a5c"; case "stone": return "#77787a"; case "buoy": return "#a8322a"; case "buoy2": return "#e8e2d4";
+                case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";
+                default: return "#999999";
             }
         }
 
@@ -442,6 +453,8 @@ namespace LampOilIsland
                 string[] f = p[1].Split(',');
                 double rx = double.Parse(f[0], System.Globalization.CultureInfo.InvariantCulture), rz = double.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture), ry = double.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture);
                 if (p[0] == "net") { rect(rx, rz, ry, -3.35, 3.35, -0.35, 0.35, 30, 30, 120); rect(rx, rz, ry, -0.3, 0.3, 0.35, 1.2, 255, 255, 0); }
+                else if (p[0] == "trap") rect(rx, rz, ry, -0.45, 0.45, -0.28, 0.8, 200, 120, 40);
+                else if (p[0] == "crab") rect(rx, rz, ry, -0.4, 0.4, -0.4, 0.4, 220, 30, 30);
                 else rect(rx, rz, ry, -3.4, 3.4, -0.95, 0.95, 150, 40, 150);
                 Console.WriteLine(p[0] + " at " + rx + "," + rz + " ground " + Natural(rx, rz).ToString("F2"));
             }

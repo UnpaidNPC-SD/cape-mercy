@@ -64,6 +64,7 @@ namespace LampOilIsland
                 foreach (Spot s in _lampPosts)
                     if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < 9f) return true;   // the dock's lantern posts (Lamps.cs)
             if (_cfgVillageOn == null || !_cfgVillageOn.Value) return false;
+            if (SmallModelsBlock(x, z)) return true;
             foreach (List<Spot> l in new[] { _fishRacks, _netRacks, _woodsheds, _wells, _upturned })
                 foreach (Spot s in l)
                     if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < 36f) return true;
@@ -111,6 +112,7 @@ namespace LampOilIsland
             foreach (Spot s in _wells) well = Well(ter, island, s);
             rep += ", " + _wells.Count + " well(s): " + well;
             rep += ", " + UpturnedBoats(ter, island);
+            rep += ", " + CrabDecor(ter, island);
             return rep + "; " + sw.ElapsedMilliseconds + " ms";
         }
 

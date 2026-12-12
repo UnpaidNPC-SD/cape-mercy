@@ -79,7 +79,7 @@ namespace LampOilIsland
 
         // ---------------------------------------------------------------- building
 
-        private sealed class Mesh
+        internal sealed class Mesh
         {
             public readonly List<BoatTri> T = new List<BoatTri>();
 

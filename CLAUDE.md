@@ -220,6 +220,18 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   open windy slope behind (SW of) the fish house, each along the slope's contour (yaw 42..51) so it stands level.
   Layout picture: `dotnet run --project tools\BuildingCheck -- villagemap` -> rajzok\falu_terkep.png (heights, contours,
   houses, racks; tools\BuildingCheck\racks.txt = "net|fish x,z,yaw" lines to try other layouts; `grid` prints heights/slopes).
+- NEW (to be tested) CRAB POT + KING CRAB (user: "an old-style crab pot, it will be decoration; then a crab model, e.g. a king
+  crab"): pure C# triangle models like the whaleboat (WhaleBoatModel.Mesh is now internal and shared). CrabTrapModel.cs: wooden
+  lath pot 0.90 x 0.56 x 0.44 m (sills, floor laths, 3 bent bows, 13 laths with ~3 cm gaps, a 3-lath door with battens + leather
+  hinge + turn-button, net funnel heads at both ends with rope rings, 2 ballast stones, rope bridle; TrapOptions Rope = coiled pot
+  rope beside it, Buoy = red/white wooden spindle buoy). KingCrabModel.cs: red king crab (spiny carapace ~24 cm with gill bumps
+  and rostrum, eye stalks, 3 pairs of spread walking legs with spines, folded claws, the right bigger; dark red / cream belly /
+  orange spine tips / dark tips; legs ~1.1 m across; Build(scale)). Offline pictures: `-- crabtrap` -> rajzok\rakcsapda.png,
+  `-- kingcrab` -> rajzok\kiralyrak.png (ModelPicture = the whaleboat's 6-view drawer, now shared). Game: TradeHouse.SmallModels.cs
+  TriModel(parent, name, tris, pos, rot, mat, tile, shadows) = reusable; CrabDecor from BuildVillage. TEMPORARY places inside the
+  net racks' arc: [Village] CrabTraps "x,z,yaw,stack" ("-156.8,130.2,40,2; -159.5,134.6,70,1; -158.4,127.6,15,1": the bottom
+  pot of each place has the rope + buoy, upper ones turned a few deg), KingCrabs "x,z,heading" ("-155.6,132.8,200"),
+  KingCrabScale 1. One box collider per pot stack; rocks skip 2 m / 1.5 m round them.
 - NEW (to be tested): real wood pictures from the user (zips in the plugin's CapeMercy folder, extracted to
   CapeMercy\textures): TradeHouse.Textures.cs, [Textures] FloorTexture Planks023A (indoor floors), DeckTexture
   Planks023B (outdoor planks: porches, walkways, slipways, whale deck = _mDeck), PileTexture Wood060 (Pile() piles AND
