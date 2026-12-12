@@ -38,7 +38,7 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 33 | `north fish (m)` | item [37] | 0.48 x 0.09 x 0.33 | 258 | particles | USED: fish house, fish racks |
 | 67 | `fishing rod 1` | item [95] | 0.23 x 2.53 x 1.83 | 780 | particles, animated, skinned mesh, sound |  |
 | 68 | `fishing hook` | item [99] | 0.01 x 0.25 x 0.07 | 60 |  |  |
-| 73 | `crate of fishing hooks` | item [104] | 1.06 x 0.46 x 0.63 | 340 |  |  |
+| 73 | `crate of fishing hooks` | item [104] | 1.06 x 0.46 x 0.63 | 340 |  || USED: boathouse north walkway |
 | 164 | `slicing knife a` | item [370] | 0.03 x 0.15 x 0.61 | 284 |  |  |
 | 165 | `slicing knife e` | item [371] | 0.05 x 0.14 x 0.69 | 348 |  |  |
 | 166 | `slicing knife m` | item [372] | 0.03 x 0.08 x 0.72 | 200 |  | USED: fish house big table, whale station block |
@@ -182,14 +182,14 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 
 | No | key (for ItemKind) | source | size W x H x D (m) | tris | has | status |
 |---|---|---|---|---|---|---|
-| 47 | `bucket` | item [70] | 0.34 x 0.27 x 0.30 | 598 | particles, sound | CHOSEN, USED: fish house (floor + big table shelf), whale station |
+| 47 | `bucket` | item [70] | 0.34 x 0.27 x 0.30 | 598 | particles, sound | CHOSEN, USED: fish house (floor + big table shelf), whale station, boathouse |
 | 48 | `fuel wood` | item [71] | 0.43 x 0.09 x 0.08 | 72 |  |  |
 | 66 | `broom` | item [94] | 0.27 x 1.81 x 0.19 | 272 | particles, skinned mesh, sound | CHOSEN, USED: fish house |
-| 78 | `basket a` | item [109] | 1.00 x 0.56 x 0.70 | 340 |  | CHOSEN, USED: fish house front edge, whale station |
-| 111 | `axe` | item [158] | 0.07 x 0.26 x 0.57 | 120 |  | CHOSEN, USED: fish house table, woodsheds, whale station block |
-| 112 | `hammer` | item [159] | 0.07 x 0.27 x 0.51 | 296 |  | CHOSEN |
-| 119 | `oakum` | item [166] | 0.40 x 0.43 x 0.40 | 804 |  | CHOSEN |
-| 121 | `oar` | item [168] | 0.29 x 2.28 x 0.08 | 216 | particles, sound | CHOSEN |
+| 78 | `basket a` | item [109] | 1.00 x 0.56 x 0.70 | 340 |  | CHOSEN, USED: fish house front edge, whale station, boathouse south walkway |
+| 111 | `axe` | item [158] | 0.07 x 0.26 x 0.57 | 120 |  | CHOSEN, USED: fish house table, woodsheds, whale station block, boathouse bench |
+| 112 | `hammer` | item [159] | 0.07 x 0.27 x 0.51 | 296 |  | CHOSEN, USED: boathouse bench |
+| 119 | `oakum` | item [166] | 0.40 x 0.43 x 0.40 | 804 |  | CHOSEN, USED: boathouse (bench + corner) |
+| 121 | `oar` | item [168] | 0.29 x 2.28 x 0.08 | 216 | particles, sound | CHOSEN, USED: boathouse (back wall + south walkway) |
 | 122 | `fuel wood chopped 1` | item [169] | 0.54 x 0.11 x 0.04 | 44 |  |  |
 | 143 | `junk driftwood 1` | item [280] | 0.34 x 0.11 x 2.33 | 32 |  |  |
 | 144 | `junk driftwood 2` | item [281] | 0.41 x 0.11 x 1.84 | 32 |  |  |

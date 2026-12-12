@@ -407,6 +407,13 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   crate of firewood + 2 buckets by the tryworks, axe + 2 slicing knives M on the block, basket A, lantern post (4.3, -4.1)
   unlit. Kept free: flensing floor x 0..5 / z +-2.5, the steps' landing, the jaw bones' feet. CheckWhaleFittings -> report
   "fittings check". Not seen in the game yet.
+- BOATHOUSE FITTINGS (user: "furnish the boathouse too"; TradeHouse.BoatProps.cs, called after the whaleboat in BuildBoathouse;
+  [Boathouse] Props true, independent of [Buildings] Furniture). BoathousePlan frame (inner faces x +-5.8, z +-3.3; workshop
+  x -5.8..-3.5). Code-built: workbench on the south wall (x -5.7..-3.7, top 0.9, shelf, back board below the window sill),
+  2 sawhorses with a strake plank (x -4.6, z -1.75), rope coils on both walkways (x -2.6). Game props: hammer, axe, oakum on
+  the bench; 3 oars leaning on the back wall (z -0.85..), 2 oars lying on the south walkway; oakum + bucket NW corner; crate
+  of fishing hooks + bucket north walkway; basket A south walkway by the gate. Kept free: the boat bay (whaleboat), back door,
+  side door. CheckBoatFittings -> the report's boathouse line "fittings check". Not seen in the game yet.
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

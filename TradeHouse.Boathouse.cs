@@ -26,6 +26,7 @@ namespace LampOilIsland
             _cfgBoatZ = cfg.Bind("Boathouse", "Z", 179.5f, "Middle of the boathouse: metres north of the island's centre.");
             _cfgBoatBearing = cfg.Bind("Boathouse", "GateBearing", 300f, "The gate (water side) faces this direction (degrees, 0 = north, 270 = west).");
             _cfgBoatFloor = cfg.Bind("Boathouse", "FloorHeight", 2.0f, "Height of the walkways' floor above the sea (the bay's ice is at about 1.15 m).");
+            BindBoatPropsConfig(cfg);
             _cfgBoatBoat = cfg.Bind("Boathouse", "RowingBoat", false, "The rowing boat on the slipway (also needs [Buildings] Furniture). Off for now (user's wish).");
         }
 
@@ -55,7 +56,7 @@ namespace LampOilIsland
             Model m = BoathousePlan.Build(x, z, yaw, floor, GroundSampler(ter, island), Lamps);
             Begin(island, "Cape Mercy boathouse", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
-            string boat = BoathouseWhaleBoat();
+            string boat = BoathouseWhaleBoat() + BoathouseFittings();
             string check = CheckModel(m, island);
             // is the gate on open water?
             string water = "";
