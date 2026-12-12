@@ -362,6 +362,8 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   1024), DeckSeamDarkness 0.35; the deck picture now covers [Textures] DeckTileM 2 m (boards ~17 cm; was 1 m = 8 cm). Applies
   to every "deck" surface (porches, walkways, slipways, whale deck). On flat faces uv =
   (z, x), so the board rows run along house z (across the slipways, parallel to the cleats).
+  User (game test): "the texture is good, use it for the other floors too": [Textures] FloorsLikeDeck true = the "floor"
+  parts (indoor floors of the rule-based houses) use _mDeck and DeckTileM as well (FloorTexture only when false).
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

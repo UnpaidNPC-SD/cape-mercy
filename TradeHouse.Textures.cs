@@ -15,6 +15,7 @@ namespace LampOilIsland
         private static Material _mRope;
         private static bool _timberStrips;
         private static ConfigEntry<int> _cfgStripBoards, _cfgDeckBoards;
+        private static ConfigEntry<bool> _cfgFloorsLikeDeck;
         private static ConfigEntry<float> _cfgDeckSeamWidth, _cfgDeckSeamDark, _cfgDeckTile;
         private static Material _mDeck, _mPile;
         private static string _texNotes = "";
@@ -26,6 +27,7 @@ namespace LampOilIsland
             _cfgDeckBoards = cfg.Bind("Textures", "DeckBoards", 12, "How many boards lie side by side in the deck picture (Planks023B: 12, evenly spaced). A dark seam is painted between them, because the picture's own faint seams vanish in the painterly style; 0 = no painted seams.");
             _cfgDeckSeamWidth = cfg.Bind("Textures", "DeckSeamWidth", 4f, "Width of the painted deck seams, in pixels of a 1024 px picture.");
             _cfgDeckSeamDark = cfg.Bind("Textures", "DeckSeamDarkness", 0.35f, "Brightness left in the middle of a deck seam (0 = black, 1 = no seam).");
+            _cfgFloorsLikeDeck = cfg.Bind("Textures", "FloorsLikeDeck", true, "The indoor floors use the deck planks too (same picture, painted seams, board size), so all planks look alike (user's wish). false = FloorTexture.");
             _cfgDeckTile = cfg.Bind("Textures", "DeckTileM", 2f, "One deck picture covers this many metres (Planks023B, 12 boards: 2 m = boards of ~17 cm).");
             _cfgTexPile = cfg.Bind("Textures", "PileTexture", "Wood060", "Picture of the wooden piles and the dock posts.");
             _cfgTexRoof = cfg.Bind("Textures", "RoofTexture", "WoodSiding013", "Picture of the roofs (shingle rows).");
@@ -169,6 +171,7 @@ namespace LampOilIsland
         }
 
         // transposes the picture (u <-> v); a normal map (packed 1, y, y, x) gets its x and y swapped too
+        internal static bool FloorsLikeDeck { get { return _cfgFloorsLikeDeck == null || _cfgFloorsLikeDeck.Value; } }
         internal static float DeckTile { get { return _cfgDeckTile != null ? Mathf.Max(0.25f, _cfgDeckTile.Value) : 1f; } }
 
         // Paints a dark seam between the boards of the deck picture (the boards are rows of the picture, evenly
