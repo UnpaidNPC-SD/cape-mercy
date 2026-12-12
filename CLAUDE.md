@@ -49,7 +49,17 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   float height, or WaterlineM). Third mast: the main mast's lower mesh cut into a stump (StumpHeight 2.6 over the deck found by a
   ray onto the wreck, StumpSplinters 0.45, StumpAft 0.7 x fore-main distance aft of the main), the broken-off top lies across the
   low side down onto the ice (FallenMast); non-readable mesh -> a code-made spar. Survey of the source boat's parts ->
-  BepInEx\CapeMercy_wreck_survey.txt; the report line gives size, masts, waterline, ice top, stump. Later: torn sails/rigging,
+  BepInEx\CapeMercy_wreck_survey.txt; the report line gives size, masts, waterline, ice top, stump.
+  Game round 1 (user: "the ship is atmospheric"; faults): white capsules = the game's climbing targets 'tp_target_*'
+  (Default-Material) -> parts with Default-Material are skipped, SkipParts2 (renamed) adds tp_target|purchase|ui|fender (the
+  shipyard's 'purchase boat UI' was copied too); floating coils = 'mooring_rope_*_right' thrown to the source's dock -> parts whose
+  centre lies outside the hull ('.../hull' bounds + 0.6 m) are dropped (not sprit/stay/rig/shroud/rudder); the fallen mast was
+  21.7 m sticking out -> [Wreck] FallenLength 8 (far end broken too). The brig has a HIDDEN mizzen option
+  'structure_container/mast_mizzen_0' (z -10.44, 23.8 m, + metal_parts_002): [Wreck] StumpFrom = that, the stump + fallen piece are cut
+  from it (and its bands) at its own place; the main-mast copy (StumpAft) is only the fallback. Brig (survey): 7.9 x 41 m with
+  bowsprit, hull 29.7 m, masts fore z 6.6 / main -5.5, deck ~3.1 midships, quarterdeck ~4.6, waterline 1.82 over the keel,
+  other hidden options: option_top_cabin, option_forecastle, mast_Back_1, crow's nests. Other mods' boats in memory too
+  (SAN JUAN, ASTURIAS, SANTA MARIA) - not used. Later: torn sails/rigging,
   ice pressure ridge + snow drifts round the hull, snow on deck, horror mood (Effects thread).
 
 ## Done and working (approved by the user)

@@ -21,8 +21,8 @@ namespace LampOilIsland
     {
         private static ConfigEntry<bool> _cfgOn, _cfgFallen, _cfgFlipBow, _cfgColliders, _cfgSurvey;
         private static ConfigEntry<float> _cfgX, _cfgZ, _cfgHeading, _cfgList, _cfgPitch, _cfgLift, _cfgDraft;
-        private static ConfigEntry<float> _cfgStumpH, _cfgStumpJag, _cfgStumpAft, _cfgWeather;
-        private static ConfigEntry<string> _cfgBoat, _cfgSkip, _cfgNoCollider;
+        private static ConfigEntry<float> _cfgStumpH, _cfgStumpJag, _cfgStumpAft, _cfgWeather, _cfgFallenLen;
+        private static ConfigEntry<string> _cfgBoat, _cfgSkip, _cfgNoCollider, _cfgStumpFrom;
 
         private static Transform _root;
         private static GameObject _wreck;
@@ -43,14 +43,20 @@ namespace LampOilIsland
             _cfgDraft = cfg.Bind(S, "WaterlineM", -1f, "The source boat's waterline above its keel (metres). -1 = automatic (from where the source boat floats).");
             _cfgBoat = cfg.Bind(S, "Boat", "medi medium", "Which of the game's boats the wreck is made from: its scene name after 'BOAT ' (medi medium = the Aestrin brig).");
             _cfgFlipBow = cfg.Bind(S, "FlipBow", false, "true if the wreck's bow and stern came out the wrong way round (the report says how the bow was found).");
-            _cfgSkip = cfg.Bind(S, "SkipParts", @"sail|cloth|water|mask|trigger|splash|wind|flag|telltale|lantern|light|hammock|embark|shadow|\bcol\b|_col|col_",
-                "Parts of the source boat NOT copied (regular expression on the part's path, case ignored).");
+            _cfgSkip = cfg.Bind(S, "SkipParts2", @"sail|cloth|water|mask|trigger|splash|wind|flag|telltale|lantern|light|hammock|embark|shadow|\bcol\b|_col|col_|tp_target|purchase|\bui\b|fender",
+                "Parts of the source boat NOT copied (regular expression on the part's path, case ignored). Also left out: parts with Unity's "
+                + "'Default-Material' (helpers the game hides, e.g. the white climbing-target capsules) and parts outside the hull (mooring ropes "
+                + "thrown to a dock), except bowsprit/stays/rigging/rudder.");
             _cfgNoCollider = cfg.Bind(S, "NoColliderParts", @"rope|line|shroud|stay|ratline|boom|yard|gaff|spar|sprit|block|pulley|winch|cleat|oar",
                 "Copied parts that get NO collider (thin things you should not stand on; regular expression).");
             _cfgColliders = cfg.Bind(S, "Colliders", true, "Whether you can walk on the wreck (mesh colliders on the island layer).");
             _cfgStumpH = cfg.Bind(S, "StumpHeight", 2.6f, "Height of the broken third mast's stump above the deck (metres).");
             _cfgStumpJag = cfg.Bind(S, "StumpSplinters", 0.45f, "How jagged the broken end is (metres).");
-            _cfgStumpAft = cfg.Bind(S, "StumpAft", 0.7f, "Where the third mast stands: aft of the main mast by this share of the fore-main mast distance.");
+            _cfgStumpFrom = cfg.Bind(S, "StumpFrom", "mast_mizzen_0",
+                "The source boat's own (hidden) mast option the stump is cut from, with its metal bands (the brig's mizzen). If not found, "
+                + "the main mast is copied aft by StumpAft.");
+            _cfgStumpAft = cfg.Bind(S, "StumpAft", 0.7f, "Only without StumpFrom: the stump stands aft of the main mast by this share of the fore-main mast distance.");
+            _cfgFallenLen = cfg.Bind(S, "FallenLength", 8f, "Length of the broken-off mast piece (metres; the rest of the mast is gone).");
             _cfgFallen = cfg.Bind(S, "FallenMast", true, "The broken-off upper part of the third mast lies across the rail down onto the ice.");
             _cfgWeather = cfg.Bind(S, "Weathering", 0.35f, "How grey, faded and dull the wreck's materials are (0 = like the new boat, 1 = all grey).");
             _cfgSurvey = cfg.Bind(S, "Survey", true, "Write BepInEx\\CapeMercy_wreck_survey.txt (the source boat's parts).");
@@ -160,7 +166,9 @@ namespace LampOilIsland
             survey.AppendLine("Cape Mercy wreck survey - source: '" + src.name + "' at " + st.position + ", scale " + st.lossyScale + ", rotation " + st.rotation.eulerAngles);
             survey.AppendLine("boats seen: " + seen);
             survey.AppendLine("columns: USED/skip reason | path | mesh (vertices) | local centre | local size | materials/shaders");
-            int nSkipRx = 0, nSkipOff = 0, nSkipLod = 0, nSkipBatch = 0;
+            int nSkipRx = 0, nSkipOff = 0, nSkipLod = 0, nSkipBatch = 0, nSkipOut = 0;
+            var miz = new List<Part>();
+            string mizName = _cfgStumpFrom.Value.Trim().ToLowerInvariant();
             foreach (Renderer rr in src.GetComponentsInChildren<Renderer>(true))
             {
                 string path = PathOf(rr.transform, st);
@@ -178,6 +186,9 @@ namespace LampOilIsland
                 else
                     foreach (Material mt in rr.sharedMaterials)
                         if (mt != null && mt.shader != null && Regex.IsMatch(mt.shader.name, "water|mask|depth", RegexOptions.IgnoreCase)) { why = "shader"; nSkipRx++; break; }
+                if (why == null)
+                    foreach (Material mt in rr.sharedMaterials)
+                        if (mt != null && mt.name.StartsWith("Default-Material")) { why = "helper"; nSkipRx++; break; }
 
                 Matrix4x4 m = inv * rr.transform.localToWorldMatrix;
                 Bounds b = new Bounds(); bool has = false;
@@ -187,12 +198,32 @@ namespace LampOilIsland
                     if (mt != null) mats.Add(mt.name.Replace(" (Instance)", "") + "/" + (mt.shader != null ? mt.shader.name : "?"));
                 survey.AppendLine((why == null ? "USED" : why) + " | " + path + " | " + (mesh != null ? mesh.name + " (" + mesh.vertexCount + ")" : "-")
                     + " | " + V(b.center) + " | " + V(b.size) + " | " + string.Join(", ", mats.ToArray()));
+                // the hidden mizzen mast (and its metal bands): the stump is cut from it
+                if (mr != null && mesh != null && mizName.Length > 0 && path.ToLowerInvariant().Contains(mizName)
+                    && !Regex.IsMatch(path, "sail|flag|rope|winch|crow", RegexOptions.IgnoreCase))
+                    miz.Add(new Part { r = mr, mesh = mesh, m = m, path = path, b = b });
                 if (why != null) continue;
                 parts.Add(new Part { r = mr, mesh = mesh, m = m, path = path, b = b, collider = !noColRx.IsMatch(path) && b.size.magnitude > 0.6f });
             }
             survey.AppendLine("colliders on the source: " + src.GetComponentsInChildren<Collider>(true).Length
                 + ", cloth: " + src.GetComponentsInChildren<Cloth>(true).Length
                 + ", line renderers: " + src.GetComponentsInChildren<LineRenderer>(true).Length);
+            // parts outside the hull (e.g. mooring ropes thrown to the dock the source boat lies at) are left out
+            Part hullP = null;
+            foreach (Part p in parts) if (Regex.IsMatch(p.path, @"(^|/)hull$", RegexOptions.IgnoreCase)) { hullP = p; break; }
+            if (hullP != null)
+            {
+                Bounds hb = hullP.b;
+                hb.Expand(new Vector3(0.6f, 0f, 0.6f));
+                for (int i = parts.Count - 1; i >= 0; i--)
+                {
+                    Vector3 c = parts[i].b.center;
+                    if (c.x >= hb.min.x && c.x <= hb.max.x && c.z >= hb.min.z && c.z <= hb.max.z) continue;
+                    if (Regex.IsMatch(parts[i].path, "sprit|stay|rig|shroud|rudder", RegexOptions.IgnoreCase)) continue;
+                    survey.AppendLine("left out (outside the hull): " + parts[i].path);
+                    parts.RemoveAt(i); nSkipOut++;
+                }
+            }
             if (parts.Count == 0)
             {
                 WriteSurvey(survey);
@@ -220,7 +251,7 @@ namespace LampOilIsland
             var groups = new List<List<Part>>();
             foreach (Part p in parts)
             {
-                if (!p.path.ToLowerInvariant().Contains("mast") || p.b.size.y < 2f) continue;
+                if (!p.path.ToLowerInvariant().Contains("mast") || p.b.size.y < 8f) continue;
                 List<Part> g = null;
                 foreach (List<Part> q in groups) if (Mathf.Abs(A(q[0].b.center) - A(p.b.center)) < 1.2f) { g = q; break; }
                 if (g == null) { g = new List<Part>(); groups.Add(g); }
@@ -293,9 +324,19 @@ namespace LampOilIsland
             if (_cfgColliders.Value)
                 foreach (Part p in parts) if (p.collider && !p.mesh.isReadable) { notes.Add("some meshes are not readable (no collider)"); break; }
 
-            // --- the third mast: a broken stump aft of the main mast
+            // --- the third mast: a broken stump. Best: the source boat's own hidden mizzen mast (its designed place);
+            // else the main mast copied aft.
             string stumpNote = "no third mast (no masts found)";
-            if (groups.Count > 0)
+            var pieces = new List<Part>();
+            Vector3 shift = Vector3.zero;
+            string pieceFrom = null;
+            if (miz.Count > 0)
+            {
+                pieces.AddRange(miz);
+                pieces.Sort((p1, p2) => p2.b.size.y.CompareTo(p1.b.size.y));   // the mast itself first, then its bands
+                pieceFrom = "the hidden '" + pieces[0].r.name + "'" + (pieces.Count > 1 ? " + " + (pieces.Count - 1) + " fittings" : "");
+            }
+            else if (groups.Count > 0)
             {
                 List<Part> main = groups[groups.Count - 1];
                 Part lower = main[0];
@@ -304,10 +345,15 @@ namespace LampOilIsland
                 float spacing = groups.Count > 1 ? Mathf.Abs(A(groups[0][0].b.center) - mainA) : 0.5f * B.size[alongX ? 0 : 2];
                 float sternEnd = sign > 0 ? (alongX ? B.min.x : B.min.z) : (alongX ? B.max.x : B.max.z);
                 float stumpA = mainA - sign * spacing * _cfgStumpAft.Value;
-                // not closer than 3.5 m to the stern end
-                if ((stumpA - sternEnd) * sign < 3.5f) stumpA = sternEnd + sign * 3.5f;
-                Vector3 shift = axis * (stumpA - mainA);
-                Vector3 mastC = lower.b.center + shift;
+                if ((stumpA - sternEnd) * sign < 3.5f) stumpA = sternEnd + sign * 3.5f;   // not closer than 3.5 m to the stern end
+                shift = axis * (stumpA - mainA);
+                pieces.Add(lower);
+                pieceFrom = "the main mast '" + lower.r.name + "' moved aft by " + Mathf.Abs(stumpA - mainA).ToString("F1") + " m";
+            }
+            if (pieces.Count > 0)
+            {
+                Part mast = pieces[0];
+                Vector3 mastC = mast.b.center + shift;
 
                 // the deck under the stump (a ray down onto the wreck's own colliders)
                 Physics.SyncTransforms();
@@ -319,30 +365,14 @@ namespace LampOilIsland
                     if (h.collider.transform.IsChildOf(_wreck.transform) && h.distance < best)
                     { best = h.distance; deckY = frame.transform.InverseTransformPoint(h.point).y; deckFrom = "'" + h.collider.name + "'"; }
                 float cut = deckY + _cfgStumpH.Value;
-                if (cut > lower.b.max.y - 1f) cut = lower.b.max.y - 1f;
+                if (cut > mast.b.max.y - 1f) cut = mast.b.max.y - 1f;
+                float flen = Mathf.Clamp(_cfgFallenLen.Value, 0.5f, Mathf.Max(0.5f, mast.b.max.y - cut));
 
-                Mesh stump, top;
-                if (lower.mesh.isReadable) CutMast(lower, deckY - 0.4f, cut, out stump, out top);
-                else
-                {
-                    // the game's mesh cannot be read: a tapered round spar made in code, centred like the mast
-                    float rad = Mathf.Clamp(0.5f * Mathf.Min(lower.b.size.x, lower.b.size.z), 0.14f, 0.32f);
-                    stump = Spar("wreck mast stump", rad, rad * 0.97f, deckY - 0.4f, cut, lower.b.center.x, lower.b.center.z, true);
-                    float len = lower.b.max.y - cut;
-                    top = len > 0.5f ? Spar("wreck fallen mast", rad * 0.96f, rad * 0.6f, 0f, len, 0f, 0f, false) : null;
-                    notes.Add("mast mesh not readable: the stump is a spar made in code (r " + rad.ToString("F2") + " m)");
-                }
-                var sgo = new GameObject("third mast stump");
-                sgo.layer = 14;
-                sgo.transform.SetParent(frame.transform, false);
-                sgo.transform.localPosition = shift;
-                sgo.AddComponent<MeshFilter>().sharedMesh = stump;
-                sgo.AddComponent<MeshRenderer>().sharedMaterials = Weathered(lower.r.sharedMaterials, matCache);
-                if (_cfgColliders.Value) sgo.AddComponent<MeshCollider>().sharedMesh = stump;
-                stumpNote = "third mast stump from '" + lower.r.name + "' at " + (stumpA * sign).ToString("F1") + " (main " + (mainA * sign).ToString("F1")
-                    + "), deck " + deckY.ToString("F2") + " (" + deckFrom + "), broken at " + _cfgStumpH.Value.ToString("F1") + " m";
-
-                if (_cfgFallen.Value && top != null)
+                var stumpGo = new GameObject("third mast stump");
+                stumpGo.transform.SetParent(frame.transform, false);
+                stumpGo.transform.localPosition = shift;
+                GameObject fallenGo = null;
+                if (_cfgFallen.Value)
                 {
                     // from the stump's top outwards over the low side and a little aft, down onto the ice
                     Vector3 topW = frame.transform.TransformPoint(new Vector3(mastC.x, cut, mastC.z));
@@ -350,27 +380,45 @@ namespace LampOilIsland
                     Quaternion yaw = Quaternion.Euler(0f, _cfgHeading.Value, 0f);
                     Vector3 low = yaw * (_cfgList.Value >= 0f ? Vector3.left : Vector3.right), aft = yaw * Vector3.back;
                     Vector3 hd = (low + 0.45f * aft).normalized;
-                    float len = top.bounds.size.y;
-                    float iceThere = IceTop(topL.x + hd.x * len * 0.8f, topL.z + hd.z * len * 0.8f, _wreck.transform);
+                    float iceThere = IceTop(topL.x + hd.x * flen * 0.8f, topL.z + hd.z * flen * 0.8f, _wreck.transform);
                     float drop = topL.y - iceThere;
-                    float sa = Mathf.Clamp(drop / Mathf.Max(0.1f, len), 0.05f, 0.95f);
+                    float sa = Mathf.Clamp(drop / flen, 0.05f, 0.95f);
                     Vector3 dir = hd * Mathf.Sqrt(1f - sa * sa) + Vector3.down * sa;
-                    var fgo = new GameObject("fallen mast");
-                    fgo.layer = 14;
-                    fgo.transform.SetParent(_wreck.transform, false);
-                    fgo.transform.localPosition = topL;
-                    fgo.transform.localRotation = Quaternion.FromToRotation(Vector3.up, dir);
-                    fgo.transform.localScale = sc;
-                    fgo.AddComponent<MeshFilter>().sharedMesh = top;
-                    fgo.AddComponent<MeshRenderer>().sharedMaterials = Weathered(lower.r.sharedMaterials, matCache);
-                    if (_cfgColliders.Value) fgo.AddComponent<MeshCollider>().sharedMesh = top;
-                    stumpNote += "; fallen part " + len.ToString("F1") + " m, " + (Mathf.Asin(sa) * Mathf.Rad2Deg).ToString("F0") + " deg down";
+                    fallenGo = new GameObject("fallen mast");
+                    fallenGo.transform.SetParent(_wreck.transform, false);
+                    fallenGo.transform.localPosition = topL;
+                    fallenGo.transform.localRotation = Quaternion.FromToRotation(Vector3.up, dir);
+                    fallenGo.transform.localScale = sc;
+                    stumpNote = "fallen part " + flen.ToString("F1") + " m, " + (Mathf.Asin(sa) * Mathf.Rad2Deg).ToString("F0") + " deg down; ";
                 }
+                else stumpNote = "";
+
+                int made = 0;
+                foreach (Part pc in pieces)
+                {
+                    Mesh stump, top;
+                    if (pc.mesh.isReadable) CutMast(pc, mast.b.center.x, mast.b.center.z, deckY - 0.4f, cut, flen, out stump, out top);
+                    else if (pc == mast)
+                    {
+                        // the game's mesh cannot be read: a tapered round spar made in code, centred like the mast
+                        float rad = Mathf.Clamp(0.5f * Mathf.Min(pc.b.size.x, pc.b.size.z), 0.14f, 0.32f);
+                        stump = Spar("wreck mast stump", rad, rad * 0.97f, deckY - 0.4f, cut, pc.b.center.x, pc.b.center.z, true);
+                        top = Spar("wreck fallen mast", rad * 0.96f, rad * 0.8f, 0f, flen, 0f, 0f, false);
+                        notes.Add("mast mesh not readable: the stump is a spar made in code (r " + rad.ToString("F2") + " m)");
+                    }
+                    else continue;
+                    Material[] mats = Weathered(pc.r.sharedMaterials, matCache);
+                    AddPiece(stumpGo.transform, pc.r.name + " (stump)", stump, mats, pc == mast);
+                    if (fallenGo != null && top != null) AddPiece(fallenGo.transform, pc.r.name + " (fallen)", top, mats, pc == mast);
+                    made++;
+                }
+                stumpNote = "third mast stump from " + pieceFrom + " (" + made + " pieces) at " + (A(mastC) * sign).ToString("F1")
+                    + ", deck " + deckY.ToString("F2") + " (" + deckFrom + "), broken " + _cfgStumpH.Value.ToString("F1") + " m above it; " + stumpNote;
             }
 
             if (_cfgSurvey.Value) WriteSurvey(survey);
             return "wreck (Horror) from '" + src.name + "': " + parts.Count + " parts, " + tris + " triangles, " + nCol + " colliders"
-                + " (skipped: " + nSkipRx + " by name/shader, " + nSkipOff + " off, " + nSkipLod + " lod, " + nSkipBatch + " batched); size "
+                + " (skipped: " + nSkipRx + " by name/shader, " + nSkipOff + " off, " + nSkipLod + " lod, " + nSkipBatch + " batched, " + nSkipOut + " outside the hull); size "
                 + B.size.x.ToString("F1") + " x " + B.size.y.ToString("F1") + " x " + B.size.z.ToString("F1") + " m, length along " + (alongX ? "x" : "z")
                 + ", bow from " + bowFrom + "; masts " + groups.Count + ": " + string.Join(", ", mastInfo.ToArray())
                 + "; waterline " + (wl - B.min.y).ToString("F2") + " m over the keel (" + wlFrom + "); ice top " + iceY.ToString("F2")
@@ -400,9 +448,21 @@ namespace LampOilIsland
             return y;
         }
 
-        // the main mast's mesh (in the source boat's frame) cut into a stump (from 'bottom' to 'cut', splintered top)
-        // and the broken-off upper part (its cut end at the origin, pointing up +y)
-        private static void CutMast(Part p, float bottom, float cut, out Mesh stump, out Mesh top)
+        private static void AddPiece(Transform parent, string name, Mesh mesh, Material[] mats, bool collider)
+        {
+            if (mesh == null) return;
+            var go = new GameObject(name);
+            go.layer = 14;
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterials = mats;
+            if (collider && _cfgColliders.Value) go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        // a mast piece's mesh (in the source boat's frame) cut into a stump (from 'bottom' to 'cut', splintered top) and
+        // the broken-off part above it, 'len' long (its cut end at the origin, pointing up +y; the far end broken too).
+        // (cx, cz) = the mast's axis, so the mast and its bands break along the same line.
+        private static void CutMast(Part p, float cx, float cz, float bottom, float cut, float len, out Mesh stump, out Mesh top)
         {
             Vector3[] v = p.mesh.vertices;
             Vector3[] n = p.mesh.normals;
@@ -410,21 +470,25 @@ namespace LampOilIsland
             int[] tri = p.mesh.triangles;
             Matrix4x4 nm = p.m.inverse.transpose;
             float jag = Mathf.Max(0f, _cfgStumpJag.Value);
-            float cx = p.b.center.x, cz = p.b.center.z;
             var vs = new Vector3[v.Length]; var vt = new Vector3[v.Length]; var nn = new Vector3[v.Length];
+            bool anyStump = false, anyTop = false;
             for (int i = 0; i < v.Length; i++)
             {
                 Vector3 w = p.m.MultiplyPoint3x4(v[i]);
                 nn[i] = n != null && n.Length == v.Length ? nm.MultiplyVector(n[i]).normalized : Vector3.up;
                 float ang = Mathf.Atan2(w.z - cz, w.x - cx);
                 float j = jag * (0.5f + 0.3f * Mathf.Sin(ang * 3f + 1.1f) + 0.2f * Mathf.Sin(ang * 5f + 0.4f));
-                // stump: the splinters stick up, the top part's end is the matching negative
+                float j2 = jag * (0.5f + 0.3f * Mathf.Sin(ang * 4f + 2.3f) + 0.2f * Mathf.Sin(ang * 2f + 0.9f));
+                // stump: the splinters stick up; the top part's lower end is the matching negative, its far end broken too
                 vs[i] = new Vector3(w.x, Mathf.Clamp(w.y, bottom, cut + j), w.z);
-                Vector3 tp = new Vector3(w.x, Mathf.Max(w.y, cut + j - jag * 0.8f), w.z);
-                vt[i] = new Vector3(tp.x - cx, tp.y - cut, tp.z - cz);
+                if (w.y < cut + j) anyStump = true;
+                float lo = cut + j - jag * 0.8f, hi = cut + len + j2;
+                if (w.y > lo && w.y < hi) anyTop = true;
+                vt[i] = new Vector3(w.x - cx, Mathf.Clamp(w.y, lo, hi) - cut, w.z - cz);
             }
-            stump = MakeMesh("wreck mast stump", vs, nn, uv, tri);
-            top = cut < p.b.max.y - 0.5f ? MakeMesh("wreck fallen mast", vt, nn, uv, tri) : null;
+            stump = anyStump ? MakeMesh("wreck mast stump", vs, nn, uv, tri) : null;
+            top = anyTop ? MakeMesh("wreck fallen mast", vt, nn, uv, tri) : null;
+            if (stump != null && stump.bounds.size.y < 0.05f) stump = null;
         }
 
         // a round spar along +y from y0 to y1 round (cx, cz), radius r0 -> r1; one end splintered (top or bottom)
