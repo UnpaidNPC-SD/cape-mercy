@@ -27,7 +27,8 @@ namespace LampOilIsland
         private static readonly Vector3 DockLocal = new Vector3(-112f, 0f, 128f);
 
         internal static ConfigEntry<bool> CfgOn;
-        internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY;
+        internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn;
+        internal static ConfigEntry<bool> CfgGameLedger, CfgMissions;
 
         private static GameObject _holder, _go, _ledger;
         private static Port _port;
@@ -45,6 +46,13 @@ namespace LampOilIsland
             CfgOilMade = cfg.Bind("Port", "LampOilProduction", 3f, "How many lamp oil barrels the market produces (in game units, like the other ports).");
             CfgOilStart = cfg.Bind("Port", "LampOilStartingStock", 30f, "Number of barrels in stock in a new game.");
             CfgDockY = cfg.Bind("Port", "DockHeight", 1.15f, "Height of the warehouse area's floor above the water (the top of the ice strip).");
+            CfgGameLedger = cfg.Bind("Port", "GameLedger", true,
+                "On the trading house counter: copies of the game's own trade ledger book and missions scrolls (as in the other ports). "
+                + "false = a plain book that opens the trade ledger.");
+            CfgMissions = cfg.Bind("Port", "Missions", true,
+                "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
+            CfgLedgerTurn = cfg.Bind("Port", "LedgerTurn", 0f,
+                "Extra turn of the book + scrolls on the counter (degrees), if they face the wrong way.");
         }
 
         internal static string Status()
@@ -87,6 +95,7 @@ namespace LampOilIsland
                 if (!_restored) { Restore(); return; }
                 SetProduction();
                 ListSync();
+                LedgerRetry();
                 if (Time.unscaledTime >= _writeAt) { _writeAt = Time.unscaledTime + 10f; Write(); }
             }
             catch (Exception e)
@@ -189,6 +198,7 @@ namespace LampOilIsland
                 _market = _go.AddComponent<IslandMarket>();
                 _market.production = new float[65];
                 MarketSettings(_market);
+                MissionOffice();
 
                 // warehouse area: the game sees the goods in it (selling) and puts bought goods here
                 var box = _go.AddComponent<BoxCollider>();
@@ -246,6 +256,41 @@ namespace LampOilIsland
             m.allowCurrencyConversion = false;
         }
 
+        // The missions scroll needs a mission office: Port.GetMissions asks the port's IslandMissionOffice, and the office
+        // (in its Awake) takes its destinations from Port.destinationPorts. We copy both from an Aestrin port of the game.
+        // (Other ports do not send missions TO Cape Mercy yet: that is the "trade routes" task.)
+        private static void MissionOffice()
+        {
+            if (CfgMissions == null || !CfgMissions.Value) return;
+            Port like = null;
+            IslandMissionOffice likeOffice = null;
+            foreach (Port p in Port.ports)
+            {
+                if (p == null || p.region != PortRegion.medi || p.portIndex >= 34) continue;
+                var o = p.GetComponent<IslandMissionOffice>();
+                Port[] d = p.GetDestinationPorts();
+                if (o == null || d == null || d.Length == 0) continue;
+                like = p; likeOffice = o;
+                break;
+            }
+            if (like == null) { Plugin.Note("Cape Mercy: no Aestrin mission office found to copy: no missions here."); return; }
+            var dest = new List<Port>();
+            foreach (Port p in like.GetDestinationPorts())
+                if (p != null && p.portIndex != _port.portIndex) dest.Add(p);
+            dest.Add(like);
+            SetField(_port, "destinationPorts", dest.ToArray());
+            var office = _go.AddComponent<IslandMissionOffice>();
+            foreach (string n in new[] { "warehouseCapacity", "maxGoodsPerMission" })
+            {
+                object v = GetField(likeOffice, n);
+                if (v != null) SetField(office, n, v);
+            }
+            var names = new StringBuilder();
+            foreach (Port p in dest) names.Append(names.Length > 0 ? ", " : "").Append(p.GetPortName());
+            Plugin.Note("Cape Mercy mission office: copied from " + like.GetPortName() + " (warehouse " + GetField(office, "warehouseCapacity")
+                        + ", max goods " + GetField(office, "maxGoodsPerMission") + "); destinations: " + names + ".");
+        }
+
         private static void SetProduction()
         {
             if (_market == null || _market.production == null || _market.production.Length <= Plugin.BarrelGoodIndex) return;
@@ -267,26 +312,36 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ the ledger on the dock
 
+        // With the trading house: on its shop counter (TradeHouse.CounterTopLocal, house frame) copies of the game's own
+        // trade ledger book and missions scrolls (GPButtonPortMissions of another port, openEconomyUI true / false), pointed
+        // at our harbour master. If the game's objects are not found yet, a plain book lies there and we retry.
+        // Without the house: the old crate + plain book at the dock.
+        private static GameObject _plainBook, _copies;
+        private static float _ledgerRetryAt;
+        private static int _ledgerTries;
+        private static float _counterTop;
+
         private static void MakeLedger()
         {
             if (_ledger != null) UnityEngine.Object.Destroy(_ledger);
-            // user: no ledger in the trading house; the Economy thread places it (by the counter: TradeHouse.CounterTopLocal,
-            // the trader's place: TradeHouse.TraderLocal, both in the house frame -> TradeHouse.ToIsland)
-            if (TradeHouse.Active)
-            {
-                Plugin.Note("Cape Mercy: no trade ledger in the trading house (the Economy thread places it); the port works, but its book cannot be opened yet.");
-                return;
-            }
+            _plainBook = null; _copies = null; _ledgerTries = 0; _ledgerRetryAt = 0f;
+            bool house = TradeHouse.Active;
             _ledger = new GameObject("Cape Mercy trade ledger");
             _ledger.transform.SetParent(_go.transform, false);
-            float top = 0.9f;   // height of what the book lies on
-            _ledger.transform.localPosition = new Vector3(0f, 0f, -5f);   // at the southern edge of the warehouse area (no trading house)
-
-            Shader std = Shader.Find("Standard");
-            var wood = new Material(std) { name = "cape mercy crate wood", color = new Color(0.42f, 0.30f, 0.20f) };
-            var cover = new Material(std) { name = "cape mercy ledger", color = new Color(0.36f, 0.17f, 0.13f) };
-
+            float top;
+            if (house)
             {
+                // _go stands at the middle of the warehouse room (house x), on the floor, turned like the house
+                Vector3 c = TradeHouse.CounterTopLocal - TradeHouse.WarehouseLocal;
+                _ledger.transform.localPosition = new Vector3(c.x, 0f, c.z);
+                top = TradeHouse.CounterTopLocal.y;
+            }
+            else
+            {
+                top = 0.9f;   // height of what the book lies on
+                _ledger.transform.localPosition = new Vector3(0f, 0f, -5f);   // at the southern edge of the warehouse area
+                Shader std = Shader.Find("Standard");
+                var wood = new Material(std) { name = "cape mercy crate wood", color = new Color(0.42f, 0.30f, 0.20f) };
                 GameObject crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 crate.name = "crate";
                 crate.transform.SetParent(_ledger.transform, false);
@@ -294,31 +349,18 @@ namespace LampOilIsland
                 crate.transform.localPosition = new Vector3(0f, 0.45f, 0f);
                 crate.GetComponent<Renderer>().sharedMaterial = wood;
             }
+            _counterTop = top;
 
-            // GoPointerButton needs a Renderer (RequireComponent), so the button is the book itself
-            GameObject book = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            book.name = "book";
-            book.layer = ButtonLayer();
-            book.transform.SetParent(_ledger.transform, false);
-            book.transform.localScale = new Vector3(0.4f, 0.07f, 0.3f);
-            book.transform.localPosition = new Vector3(0f, top + 0.04f, 0f);
-            book.transform.localRotation = Quaternion.Euler(0f, 12f, 0f);
-            book.GetComponent<Renderer>().sharedMaterial = cover;
-            var bc = book.GetComponent<BoxCollider>();
-            if (bc != null) bc.size = new Vector3(1.5f, 3f, 1.7f);   // about 0.6 x 0.2 x 0.5 m: easier to hit
-            var btn = book.AddComponent<LedgerButton>();
-            if (btn == null) throw new InvalidOperationException("the ledger's button was not created");
-            btn.description = "Cape Mercy trade ledger";
-
-            // harbour master: the game opens the ledger through him, and deliveries are handed in to him
+            // harbour master: the game opens the ledger / missions through him, and mission goods are handed in to him
+            // (his trigger: goods brought into it are delivered). With the house: in front of the counter, the customers' side.
             var dudeGo = new GameObject("port dude (Cape Mercy)");
             dudeGo.SetActive(false);
             dudeGo.layer = 2;
             dudeGo.transform.SetParent(_ledger.transform, false);
-            dudeGo.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+            dudeGo.transform.localPosition = house ? new Vector3(0f, 0.9f, 0.9f) : new Vector3(0f, 0.9f, 0f);
             var sc = dudeGo.AddComponent<SphereCollider>();
             sc.isTrigger = true;
-            sc.radius = 1.8f;
+            sc.radius = house ? 2.2f : 1.8f;
             var rb = dudeGo.AddComponent<Rigidbody>();
             rb.isKinematic = true;
             rb.useGravity = false;
@@ -326,6 +368,166 @@ namespace LampOilIsland
             SetField(_dude, "port", _port);
             SetField(_dude, "missionTable", dudeGo.transform);
             dudeGo.SetActive(true);
+
+            if (house && CfgGameLedger.Value && TryGameLedger()) return;
+
+            // GoPointerButton needs a Renderer (RequireComponent), so the button is the book itself
+            var cover = new Material(Shader.Find("Standard")) { name = "cape mercy ledger", color = new Color(0.36f, 0.17f, 0.13f) };
+            GameObject book = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            book.name = "book";
+            book.layer = ButtonLayer();
+            book.transform.SetParent(_ledger.transform, false);
+            book.transform.localScale = new Vector3(0.4f, 0.07f, 0.3f);
+            book.transform.localPosition = new Vector3(0f, top + 0.035f, 0f);
+            book.transform.localRotation = Quaternion.Euler(0f, 12f, 0f);
+            book.GetComponent<Renderer>().sharedMaterial = cover;
+            var bc = book.GetComponent<BoxCollider>();
+            if (bc != null) bc.size = new Vector3(1.5f, 3f, 1.7f);   // about 0.6 x 0.2 x 0.5 m: easier to hit
+            var btn = book.AddComponent<LedgerButton>();
+            if (btn == null) throw new InvalidOperationException("the ledger's button was not created");
+            btn.description = "Cape Mercy trade ledger";
+            _plainBook = book;
+            if (house && CfgGameLedger.Value) _ledgerRetryAt = Time.unscaledTime + 15f;
+        }
+
+        // every frame (from Tick): retry the game's book + scrolls while only the plain book lies on the counter
+        private static void LedgerRetry()
+        {
+            if (_ledgerRetryAt <= 0f || Time.unscaledTime < _ledgerRetryAt || _ledger == null) return;
+            if (TryGameLedger())
+            {
+                if (_plainBook != null) UnityEngine.Object.Destroy(_plainBook);
+                _plainBook = null;
+                _ledgerRetryAt = 0f;
+                return;
+            }
+            _ledgerTries++;
+            _ledgerRetryAt = _ledgerTries < 40 ? Time.unscaledTime + 15f : 0f;
+            if (_ledgerRetryAt <= 0f) Plugin.Note("Cape Mercy: the game's ledger book / missions scrolls were not found in 10 minutes: the plain book stays.");
+        }
+
+        private static bool TryGameLedger()
+        {
+            // the game's ledger buttons, grouped by their harbour master (also inactive ones of loaded scenes)
+            var pairs = new Dictionary<PortDude, GPButtonPortMissions[]>();
+            foreach (GPButtonPortMissions b in Resources.FindObjectsOfTypeAll<GPButtonPortMissions>())
+            {
+                if (b == null || !b.gameObject.scene.IsValid()) continue;
+                var d = GetField(b, "portDude") as PortDude;
+                if (d == null || d == _dude || DudePort(d) == null) continue;
+                object eco = GetField(b, "openEconomyUI");
+                int k = eco is bool && (bool)eco ? 0 : 1;
+                GPButtonPortMissions[] pair;
+                if (!pairs.TryGetValue(d, out pair)) { pair = new GPButtonPortMissions[2]; pairs[d] = pair; }
+                if (pair[k] == null) pair[k] = b;
+            }
+            PortDude src = null;
+            int best = -1;
+            foreach (var kv in pairs)
+            {
+                if (kv.Value[0] == null || kv.Value[1] == null) continue;
+                int score = DudePort(kv.Key).region == PortRegion.medi ? 1 : 0;   // Aestrin look preferred
+                if (score > best) { best = score; src = kv.Key; }
+            }
+            if (_ledgerTries == 0)
+                Plugin.Note("Cape Mercy ledger: the game's ledger buttons found at " + pairs.Count + " harbour masters"
+                            + (src != null ? "; copying " + DudePort(src).GetPortName() + "'s" : "; no book + scrolls pair yet") + ".");
+            if (src == null) return false;
+
+            Transform book = pairs[src][0].transform, scroll = pairs[src][1].transform;
+            Transform table = GetField(src, "missionTable") as Transform;
+            if (table == null) table = src.transform;
+
+            // the source's frame: origin at the book, +z from the harbour master towards the customers
+            Vector3 fwd = book.position - src.transform.position;
+            fwd.y = 0f;
+            string how = "harbour master -> book";
+            if (fwd.sqrMagnitude < 0.09f)
+            {
+                fwd = Vector3.ProjectOnPlane(book.forward, Vector3.up);
+                how = "the book's forward";
+            }
+            Quaternion inv = Quaternion.Inverse(Quaternion.LookRotation(fwd.normalized, Vector3.up));
+            Vector3 o = book.position;
+            Vector3 rBook = inv * (book.position - o), rScroll = inv * (scroll.position - o), rTable = inv * (table.position - o);
+            float bookBottom = MinY(book.gameObject, o, inv), scrollBottom = MinY(scroll.gameObject, o, inv);
+            Vector3 mid = (rBook + rScroll) * 0.5f;
+            mid.y = 0f;
+            float top = _counterTop + 0.003f;
+
+            if (_copies != null) UnityEngine.Object.Destroy(_copies);
+            _copies = new GameObject("game ledger copies");
+            _copies.SetActive(false);   // no Awake on the copies until they point at our harbour master
+            _copies.transform.SetParent(_ledger.transform, false);
+            _copies.transform.localRotation = Quaternion.Euler(0f, CfgLedgerTurn.Value, 0f);
+
+            CopyButton(book, _copies.transform, rBook - mid + new Vector3(0f, top - bookBottom, 0f), inv * book.rotation);
+            CopyButton(scroll, _copies.transform, rScroll - mid + new Vector3(0f, top - scrollBottom, 0f), inv * scroll.rotation);
+
+            // the mission list UI is hung on this (MissionListUI puts itself at its origin, unturned)
+            var mt = new GameObject("mission table");
+            mt.transform.SetParent(_copies.transform, false);
+            mt.transform.localPosition = rTable - mid + new Vector3(0f, top - bookBottom, 0f);
+            mt.transform.localRotation = inv * table.rotation;
+            mt.transform.localScale = table.lossyScale;
+            SetField(_dude, "missionTable", mt.transform);
+            _copies.SetActive(true);
+
+            Func<Vector3, string> f = v => v.x.ToString("0.00", CultureInfo.InvariantCulture) + ", " + v.y.ToString("0.00", CultureInfo.InvariantCulture)
+                                            + ", " + v.z.ToString("0.00", CultureInfo.InvariantCulture);
+            Plugin.Note("Cape Mercy ledger: copied '" + book.name + "' (trade) and '" + scroll.name + "' (missions) from "
+                        + DudePort(src).GetPortName() + " onto the trading house counter (frame from " + how + "; book at " + f(rBook - mid)
+                        + ", scrolls at " + f(rScroll - mid) + ", mission table at " + f(rTable - mid) + ", m, +z = customers).");
+            return true;
+        }
+
+        // a copy of one of the game's ledger buttons: looks, colliders and the button itself, nothing else
+        private static void CopyButton(Transform src, Transform parent, Vector3 pos, Quaternion rot)
+        {
+            GameObject c = UnityEngine.Object.Instantiate(src.gameObject, parent, false);
+            c.name = src.name + " (Cape Mercy)";
+            c.transform.localPosition = pos;
+            c.transform.localRotation = rot;
+            c.transform.localScale = src.lossyScale;
+            for (int pass = 0; pass < 2; pass++)   // twice: a component another one needs can only go after it
+                foreach (Component k in c.GetComponentsInChildren<Component>(true))
+                {
+                    if (k == null || k is Transform || k is MeshFilter || k is Renderer || k is Collider || k is LODGroup
+                        || k is GPButtonPortMissions) continue;
+                    try { UnityEngine.Object.DestroyImmediate(k); } catch (Exception) { }
+                }
+            foreach (GPButtonPortMissions b in c.GetComponentsInChildren<GPButtonPortMissions>(true))
+                SetField(b, "portDude", _dude);
+        }
+
+        // lowest point of an object's meshes in a frame (origin o, world -> frame turn inv)
+        private static float MinY(GameObject g, Vector3 o, Quaternion inv)
+        {
+            float min = float.MaxValue;
+            foreach (MeshFilter mf in g.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                Bounds b = mf.sharedMesh.bounds;
+                Matrix4x4 m = mf.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 p = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    min = Mathf.Min(min, (inv * (m.MultiplyPoint3x4(p) - o)).y);
+                }
+            }
+            return min == float.MaxValue ? 0f : min;
+        }
+
+        private static Port DudePort(PortDude d) { return GetField(d, "port") as Port; }
+
+        private static object GetField(object o, string name)
+        {
+            for (Type t = o.GetType(); t != null; t = t.BaseType)
+            {
+                FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                if (f != null) return f.GetValue(o);
+            }
+            return null;
         }
 
         internal static void OpenBook()
@@ -480,7 +682,7 @@ namespace LampOilIsland
 
         private static void Forget()
         {
-            _go = null; _holder = null; _ledger = null; _port = null; _eco = null; _market = null; _dude = null;
+            _go = null; _holder = null; _ledger = null; _plainBook = null; _copies = null; _ledgerRetryAt = 0f; _port = null; _eco = null; _market = null; _dude = null;
             _idx = -1; _started = false; _restored = false; _supplyRef = null;
         }
 

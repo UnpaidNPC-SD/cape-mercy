@@ -89,6 +89,17 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   The Neverdin test production is OFF (2026-12-12): key renamed to [Test] ProducerPortIndex2, default -1, so only Cape Mercy
   produces lamp oil (an old save may still hold some barrels at Neverdin; the mod no longer raises production there; not yet checked in the game). F8 spawn
   key kept for testing. Backup: backup_2026-12-12_13_before_test_off.
+  NEW (to be tested) LEDGER ON THE COUNTER (user: the game's own "trade" book + "missions" scrolls on the trading house counter):
+  both are the game's GPButtonPortMissions (field portDude; openEconomyUI true = trade ledger, false = missions list);
+  PortDude.ActivateMissionListUI(bool). CapeMercyPort.TryGameLedger: Resources.FindObjectsOfTypeAll, grouped by harbour
+  master, an Aestrin (medi) pair preferred; Instantiate under an inactive holder, everything but looks/colliders/button
+  stripped, portDude -> ours; layout copied in a frame "harbour master -> book = towards the customers" onto
+  TradeHouse.CounterTopLocal (bottom on the top); the source's missionTable (MissionListUI hangs itself on it) copied the
+  same way. Not found -> plain book + retry every 15 s (10 min). Our PortDude trigger (mission goods delivered into it)
+  r 2.2 m in front of the counter. MISSION OFFICE: Port.GetMissions needs an IslandMissionOffice (its Awake reads
+  Port.destinationPorts): copied from the first Aestrin port with one (its destinations + that port). Nobody sends missions
+  TO Cape Mercy yet (trade routes task). [Port] GameLedger true, Missions true, LedgerTurn 0 (deg, if it faces wrong).
+  The report names the source port and the layout. Save of the office's warehouse with slot > 34: not checked yet.
 - IslandRocks.cs: about 2100 flat-sided stones/boulders built in code (fixed layout, the terrain's Rock031
   picture, triplanar projection), 96 m chunks, stones above 0.6 m collide, layer 14. Denser on rocky parts
   and the shore, rare groups on the tundra, none at the dock. [Rocks] Density, Size, TextureSize.
