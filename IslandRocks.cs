@@ -209,6 +209,7 @@ namespace LampOilIsland
             TerrainLayer rockL = td.terrainLayers != null && td.terrainLayers.Length > 1 ? td.terrainLayers[1] : null;
 
             List<Stone> stones = Place(nx, nz, g, x0, z0, h, mat, Mathf.Max(0f, _cfgDensity.Value), Mathf.Clamp(_cfgSize.Value, 0.2f, 4f));
+            RockSnow.Reset();   // Climate thread: seasonal snow on the stones (only with [Season] SnowCover + RockSnow)
 
             Shader std = Shader.Find("Standard");
             var mat0 = new Material(std) { name = "cape mercy rock" };
@@ -255,6 +256,7 @@ namespace LampOilIsland
                 ChunkData cd;
                 if (!chunks.TryGetValue(key, out cd)) { cd = new ChunkData(kx * ChunkM, kz * ChunkM); chunks[key] = cd; }
                 cd.Add(sh, center, rot, scl, tile, isBig && s.r >= 0.6f);
+                RockSnow.Collect(key, sh.v, sh.n, center, rot, scl, tile, gy, s.x, s.z);
                 tris += sh.v.Length / 3;
                 if (isBig) nBig++;
                 switch (s.kind) { case ROCK: nRock++; break; case SHORE: nShore++; break; case SNOW: nSnow++; break; default: nTundra++; break; }
@@ -263,8 +265,9 @@ namespace LampOilIsland
             var parent = new GameObject("Cape Mercy rocks");
             parent.transform.SetParent(root, false);
             int nCh = 0;
-            foreach (ChunkData cd in chunks.Values)
+            foreach (KeyValuePair<long, ChunkData> kv in chunks)
             {
+                ChunkData cd = kv.Value;
                 var go = new GameObject("rocks " + nCh);
                 go.layer = 14;   // the game's island layer (it can be stood on)
                 go.transform.SetParent(parent.transform, false);
@@ -280,9 +283,12 @@ namespace LampOilIsland
                 var lg = go.AddComponent<LODGroup>();
                 lg.SetLODs(new[] { new LOD(0.012f, new Renderer[] { mr }) });
                 lg.RecalculateBounds();
+                RockSnow.ChunkMade(kv.Key, go, cd.origin, lg);
                 nCh++;
             }
-            return "rocks: " + (nRock + nShore + nTundra + nSnow) + " (rocky part " + nRock + ", shore " + nShore + ", tundra " + nTundra
+            string snowInfo = null;
+            try { snowInfo = RockSnow.Finish(ter, root); } catch (Exception e) { Plugin.Note("ERROR in the rock snow: " + e); }
+            return (snowInfo != null ? snowInfo + "; " : "") + "rocks: " + (nRock + nShore + nTundra + nSnow) + " (rocky part " + nRock + ", shore " + nShore + ", tundra " + nTundra
                    + ", snow " + nSnow + "; of these " + nBig + " larger, with colliders), " + tris + " triangles, in " + nCh + " chunks; "
                    + "picture: " + (rockL != null && rockL.diffuseTexture != null ? rockL.diffuseTexture.name : "plain grey") + "; " + sw.ElapsedMilliseconds + " ms";
         }

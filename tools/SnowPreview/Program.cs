@@ -99,6 +99,9 @@ namespace LampOilIsland
             string png = Path.Combine(dir, "rajzok", "ho_evszakok.png");
             File.WriteAllBytes(png, Png(img, W, H));
             Console.WriteLine("picture: " + png);
+            string stone = Path.Combine(dir, "rajzok", "ko_hosapka.png");
+            StonePicture.Make(stone);
+            Console.WriteLine("picture: " + stone);
             return 0;
         }
 
@@ -194,6 +197,8 @@ namespace LampOilIsland
         }
 
         // ---------------------------------------------------------------- minimal PNG (RGB, zlib)
+
+        internal static byte[] PngPublic(byte[] rgb, int w, int h) { return Png(rgb, w, h); }
 
         static byte[] Png(byte[] rgb, int w, int h)
         {

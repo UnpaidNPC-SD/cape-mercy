@@ -19,7 +19,8 @@ namespace LampOilIsland
     internal static class CapeMercySnow
     {
         internal static ConfigEntry<bool> CfgOn;
-        internal static ConfigEntry<float> CfgSummer, CfgWinter, CfgWind;
+        internal static ConfigEntry<float> CfgSummer, CfgWinter, CfgWind, CfgDepth;
+        internal static ConfigEntry<bool> CfgRockSnow, CfgSkirt;
 
         private const int RowsPerFrame = 48;
 
@@ -30,6 +31,21 @@ namespace LampOilIsland
         private static float _band;
         private static float _applied = -1f, _target, _cut;
         private static int _row = -1;
+        private static float _sx0, _sz0, _astep;
+
+        /// <summary>Goes up by one every time a new snow cover is written to the terrain (RockSnow follows it).</summary>
+        internal static int Version { get; private set; }
+        internal static bool Active { get { return _td != null; } }
+
+        /// <summary>Snow weight 0..1 of the CURRENT cover at island-local (x, z); 0 at the sea, lakes and the waterline.</summary>
+        internal static float CoverAt(float x, float z)
+        {
+            if (_td == null || _applied < 0f) return 0f;
+            int c = Mathf.Clamp(Mathf.RoundToInt((x - _sx0) / _astep - 0.5f), 0, _ar - 1);
+            int r = Mathf.Clamp(Mathf.RoundToInt((z - _sz0) / _astep - 0.5f), 0, _ar - 1);
+            return SnowMap.Cover(_p[r * _ar + c], _cutApplied, _band);
+        }
+        private static float _cutApplied;
 
         internal static void BindConfig(ConfigFile cfg)
         {
@@ -39,6 +55,12 @@ namespace LampOilIsland
                 "Share of the land that keeps its snow even in summer (0..1): north-facing hollows high up, the old snow fields.");
             CfgWinter = cfg.Bind("Season", "WinterSnowShare2", 0.97f,
                 "Share of the land under snow in full winter (0..1); the rest (cliffs, wind-scoured tops, the surf line) stays dark. (Key renamed from WinterSnowShare: the shore is snowy in winter now.)");
+            CfgRockSnow = cfg.Bind("Season", "RockSnow", true,
+                "With SnowCover: the stones get a snow layer too - small ones disappear under it, bigger ones get a snow cap and a snow ring at the foot.");
+            CfgDepth = cfg.Bind("Season", "SnowDepthM", 0.2f,
+                "Depth of the snow layer on the stones (m): stones sticking out less than this are buried; the caps are at most this thick.");
+            CfgSkirt = cfg.Bind("Season", "RockSnowRing", true,
+                "A low snow ring round the foot of every snowy stone (hides the hard line between the stone and the snowy ground).");
             CfgWind = cfg.Bind("Season", "WindFromBearing", 270f,
                 "The main snow-carrying wind comes from this bearing (270 = west): the drifts lie on the opposite (lee) sides. Only the look, not the game's wind.");
         }
@@ -70,6 +92,7 @@ namespace LampOilIsland
             _tundra = tundra; _tundraBig = tundraBig; _snow = snow; _snowBig = snowBig;
             _p = new float[_ar * _ar]; _mix = new float[_ar * _ar];
             float astep = S / _ar;
+            _sx0 = sx0; _sz0 = sz0; _astep = astep;
             for (int r = 0; r < _ar; r++)
                 for (int c = 0; c < _ar; c++)
                 {
@@ -150,6 +173,8 @@ namespace LampOilIsland
             _td.SetAlphamaps(0, 0, _out);
             bool first = _applied < 0f;
             _applied = _target;
+            _cutApplied = _cut;
+            Version++;
             if (first) Plugin.Note("Seasonal snow applied: snow " + _target.ToString("0.00") + " (" + (SnowMap.Share(_target, Settings()) * 100f).ToString("0") + "% of the land).");
         }
     }

@@ -262,7 +262,17 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   sea and frozen lakes unchanged. CapeMercySnow.cs: IslandTerrain.Build calls Attach (one line, keeps "soft" = today's look),
   recompute over frames when the snow changes > 0.01, one SetAlphamaps. [Season] SnowCover = false (default) = today's look
   (today's snow fields = 24.8% of the land). Offline: `dotnet run --project tools\SnowPreview` -> rajzok\ho_evszakok.png
-  (today | summer | 1/3 | 2/3 | winter | persistence). Not yet seen in the game.
+  (today | summer | 1/3 | 2/3 | winter | persistence). Game test (user): the change works.
+- NEW (to be tested) Climate step 3, 20 cm SNOW LAYER (user: "the shore can be snowy in winter; the snow must cover the pebbles
+  and rocks"): SnowMap WinterShare 0.97 ([Season] WinterSnowShare2, renamed), shore penalty smaller, a 2 m waterline band
+  (WaterlineM, cells next to the sea) never changes (keeps the gravel). Stones: RockSnowGeom.cs (pure C#, in tools\SnowPreview
+  -> rajzok\ko_hosapka.png): Buried (sticks out < depth), Cap (up-facing faces, normal.y > 0.35, lifted straight up: thickest
+  on flat faces, 2 cm at the cap's edge; max 35% of the stone's height), Skirt (14-segment ring: inner edge inside the stone at
+  the depth, outer edge 3 cm under the ground). RockSnow.cs: IslandRocks calls Reset/Collect/ChunkMade/Finish (4 small hooks);
+  when CapeMercySnow.Version changes (new cover written), stones under snow (CoverAt > 0.5) are re-sorted and the changed
+  96 m chunks rebuilt one per frame: rock mesh without the buried stones, child "snow" mesh (terrain snow picture, Standard,
+  no shadows, no collider) in the chunk's LODGroup; rock colliders untouched. [Season] RockSnow true, SnowDepthM 0.2,
+  RockSnowRing true. Later (user): trodden PATHS in the snow, e.g. to the lighthouse.
 - Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.
 
 ## Building rules and validator (2026-12-12; user: "first the structure must be right, then we build the rest")
