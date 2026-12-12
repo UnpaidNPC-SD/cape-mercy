@@ -529,6 +529,21 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys.
 
+- DESIGN, WAITING FOR THE USER'S APPROVAL (2026-12-12): MARKET HALL ("vásárcsarnok"; user: buy items from NPCs: fish
+  market, tools & gear, firewood & oil; between the inn and the trading house, the trading house moved towards the fish house)
+  + a more NATURAL HARBOUR LAYOUT (user: "1-2 dwelling houses will come too"). Drawings: rajzok\vasarcsarnok_terv.svg (front,
+  west end, cross section, plan, notes) and rajzok\kikoto_elrendezes.svg (site plan on the map's ground); generators:
+  `python tools\Drawings\market_hall_sheet.py rajzok\vasarcsarnok_terv.svg`, `python tools\Drawings\harbour_site_sheet.py
+  rajzok\kikoto_elrendezes.svg CapeMercy\cm_ground.bin`. Hall: 18 x 10 m, eaves 3.5, pitch 31 (ridge 6.50), floor 2.0, gabled
+  porch 4 x 1.75 with a double door on the front (north) + steps, end doors (aisle) in both gables; aisle 5 m along the front;
+  3 stalls of 6 m at the back (fish W, tools middle, firewood & oil E), low 1.2 m partitions, counters z -0.25..-0.9 top 1.0
+  with a 0.9-1 m gap at each stall's end, 2.4 m seller space, shelves/racks on the back wall, high back windows (y 2.4..3.15)
+  over them; iron stove in the aisle (x 4.5) with a chimney through the front slope; trusses every 3 m. Proposed places:
+  hall centre (-80.5, 118.5), FrontBearing 15; trading house X -99 -> -104 (its woodshed -92.5 -> -97.5); a market square
+  between hall, trading house and inn; a village path behind the waterfront row (whale station -> fish house -> square ->
+  inn -> boathouse); dwellings 10 x 7 m: (-110.5, 101) bearing 355 and (-61, 101) bearing 340, each with a woodshed.
+  Nothing built yet.
+
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.
 - Water: Crest; waves are damped in shallow water (AttenuationInShallows 0.95) by sea floor depth.
