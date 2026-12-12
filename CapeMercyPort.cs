@@ -451,6 +451,9 @@ namespace LampOilIsland
             Vector3 o = book.position;
             Vector3 rBook = inv * (book.position - o), rScroll = inv * (scroll.position - o), rTable = inv * (table.position - o);
             float bookBottom = MinY(book.gameObject, o, inv), scrollBottom = MinY(scroll.gameObject, o, inv);
+            // user: the book hung over the counter's front edge (the source lays them diagonally on a deeper table):
+            // each one keeps its x, but its depth (z) is centred on the counter top (top board: CtZ + 0.04, 0.77 deep)
+            float bookDz = CounterMidZ - MidZ(book.gameObject, o, inv), scrollDz = CounterMidZ - MidZ(scroll.gameObject, o, inv);
             Vector3 mid = (rBook + rScroll) * 0.5f;
             mid.y = 0f;
             float top = _counterTop + 0.003f;
@@ -461,13 +464,13 @@ namespace LampOilIsland
             _copies.transform.SetParent(_ledger.transform, false);
             _copies.transform.localRotation = Quaternion.Euler(0f, CfgLedgerTurn.Value, 0f);
 
-            CopyButton(book, _copies.transform, rBook - mid + new Vector3(0f, top - bookBottom, 0f), inv * book.rotation);
-            CopyButton(scroll, _copies.transform, rScroll - mid + new Vector3(0f, top - scrollBottom, 0f), inv * scroll.rotation);
+            CopyButton(book, _copies.transform, new Vector3(rBook.x - mid.x, rBook.y + top - bookBottom, rBook.z + bookDz), inv * book.rotation);
+            CopyButton(scroll, _copies.transform, new Vector3(rScroll.x - mid.x, rScroll.y + top - scrollBottom, rScroll.z + scrollDz), inv * scroll.rotation);
 
             // the mission list UI is hung on this (MissionListUI puts itself at its origin, unturned)
             var mt = new GameObject("mission table");
             mt.transform.SetParent(_copies.transform, false);
-            mt.transform.localPosition = rTable - mid + new Vector3(0f, top - bookBottom, 0f);
+            mt.transform.localPosition = new Vector3(rTable.x - mid.x, rTable.y + top - bookBottom, rTable.z + bookDz);
             mt.transform.localRotation = inv * table.rotation;
             mt.transform.localScale = table.lossyScale;
             SetField(_dude, "missionTable", mt.transform);
@@ -476,8 +479,8 @@ namespace LampOilIsland
             Func<Vector3, string> f = v => v.x.ToString("0.00", CultureInfo.InvariantCulture) + ", " + v.y.ToString("0.00", CultureInfo.InvariantCulture)
                                             + ", " + v.z.ToString("0.00", CultureInfo.InvariantCulture);
             Plugin.Note("Cape Mercy ledger: copied '" + book.name + "' (trade) and '" + scroll.name + "' (missions) from "
-                        + DudePort(src).GetPortName() + " onto the trading house counter (frame from " + how + "; book at " + f(rBook - mid)
-                        + ", scrolls at " + f(rScroll - mid) + ", mission table at " + f(rTable - mid) + ", m, +z = customers).");
+                        + DudePort(src).GetPortName() + " onto the trading house counter (frame from " + how + "; book at " + f(new Vector3(rBook.x - mid.x, 0f, rBook.z + bookDz))
+                        + ", scrolls at " + f(new Vector3(rScroll.x - mid.x, 0f, rScroll.z + scrollDz)) + ", mission table at " + f(new Vector3(rTable.x - mid.x, rTable.y, rTable.z + bookDz)) + ", m, +z = customers).");
             return true;
         }
 
@@ -498,6 +501,29 @@ namespace LampOilIsland
                 }
             foreach (GPButtonPortMissions b in c.GetComponentsInChildren<GPButtonPortMissions>(true))
                 SetField(b, "portDude", _dude);
+        }
+
+        // middle of the counter top's depth in the ledger frame (the ledger stands at the counter's CtZ; the top board
+        // overhangs the customers' side: centre CtZ + 0.04, see TradeHouse.TradeProps)
+        private const float CounterMidZ = 0.04f;
+
+        // middle (z) of an object's meshes in a frame (origin o, world -> frame turn inv)
+        private static float MidZ(GameObject g, Vector3 o, Quaternion inv)
+        {
+            float min = float.MaxValue, max = float.MinValue;
+            foreach (MeshFilter mf in g.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                Bounds b = mf.sharedMesh.bounds;
+                Matrix4x4 m = mf.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 p = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    float z = (inv * (m.MultiplyPoint3x4(p) - o)).z;
+                    min = Mathf.Min(min, z); max = Mathf.Max(max, z);
+                }
+            }
+            return min == float.MaxValue ? 0f : (min + max) * 0.5f;
         }
 
         // lowest point of an object's meshes in a frame (origin o, world -> frame turn inv)

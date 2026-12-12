@@ -115,6 +115,8 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   Port.destinationPorts): copied from the first Aestrin port with one (its destinations + that port). Nobody sends missions
   TO Cape Mercy yet (trade routes task). [Port] GameLedger true, Missions true, LedgerTurn 0 (deg, if it faces wrong).
   The report names the source port and the layout. Save of the office's warehouse with slot > 34: not checked yet.
+  Game round 1: copied from Mount Malefic (ui_book + mission_details_UI_bg_001), mission office from Fort Aestrin; the book
+  hung over the counter's front (source lays them diagonally) -> each keeps its x, its depth is centred on the top (CounterMidZ).
 - IslandRocks.cs: about 2100 flat-sided stones/boulders built in code (fixed layout, the terrain's Rock031
   picture, triplanar projection), 96 m chunks, stones above 0.6 m collide, layer 14. Denser on rocky parts
   and the shore, rare groups on the tundra, none at the dock. [Rocks] Density, Size, TextureSize.
