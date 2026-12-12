@@ -325,7 +325,15 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   (read fresh each time: houses lower it) + SnowDepthM * cover - 0.25 * (1 - cover) (under the ground below ~45% cover: the
   edge thins out). Not over TradeHouse.BlocksAny / Lighthouse.Blocks (cleared yards; no snow through floors; mask cached once).
   Rebuilt (one SetHeights) when CapeMercySnow.Version changes; found lazily via Terrain.activeTerrains. [Season] SnowSurface true.
-  Later (user): trodden PATHS in the snow, e.g. to the lighthouse (= lower the surface along path lines).
+  Game test (user): works.
+- NEW (to be tested) Climate step 5, TRODDEN PATHS (user: "a path to the tower"): TrailPaths.cs (pure C#, also in tools\SnowPreview
+  -> rajzok\osveny_torony.png): waypoints in island metres, the route between two found by A* on the 2 m map grid (cost x (1 + 30
+  slope^2), rock +2, yards (BlocksAny / Lighthouse.Blocks) +12, sea / lakes impassable), smoothed (Chaikin x3); Weight = 1 on
+  WidthM, soft 0.8 m edge. [Paths] Enabled, Trails (default "-96,111; -164.2,-57.4" = the trading house's back yard -> the
+  lighthouse door; 196 m, climbs 16 m; more paths with |), WidthM 1.4, PackedSnowM 0.04, TroddenSnowTexture Snow006. Computed in
+  CapeMercySnow.Attach (IslandTerrain passes L_PATCH + dataDir). Summer: the main terrain gets the Patch layer (bare earth) on
+  the path where there is no snow; winter: SnowSurface packs the snow to PackedSnowM and paints a 3rd layer (Snow006, 2 m tile)
+  at 1024 alphamap; IslandRocks.Place skips 2.5 m round the paths.
 - Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.
 
 ## Building rules and validator (2026-12-12; user: "first the structure must be right, then we build the rest")

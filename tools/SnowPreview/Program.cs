@@ -37,6 +37,8 @@ namespace LampOilIsland
                 + (100f * perMat[1] / land).ToString("0.0") + "%, tundra " + (100f * perMat[2] / land).ToString("0.0") + "%, rock "
                 + (100f * perMat[3] / land).ToString("0.0") + "%, village " + (100f * perMat[6] / land).ToString("0.0") + "%");
 
+            Console.WriteLine("trails: " + TrailPaths.Ensure(TrailPaths.DefaultSpec, _nx, _nz, _g, _x0, _z0, _h, _mat, null));
+            TrailPicture(Path.Combine(dir, "rajzok", "osveny_torony.png"), p);
             float[] snows = { -1f, 0f, 1f / 3f, 2f / 3f, 1f, -2f };
             int step = Math.Max(1, (int)Math.Ceiling(Math.Max(_nx, _nz) / 380.0));
             int pw = _nx / step, ph = _nz / step, gap = 8, bar = 12;
@@ -106,6 +108,26 @@ namespace LampOilIsland
         }
 
         static readonly float[] SnowCol = { 0.92f, 0.94f, 0.97f };
+
+        // the trails at full map resolution (1 px = 1 grid cell), on the summer look; red = the path
+        static void TrailPicture(string png, float[] p)
+        {
+            int W = _nx, H = _nz;
+            var img = new byte[W * H * 3];
+            for (int py = 0; py < H; py++)
+                for (int px = 0; px < W; px++)
+                {
+                    int i = px, j = (_nz - 1) - py, k = j * _nx + i;
+                    float[] col = Base(_mat[k], _h[k], false);
+                    float x = _x0 + i * _g, z = _z0 + j * _g;
+                    float w = TrailPaths.Weight(x, z);
+                    if (w > 0f) col = Mix(col, new[] { 0.85f, 0.15f, 0.1f }, Math.Max(w, 0.6f));
+                    float sh = Shade(i, j);
+                    Put(img, W, px, py, new[] { col[0] * sh, col[1] * sh, col[2] * sh });
+                }
+            File.WriteAllBytes(png, Png(img, W, H));
+            Console.WriteLine("picture: " + png);
+        }
 
         static float[] Base(byte m, float h, bool noOldSnow)
         {

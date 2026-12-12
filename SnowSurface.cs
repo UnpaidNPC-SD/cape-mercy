@@ -30,6 +30,23 @@ namespace LampOilIsland
                 + "(not over the houses and village spots).");
         }
 
+        // the trodden snow layer (Snow006: footprints), like the snow layer a
+        private static TerrainLayer Trodden(TerrainLayer like)
+        {
+            if (!TrailPaths.Ready || TrailPaths.Lines.Count == 0 || CapeMercySnow.DataDir == null) return null;
+            string pack = CapeMercySnow.CfgTrodden.Value;
+            string cf = IslandTerrain.FindFile(CapeMercySnow.DataDir, pack, "_Color.jpg");
+            if (cf == null) { Plugin.Note("Snow surface: the trodden snow picture '" + pack + "' was not found, the paths are plain snow."); return null; }
+            string nf = IslandTerrain.FindFile(CapeMercySnow.DataDir, pack, "_NormalGL.jpg");
+            var tl = new TerrainLayer { name = "Cape Mercy trodden snow" };
+            tl.diffuseTexture = IslandTerrain.LoadColor(cf, 0.8f, new Color(0.62f, 0.64f, 0.68f), "Trodden snow");
+            if (nf != null) tl.normalMapTexture = IslandTerrain.LoadNormal(nf, "Trodden snow");
+            tl.normalScale = 1f;
+            tl.tileSize = new Vector2(2f, 2f);   // footprints at about their real size
+            tl.metallic = 0f; tl.smoothness = 0f;
+            return tl;
+        }
+
         internal static void Tick()
         {
             if (CfgOn == null || !CfgOn.Value || !CapeMercySnow.Active) return;
@@ -54,6 +71,7 @@ namespace LampOilIsland
             TerrainData md = _main.terrainData;
             int hr = md.heightmapResolution;
             float depth = Mathf.Max(0.02f, CapeMercySnow.CfgDepth.Value);
+            float packed = Mathf.Clamp(CapeMercySnow.CfgPacked.Value, 0.01f, depth);
             Vector3 size = md.size;
             Vector3 lp = _main.transform.localPosition;   // island-local (the terrain hangs under the island's root)
             float stepX = size.x / (hr - 1), stepZ = size.z / (hr - 1);
@@ -80,6 +98,8 @@ namespace LampOilIsland
                     float cover = _blocked[r * hr + c] ? 0f : CapeMercySnow.CoverAt(x, z);
                     // full depth at full cover; under the ground below about 45% cover (the edge thins out)
                     float thick = depth * cover - 0.25f * (1f - cover);
+                    float pw = CapeMercySnow.PathAt(x, z);
+                    if (pw > 0f && thick > packed) thick = Mathf.Lerp(thick, packed, pw);   // packed down on the trodden path
                     if (thick > 0.01f) snowy++;
                     h[r, c] = Mathf.Clamp01(h[r, c] + thick / size.y);
                 }
@@ -93,16 +113,20 @@ namespace LampOilIsland
                 TerrainLayer[] ml = md.terrainLayers;
                 TerrainLayer a = ml.Length > 2 ? ml[2] : null, b = ml.Length > 7 ? ml[7] : a;
                 if (a == null) throw new Exception("the ground has no snow layer");
-                _std.terrainLayers = new[] { a, b };
-                const int AR = 256;
+                TerrainLayer trod = Trodden(a);
+                _std.terrainLayers = trod != null ? new[] { a, b, trod } : new[] { a, b };
+                int nl = _std.terrainLayers.Length;
+                int AR = TrailPaths.Ready && TrailPaths.Lines.Count > 0 ? 1024 : 256;   // the path needs ~1 m pixels
                 _std.alphamapResolution = AR;
-                var w = new float[AR, AR, 2];
+                var w = new float[AR, AR, nl];
                 for (int r = 0; r < AR; r++)
                     for (int c = 0; c < AR; c++)
                     {
                         float x = lp.x + (c + 0.5f) * size.x / AR, z = lp.z + (r + 0.5f) * size.z / AR;
                         float mix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, IslandTerrain.Fbm(x / 38f, z / 38f)));
-                        w[r, c, 0] = 1f - mix; w[r, c, 1] = mix;
+                        float pw = nl > 2 ? CapeMercySnow.PathAt(x, z) : 0f;
+                        w[r, c, 0] = (1f - mix) * (1f - pw); w[r, c, 1] = mix * (1f - pw);
+                        if (nl > 2) w[r, c, 2] = pw;
                     }
                 _std.SetAlphamaps(0, 0, w);
             }

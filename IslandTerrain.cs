@@ -449,7 +449,7 @@ namespace LampOilIsland
             td.SetAlphamaps(0, 0, soft);
             // Climate thread: seasonal snow cover (off by default, [Season] SnowCover); it keeps "soft" as today's look
             string snowInfo = null;
-            try { snowInfo = CapeMercySnow.Attach(td, soft, sx0, sz0, S, nx, nz, g, x0, z0, h, mat, L_TUNDRA, L_TUNDRA_BIG, L_SNOW, L_SNOW_BIG); }
+            try { snowInfo = CapeMercySnow.Attach(td, soft, sx0, sz0, S, nx, nz, g, x0, z0, h, mat, L_TUNDRA, L_TUNDRA_BIG, L_SNOW, L_SNOW_BIG, L_PATCH, dataDir); }
             catch (Exception e) { Plugin.Note("ERROR in the seasonal snow: " + e); }
 
             // the terrain object

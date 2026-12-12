@@ -32,6 +32,15 @@ namespace LampOilIsland
         private static float _applied = -1f, _target, _cut;
         private static int _row = -1;
         private static float _sx0, _sz0, _astep;
+        private static float[] _path;
+        private static int _pathLayer;
+        internal static string DataDir;
+        internal static ConfigEntry<bool> CfgPaths;
+        internal static ConfigEntry<string> CfgTrails, CfgTrodden;
+        internal static ConfigEntry<float> CfgPathWidth, CfgPacked;
+
+        /// <summary>How much of a trodden path is at island-local (x, z): 0..1.</summary>
+        internal static float PathAt(float x, float z) { return TrailPaths.Ready ? TrailPaths.Weight(x, z) : 0f; }
 
         /// <summary>Goes up by one every time a new snow cover is written to the terrain (RockSnow follows it).</summary>
         internal static int Version { get; private set; }
@@ -57,6 +66,14 @@ namespace LampOilIsland
             CfgWinter = cfg.Bind("Season", "WinterSnowShare2", 1.0f,
                 "Share of the land under snow in full winter (0..1; 1 = all of it, the shore too). Never snowy: cliffs steeper than 39 deg and a 2 m band along the open water of the bay. (Key renamed from WinterSnowShare.)");
             SnowSurface.BindConfig(cfg);
+            CfgPaths = cfg.Bind("Paths", "Enabled", true,
+                "Trodden paths (with [Season] SnowCover): a bare earth strip in summer, packed trodden snow in winter, no stones on them.");
+            CfgTrails = cfg.Bind("Paths", "Trails", TrailPaths.DefaultSpec,
+                "Waypoints in island metres (F9 prints them): \"x,z; x,z; ...\" for one path, paths separated by |. The route between two "
+                + "waypoints is found on the map (it avoids steep slopes, rock, water and the yards). Default: the trading house's back yard -> the lighthouse door.");
+            CfgPathWidth = cfg.Bind("Paths", "WidthM", 1.4f, "Width of the trodden strip (m), plus a soft 0.8 m edge on each side.");
+            CfgPacked = cfg.Bind("Paths", "PackedSnowM", 0.04f, "Depth of the packed snow on the path in winter (m; the loose snow beside it is [Season] SnowDepthM).");
+            CfgTrodden = cfg.Bind("Paths", "TroddenSnowTexture", "Snow006", "Picture of the trodden snow on the paths (ambientCG pack in CapeMercy\\textures).");
             CfgRockSnow = cfg.Bind("Season", "RockSnow", true,
                 "With SnowCover: the stones get a snow layer too - small ones disappear under it, bigger ones get a snow cap and a snow ring at the foot.");
             CfgDepth = cfg.Bind("Season", "SnowDepthM", 0.2f,
@@ -79,10 +96,20 @@ namespace LampOilIsland
         /// <summary>Called by IslandTerrain.Build after SetAlphamaps. Returns a report text, or null when off.</summary>
         internal static string Attach(TerrainData td, float[,,] baseWeights, float sx0, float sz0, float S,
                                       int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat,
-                                      int tundra, int tundraBig, int snow, int snowBig)
+                                      int tundra, int tundraBig, int snow, int snowBig, int pathLayer, string dataDir)
         {
             _td = null;
+            TrailPaths.Reset();
             if (CfgOn == null || !CfgOn.Value || CapeMercySeason.CfgOn == null || !CapeMercySeason.CfgOn.Value) return null;
+            DataDir = dataDir;
+            string trails = "trails off";
+            if (CfgPaths.Value)
+            {
+                TrailPaths.WidthM = Mathf.Max(0.3f, CfgPathWidth.Value);
+                trails = TrailPaths.Ensure(CfgTrails.Value, nx, nz, g, x0, z0, h, mat,
+                    (bx, bz) => TradeHouse.BlocksAny(bx, bz) || Lighthouse.Blocks(bx, bz));
+            }
+            _pathLayer = pathLayer;
 
             SnowSettings s = Settings();
             float[] grid = SnowMap.Persistence(nx, nz, g, x0, z0, h, mat, s);
@@ -92,7 +119,7 @@ namespace LampOilIsland
 
             _ar = baseWeights.GetLength(0); _nl = baseWeights.GetLength(2);
             _tundra = tundra; _tundraBig = tundraBig; _snow = snow; _snowBig = snowBig;
-            _p = new float[_ar * _ar]; _mix = new float[_ar * _ar];
+            _p = new float[_ar * _ar]; _mix = new float[_ar * _ar]; _path = new float[_ar * _ar];
             float astep = S / _ar;
             _sx0 = sx0; _sz0 = sz0; _astep = astep;
             for (int r = 0; r < _ar; r++)
@@ -106,6 +133,7 @@ namespace LampOilIsland
                     float v = float.NaN;
                     if (gi >= 0 && gj >= 0 && gi < nx && gj < nz) v = Bilinear(grid, nx, nz, (x - x0) / g, (z - z0) / g, grid[gj * nx + gi]);
                     _p[r * _ar + c] = v;
+                    _path[r * _ar + c] = TrailPaths.Ready ? TrailPaths.Weight(x, z) : 0f;
                     _mix[r * _ar + c] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, IslandTerrain.Fbm(x / 38f, z / 38f)));
                 }
             _base = baseWeights;
@@ -113,7 +141,7 @@ namespace LampOilIsland
             _td = td;
             _applied = -1f; _row = -1;
             return "seasonal snow ON: summer " + (s.SummerShare * 100f).ToString("0") + "% .. winter " + (s.WinterShare * 100f).ToString("0")
-                + "% of the land, wind from " + s.WindFrom.ToString("0") + " deg";
+                + "% of the land, wind from " + s.WindFrom.ToString("0") + " deg; " + trails;
         }
 
         // bilinear between the 4 cells, NaN cells left out; "fallback" when none is valid
@@ -168,6 +196,13 @@ namespace LampOilIsland
                     _out[r, c, _tundraBig] += oldSnow * (1f - cover) * mix;
                     _out[r, c, _snow] += cover * (1f - mix);
                     _out[r, c, _snowBig] += cover * mix;
+                    // a trodden path: bare earth where there is no snow (in the snow the snow surface shows it)
+                    float sp = _path[r * _ar + c] * (1f - cover) * 0.9f;
+                    if (sp > 0f)
+                    {
+                        for (int l = 0; l < _nl; l++) _out[r, c, l] *= 1f - sp;
+                        _out[r, c, _pathLayer] += sp;
+                    }
                 }
             _row = end;
             if (_row < _ar) return;
