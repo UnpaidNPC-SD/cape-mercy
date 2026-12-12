@@ -35,7 +35,12 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
 - Textures: ambientCG (CC0), CapeMercy\textures. Tundra Ground036 (mixed at 2 sizes against
   repetition), rock Rock031, snow Snow010A, shore Gravel024, patches Ground110, rare moss Moss003 (was Snow015; Rock057 also extracted, unused). Moss keeps its own colour ([Textures] MossSaturation 0.85, no LandBrightness), patches ~[Textures] MossPatchSize 14 m, MossShare2 0.08 = real share (threshold measured on the tundra; the report gives the real %).
   The user dislikes a lot of moss and visible repetition. Land saturation 0.4, brightness 0.7.
-- Wreck (Horror): built from the game's own ships at runtime (like Terra Incognita).
+- Wreck (Horror): built from the game's own ships at runtime (like Terra Incognita; idea only, no code copied).
+  Own thread (Wreck). PLACE (user's F9, final, 2026-12-12): island-local x 865.2, z -588.6 (44.935 N, -2.904 E),
+  1046 m from the centre, bearing 124 (SE), INSIDE the solid inner ice sheet ~137 m from its edge (edge at 1183 m
+  there) - on purpose, the user did NOT want it near the edge. Nearest floe ~230 m. The village (bay) is ~1.2 km away
+  behind the island. Vanilla boats in memory (scene names): dhow small/medium/large, junk small/medium/large,
+  medi small/medium (Aestrin), no European three-master.
 
 ## Done and working (approved by the user)
 - Lamp oil barrel (Plugin.cs): item slot directory[215], good slot 45, base price 12000, weight 61.
