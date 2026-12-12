@@ -18,7 +18,7 @@ namespace LampOilIsland
         private static int Main(string[] args)
         {
             string dir = Directory.GetCurrentDirectory();
-            bool self = false, lamps = false, fish = false, trade = false, boat = false;
+            bool self = false, lamps = false, fish = false, trade = false, boat = false, whale = false;
             string exA = null, exB = null;
             for (int k = 0; k < args.Length; k++)
             {
@@ -30,6 +30,7 @@ namespace LampOilIsland
                 else if (a == "trade") trade = true;
                 else if (a == "probe") { }
                 else if (a == "boat") boat = true;
+                else if (a == "whale") whale = true;
                 else dir = a;
             }
             if (self) return SelfTest();
@@ -39,12 +40,13 @@ namespace LampOilIsland
             LoadMap(map);
             if (Array.IndexOf(args, "probe") >= 0)
             {
-                // the natural ground under the boathouse: local x = along the house towards the gate, z = across
-                double bx = -44, bz = 179.5, a = (300 - 90) * Math.PI / 180;
-                for (double lx = -8; lx <= 10.01; lx += 1)
+                // the natural ground under the boathouse (or "whale": the whale station): local x = towards the water, z = across
+                bool wh = whale;
+                double bx = wh ? -171 : -44, bz = wh ? 153 : 179.5, a = ((wh ? 53 : 300) - 90) * Math.PI / 180;
+                for (double lx = wh ? -12 : -8; lx <= (wh ? 24.01 : 10.01); lx += 1)
                 {
                     string row = "x " + lx.ToString("F0").PadLeft(3) + ":";
-                    for (double lz = -3.5; lz <= 3.51; lz += 1.75)
+                    for (double lz = wh ? -6 : -3.5; lz <= (wh ? 6.01 : 3.51); lz += wh ? 2 : 1.75)
                         row += " " + Natural(bx + lx * Math.Cos(a) + lz * Math.Sin(a), bz - lx * Math.Sin(a) + lz * Math.Cos(a)).ToString("F2").PadLeft(6);
                     Console.WriteLine(row);
                 }
@@ -56,7 +58,13 @@ namespace LampOilIsland
             double x, z, yaw, floor;
             Model m;
             string tag, pic;
-            if (boat)
+            if (whale)
+            {
+                x = -171; z = 153; yaw = 53 - 90; floor = 2.5;
+                m = WhaleStationPlan.Build(x, z, yaw, floor, Leveled(x, z, yaw, floor, WhaleStationPlan.SiteX0, WhaleStationPlan.SiteX1, WhaleStationPlan.SiteZ0, WhaleStationPlan.SiteZ1));
+                tag = "whale"; pic = "balnaallomas_ellenorzes.png";
+            }
+            else if (boat)
             {
                 x = -44; z = 179.5; yaw = 300 - 90; floor = 2.0;
                 m = BoathousePlan.Build(x, z, yaw, floor, Leveled(x, z, yaw, floor, BoathousePlan.SiteX0, BoathousePlan.SiteX1, BoathousePlan.SiteZ0, BoathousePlan.SiteZ1), lamps);
@@ -112,7 +120,7 @@ namespace LampOilIsland
             {
                 case "stone": return "#8a9099"; case "floor": return "#9c7a55"; case "deck": return "#a68660"; case "wall": return "#7a3328";
                 case "timber": return "#6b4a30"; case "roof": return "#5b4636"; case "trim": return "#d8d2c4"; case "glass": return "#9fc3d6";
-                case "dark": return "#1d1a18"; case "iron": return "#2b2b2b"; case "pile": return "#5a4028"; default: return "#999999";
+                case "dark": return "#1d1a18"; case "iron": return "#2b2b2b"; case "pile": return "#5a4028"; case "bone": return "#d6cdb6"; default: return "#999999";
             }
         }
 

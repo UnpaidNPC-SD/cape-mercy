@@ -126,7 +126,7 @@ namespace LampOilIsland
         }
 
         // a square timber pile from its top down into the ground (PileEmbedMin + 10 cm under the lowest ground of its footprint)
-        private static void Pile(Model m, string name, double x0, double x1, double z0, double z1, double top)
+        internal static void Pile(Model m, string name, double x0, double x1, double z0, double z1, double top)
         {
             double low = K.LowestGround(m, x0, x1, z0, z1);
             m.Add(Part.Box(name, PartKind.Pile, "pile", true, x0, x1, low - R.PileEmbedMin - 0.1, top, z0, z1));

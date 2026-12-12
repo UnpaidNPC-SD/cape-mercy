@@ -17,7 +17,7 @@ namespace LampOilIsland
     internal static partial class TradeHouse
     {
         private static ConfigEntry<bool> _cfgFishOn, _cfgWhaleOn, _cfgFishChimney;
-        private static ConfigEntry<float> _cfgFishX, _cfgFishZ, _cfgFishBearing, _cfgFishFloor, _cfgWhaleX, _cfgWhaleZ, _cfgWhaleBearing;
+        private static ConfigEntry<float> _cfgFishX, _cfgFishZ, _cfgFishBearing, _cfgFishFloor, _cfgWhaleX, _cfgWhaleZ, _cfgWhaleBearing, _cfgWhaleFloor;
 
         private const float FL = 20f, FOpenX = -2f;   // fish house length; the open workshop is west of x = -2
 
@@ -33,6 +33,7 @@ namespace LampOilIsland
             _cfgWhaleX = cfg.Bind("WhaleStation", "X", -171f, "Middle of the deck: metres east of the island's centre.");
             _cfgWhaleZ = cfg.Bind("WhaleStation", "Z", 153f, "Middle of the deck: metres north of the island's centre.");
             _cfgWhaleBearing = cfg.Bind("WhaleStation", "SlipwayBearing", 53f, "The slipway runs down into the water in this direction (degrees, 0 = north).");
+            _cfgWhaleFloor = cfg.Bind("WhaleStation", "FloorHeight", 2.5f, "Height of the deck top above the sea (m); the ground under the deck is lowered to this minus 0.35 m.");
             BindInnConfig(cfg);
             BindBoathouseConfig(cfg);
             BindVillageConfig(cfg);
@@ -432,117 +433,26 @@ namespace LampOilIsland
             if (_cfgWhaleOn == null || !_cfgWhaleOn.Value) return "whale station: switched off";
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Terrain ter = island.GetComponentInChildren<Terrain>();
-            const float DX = 5f, DZ = 4.5f;   // the deck: 10 x 9 m
-            float x = _cfgWhaleX.Value, z = _cfgWhaleZ.Value, yaw = _cfgWhaleBearing.Value;
+            // house frame: x = towards the water (the slipway), like the boathouse
+            float x = _cfgWhaleX.Value, z = _cfgWhaleZ.Value, yaw = _cfgWhaleBearing.Value - 90f, floor = _cfgWhaleFloor.Value;
             Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
-            // the deck lies a little above the highest ground under it
-            float top = 1.2f;
-            if (ter != null)
-                for (float a = -DX; a <= DX + 0.01f; a += 2.5f)
-                    for (float b = -DZ; b <= DZ + 0.01f; b += 2.25f)
-                    {
-                        Vector3 il = new Vector3(x, 0f, z) + rot * new Vector3(a, 0f, b);
-                        Vector3 wp = island.TransformPoint(il);
-                        top = Mathf.Max(top, ter.SampleHeight(wp) + ter.transform.position.y - island.position.y + 0.25f);
-                    }
-            Begin(island, "Cape Mercy whale station", new Vector3(x, top, z), yaw, false);
-            Material bone = Lighthouse.Plain("whale bone", new Color(0.78f, 0.74f, 0.64f), 0f, 0.2f);
-
-            // deck, edge beams, posts down to the ground
-            Box(_mDeck, new Vector3(0f, -0.07f, 0f), new Vector3(2f * DX, 0.14f, 2f * DZ), true);
-            for (int s = -1; s <= 1; s += 2)
+            float scx = (float)((WhaleStationPlan.SiteX0 + WhaleStationPlan.SiteX1) / 2), scz = (float)((WhaleStationPlan.SiteZ0 + WhaleStationPlan.SiteZ1) / 2);
+            Vector3 sc = new Vector3(x, 0f, z) + rot * new Vector3(scx, 0f, scz);
+            string low = ter != null ? LowerRect(ter, island, sc, rot, (float)((WhaleStationPlan.SiteX1 - WhaleStationPlan.SiteX0) / 2), (float)((WhaleStationPlan.SiteZ1 - WhaleStationPlan.SiteZ0) / 2),
+                                                 floor - (float)BuildingRules.SiteDrop, (float)BuildingRules.SiteBlend) : "no terrain";
+            Model m = WhaleStationPlan.Build(x, z, yaw, floor, GroundSampler(ter, island));
+            Begin(island, "Cape Mercy whale station", new Vector3(x, floor, z), yaw, false);
+            int tris = BuildModel(m);
+            string check = CheckModel(m, island);
+            string water = "";
+            if (IslandIce.OpenAt != null)
             {
-                Box(_mTimber, new Vector3(s * (DX - 0.1f), -0.25f, 0f), new Vector3(0.2f, 0.25f, 2f * DZ), false, 1f);
-                Box(_mTimber, new Vector3(0f, -0.25f, s * (DZ - 0.1f)), new Vector3(2f * DX, 0.25f, 0.2f), false, 1f);
+                Vector3 g = new Vector3(x, 0f, z) + rot * new Vector3((float)WhaleStationPlan.SlipEnd, 0f, 0f);
+                water = "; at the slipway's end: " + (IslandIce.OpenAt(g.x, g.z) > 0.5f ? "open water" : "ice");
             }
-            for (float a = -DX + 0.25f; a <= DX; a += (2f * DX - 0.5f) / 3f)
-                for (float b = -DZ + 0.25f; b <= DZ; b += (2f * DZ - 0.5f) / 2f)
-                    Pile(ter, island, new Vector3(a, -0.14f, b), 0.13f);
-
-            // the slipway: from the deck's water side down into the sea, cleats across it for footing
-            float endY = -1.8f - top;
-            float slope = 13f * Mathf.Deg2Rad;
-            float len = -endY / Mathf.Tan(slope), hyp = -endY / Mathf.Sin(slope);
-            const float SW = 7f;
-            Quaternion down = Quaternion.Euler(13f, 0f, 0f);
-            Vector3 smid = new Vector3(0f, endY * 0.5f - 0.07f, DZ + len * 0.5f);
-            Matrix4x4 sf = Matrix4x4.TRS(smid, down, Vector3.one);
-            Box(_mDeck, sf, Vector3.zero, new Vector3(SW, 0.14f, hyp + 0.05f), true);
-            for (float u = -hyp * 0.5f + 0.4f; u < hyp * 0.5f; u += 0.9f)
-                Box(_mTimber, sf, new Vector3(0f, 0.11f, u), new Vector3(SW - 0.3f, 0.08f, 0.1f), false, 1f);
-            for (int s = -1; s <= 1; s += 2)
-                Box(_mTimber, sf, new Vector3(s * (SW * 0.5f + 0.1f), 0.02f, 0f), new Vector3(0.2f, 0.3f, hyp), false, 1f);
-            for (float u = 1.5f; u < len; u += 3f)
-                for (int s = -1; s <= 1; s += 2)
-                    Pile(ter, island, new Vector3(s * (SW * 0.5f - 0.2f), -u * Mathf.Tan(slope) - 0.2f, DZ + u), 0.12f);
-
-            // the whale-jaw arch over the slipway's head
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Vector3 prev = new Vector3(s * 2.9f, -0.3f, DZ - 0.3f);
-                const int Seg = 12;
-                for (int k = 1; k <= Seg; k++)
-                {
-                    float t = k / (float)Seg;
-                    Vector3 p = new Vector3(s * (0.12f + 2.78f * Mathf.Cos(t * Mathf.PI * 0.5f)), -0.3f + 5.6f * Mathf.Pow(Mathf.Sin(t * Mathf.PI * 0.5f), 0.85f), DZ - 0.3f);
-                    Vector3 d = p - prev;
-                    float th = Mathf.Lerp(0.32f, 0.12f, t);
-                    Box(bone, Matrix4x4.TRS((p + prev) * 0.5f, Quaternion.LookRotation(d, Vector3.forward), Vector3.one), Vector3.zero, new Vector3(th, th * 1.4f, d.magnitude + 0.06f), k <= 2);
-                    prev = p;
-                }
-            }
-
-            // the capstan at the back, its bars, and a rope coil; the spade rack (fittings: only with furniture)
-            if (Furniture)
-            {
-            var mb = _b.Get(_mTimber);
-            mb.Cyl(Matrix4x4.identity, new Vector3(0f, 0f, -DZ + 1.6f), 0.5f, 0.38f, 0.95f, 14, 1f);
-            mb.Cyl(Matrix4x4.identity, new Vector3(0f, 0.95f, -DZ + 1.6f), 0.58f, 0.58f, 0.14f, 14, 1f);
-            Solid(Matrix4x4.identity, new Vector3(0f, 0.55f, -DZ + 1.6f), new Vector3(1.1f, 1.1f, 1.1f));
-            for (int k = 0; k < 2; k++)
-                Box(_mTimber, Matrix4x4.TRS(new Vector3(0f, 1.0f, -DZ + 1.6f), Quaternion.Euler(0f, 45f + k * 90f, 0f), Vector3.one), Vector3.zero, new Vector3(3.2f, 0.09f, 0.09f), false, 1f);
-            Material rope = _mRope ?? Lighthouse.Plain("rope", new Color(0.42f, 0.36f, 0.26f), 0f, 0.05f);
-            _b.Get(rope).Cyl(Matrix4x4.identity, new Vector3(3.2f, 0f, -DZ + 1.2f), 0.45f, 0.45f, 0.22f, 14, 1f);
-
-            // a rack of flensing spades on the east side
-            Box(_mTimber, new Vector3(DX - 0.5f, 0.75f, -1.6f), new Vector3(0.12f, 1.5f, 0.12f), true, 1f);
-            Box(_mTimber, new Vector3(DX - 0.5f, 0.75f, 1.0f), new Vector3(0.12f, 1.5f, 0.12f), true, 1f);
-            Box(_mTimber, new Vector3(DX - 0.5f, 1.45f, -0.3f), new Vector3(0.1f, 0.1f, 2.8f), false, 1f);
-            for (int k = 0; k < 4; k++)
-            {
-                float zz = -1.2f + k * 0.62f;
-                Matrix4x4 tf = Matrix4x4.TRS(new Vector3(DX - 0.72f, 1.25f, zz), Quaternion.Euler(0f, 0f, -12f), Vector3.one);
-                Box(_mTimber, tf, Vector3.zero, new Vector3(0.05f, 2.5f, 0.05f), false, 1f);
-                Box(_mIron, tf, new Vector3(0f, -1.3f, 0f), new Vector3(0.03f, 0.3f, 0.2f), false);
-            }
-            }
-
-            // the way up from the land behind the deck
-            float back = GroundRel(ter, island, new Vector3(0f, 0f, -DZ - 1.2f), -5f);
-            if (back < -0.15f) Steps(new Vector3(0f, 0f, -DZ - 0.05f), 180f, 3f, back);
-
-            int tris = _b.Flush(_root);
-            // barrels along the west side, a couple of crates
-            Gather();
-            int n = 0;
-            if (Furniture && _kBarrels != null)
-            {
-                for (int i = 0; i < 6 && _kBarrels.Count > 0; i++)
-                {
-                    Kind k = _kBarrels[i % Mathf.Min(2, _kBarrels.Count)];
-                    float r = Mathf.Max(k.b.size.x, k.b.size.z) * 0.5f + 0.03f;
-                    if (PropAt(k, Quaternion.Euler(0f, i * 33f, 0f), new Vector3(-DX + 0.5f + r * (i / 3), 0f, -DZ + 0.6f + (i % 3) * (2f * r)), false, true)) n++;
-                }
-                for (int i = 0; i < 2 && _kCrates.Count > 0; i++)
-                {
-                    Kind k = _kCrates[i % _kCrates.Count];
-                    if (PropAt(k, Quaternion.Euler(0f, 90f + i * 9f, 0f), new Vector3(-DX + 0.7f, 0f, 1.2f + i * (k.b.size.x + 0.1f)), false, true)) n++;
-                }
-            }
-            if (Lamps) AddLampPost(new Vector3(DX - 0.4f, 0f, -DZ + 0.4f));
-            return "whale station: at x " + x.ToString("F0") + ", z " + z.ToString("F0") + ", slipway bearing " + yaw.ToString("F0") + ", deck at "
-                   + top.ToString("F2") + " m, slipway " + len.ToString("F1") + " m down to -1.8 m; " + tris + " triangles, " + _cols.childCount
-                   + " colliders; " + n + " barrels/crates" + _notes + "; " + sw.ElapsedMilliseconds + " ms";
+            return "whale station (rule-based): at x " + x.ToString("F0") + ", z " + z.ToString("F0") + ", slipway bearing " + _cfgWhaleBearing.Value.ToString("F0") + ", deck "
+                   + floor.ToString("F2") + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + water + "; " + check
+                   + "; " + sw.ElapsedMilliseconds + " ms";
         }
 
         // a round wooden pile from "topLocal" down into the ground (or the sea floor)

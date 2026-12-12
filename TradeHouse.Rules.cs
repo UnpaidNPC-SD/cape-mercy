@@ -32,6 +32,8 @@ namespace LampOilIsland
             };
         }
 
+        private static Material _mBone;
+
         private static Material ModelMat(string mat)
         {
             switch (mat)
@@ -47,6 +49,7 @@ namespace LampOilIsland
                 case "dark": return LitPane();   // the rooms you cannot enter: a softly lit pane
                 case "iron": return _mIron;
                 case "pile": return _mPile ?? _mTimber;
+                case "bone": return _mBone ?? (_mBone = Lighthouse.Plain("whale bone", new Color(0.78f, 0.74f, 0.64f), 0f, 0.2f));
                 default: return _mTimber;
             }
         }

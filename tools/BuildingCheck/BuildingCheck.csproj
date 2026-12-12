@@ -20,5 +20,6 @@
     <Compile Include="..\..\FishHousePlan.cs" Link="Shared\FishHousePlan.cs" />
     <Compile Include="..\..\TradeHousePlan.cs" Link="Shared\TradeHousePlan.cs" />
     <Compile Include="..\..\BoathousePlan.cs" Link="Shared\BoathousePlan.cs" />
+    <Compile Include="..\..\WhaleStationPlan.cs" Link="Shared\WhaleStationPlan.cs" />
   </ItemGroup>
 </Project>

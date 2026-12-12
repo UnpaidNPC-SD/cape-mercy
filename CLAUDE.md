@@ -307,6 +307,16 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   ridge cap = two prisms whose undersides lie ON the slopes (the flat one overlapped a 40 deg roof by 10 cm).
 - Boathouse: [Boathouse] RowingBoat (default false, user: "for now take the boat out"); the boat needs it AND Furniture. Pitfall: PowerShell Edit-Src with ONE pair needs
   @(,@('old','new')) - @( @(...)) silently does nothing.
+- Fish house, trading house, boathouse: tested in the game by the user (2026-12-12, OK, "jöhet a bálnafeldolgozó").
+- Rule-based WHALE STATION (WhaleStationPlan.cs; TradeHouse.Harbour.BuildWhaleStation): house frame x = towards the water,
+  yaw = SlipwayBearing - 90 (like the boathouse). Ground (map): falls ~0.1 m/m towards the water, shore at x ~9.5, sea floor
+  -6 at the slipway's end. Deck 10 x 9 m (x -5..5), top at [WhaleStation] FloorHeight 2.5 (new key), site lowered to floor-0.35
+  (else the deck sinks at the back or stands > 1.5 m at the front); 4 beams along x on 16 piles. Slipway 7 m wide, 13 deg from
+  the deck edge x 5 to x 22.5 (end -1.54 m = in the sea), PartKind.Jetty on piles every 2.5 m (3 across), curbs both sides,
+  18 cleats. Whale-jaw arch at x 4.5: two quarter-ellipse jaw bones (10 convex quads each, span 2.9, height 5.6, meeting at
+  z 0), new material "bone". Back steps 3 m. BoathousePlan.Pile is now internal (shared). Offline `-- whale`
+  (`-- probe whale` = ground) -> rajzok\balnaallomas_ellenorzes.png: NO FAULTS. Capstan, rope, spade rack, barrels, lamp
+  post: later (furniture/lamps).
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.
@@ -326,8 +336,8 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
 (Done: ice sheet + channel, floe field, port and market, rocks, mooring posts.)
 1. Textures of the dock (wood).
 2. Village, lights (lighthouse and trading house built; their textures still to be chosen; keeper's house later).
-   NOW: inn approved; fish house, trading house and boathouse rule-based (offline NO FAULTS), waiting for the game test; next:
-   whale station; then furniture / chimneys / lamps back, each validated.
+   NOW: inn, fish house, trading house, boathouse approved in the game; whale station rule-based (offline NO FAULTS),
+   waiting for the game test; then furniture / chimneys / lamps back, each validated.
 3. Horror wreck.
 4. Weather, own map.
 5. Seasons (winter/summer) by the game's date: gradually changing snow cover + texture swap
