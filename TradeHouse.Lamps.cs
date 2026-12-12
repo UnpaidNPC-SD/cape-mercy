@@ -30,7 +30,7 @@ namespace LampOilIsland
             _cfgLampsOn = cfg.Bind("Lamps", "Enabled", true, "Oil lamps of the buildings and the harbour (replaces [Buildings] Lamps).");
             _cfgLampModel = cfg.Bind("Lamps", "Model", "lantern M big", "The game's lantern item whose looks, flame and light the lamps copy (item name without its number).");
             _cfgLampsAlways = cfg.Bind("Lamps", "AlwaysOn", false, "true = lit day and night (for testing); false = only from OnHour to OffHour.");
-            _cfgLampOnHour = cfg.Bind("Lamps", "OnHour", 18f, "The lamps are lit at this hour (game time).");
+            _cfgLampOnHour = cfg.Bind("Lamps", "OnHour2", 17f, "The lamps are lit at this hour (game time; user: one hour earlier than 18).");
             _cfgLampOffHour = cfg.Bind("Lamps", "OffHour", 6f, "... and put out at this hour (may be after midnight).");
             _cfgLampFade = cfg.Bind("Lamps", "FadeMinutes", 20f, "Lighting up / going out takes this many game minutes.");
             _cfgLampBright = cfg.Bind("Lamps", "Brightness", 1f, "Light intensity compared with the game's own lantern (1 = the same).");

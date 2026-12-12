@@ -556,7 +556,7 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   arm end (PostHook: found from the post's mesh, the report says where): the whale station's post (lit now) and [Lamps] Posts
   "-116.5,134,0; -84,134,0" on the dock (temporary, rocks skip 3 m). Game round 1 (user): dock posts turned 90 deg right ->
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
-  0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys.
+  0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key).
 
 - DESIGN, WAITING FOR THE USER'S APPROVAL (2026-12-12): MARKET HALL ("vásárcsarnok"; user: buy items from NPCs: fish
   market, tools & gear, firewood & oil; between the inn and the trading house, the trading house moved towards the fish house)
