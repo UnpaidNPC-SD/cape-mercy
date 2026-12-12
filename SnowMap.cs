@@ -22,14 +22,15 @@ namespace LampOilIsland
     internal sealed class SnowSettings
     {
         public float SummerShare = 0.15f;  // share of the land that keeps snow all summer
-        public float WinterShare = 0.93f;  // share of the land under snow in full winter (cliffs, scoured tops stay dark)
+        public float WinterShare = 0.97f;  // share of the land under snow in full winter (only cliffs and scoured tops stay dark; the shore is snowy too)
+        public float WaterlineM = 2f;      // this wide band at the sea never gets snow (surf, spray): it keeps its own look
         public float WindFrom = 270f;      // the main wind comes from this bearing (270 = west -> drifts on the east sides)
         public float Height = 0.30f, North = 0.32f, Hollow = 0.28f, Lee = 0.15f, Noise = 0.22f;
         public float SlopeSmoothM = 7f;    // slopes / sides are measured on this scale (smaller bumps do not count)
         public float HollowRadiusM = 14f;  // size of the hollows that collect drift
         public float NoiseScaleM = 30f;    // size of the patches
         public float PatchSmoothM = 5f;    // the result is smoothed on this scale: whole patches, no thin strips
-        public float OldFieldBonus = 0.18f, ShorePenalty = 0.35f, SteepPenalty = 0.6f;
+        public float OldFieldBonus = 0.18f, ShorePenalty = 0.15f, SteepPenalty = 0.6f;
     }
 
     internal static class SnowMap
@@ -53,12 +54,13 @@ namespace LampOilIsland
             double wr = (s.WindFrom + 180.0) * Math.PI / 180.0;           // where the wind blows TO
             float wdx = (float)Math.Sin(wr), wdz = (float)Math.Cos(wr);   // bearing: 0 = north (+z), 90 = east (+x)
 
+            int wl = (int)Math.Round(s.WaterlineM / g);
             var p = new float[n];
             for (int j = 0; j < nz; j++)
                 for (int i = 0; i < nx; i++)
                 {
                     int k = j * nx + i;
-                    if (!Seasonal(mat[k])) { p[k] = float.NaN; continue; }
+                    if (!Seasonal(mat[k]) || NearSea(mat, nx, nz, i, j, wl)) { p[k] = float.NaN; continue; }
                     float dx = (At(hs, nx, nz, i + 1, j) - At(hs, nx, nz, i - 1, j)) / (2f * g);
                     float dz = (At(hs, nx, nz, i, j + 1) - At(hs, nx, nz, i, j - 1)) / (2f * g);
                     float slope = (float)Math.Sqrt(dx * dx + dz * dz);
@@ -75,7 +77,7 @@ namespace LampOilIsland
                     float v = s.Height * height + s.North * north + s.Hollow * hollow + s.Lee * lee + s.Noise * noise * 2f;
                     if (slope > 0.55f) v -= s.SteepPenalty * C01((slope - 0.55f) / 0.45f);
                     if (h[k] < 3f) v -= s.ShorePenalty * C01(1f - h[k] / 3f);
-                    if (mat[k] == SHORE) v -= s.ShorePenalty * 0.4f;
+                    if (mat[k] == SHORE) v -= s.ShorePenalty * 0.2f;
                     if (mat[k] == SNOW) v += s.OldFieldBonus;
                     p[k] = v;
                 }
@@ -115,6 +117,19 @@ namespace LampOilIsland
         }
 
         // ---------------------------------------------------------------- helpers
+
+        // a sea cell within r cells (the waterline band)
+        private static bool NearSea(byte[] mat, int nx, int nz, int i, int j, int r)
+        {
+            for (int dj = -r; dj <= r; dj++)
+                for (int di = -r; di <= r; di++)
+                {
+                    int ii = i + di, jj = j + dj;
+                    if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+                    if (mat[jj * nx + ii] == SEA) return true;
+                }
+            return false;
+        }
 
         private static float At(float[] a, int nx, int nz, int i, int j)
         {

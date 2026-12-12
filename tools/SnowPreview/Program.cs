@@ -84,6 +84,15 @@ namespace LampOilIsland
                         Put(img, W, ox + px, oy + py, new[] { col[0] * sh, col[1] * sh, col[2] * sh });
                     }
                 if (snow >= 0f)
+                {
+                    int sh = 0, shs = 0;
+                    for (int k = 0; k < _mat.Length; k++)
+                        if (_mat[k] == SnowMap.SHORE) { sh++; if (SnowMap.Cover(p[k], cut, band) > 0.5f) shs++; }
+                    int shn = 0; for (int k = 0; k < _mat.Length; k++) if (_mat[k] == SnowMap.SHORE && float.IsNaN(p[k])) shn++;
+                    Console.WriteLine("   shore cells snowy: " + (100f * shs / Math.Max(1, sh - shn)).ToString("0") + "% of the shore above the waterline band ("
+                        + (100f * shn / Math.Max(1, sh)).ToString("0") + "% of the shore is in the band)");
+                }
+                if (snow >= 0f)
                     Console.WriteLine("snow " + snow.ToString("0.00") + ": wanted " + (100f * SnowMap.Share(snow, s)).ToString("0") + "% of the land, drawn "
                         + (100f * covered * step * step / land).ToString("0") + "%");
             }
