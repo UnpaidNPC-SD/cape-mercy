@@ -390,6 +390,16 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   (z, x), so the board rows run along house z (across the slipways, parallel to the cleats).
   User (game test): "the texture is good, use it for the other floors too": [Textures] FloorsLikeDeck true = the "floor"
   parts (indoor floors of the rule-based houses) use _mDeck and DeckTileM as well (FloorTexture only when false).
+- WHALE STATION FITTINGS (user: "furnish the whale station"; TradeHouse.WhaleProps.cs, called after BuildModel; [WhaleStation]
+  Props true, independent of [Buildings] Furniture; TryworksSmoke true; LanternPost true). House frame of WhaleStationPlan.
+  Built in code (the game has no whaling gear): capstan on the centre line at x -2.25 (drum, head, 2 crossing bars, reach
+  1.5 m, collider), hauling rope off the drum along the deck through the arch and 14 m down the slipway on the cleats, 2 rope
+  coils (-0.6, 3.8), tryworks in the SW corner (brick 2.4 x 1.3 x 0.95 at (-3.5, -3.75), 2 iron try-pot rims, fire holes
+  facing the deck, stack with ChimneySmoke), flensing-spade rack on the N edge (x 0.7..3.1, rail 1.5 m, 4 spades leaning
+  13 deg), mincing block (1.3, -3.7). Game props (PROPS_list keys): 5 x barrel water (= the lamp oil barrel's model) NW,
+  crate of firewood + 2 buckets by the tryworks, axe + 2 slicing knives M on the block, basket A, lantern post (4.3, -4.1)
+  unlit. Kept free: flensing floor x 0..5 / z +-2.5, the steps' landing, the jaw bones' feet. CheckWhaleFittings -> report
+  "fittings check". Not seen in the game yet.
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

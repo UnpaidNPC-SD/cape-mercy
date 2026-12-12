@@ -41,7 +41,7 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 73 | `crate of fishing hooks` | item [104] | 1.06 x 0.46 x 0.63 | 340 |  |  |
 | 164 | `slicing knife a` | item [370] | 0.03 x 0.15 x 0.61 | 284 |  |  |
 | 165 | `slicing knife e` | item [371] | 0.05 x 0.14 x 0.69 | 348 |  |  |
-| 166 | `slicing knife m` | item [372] | 0.03 x 0.08 x 0.72 | 200 |  | USED: fish house big table |
+| 166 | `slicing knife m` | item [372] | 0.03 x 0.08 x 0.72 | 200 |  | USED: fish house big table, whale station block |
 | 168 | `drying rack a` | item [374] | 0.64 x 1.44 x 1.34 | 1368 |  |  |
 | 169 | `drying rack e` | item [375] | 1.17 x 1.17 x 1.21 | 2320 |  |  |
 | 170 | `drying rack m` | item [376] | 0.91 x 1.45 x 1.84 | 1256 |  |  |
@@ -62,7 +62,7 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 6 | `crate tuna (a)` | item [6] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 7 | `crate cheese (good)` | item [7] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 8 | `crate goat cheese (good)` | item [8] | 1.27 x 0.71 x 1.03 | 676 |  |  |
-| 10 | `barrel water` | item [10] | 1.00 x 1.07 x 1.01 | 804 |  | CHOSEN, USED: fish house + outside |
+| 10 | `barrel water` | item [10] | 1.00 x 1.07 x 1.01 | 804 |  | CHOSEN, USED: fish house + outside, whale station (oil barrels) |
 | 11 | `barrel rum` | item [11] | 1.00 x 1.07 x 1.01 | 804 |  |  |
 | 12 | `barrel beer` | item [12] | 1.00 x 1.07 x 1.01 | 804 |  |  |
 | 13 | `barrel wine` | item [13] | 1.00 x 1.07 x 1.01 | 804 |  |  |
@@ -80,7 +80,7 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 28 | `crate silk` | item [28] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 29 | `crate generic goods` | item [29] | 1.27 x 0.71 x 1.03 | 676 |  | CHOSEN, USED: fish house |
 | 30 | `crate books` | item [30] | 1.27 x 0.71 x 1.03 | 676 |  |  |
-| 77 | `crate of firewood` | item [108] | 1.06 x 0.46 x 0.63 | 340 |  | CHOSEN, USED: fish house |
+| 77 | `crate of firewood` | item [108] | 1.06 x 0.46 x 0.63 | 340 |  | CHOSEN, USED: fish house, whale station |
 | 100 | `lantern candle crate` | item [131] | 0.48 x 0.23 x 0.37 | 656 |  | CHOSEN |
 | 150 | `crate of tobacco white` | item [311] | 0.48 x 0.23 x 0.37 | 656 |  |  |
 | 152 | `crate of tobacco green` | item [313] | 0.48 x 0.23 x 0.37 | 656 |  |  |
@@ -174,7 +174,7 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 99 | `lantern candle` | item [130] | 0.07 x 0.17 x 0.08 | 82 |  |  |
 | 102 | `lantern m big` | item [133] | 0.35 x 0.56 x 0.28 | 974 | light, particles | CHOSEN, USED: fish house table (unlit) |
 | 103 | `lantern e blu` | item [134] | 0.23 x 0.45 x 0.23 | 744 | light |  |
-| 193 | `lantern post` | item [20550] | 0.92 x 2.39 x 0.60 | 1440 |  |  |
+| 193 | `lantern post` | item [20550] | 0.92 x 2.39 x 0.60 | 1440 |  || USED: whale station (unlit) |
 | 213 | `streetlamp medi` | scene 'island 21 M (siren song)' | 0.51 x 0.58 x 0.56 | 16 | light |  |
 | 101 | `lantern oil bottle` | item [132] | 0.20 x 0.35 x 0.21 | 200 |  | CHOSEN |
 
@@ -182,11 +182,11 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 
 | No | key (for ItemKind) | source | size W x H x D (m) | tris | has | status |
 |---|---|---|---|---|---|---|
-| 47 | `bucket` | item [70] | 0.34 x 0.27 x 0.30 | 598 | particles, sound | CHOSEN, USED: fish house (floor + big table shelf) |
+| 47 | `bucket` | item [70] | 0.34 x 0.27 x 0.30 | 598 | particles, sound | CHOSEN, USED: fish house (floor + big table shelf), whale station |
 | 48 | `fuel wood` | item [71] | 0.43 x 0.09 x 0.08 | 72 |  |  |
 | 66 | `broom` | item [94] | 0.27 x 1.81 x 0.19 | 272 | particles, skinned mesh, sound | CHOSEN, USED: fish house |
-| 78 | `basket a` | item [109] | 1.00 x 0.56 x 0.70 | 340 |  | CHOSEN, USED: fish house front edge |
-| 111 | `axe` | item [158] | 0.07 x 0.26 x 0.57 | 120 |  | CHOSEN, USED: fish house table, woodsheds |
+| 78 | `basket a` | item [109] | 1.00 x 0.56 x 0.70 | 340 |  | CHOSEN, USED: fish house front edge, whale station |
+| 111 | `axe` | item [158] | 0.07 x 0.26 x 0.57 | 120 |  | CHOSEN, USED: fish house table, woodsheds, whale station block |
 | 112 | `hammer` | item [159] | 0.07 x 0.27 x 0.51 | 296 |  | CHOSEN |
 | 119 | `oakum` | item [166] | 0.40 x 0.43 x 0.40 | 804 |  | CHOSEN |
 | 121 | `oar` | item [168] | 0.29 x 2.28 x 0.08 | 216 | particles, sound | CHOSEN |

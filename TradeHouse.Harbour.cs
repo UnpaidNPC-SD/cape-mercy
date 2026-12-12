@@ -44,6 +44,7 @@ namespace LampOilIsland
             _cfgLamps = cfg.Bind("Buildings", "Lamps", false, "The oil lamps (lanterns and their lights) of the buildings.");
             BindValidatorConfig(cfg);
             BindLitWindowsConfig(cfg);
+            BindWhalePropsConfig(cfg);
             BindSmokeConfig(cfg);
             BindWhaleBoatConfig(cfg);
             BindFishPropsConfig(cfg);
@@ -447,6 +448,7 @@ namespace LampOilIsland
             Model m = WhaleStationPlan.Build(x, z, yaw, floor, GroundSampler(ter, island));
             Begin(island, "Cape Mercy whale station", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
+            string fit = WhaleStationFittings();
             string check = CheckModel(m, island);
             string water = "";
             if (IslandIce.OpenAt != null)
@@ -455,7 +457,7 @@ namespace LampOilIsland
                 water = "; at the slipway's end: " + (IslandIce.OpenAt(g.x, g.z) > 0.5f ? "open water" : "ice");
             }
             return "whale station (rule-based): at x " + x.ToString("F0") + ", z " + z.ToString("F0") + ", slipway bearing " + _cfgWhaleBearing.Value.ToString("F0") + ", deck "
-                   + floor.ToString("F2") + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + water + "; " + check
+                   + floor.ToString("F2") + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + water + "; " + fit + "; " + check
                    + "; " + sw.ElapsedMilliseconds + " ms";
         }
 
