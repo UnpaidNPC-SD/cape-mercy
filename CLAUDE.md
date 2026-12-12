@@ -40,7 +40,17 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   1046 m from the centre, bearing 124 (SE), INSIDE the solid inner ice sheet ~137 m from its edge (edge at 1183 m
   there) - on purpose, the user did NOT want it near the edge. Nearest floe ~230 m. The village (bay) is ~1.2 km away
   behind the island. Vanilla boats in memory (scene names): dhow small/medium/large, junk small/medium/large,
-  medi small/medium (Aestrin), no European three-master.
+  medi small/medium (Aestrin), no European three-master. User's choice: the BRIG ("medi medium") + a broken third mast stump.
+  NEW (to be tested) Wreck.cs v1: Island.BuildIce calls Wreck.Build after the ice (ice top by a layer-14 raycast); not found
+  -> Wreck.Tick retries every 15 s for 10 min. Copies the LOD0 MeshRenderers of the scene boat "BOAT <[Wreck] Boat>" (not
+  NPC/WALK; SkipParts regex: sails, water masks, triggers...), materials copied + weathered ([Wreck] Weathering 0.35), all on
+  layer 14, MeshColliders except NoColliderParts (ropes, yards...). Bow found by rudder/bowsprit ([Wreck] FlipBow). Pose:
+  Heading 215, ListDeg 13 (port), PitchDeg 3 (bow up), waterline LiftM 0.4 above the ice top (waterline from the source's
+  float height, or WaterlineM). Third mast: the main mast's lower mesh cut into a stump (StumpHeight 2.6 over the deck found by a
+  ray onto the wreck, StumpSplinters 0.45, StumpAft 0.7 x fore-main distance aft of the main), the broken-off top lies across the
+  low side down onto the ice (FallenMast); non-readable mesh -> a code-made spar. Survey of the source boat's parts ->
+  BepInEx\CapeMercy_wreck_survey.txt; the report line gives size, masts, waterline, ice top, stump. Later: torn sails/rigging,
+  ice pressure ridge + snow drifts round the hull, snow on deck, horror mood (Effects thread).
 
 ## Done and working (approved by the user)
 - Lamp oil barrel (Plugin.cs): item slot directory[215], good slot 45, base price 12000, weight 61.

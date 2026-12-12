@@ -68,6 +68,7 @@ namespace LampOilIsland
             IceFloes.BindConfig(cfg);
             CapeMercyEnv.BindConfig(cfg);
             CapeMercyPort.BindConfig(cfg);
+            Wreck.BindConfig(cfg);
         }
 
         internal static Vector3 RealCenter()
@@ -84,6 +85,7 @@ namespace LampOilIsland
                 try { TradeHouse.TickWindows(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lit windows: " + e); }
                 try { TradeHouse.TickLamps(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the oil lamps: " + e); }
             try { Lighthouse.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lighthouse light: " + e); }
+                try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
             }
             if (Input.GetKeyDown(CfgWhereKey.Value))
             {
@@ -599,6 +601,9 @@ namespace LampOilIsland
             {
                 Plugin.Note("ERROR: the ice sheet was not built: " + e);
             }
+            // the Horror: after the ice (it finds the ice top with a raycast)
+            try { Plugin.Note("Cape Mercy " + Wreck.Build(_root.transform) + "."); }
+            catch (Exception e) { Plugin.Note("ERROR: the wreck was not built: " + e); }
             try { Plugin.Note("Cape Mercy " + CapeMercyEnv.BuildWaveShelter(_root.transform) + ".");  }
             catch (Exception e) { Plugin.Note("ERROR: the wave shelter was not created: " + e); }
         }
