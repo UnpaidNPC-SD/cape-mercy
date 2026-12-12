@@ -296,7 +296,7 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   backup_2026-12-12_11_trade_house_before_boathouse, backup_2026-12-12_12_all_four_rule_based.
 - Off for now (user's wish, structure first): [Buildings] Furniture false (all furniture, fittings, the game's barrel/crate/
   fish looks, the boathouse's rowing boat/oars/workbench, whale-station capstan/spade rack), Chimneys false (trading house 2,
-  fish house 1), Lamps false (lanterns + lights of every house; the user: wrong places/models). NO trade ledger in the
+  fish house 1), Lamps (BACK since 2026-12-12 as [Lamps] Enabled, see "Effects thread"; [Buildings] Lamps is no longer read). NO trade ledger in the
   trading house any more (user: the Economy thread places it; CapeMercyPort.MakeLedger returns when the house is on, so the
   port's book cannot be opened until then; without the house the old crate + book at the dock stays).
 - Pure C# (no Unity; also compiled by tools\BuildingCheck): BuildingRules.cs = EVERY threshold and module size in one place
@@ -491,8 +491,23 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   leave changing them to the Effects thread.
 - Existing effects (2026-12-12): Lighthouse.cs (point light, beams, far glow/halo, lens); TradeHouse.Smoke.cs (ChimneySmoke +
   SmokeWind, used by BuildModel and the whale tryworks); TradeHouse.LitWindows.cs (emissive panes + glow quads);
-  house lamps (TradeHouse.Rules.cs BuildModel lights, TradeHouse.cs, TradeHouse.Harbour.cs; off with [Buildings] Lamps false);
-  fireplace firebox = "dark" lit-window material. NO sound effects yet (no AudioSource anywhere in the mod).
+  oil lamps (below); fireplace firebox = "dark" lit-window material. NO sound effects yet (no AudioSource anywhere in the mod).
+- NEW (to be tested) OIL LAMPS (TradeHouse.Lamps.cs; user: model = the game's 'lantern M big', lit evening to morning, places:
+  entrances outside + walkable rooms inside + harbour/paths). MakeLamp = static copy of the lantern's LOOKS + from the game's own
+  ShipItemLight (private fields via AccessTools): its flame ParticleSystem (Instantiate of that child, everything but renderers/
+  particles stripped), its lit "paper" material on the glass slot, a point Light with the game lantern's colour/intensity (the
+  report line "lamps:" gives the values found); a camera-facing additive glow (Lighthouse.GlowTexture). TickLamps (Island.Tick):
+  [Lamps] OnHour 18 / OffHour 6, FadeMinutes 20, AlwaysOn false (true for testing), Flicker 0.08, only the nearest MaxLights 8
+  real lights within LightDistance 70 m (the rest: flame + glow), Brightness, RangeScale, Glow 0.5, GlowSize 1.1, Model.
+  Validator side: BuildingKit.Lantern = one PartKind.Lamp box BuildingRules.LanternW/H/D (0.35 x 0.56 x 0.28), material
+  "lantern" (not drawn: the game model goes there); LightSpec has Top/Side/Outdoor; LampDrop 0.16 (0.15 hit the GAP band
+  under a bracket arm). All 4 houses `-- <house> lamps` NO FAULTS. Places: trading house 2 over the counter (truss 3.75/6.25,
+  z -1.2), warehouse (-3.75, 0.5), wall lamps beside the front door (5.75) and the barn door (-2.5) at 2.75 under the porch;
+  inn: hall trusses -2.25 / 2.25, entrance wall lamp in the porch right of the door (1.3, 2.5); the old back-door lamp gone;
+  fish house: over the big table (-6, 0) + barn door wall lamp (2.4); boathouse: walkway + workshop (inside), side door wall
+  lamp (-3.25) and gate lamp on the gate wall (z 2.85, 3.2 m). Lantern posts: the game's 'lantern post' + a lantern under the
+  arm end (PostHook: found from the post's mesh, the report says where): the whale station's post (lit now) and [Lamps] Posts
+  "-116.5,134,0; -84,134,0" on the dock (temporary, rocks skip 3 m). Not seen in the game yet.
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

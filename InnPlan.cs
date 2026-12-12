@@ -86,9 +86,12 @@ namespace LampOilIsland
 
             if (lamps)
             {
-                // computed from the structure: one under the porch's front beam, one on a bracket beside the back door
-                K.HangingLamp(m, "porch lamp", new V3(0, E - R.BeamH, Wd / 2 + PorchD - R.BeamW / 2), 6);
-                K.WallLamp(m, "back door lamp", new V3(6.25 + 0.4, K.WallLampY(roof, DoorY1), -Wd / 2), -V3.Z, 4.5);
+                // the guest hall: two lamps on the trusses either side of the door; the entrance: a wall lamp inside the porch,
+                // right of the double door (the main roof has no eave there, the porch roof is high above it)
+                double tie = E + t * roof.K - R.BeamH;
+                K.HangingLamp(m, "hall lamp west", new V3(-2.25, tie, 0.0), 6);
+                K.HangingLamp(m, "hall lamp east", new V3(2.25, tie, 0.0), 6);
+                K.WallLamp(m, "entrance lamp", new V3(1.3, 2.5, Wd / 2), V3.Z, 5);
             }
             m.Notes.Add("roof: pitch " + Pitch.ToString("F0") + " deg, ridge " + roof.Ridge.ToString("F2") + " m over the floor");
             return m;

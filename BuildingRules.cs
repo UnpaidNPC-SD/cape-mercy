@@ -63,7 +63,8 @@ namespace LampOilIsland
         public const double SiteBlend = 5.0;          // ... blending back to the natural ground over this many metres
         public const double ChimneyAbove = 0.8;       // a chimney is built this high above the roof (inside the rule's range)
         public const double ChimneySize = 0.6;        // chimney cross-section
-        public const double LampDrop = 0.15;          // lamp hook length under a beam / bracket arm
+        public const double LampDrop = 0.16;          // lamp hook length under a beam / bracket arm (> GapMax: the lantern clears the GAP rule)
         public const double BracketReach = 0.35;      // wall lamp bracket: how far the arm reaches out from the wall
+        public const double LanternW = 0.35, LanternH = 0.56, LanternD = 0.28;   // the game's 'lantern M big' (width along the wall / beam)
     }
 }

@@ -41,7 +41,7 @@ namespace LampOilIsland
             BindTextureConfig(cfg);
             _cfgFurniture = cfg.Bind("Buildings", "Furniture", false, "Furniture, fittings and the game's barrels/crates/fish inside and round the buildings (off while the structure is being fixed).");
             _cfgChimneys = cfg.Bind("Buildings", "Chimneys", false, "The chimneys of the trading house and the fish house.");
-            _cfgLamps = cfg.Bind("Buildings", "Lamps", false, "The oil lamps (lanterns and their lights) of the buildings.");
+            BindLampsConfig(cfg);   // the oil lamps: [Lamps] (the old [Buildings] Lamps key is no longer read)
             BindValidatorConfig(cfg);
             BindLitWindowsConfig(cfg);
             BindWhalePropsConfig(cfg);
@@ -68,10 +68,10 @@ namespace LampOilIsland
             return Mathf.Abs(d.x) < hx && d.z > z0 && d.z < z1;
         }
 
-        private static ConfigEntry<bool> _cfgFurniture, _cfgChimneys, _cfgLamps;
+        private static ConfigEntry<bool> _cfgFurniture, _cfgChimneys;
         internal static bool Furniture { get { return _cfgFurniture != null && _cfgFurniture.Value; } }
         internal static bool Chimneys { get { return _cfgChimneys != null && _cfgChimneys.Value; } }
-        internal static bool Lamps { get { return _cfgLamps != null && _cfgLamps.Value; } }
+        internal static bool Lamps { get { return LampsOn; } }
 
         // ------------------------------------------------------------ the fish house
 

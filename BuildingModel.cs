@@ -287,7 +287,8 @@ namespace LampOilIsland
         public V3 Foot;                  // house point just beyond the last step
     }
 
-    internal sealed class LightSpec { public string Name; public V3 P; public double Range; }
+    // an oil lamp: the lantern hangs with its top at Top, its width along Side; P = the light's middle (Effects thread: TradeHouse.Lamps.cs)
+    internal sealed class LightSpec { public string Name; public V3 P, Top, Side; public double Range; public bool Outdoor; }
 
     // the soft glow in front of a lit window (not a part: light only, the validator does not check it)
     internal sealed class GlowSpec { public string Name; public V3 P, N, Up; public double W, H; }

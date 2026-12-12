@@ -66,6 +66,7 @@ namespace LampOilIsland
         {
             foreach (Part p in m.Parts)
             {
+                if (p.Mat == "lantern") continue;   // the game's lantern model is put there (BuildLamps)
                 Material mat = ModelMat(p.Mat);
                 MB mb = _b.Get(mat);
                 float tile = ModelTile(p.Mat);
@@ -98,18 +99,7 @@ namespace LampOilIsland
             AddWindowGlows(m);
             foreach (SmokeSpec sm in m.Smokes) ChimneySmoke(_root, U(sm.P), (float)sm.Size);
 
-            foreach (LightSpec ls in m.Lights)
-            {
-                var lg = new GameObject("lamp " + ls.Name);
-                lg.transform.SetParent(_root, false);
-                lg.transform.localPosition = U(ls.P);
-                var l = lg.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.color = new Color(1f, 0.74f, 0.45f);
-                l.range = (float)ls.Range;
-                l.intensity = 0.9f;
-                l.shadows = LightShadows.None;
-            }
+            BuildLamps(m);   // the oil lamps (TradeHouse.Lamps.cs, Effects thread)
             return tris;
         }
 

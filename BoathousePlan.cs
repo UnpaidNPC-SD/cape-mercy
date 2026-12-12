@@ -117,8 +117,11 @@ namespace LampOilIsland
             if (lamps)
             {
                 double tie = E + t * roof.K - bh;
-                K.HangingLamp(m, "walkway lamp", new V3(0.0, tie, 2.5), 7);
-                K.HangingLamp(m, "workshop lamp", new V3(-3.0, tie, -2.5), 6);
+                K.HangingLamp(m, "walkway lamp", new V3(0.0, tie, 2.5), 7, V3.Z, false);
+                K.HangingLamp(m, "workshop lamp", new V3(-3.0, tie, -2.5), 6, V3.Z, false);
+                // outside: beside the side door (the way in from land) and on the gate wall north of the gate (for boats)
+                K.WallLamp(m, "side door lamp", new V3(-3.25, K.WallLampY(roof, DoorY1), hz), V3.Z, 5);
+                K.WallLamp(m, "gate lamp", new V3(hx, GateY1 + 0.2, 2.85), V3.X, 7);
             }
             m.Notes.Add("roof: pitch " + Pitch.ToString("F0") + " deg, ridge " + roof.Ridge.ToString("F2") + " m over the floor; slipway " + SlipDeg.ToString("F0")
                         + " deg, its end " + (SlipTop(SlipEnd) + floorY).ToString("F2") + " m over the sea");

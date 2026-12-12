@@ -96,10 +96,16 @@ namespace LampOilIsland
             }
             if (lamps)
             {
+                // inside: two over the shop counter (z -1.2, the trade ledger lies on it), one in the warehouse's middle;
+                // outside: a wall lamp beside the front door and one beside the barn door, under the porch roof
+                // (bracket at 2.75: clear of the porch ledger's underside at 3.05 by more than the GAP band)
                 double tie = E + t * roof.K - R.BeamH;
-                K.HangingLamp(m, "trading room lamp", new V3(6.25, tie, 0.5), 7);
+                K.HangingLamp(m, "counter lamp west", new V3(3.75, tie, -1.2), 6);
+                K.HangingLamp(m, "counter lamp east", new V3(6.25, tie, -1.2), 6);
                 K.HangingLamp(m, "warehouse lamp", new V3(-3.75, tie, 0.5), 8);
-                K.HangingLamp(m, "porch lamp", new V3(4.75, ef - R.BeamH, z1 - R.BeamW / 2), 6);
+                double py = PorchWallY - R.BeamH - 0.3;
+                K.WallLamp(m, "door lamp", new V3(5.75, py, Wd / 2), V3.Z, 6);
+                K.WallLamp(m, "barn door lamp", new V3(-2.5, py, Wd / 2), V3.Z, 6);
             }
             m.Notes.Add("roof: pitch " + Pitch.ToString("F0") + " deg, ridge " + roof.Ridge.ToString("F2") + " m over the floor");
             return m;

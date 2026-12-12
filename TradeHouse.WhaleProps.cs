@@ -121,7 +121,11 @@ namespace LampOilIsland
                 else missing += (missing.Length > 0 ? ", " : "") + "slicing knife M";
                 PutItem(done, basket, Quaternion.Euler(0f, 8f, 0f), new Vector3(2.6f, 0f, -3.85f), true, true, "", ref n, ref missing, "basket A");
                 // the lantern post by the slipway's head (south corner), unlit
-                if (_cfgWhaleLanternPost.Value) PutItem(done, post, none, new Vector3(4.3f, 0f, -4.1f), true, true, "", ref n, ref missing, "lantern post");
+                if (_cfgWhaleLanternPost.Value)
+                {
+                    PutItem(done, post, none, new Vector3(4.3f, 0f, -4.1f), true, true, "", ref n, ref missing, "lantern post");
+                    LampOnPost(post, none, new Vector3(4.3f, 0f, -4.1f), 9f);   // lit in the evening (Effects thread: TradeHouse.Lamps.cs)
+                }
             }
             else missing = "the game's item list was not ready";
 

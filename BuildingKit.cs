@@ -414,12 +414,18 @@ namespace LampOilIsland
 
         // ---------------------------------------------------------------- lamps (hung from a beam, or on a wall bracket)
 
-        // a lantern hanging on a hook under a beam's underside at point p (house coords of the beam's bottom)
+        // a lantern hanging on a hook under a beam's underside at point p (house coords of the beam's bottom); indoors, width along x
         public static void HangingLamp(Model m, string name, V3 p, double range)
+        {
+            HangingLamp(m, name, p, range, V3.X, false);
+        }
+
+        // ... with the lantern's width along side, outdoor = under a porch / outside (the Effects thread may treat it differently)
+        public static void HangingLamp(Model m, string name, V3 p, double range, V3 side, bool outdoor)
         {
             double hk = R.LampDrop;
             m.Add(Part.Box(name + " hook", PartKind.Hook, "iron", false, p.x - 0.015, p.x + 0.015, p.y - hk, p.y, p.z - 0.015, p.z + 0.015));
-            Lantern(m, name, new V3(p.x, p.y - hk, p.z), range);
+            Lantern(m, name, new V3(p.x, p.y - hk, p.z), side, range, outdoor);
         }
 
         // a wall bracket on a wall face (house point p on the face, out = unit normal of the face) with a lantern hanging from its end
@@ -431,15 +437,16 @@ namespace LampOilIsland
             m.Add(Part.FrameBox(name + " arm", PartKind.Bracket, "iron", false, p, side, V3.Y, outDir, -0.02, 0.02, -0.04, 0.04, 0.02, R.BracketReach));
             V3 end = p + outDir * (R.BracketReach - 0.03) + V3.Y * -0.04;
             m.Add(Part.Box(name + " hook", PartKind.Hook, "iron", false, end.x - 0.015, end.x + 0.015, end.y - R.LampDrop, end.y, end.z - 0.015, end.z + 0.015));
-            Lantern(m, name, end + V3.Y * -R.LampDrop, range);
+            Lantern(m, name, end + V3.Y * -R.LampDrop, side, range, true);
         }
 
-        private static void Lantern(Model m, string name, V3 top, double range)
+        // the lantern's room (material "lantern": the game draws the game's lantern model there, not this box)
+        private static void Lantern(Model m, string name, V3 top, V3 side, double range, bool outdoor)
         {
-            m.Add(Part.Box(name + " cap", PartKind.Lamp, "iron", false, top.x - 0.1, top.x + 0.1, top.y - 0.05, top.y, top.z - 0.1, top.z + 0.1));
-            m.Add(Part.Box(name + " glass", PartKind.Lamp, "glass", false, top.x - 0.08, top.x + 0.08, top.y - 0.27, top.y - 0.05, top.z - 0.08, top.z + 0.08));
-            m.Add(Part.Box(name + " base", PartKind.Lamp, "iron", false, top.x - 0.1, top.x + 0.1, top.y - 0.31, top.y - 0.27, top.z - 0.1, top.z + 0.1));
-            m.Lights.Add(new LightSpec { Name = name, P = top + V3.Y * -0.16, Range = range });
+            V3 s = new V3(side.x, 0, side.z).Norm, f = V3.Cross(s, V3.Y).Norm;
+            m.Add(Part.FrameBox(name + " lantern", PartKind.Lamp, "lantern", false, top, s, V3.Y, f,
+                                -R.LanternW / 2, R.LanternW / 2, -R.LanternH, 0, -R.LanternD / 2, R.LanternD / 2));
+            m.Lights.Add(new LightSpec { Name = name, P = top + V3.Y * (-R.LanternH * 0.55), Top = top, Side = s, Range = range, Outdoor = outdoor });
         }
 
         // ---------------------------------------------------------------- stove and chimney (the chimney follows the stove)

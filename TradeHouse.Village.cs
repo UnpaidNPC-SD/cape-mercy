@@ -59,6 +59,9 @@ namespace LampOilIsland
 
         private static bool VillageBlocks(float x, float z)
         {
+            if (_lampPosts != null && LampsOn)
+                foreach (Spot s in _lampPosts)
+                    if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < 9f) return true;   // the dock's lantern posts (Lamps.cs)
             if (_cfgVillageOn == null || !_cfgVillageOn.Value) return false;
             foreach (List<Spot> l in new[] { _fishRacks, _netRacks, _woodsheds, _wells, _upturned })
                 foreach (Spot s in l)

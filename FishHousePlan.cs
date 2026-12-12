@@ -93,7 +93,11 @@ namespace LampOilIsland
                 K.Chimney(m, stove, "chimney");
             }
             if (lamps)
-                K.HangingLamp(m, "workshop lamp", new V3(-6.0, E + t * roof.K - bh, 1.0), 7);
+            {
+                // over the big fish table in the workshop's middle (truss at x -6), and beside the closed part's barn door
+                K.HangingLamp(m, "workshop lamp", new V3(-6.0, E + t * roof.K - bh, 0.0), 7);
+                K.WallLamp(m, "barn door lamp", new V3(2.4, K.WallLampY(roof, BarnY1), hz), V3.Z, 6);
+            }
 
             m.Notes.Add("roof: pitch " + Pitch.ToString("F0") + " deg, ridge " + roof.Ridge.ToString("F2") + " m over the floor");
             return m;
