@@ -119,8 +119,26 @@ namespace LampOilIsland
         // 1 in the middle of the line, falling quickly: lines of ridges and cracks
         private static float Line(float x, float z, float scale, float seed)
         {
-            float f = Fbm(x / scale + seed, z / scale - seed * 0.7f);
+            float f = LineFbm(x / scale + seed, z / scale - seed * 0.7f);
             return 1f - Mathf.Abs(f - 0.5f) * 2f;
+        }
+
+        // Like Fbm, but every octave is turned by its own odd angle and the place is gently warped: plain value
+        // noise is built on a square grid, so its 0.5 contour (our cracks and ridges) often runs in long STRAIGHT
+        // north-south / east-west lines (the user saw them as "seams" in the ice).
+        private static float LineFbm(float x, float z)
+        {
+            float wx = x + 0.45f * (IslandTerrain.Noise(x * 0.6f + 41.3f, z * 0.6f - 17.9f) - 0.5f) * 2f;
+            float wz = z + 0.45f * (IslandTerrain.Noise(x * 0.6f - 23.7f, z * 0.6f + 55.1f) - 0.5f) * 2f;
+            return 0.5f * Turned(wx, wz, 0.61f, 1f, 0f)
+                 + 0.3f * Turned(wx, wz, 1.73f, 2.1f, 17f)
+                 + 0.2f * Turned(wx, wz, 2.87f, 4.3f, -9f);
+        }
+
+        private static float Turned(float x, float z, float ang, float k, float off)
+        {
+            float c = Mathf.Cos(ang), sn = Mathf.Sin(ang);
+            return IslandTerrain.Noise((c * x - sn * z) * k + off, (sn * x + c * z) * k - off * 0.3f);
         }
 
         // the channel's centre line: gentle bends (the sum of two long waves, at most about 30 m off),
@@ -355,7 +373,10 @@ namespace LampOilIsland
                     var eT = new Dictionary<int, int>(); var eB = new Dictionary<int, int>();
                     Func<int, int, Vector3> Nrm = (i, j) =>
                         new Vector3(P(i - 1, j).surf - P(i + 1, j).surf, 2f * Step, P(i, j - 1).surf - P(i, j + 1).surf).normalized;
-                    Func<float, float, Vector2> CtlUv = (lx, lz) => new Vector2((lx / CStep + 0.5f) / CR, (lz / CStep + 0.5f) / CR);
+                    // the terrain shader maps uv 0..1 onto the centres of the first and last texel of the control map
+                    // (texel i = chunk start + i * 2 m), so uv = local metres / chunk size: neighbouring chunks then
+                    // sample the same place at their shared edge (no seam)
+                    Func<float, float, Vector2> CtlUv = (lx, lz) => new Vector2(lx / Chunk, lz / Chunk);
                     Func<int, int, bool, int> Corner = (i, j, top) =>
                     {
                         int[] arr = top ? cT : cB; int k = j * CV + i;
@@ -501,7 +522,7 @@ namespace LampOilIsland
                     control.Apply(false, true);
 
                     Material topMat;
-                    float span = CR * CStep;  // the colour map's UV 0..1 is this many metres
+                    float span = Chunk;  // the mesh's UV 0..1 is the chunk (128 m)
                     if (tsh != null)
                     {
                         topMat = new Material(tsh) { name = "cape mercy ice top" };
@@ -517,7 +538,7 @@ namespace LampOilIsland
                         topMat = new Material(std) { name = "cape mercy ice top (egyszeru)" };
                         topMat.mainTexture = snowCol;
                         topMat.mainTextureScale = new Vector2(span / stile, span / stile);
-                        topMat.mainTextureOffset = new Vector2((cx0 - CStep * 0.5f) / stile, (cz0 - CStep * 0.5f) / stile);
+                        topMat.mainTextureOffset = new Vector2(cx0 / stile, cz0 / stile);
                     }
 
                     var go = new GameObject("ice " + ci + "_" + cj);
@@ -545,9 +566,9 @@ namespace LampOilIsland
                                      float offX, float offZ, float span)
         {
             m.SetTexture("_Splat" + i, tex);
-            // uv 0..1 = (local metres / 2 + 0.5) / 65  ->  world metres = chunk start - 1 + uv * 130
+            // uv 0..1 = the chunk  ->  world metres = chunk start + uv * span
             m.SetTextureScale("_Splat" + i, new Vector2(span / tile, span / tile));
-            m.SetTextureOffset("_Splat" + i, new Vector2((cx0 - 1f + offX) / tile, (cz0 - 1f + offZ) / tile));
+            m.SetTextureOffset("_Splat" + i, new Vector2((cx0 + offX) / tile, (cz0 + offZ) / tile));
             if (nrm != null && m.HasProperty("_Normal" + i)) m.SetTexture("_Normal" + i, nrm);
             if (m.HasProperty("_NormalScale" + i)) m.SetFloat("_NormalScale" + i, 1f);
             if (m.HasProperty("_Metallic" + i)) m.SetFloat("_Metallic" + i, 0f);
