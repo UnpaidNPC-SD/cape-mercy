@@ -79,28 +79,28 @@ namespace LampOilIsland
             }
             else if (market)
             {
-                x = -80.5; z = 118.5; yaw = 15; floor = 2.0;
+                x = -96; z = 106; yaw = 0; floor = 2.8;
                 Func<double, double, double> lv = Leveled(x, z, yaw, floor, MarketHallPlan.SiteX0, MarketHallPlan.SiteX1, MarketHallPlan.SiteZ0, MarketHallPlan.SiteZ1);
                 m = MarketHallPlan.Build(x, z, yaw, floor, (px, pz) => Math.Max(lv(px, pz), MarketHallPlan.IceY), lamps, true);
                 tag = "market"; pic = "vasarcsarnok_ellenorzes.png";
             }
             else if (trade)
             {
-                x = -104; z = 122; yaw = 0; floor = 2.0;
+                x = -115; z = 118; yaw = 90; floor = 2.0;
                 Func<double, double, double> lv = Leveled(x, z, yaw, floor, TradeHousePlan.SiteX0, TradeHousePlan.SiteX1, TradeHousePlan.SiteZ0, TradeHousePlan.SiteZ1);
                 m = TradeHousePlan.Build(x, z, yaw, floor, (px, pz) => Math.Max(lv(px, pz), TradeHousePlan.IceY), lamps, lamps);
                 tag = "trade"; pic = "kereskedohaz_ellenorzes.png";
             }
             else if (fish)
             {
-                x = -135; z = 121; yaw = 0; floor = 2.2;
+                x = -130; z = 117; yaw = 90; floor = 2.2;
                 Func<double, double, double> lv = Leveled(x, z, yaw, floor, FishHousePlan.SiteX0, FishHousePlan.SiteX1, FishHousePlan.SiteZ0, FishHousePlan.SiteZ1);
                 m = FishHousePlan.Build(x, z, yaw, floor, (px, pz) => Math.Max(lv(px, pz), FishHousePlan.IceY), lamps, lamps);
                 tag = "fish"; pic = "halaszhaz_ellenorzes.png";
             }
             else
             {
-                x = -58.8; z = 130.8; yaw = 315;
+                x = -77.75; z = 115; yaw = 270;
                 floor = Natural(x, z) + 0.45;
                 m = InnPlan.Build(x, z, yaw, floor, Leveled(x, z, yaw, floor, InnPlan.SiteX0, InnPlan.SiteX1, InnPlan.SiteZ0, InnPlan.SiteZ1), lamps);
                 tag = "inn"; pic = "fogado_ellenorzes.png";

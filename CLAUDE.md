@@ -589,6 +589,20 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   room for the NPC sellers, shelves/racks, goods; anchor points for the Economy thread like TradeHouse.CounterTopLocal),
   then the dwellings and the path.
 
+- HARBOUR MASTER PLAN (2026-12-12; user on the first layout: "it looks squeezed in afterwards; build it as if every place had
+  been planned at once"). rajzok\kikoto_elrendezes.svg (tools\Drawings\harbour_site_sheet.py). A MARKET SQUARE (x -108..-84,
+  z 112.8..128) open to the quay in the north; the waterfront houses stand GABLE TO THE WATER (old harbour towns):
+  trading house on the square's WEST side ([TradeHouse] X3 -115, Z2 118, FrontBearing2 90: porch onto the square, warehouse at
+  the dock end, trading room at the south end), market hall at its SOUTH side facing the bay across it ([MarketHall] X2 -96,
+  Z2 106, FrontBearing2 0, FloorHeight2 2.8: the ground rises southwards, cut <= 1 m at the back), inn on its EAST side
+  facing the trading house ([Inn] X4 -77.75, Z4 115, FrontBearing4 270; 2 m south of first try: a corner stood 2.0 m over
+  the bay), fish house west of the trading house ([FishHouse] X2 -130, Z2 117, FrontBearing2 90: open workshop at the quay,
+  barn door onto the 6 m lane to the trading house's back door, the work yard with the racks behind it). Woodsheds5
+  "-70.2,122.5,270; -115,105,0; -137.6,108.5,90". Quay along z ~128.5, a back street at z ~99 (whale station -> boathouse),
+  lanes: fish/trading x -122.5, both sides of the hall. Dwellings (next): (-117, 91) and (-75, 91), bearing 0, across the
+  back street. Boathouse, whale station, racks, lamp posts unchanged. Offline (Program.cs now at these places): market,
+  trade, fish, inn (+ lamps) ALL NO FAULTS. Earlier squeezed-in places (hall at -80.5/118.5/15 etc.): commit 0552ac5.
+
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.
 - Water: Crest; waves are damped in shallow water (AttenuationInShallows 0.95) by sea floor depth.

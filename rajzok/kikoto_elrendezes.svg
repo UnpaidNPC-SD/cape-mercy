@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" font-family="Georgia, 'Times New Roman', serif" fill="#3b2a1a">
 <rect width="1600" height="1100" fill="#efe4cc"/><rect x="14" y="14" width="1572" height="1072" fill="none" stroke="#b9a77f" stroke-width="2"/>
-<text x="40" y="62" font-size="36" font-weight="bold">Cape Mercy kikötője – javasolt elrendezés</text>
+<text x="40" y="62" font-size="36" font-weight="bold">Cape Mercy kikötője – egységes elrendezés</text>
 <text x="40" y="92" font-size="15" font-style="italic">Helyszínrajz, M = 1:1000-ig nagyítva (1 m = 8 px). Halvány / szaggatott = mai hely, ha változik. Szintvonalak 1 m-enként (a térkép talaja).</text>
-<text x="40" y="116" font-size="15" font-style="italic">Elv: a munkaházak a parton sorban (halászház, kereskedőház, csarnok, fogadó), kis piactér a part kanyarulatánál; a lakóházak hátrébb, a lejtőn, kilátással az öbölre; köztük ösvény.</text>
+<text x="40" y="116" font-size="15" font-style="italic">Elv: a piactér a közepén, nyitva a rakpartra; nyugatról a kereskedőház, délről a vásárcsarnok, keletről a fogadó zárja. A parti házak oromzattal a víz felé (mint a régi kikötővárosokban); mögöttük hátsó utca, köz, lakóházak.</text>
 <clipPath id="map"><rect x="40.0" y="150.0" width="1360.0" height="880.0"/></clipPath><g clip-path="url(#map)">
 <rect x="40.0" y="150.0" width="32.4" height="8.4" fill="#b0c095"/>
 <rect x="72.0" y="150.0" width="72.4" height="8.4" fill="#bccaa2"/>
@@ -1501,44 +1501,51 @@
 <circle cx="840.0" cy="531.6" r="3" fill="#6b4a2e"/>
 <circle cx="928.0" cy="531.6" r="3" fill="#6b4a2e"/>
 <circle cx="1016.0" cy="531.6" r="3" fill="#6b4a2e"/>
-<polyline points="272.0,534.0 336.0,646.0 400.0,742.0 496.0,786.0 656.0,786.0 800.0,774.0 880.0,770.0 976.0,794.0 1040.0,774.0 1088.0,734.0 1152.0,726.0 1224.0,678.0 1280.0,550.0 1280.0,390.0 1248.0,294.0" fill="none" stroke="#d9c9a3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="272.0,534.0 336.0,646.0 400.0,742.0 496.0,786.0 656.0,786.0 800.0,774.0 880.0,770.0 976.0,794.0 1040.0,774.0 1088.0,734.0 1152.0,726.0 1224.0,678.0 1280.0,550.0 1280.0,390.0 1248.0,294.0" fill="none" stroke="#a8936a" stroke-width="1" stroke-dasharray="3 4"/>
-<polyline points="720.0,780.4 716.0,826.0" fill="none" stroke="#d9c9a3" stroke-width="5" stroke-linecap="round"/>
-<polyline points="720.0,780.4 716.0,826.0" fill="none" stroke="#a8936a" stroke-width="1" stroke-dasharray="3 4"/>
-<polyline points="1040.0,774.0 1072.0,822.0 1104.0,834.0" fill="none" stroke="#d9c9a3" stroke-width="5" stroke-linecap="round"/>
-<polyline points="1040.0,774.0 1072.0,822.0 1104.0,834.0" fill="none" stroke="#a8936a" stroke-width="1" stroke-dasharray="3 4"/>
-<text x="400.0" y="769.2" font-size="12" font-style="italic" fill="#7a6640">ösvény</text>
-<polygon points="836.0,650.0 892.0,647.6 960.0,658.0 1032.0,690.0 1068.0,662.0 1048.0,614.0 960.0,602.0 840.0,614.0" fill="#e3d3a8" stroke="#a8936a" stroke-width="1" stroke-dasharray="4 3" opacity="0.9"/>
-<text x="912.0" y="627.6" font-size="14" font-weight="bold" fill="#7a6640">PIACTÉR</text>
-<polygon points="440.0,738.0 600.0,738.0 600.0,666.0 440.0,666.0" fill="#9a4a35" stroke="#3b2a1a" stroke-width="1.4" />
-<polyline points="440.0,702.0 600.0,702.0" fill="none" stroke="#2a1d12" stroke-width="1.2" />
-<text x="472.0" y="697.2" font-size="13" fill="#fff">halászház</text>
-<polygon points="736.0,730.0 880.0,730.0 880.0,658.0 736.0,658.0" fill="none" stroke="#9a4a35" stroke-width="1.2" stroke-dasharray="6 4"/>
-<polygon points="696.0,730.0 840.0,730.0 840.0,658.0 696.0,658.0" fill="#9a4a35" stroke="#3b2a1a" stroke-width="1.4" />
-<polyline points="696.0,694.0 840.0,694.0" fill="none" stroke="#2a1d12" stroke-width="1.2" />
-<polygon points="696.0,658.0 840.0,658.0 840.0,638.0 696.0,638.0" fill="#c9a878" stroke="#3b2a1a" stroke-width="1" />
-<text x="716.0" y="697.2" font-size="13" fill="#fff">kereskedőház</text>
-<text x="796.0" y="721.2" font-size="11" fill="#9a4a35" font-weight="bold">← 5 m nyugatra</text>
-<polygon points="876.1,742.0 1015.2,779.3 1035.9,702.0 896.8,664.7" fill="#c8783a" stroke="#3b2a1a" stroke-width="2" />
-<polyline points="886.5,703.4 1025.5,740.6" fill="none" stroke="#2a1d12" stroke-width="1.2" />
-<polygon points="950.9,679.2 981.8,687.5 985.4,674.0 954.5,665.7" fill="#c9a878" stroke="#3b2a1a" stroke-width="1" />
-<text x="912.0" y="730.8" font-size="13" font-weight="bold" fill="#fff">VÁSÁRCSARNOK</text>
-<text x="908.0" y="753.2" font-size="10" fill="#fff">(új, 15°-kal a part felé fordítva)</text>
-<polygon points="1104.1,700.0 1206.0,598.1 1155.1,547.2 1053.2,649.1" fill="#9a4a35" stroke="#3b2a1a" stroke-width="1.4" />
-<polyline points="1078.7,674.5 1180.5,572.7" fill="none" stroke="#2a1d12" stroke-width="1.2" />
-<polygon points="1092.8,609.5 1115.5,586.8 1105.6,576.9 1082.9,599.6" fill="#c9a878" stroke="#3b2a1a" stroke-width="1" />
-<text x="1104.0" y="622.0" font-size="13" fill="#fff">fogadó</text>
+<polyline points="480.0,642.0 1024.0,642.0" fill="none" stroke="#d9c9a3" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="480.0,642.0 1024.0,642.0" fill="none" stroke="#a8936a" stroke-width="1" stroke-dasharray="3 4"/>
+<polyline points="272.0,534.0 336.0,678.0 416.0,806.0 496.0,870.0 720.0,882.0 960.0,882.0 1056.0,862.0 1096.0,774.0 1136.0,662.0 1200.0,510.0 1240.0,350.0 1248.0,294.0" fill="none" stroke="#d9c9a3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="272.0,534.0 336.0,678.0 416.0,806.0 496.0,870.0 720.0,882.0 960.0,882.0 1056.0,862.0 1096.0,774.0 1136.0,662.0 1200.0,510.0 1240.0,350.0 1248.0,294.0" fill="none" stroke="#a8936a" stroke-width="1" stroke-dasharray="3 4"/>
+<polyline points="620.0,646.0 620.0,870.0" fill="none" stroke="#d9c9a3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="620.0,646.0 620.0,870.0" fill="none" stroke="#a8936a" stroke-width="1" stroke-dasharray="3 4"/>
+<polyline points="744.0,770.0 744.0,878.0" fill="none" stroke="#d9c9a3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="744.0,770.0 744.0,878.0" fill="none" stroke="#a8936a" stroke-width="1" stroke-dasharray="3 4"/>
+<polyline points="916.0,770.0 916.0,878.0" fill="none" stroke="#d9c9a3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="916.0,770.0 916.0,878.0" fill="none" stroke="#a8936a" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="320.0" y="846.0" font-size="12" font-style="italic" fill="#7a6640">hátsó utca</text>
+<text x="504.0" y="620.4" font-size="12" font-style="italic" fill="#7a6640">rakpart</text>
+<text x="605.6" y="842.0" font-size="10" font-style="italic" fill="#7a6640" transform="rotate(-90 605.6 842.0)">köz</text>
+<polygon points="736.0,767.6 928.0,767.6 928.0,646.0 736.0,646.0" fill="#e3d3a8" stroke="#a8936a" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="796.0" y="702.0" font-size="18" font-weight="bold" fill="#7a6640">PIACTÉR</text>
+<polygon points="440.0,738.0 600.0,738.0 600.0,666.0 440.0,666.0" fill="none" stroke="#6a3a2a" stroke-width="1" stroke-dasharray="5 4" opacity="0.55"/>
+<polygon points="736.0,730.0 880.0,730.0 880.0,658.0 736.0,658.0" fill="none" stroke="#6a3a2a" stroke-width="1" stroke-dasharray="5 4" opacity="0.55"/>
+<polygon points="1104.1,700.0 1206.0,598.1 1155.1,547.2 1053.2,649.1" fill="none" stroke="#6a3a2a" stroke-width="1" stroke-dasharray="5 4" opacity="0.55"/>
+<polygon points="524.0,654.0 524.0,814.0 596.0,814.0 596.0,654.0" fill="#9a4a35" stroke="#3b2a1a" stroke-width="1.4" />
+<polyline points="560.0,654.0 560.0,814.0" fill="none" stroke="#2a1d12" stroke-width="1.2" />
+<text x="536.0" y="778.0" font-size="13" fill="#fff" transform="rotate(-90 552.0 782.0)">halászház</text>
+<polygon points="644.0,654.0 644.0,798.0 716.0,798.0 716.0,654.0" fill="#9a4a35" stroke="#3b2a1a" stroke-width="1.4" />
+<polyline points="680.0,654.0 680.0,798.0" fill="none" stroke="#2a1d12" stroke-width="1.2" />
+<polygon points="716.0,654.0 716.0,798.0 736.0,798.0 736.0,654.0" fill="#c9a878" stroke="#3b2a1a" stroke-width="1" />
+<text x="672.0" y="786.0" font-size="13" fill="#fff" transform="rotate(-90 672.0 786.0)">kereskedőház</text>
+<text x="656.0" y="638.8" font-size="10" fill="#fff">raktár</text>
+<text x="656.0" y="793.2" font-size="10" fill="#fff">bolt</text>
+<polygon points="760.0,862.0 904.0,862.0 904.0,782.0 760.0,782.0" fill="#c8783a" stroke="#3b2a1a" stroke-width="2" />
+<polyline points="760.0,822.0 904.0,822.0" fill="none" stroke="#2a1d12" stroke-width="1.2" />
+<polygon points="816.0,782.0 848.0,782.0 848.0,768.0 816.0,768.0" fill="#c9a878" stroke="#3b2a1a" stroke-width="1" />
+<text x="772.0" y="827.6" font-size="14" font-weight="bold" fill="#fff">VÁSÁRCSARNOK</text>
+<polygon points="1014.0,822.0 1014.0,678.0 942.0,678.0 942.0,822.0" fill="#9a4a35" stroke="#3b2a1a" stroke-width="1.4" />
+<polyline points="978.0,822.0 978.0,678.0" fill="none" stroke="#2a1d12" stroke-width="1.2" />
+<polygon points="942.0,766.0 942.0,734.0 928.0,734.0 928.0,766.0" fill="#c9a878" stroke="#3b2a1a" stroke-width="1" />
+<text x="984.0" y="794.0" font-size="13" fill="#fff" transform="rotate(-90 984.0 794.0)">fogadó</text>
+<text x="962.4" y="689.2" font-size="9" fill="#fff">konyha</text>
 <polygon points="1303.6,233.8 1220.4,185.8 1192.4,234.2 1275.6,282.2" fill="#9a4a35" stroke="#3b2a1a" stroke-width="1.4" />
 <polyline points="1289.6,258.0 1206.4,210.0" fill="none" stroke="#2a1d12" stroke-width="1.2" />
 <text x="1272.0" y="206.0" font-size="13" >csónakház</text>
 <polygon points="221.7,498.8 285.6,450.7 242.3,393.2 178.4,441.3" fill="#c9a878" stroke="#3b2a1a" stroke-width="1.2" />
 <polygon points="280.8,444.3 392.6,360.0 358.9,315.3 247.1,399.6" fill="#c9a878" stroke="#3b2a1a" stroke-width="1.2" />
-<text x="96.0" y="494.0" font-size="13" >bálnafeldolgozó</text>
-<polygon points="1210.4,636.6 1227.4,619.6 1220.0,612.2 1203.0,629.2" fill="#8a6a44" stroke="#3b2a1a" stroke-width="1.2" />
-<polygon points="808.0,760.0 832.0,760.0 832.0,749.6 808.0,749.6" fill="#8a6a44" stroke="#3b2a1a" stroke-width="1.2" />
-<polygon points="576.0,768.0 600.0,768.0 600.0,757.6 576.0,757.6" fill="#8a6a44" stroke="#3b2a1a" stroke-width="1.2" />
-<polygon points="848.0,760.0 872.0,760.0 872.0,749.6 848.0,749.6" fill="none" stroke="#8a6a44" stroke-width="1" stroke-dasharray="3 2"/>
-<circle cx="642.4" cy="696.4" r="5" fill="#9b6b3f" stroke="#3b2a1a"/>
+<text x="80.0" y="502.0" font-size="13" >bálnafeldolgozó</text>
+<polygon points="1043.6,702.0 1043.6,678.0 1033.2,678.0 1033.2,702.0" fill="#8a6a44" stroke="#3b2a1a" stroke-width="1.2" />
+<polygon points="668.0,835.2 692.0,835.2 692.0,824.8 668.0,824.8" fill="#8a6a44" stroke="#3b2a1a" stroke-width="1.2" />
+<polygon points="494.0,790.0 494.0,814.0 504.4,814.0 504.4,790.0" fill="#8a6a44" stroke="#3b2a1a" stroke-width="1.2" />
 <polyline points="398.5,801.4 417.5,818.6" fill="none" stroke="#6b4a2e" stroke-width="3" />
 <polyline points="339.4,824.5 356.6,843.5" fill="none" stroke="#6b4a2e" stroke-width="3" />
 <polyline points="322.9,764.9 341.1,783.1" fill="none" stroke="#6b4a2e" stroke-width="3" />
@@ -1547,59 +1554,59 @@
 <polyline points="307.2,641.7 336.0,669.5" fill="none" stroke="#4a5a5a" stroke-width="3" stroke-dasharray="2 2"/>
 <polyline points="282.1,590.7 297.1,627.7" fill="none" stroke="#4a5a5a" stroke-width="3" stroke-dasharray="2 2"/>
 <polyline points="280.7,533.2 279.3,573.2" fill="none" stroke="#4a5a5a" stroke-width="3" stroke-dasharray="2 2"/>
-<text x="224.0" y="862.0" font-size="11" >halszárítók</text>
-<text x="160.0" y="646.0" font-size="11" >hálószárítók</text>
+<text x="384.0" y="726.0" font-size="12" font-style="italic" fill="#7a6640">munkaudvar</text>
+<text x="224.0" y="870.0" font-size="11" >halszárítók</text>
+<text x="144.0" y="630.0" font-size="11" >hálószárítók</text>
 <polygon points="160.5,353.2 214.8,312.3 205.9,300.4 151.6,341.3" fill="#e8e2d4" stroke="#3b2a1a" stroke-width="1.2" />
 <polygon points="1173.9,334.1 1137.9,276.4 1125.3,284.3 1161.3,342.0" fill="#e8e2d4" stroke="#3b2a1a" stroke-width="1.2" />
 <polygon points="1124.3,364.5 1088.3,306.8 1075.7,314.7 1111.7,372.4" fill="#e8e2d4" stroke="#3b2a1a" stroke-width="1.2" />
-<polygon points="678.6,893.4 758.3,886.4 753.4,830.6 673.7,837.6" fill="#b5654a" stroke="#3b2a1a" stroke-width="1.6" stroke-dasharray="6 3"/>
-<polyline points="676.2,865.5 755.8,858.5" fill="none" stroke="#2a1d12" stroke-width="1.2" stroke-dasharray="6 3"/>
-<polygon points="732.6,913.6 756.5,911.5 755.6,901.1 731.6,903.2" fill="#8a6a44" stroke="#3b2a1a" stroke-width="0.8" />
-<text x="660.0" y="866.8" font-size="13" fill="#fff" font-weight="bold">lakóház 1</text>
-<polygon points="1084.0,902.0 1159.2,874.6 1140.0,822.0 1064.8,849.4" fill="#b5654a" stroke="#3b2a1a" stroke-width="1.6" stroke-dasharray="6 3"/>
-<polyline points="1074.4,875.7 1149.6,848.3" fill="none" stroke="#2a1d12" stroke-width="1.2" stroke-dasharray="6 3"/>
-<polygon points="1141.3,907.5 1163.9,899.3 1160.3,889.5 1137.8,897.7" fill="#8a6a44" stroke="#3b2a1a" stroke-width="0.8" />
-<text x="1072.0" y="866.8" font-size="13" fill="#fff" font-weight="bold">lakóház 2</text>
-<text x="656.0" y="914.0" font-size="10" font-style="italic">lejtő, ~3 m, kilátás az öbölre</text>
-<text x="1040.0" y="914.0" font-size="10" font-style="italic">sík hely a fogadó mögött, ~2 m</text>
+<circle cx="668.0" cy="598.0" r="3.5" fill="#f2c040" stroke="#3b2a1a"/>
+<circle cx="928.0" cy="598.0" r="3.5" fill="#f2c040" stroke="#3b2a1a"/>
+<polygon points="624.0,970.0 704.0,970.0 704.0,914.0 624.0,914.0" fill="#b5654a" stroke="#3b2a1a" stroke-width="1.6" stroke-dasharray="6 3"/>
+<polyline points="624.0,942.0 704.0,942.0" fill="none" stroke="#2a1d12" stroke-width="1.2" stroke-dasharray="6 3"/>
+<polygon points="676.0,994.8 700.0,994.8 700.0,984.4 676.0,984.4" fill="#8a6a44" stroke="#3b2a1a" stroke-width="0.8" />
+<text x="632.0" y="946.8" font-size="12" fill="#fff" font-weight="bold">lakóház 1</text>
+<polygon points="960.0,970.0 1040.0,970.0 1040.0,914.0 960.0,914.0" fill="#b5654a" stroke="#3b2a1a" stroke-width="1.6" stroke-dasharray="6 3"/>
+<polyline points="960.0,942.0 1040.0,942.0" fill="none" stroke="#2a1d12" stroke-width="1.2" stroke-dasharray="6 3"/>
+<polygon points="1012.0,994.8 1036.0,994.8 1036.0,984.4 1012.0,984.4" fill="#8a6a44" stroke="#3b2a1a" stroke-width="0.8" />
+<text x="968.0" y="946.8" font-size="12" fill="#fff" font-weight="bold">lakóház 2</text>
 <rect x="80.0" y="992.0" width="160.0" height="6" fill="none" stroke="#3b2a1a"/><rect x="80.0" y="992.0" width="80.0" height="6" fill="#3b2a1a"/>
 <text x="80.0" y="1012.0" font-size="12">0        10       20 m</text>
 <polygon points="1344.0,178.0 1335.0,208.0 1344.0,200.0 1353.0,208.0" fill="#3b2a1a"/><text x="1344.0" y="226.0" font-size="15" font-weight="bold" text-anchor="middle">É</text>
 <text x="1415" y="170" font-size="17" font-weight="bold">Jelmagyarázat</text>
-<rect x="1415" y="192" width="26" height="14" fill="#9a4a35" stroke="#3b2a1a" /><text x="1449" y="204" font-size="12">Mai ház</text>
-<rect x="1415" y="216" width="26" height="14" fill="#9a4a35" stroke="#3b2a1a" /><text x="1449" y="228" font-size="12">Áthelyezett ház új helye</text>
-<rect x="1415" y="240" width="26" height="14" fill="none" stroke="#3b2a1a" stroke-dasharray="6 4"/><text x="1449" y="252" font-size="12">Mai hely (áthelyezésnél)</text>
-<rect x="1415" y="264" width="26" height="14" fill="#c8783a" stroke="#3b2a1a" /><text x="1449" y="276" font-size="12">Új: vásárcsarnok</text>
-<rect x="1415" y="288" width="26" height="14" fill="#b5654a" stroke="#3b2a1a" stroke-dasharray="6 3"/><text x="1449" y="300" font-size="12">Javasolt lakóház</text>
-<rect x="1415" y="312" width="26" height="14" fill="#8a6a44" stroke="#3b2a1a" /><text x="1449" y="324" font-size="12">Fáskamra</text>
-<rect x="1415" y="336" width="26" height="14" fill="#c9a878" stroke="#3b2a1a" /><text x="1449" y="348" font-size="12">Tornác / fedélzet</text>
-<rect x="1415" y="360" width="26" height="14" fill="#e3d3a8" stroke="#3b2a1a" /><text x="1449" y="372" font-size="12">Piactér</text>
-<text x="1415" y="410" font-size="17" font-weight="bold">Változások</text>
-<text x="1415" y="432" font-size="12">1. Kereskedőház 5 m-rel</text>
-<text x="1415" y="449" font-size="12">   nyugatra (X -99 → -104),</text>
-<text x="1415" y="466" font-size="12">   fáskamrája vele megy.</text>
-<text x="1415" y="483" font-size="12">   A raktár, a főkönyv és</text>
-<text x="1415" y="500" font-size="12">   a pult vele mozog.</text>
-<text x="1415" y="517" font-size="12"></text>
-<text x="1415" y="534" font-size="12">2. Vásárcsarnok a part</text>
-<text x="1415" y="551" font-size="12">   kanyarulatánál, 15°-kal</text>
-<text x="1415" y="568" font-size="12">   elfordítva: a piactér</text>
-<text x="1415" y="585" font-size="12">   felé néz, nem sorban áll.</text>
-<text x="1415" y="602" font-size="12"></text>
-<text x="1415" y="619" font-size="12">3. Piactér a csarnok, a</text>
-<text x="1415" y="636" font-size="12">   kereskedőház és a fogadó</text>
-<text x="1415" y="653" font-size="12">   között, az öbölre nyílik.</text>
-<text x="1415" y="670" font-size="12"></text>
-<text x="1415" y="687" font-size="12">4. Ösvény a házak mögött:</text>
-<text x="1415" y="704" font-size="12">   bálnafeldolgozó → halász-</text>
-<text x="1415" y="721" font-size="12">   ház → piactér → fogadó →</text>
-<text x="1415" y="738" font-size="12">   csónakház; leágazás</text>
-<text x="1415" y="755" font-size="12">   a lakóházakhoz.</text>
-<text x="1415" y="772" font-size="12"></text>
-<text x="1415" y="789" font-size="12">5. Két lakóház a lejtőn,</text>
-<text x="1415" y="806" font-size="12">   10 × 7 m, oromzattal az</text>
-<text x="1415" y="823" font-size="12">   öböl felé, fáskamrával.</text>
-<text x="1415" y="840" font-size="12"></text>
-<text x="1415" y="857" font-size="12">Minden hely javaslat:</text>
-<text x="1415" y="874" font-size="12">F9-cel bármi módosítható.</text>
+<rect x="1415" y="192" width="26" height="14" fill="#9a4a35" stroke="#3b2a1a" /><text x="1449" y="204" font-size="12">Ház (új helyén)</text>
+<rect x="1415" y="216" width="26" height="14" fill="none" stroke="#3b2a1a" stroke-dasharray="5 4"/><text x="1449" y="228" font-size="12">Mai hely</text>
+<rect x="1415" y="240" width="26" height="14" fill="#c8783a" stroke="#3b2a1a" /><text x="1449" y="252" font-size="12">Vásárcsarnok</text>
+<rect x="1415" y="264" width="26" height="14" fill="#b5654a" stroke="#3b2a1a" stroke-dasharray="6 3"/><text x="1449" y="276" font-size="12">Lakóház (következő lépés)</text>
+<rect x="1415" y="288" width="26" height="14" fill="#8a6a44" stroke="#3b2a1a" /><text x="1449" y="300" font-size="12">Fáskamra</text>
+<rect x="1415" y="312" width="26" height="14" fill="#c9a878" stroke="#3b2a1a" /><text x="1449" y="324" font-size="12">Tornác / fedélzet</text>
+<rect x="1415" y="336" width="26" height="14" fill="#e3d3a8" stroke="#3b2a1a" /><text x="1449" y="348" font-size="12">Piactér</text>
+<rect x="1415" y="360" width="26" height="14" fill="#d9c9a3" stroke="#3b2a1a" /><text x="1449" y="372" font-size="12">Utca, rakpart, köz</text>
+<text x="1415" y="410" font-size="17" font-weight="bold">A rend</text>
+<text x="1415" y="432" font-size="12">Piactér 24 × 15 m,</text>
+<text x="1415" y="449" font-size="12">nyitva a rakpartra.</text>
+<text x="1415" y="466" font-size="12"></text>
+<text x="1415" y="483" font-size="12">Kereskedőház: oromzattal</text>
+<text x="1415" y="500" font-size="12">a víznél (raktár a hajóknál),</text>
+<text x="1415" y="517" font-size="12">tornáca a térre néz,</text>
+<text x="1415" y="534" font-size="12">a bolt a csarnok felőli végén.</text>
+<text x="1415" y="551" font-size="12"></text>
+<text x="1415" y="568" font-size="12">Vásárcsarnok: a tér déli</text>
+<text x="1415" y="585" font-size="12">oldalán, szemben a vízzel;</text>
+<text x="1415" y="602" font-size="12">két oldalán köz a hátsó</text>
+<text x="1415" y="619" font-size="12">utcára.</text>
+<text x="1415" y="636" font-size="12"></text>
+<text x="1415" y="653" font-size="12">Fogadó: a tér keleti</text>
+<text x="1415" y="670" font-size="12">oldalán, szemben a</text>
+<text x="1415" y="687" font-size="12">kereskedőházzal; konyhája</text>
+<text x="1415" y="704" font-size="12">a víz felőli végén.</text>
+<text x="1415" y="721" font-size="12"></text>
+<text x="1415" y="738" font-size="12">Halászház: oromzattal a víz</text>
+<text x="1415" y="755" font-size="12">felé, műhely a rakparton;</text>
+<text x="1415" y="772" font-size="12">a köz a kereskedőház felé,</text>
+<text x="1415" y="789" font-size="12">mögötte a munkaudvar.</text>
+<text x="1415" y="806" font-size="12"></text>
+<text x="1415" y="823" font-size="12">Hátsó utca: bálnafeldolgozó</text>
+<text x="1415" y="840" font-size="12">→ csónakház; mögötte</text>
+<text x="1415" y="857" font-size="12">a két lakóház, a lejtőn.</text>
 </svg>

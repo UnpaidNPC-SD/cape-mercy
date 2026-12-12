@@ -4,8 +4,8 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // The market hall in the game: MarketHallPlan (rule-based, validated) placed at [MarketHall] X / Z / FrontBearing,
-    // between the trading house and the inn, turned 15 deg towards the market square (the user's approved layout:
+    // The market hall in the game: MarketHallPlan (rule-based, validated) placed at [MarketHall] X2 / Z2 / FrontBearing2:
+    // at the back (south) of the market square, facing the bay across it (the harbour master plan:
     // rajzok\kikoto_elrendezes.svg). The ground under it is lowered to the floor - SiteDrop; it is never lower than the dock's
     // ice in front. The stalls' counters, shelves and goods come later as fittings (each stall: a counter with room behind
     // it for the NPC seller).
@@ -17,10 +17,10 @@ namespace LampOilIsland
         private static void BindMarketConfig(ConfigFile cfg)
         {
             _cfgMarketOn = cfg.Bind("MarketHall", "Enabled", true, "The market hall between the trading house and the inn (three stalls: fish market, tools & gear, firewood & oil).");
-            _cfgMarketX = cfg.Bind("MarketHall", "X", -80.5f, "Middle of the market hall: metres east of the island's centre.");
-            _cfgMarketZ = cfg.Bind("MarketHall", "Z", 118.5f, "Middle of the market hall (without the porch): metres north of the island's centre.");
-            _cfgMarketBearing = cfg.Bind("MarketHall", "FrontBearing", 15f, "The front with the porch and the double door faces this direction (0 = north; 15 = towards the market square and the bay).");
-            _cfgMarketFloor = cfg.Bind("MarketHall", "FloorHeight", 2.0f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
+            _cfgMarketX = cfg.Bind("MarketHall", "X2", -96f, "Middle of the market hall: metres east of the island's centre (the harbour master plan, rajzok\\kikoto_elrendezes.svg: the market square in the middle, the trading house on its west side, the market hall at its back, the inn on its east side; the waterfront houses gable to the water).");
+            _cfgMarketZ = cfg.Bind("MarketHall", "Z2", 106f, "Middle of the market hall (without the porch): metres north of the island's centre.");
+            _cfgMarketBearing = cfg.Bind("MarketHall", "FrontBearing2", 0f, "The front with the porch and the double door faces this direction (0 = north: across the market square to the bay).");
+            _cfgMarketFloor = cfg.Bind("MarketHall", "FloorHeight2", 2.8f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
             _cfgMarketStove = cfg.Bind("MarketHall", "Stove", true, "An iron stove in the aisle with a chimney (and smoke); independent of [Buildings] Chimneys.");
         }
 

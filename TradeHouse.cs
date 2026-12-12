@@ -34,9 +34,9 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             _cfgOn = cfg.Bind("TradeHouse", "Enabled", true, "The trading house and warehouse at the dock (the port's ledger and warehouse area move into it).");
-            _cfgX = cfg.Bind("TradeHouse", "X2", -104f, "Middle of the building: metres east of the island's centre (X2: moved 5 m west for the market hall; the old key X is dropped).");
-            _cfgZ = cfg.Bind("TradeHouse", "Z", 122f, "Middle of the building (without the porch): metres north of the island's centre.");
-            _cfgBearing = cfg.Bind("TradeHouse", "FrontBearing", 0f, "The long front side with the porch faces this direction (0 = north, the dock).");
+            _cfgX = cfg.Bind("TradeHouse", "X3", -115f, "Middle of the building: metres east of the island's centre (the harbour master plan, rajzok\\kikoto_elrendezes.svg: the market square in the middle, the trading house on its west side, the market hall at its back, the inn on its east side; the waterfront houses gable to the water).");
+            _cfgZ = cfg.Bind("TradeHouse", "Z2", 118f, "Middle of the building (without the porch): metres north of the island's centre.");
+            _cfgBearing = cfg.Bind("TradeHouse", "FrontBearing2", 90f, "The long front side with the porch faces this direction (0 = north; 90 = east, onto the market square: the warehouse end is at the dock, the gable to the water).");
             _cfgFloor = cfg.Bind("TradeHouse", "FloorHeight", 2.0f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
             BindTradePropsConfig(cfg);
             BindMarketConfig(cfg);

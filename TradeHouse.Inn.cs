@@ -21,9 +21,9 @@ namespace LampOilIsland
         private static void BindInnConfig(ConfigFile cfg)
         {
             _cfgInnOn = cfg.Bind("Inn", "Enabled", true, "The inn on the bay's east shore, facing the bay (only its guest hall can be walked into).");
-            _cfgInnX = cfg.Bind("Inn", "X3", -58.8f, "Middle of the inn: metres east of the island's centre (the user's F9 point on the bay's east shore).");
-            _cfgInnZ = cfg.Bind("Inn", "Z3", 130.8f, "Middle of the inn (without the porch): metres north of the island's centre.");
-            _cfgInnBearing = cfg.Bind("Inn", "FrontBearing3", 315f, "The front with the entrance porch faces this direction (0 = north, 270 = west, 315 = north-west: the bay).");
+            _cfgInnX = cfg.Bind("Inn", "X4", -77.75f, "Middle of the inn: metres east of the island's centre (the harbour master plan, rajzok\\kikoto_elrendezes.svg: the market square in the middle, the trading house on its west side, the market hall at its back, the inn on its east side; the waterfront houses gable to the water).");
+            _cfgInnZ = cfg.Bind("Inn", "Z4", 115f, "Middle of the inn (without the porch): metres north of the island's centre.");
+            _cfgInnBearing = cfg.Bind("Inn", "FrontBearing4", 270f, "The front with the entrance porch faces this direction (0 = north, 270 = west: onto the market square; the kitchen end is at the water).");
             _cfgInnFloor = cfg.Bind("Inn", "FloorHeight", 0f, "Height of the floor above the sea; 0 = automatic (the ground in the middle + 0.45 m).");
         }
 

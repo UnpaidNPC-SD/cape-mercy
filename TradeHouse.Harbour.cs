@@ -24,9 +24,9 @@ namespace LampOilIsland
         private static void BindHarbourConfig(ConfigFile cfg)
         {
             _cfgFishOn = cfg.Bind("FishHouse", "Enabled", true, "The fish house next to the trading house (only its open, roofed workshop can be walked into).");
-            _cfgFishX = cfg.Bind("FishHouse", "X", -135f, "Middle of the fish house: metres east of the island's centre.");
-            _cfgFishZ = cfg.Bind("FishHouse", "Z", 121f, "Middle of the fish house: metres north of the island's centre.");
-            _cfgFishBearing = cfg.Bind("FishHouse", "FrontBearing", 0f, "The long front side faces this direction (0 = north, the dock).");
+            _cfgFishX = cfg.Bind("FishHouse", "X2", -130f, "Middle of the fish house: metres east of the island's centre (the harbour master plan, rajzok\\kikoto_elrendezes.svg: the market square in the middle, the trading house on its west side, the market hall at its back, the inn on its east side; the waterfront houses gable to the water).");
+            _cfgFishZ = cfg.Bind("FishHouse", "Z2", 117f, "Middle of the fish house: metres north of the island's centre.");
+            _cfgFishBearing = cfg.Bind("FishHouse", "FrontBearing2", 90f, "The long front side faces this direction (0 = north; 90 = east, onto the lane behind the trading house: the open workshop is at the water end, the gable to the water).");
             _cfgFishFloor = cfg.Bind("FishHouse", "FloorHeight", 2.2f, "Height of the floor above the sea; the ground under the house is lowered to 0.45 m below it.");
             _cfgFishChimney = cfg.Bind("FishHouse", "Chimney", true, "The chimney over the tryworks stove (the closed part cannot be entered, so it is only decoration; independent of [Buildings] Chimneys).");
             _cfgWhaleOn = cfg.Bind("WhaleStation", "Enabled", true, "The outdoor whale flensing deck with a slipway on the bay's western shore.");
