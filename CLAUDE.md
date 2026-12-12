@@ -345,6 +345,9 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   their sides (axis along house x, just off the plinth), 4+3+2+1, each upper one in the groove (rise d*sin60), turned about its
   own axis for variety, colliders; level base on the highest ground of the bottom row. [FishHouse] BarrelPyramidRows 4 (0 = off),
   BarrelPyramidZ 0.7 (house z of the middle). The report's props line gives its height.
+  Round 2 (user's screenshot: barrels askew, out of line): placing goes by the TURNED BOX round the item, so the 47 deg spins
+  about the barrel's axis grew that box -> floating/shifted barrels. Now only quarter-turn spins. [FishHouse] BarrelPyramidGap 0.13
+  (user: 10 cm further off the wall). Rule for every prop: turn items only by multiples of 90 deg unless the box does not matter.
 - LIT WINDOWS (user, for ALL houses, also the later ones): the panes of the rooms you cannot enter glow softly
   (TradeHouse.LitWindows.cs: ModelMat("dark") -> an emissive warm material, no real lights; TickWindows from Island.Tick).
   [Buildings] LitWindows true, LitWindowsAlways true (0-24 h for testing; later only evenings: LitWindowsOnHour 18 /

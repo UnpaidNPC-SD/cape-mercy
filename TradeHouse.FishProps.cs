@@ -15,7 +15,7 @@ namespace LampOilIsland
     internal static partial class TradeHouse
     {
         private static ConfigEntry<bool> _cfgFishProps, _cfgFishTableFlip, _cfgFishBigTable;
-        private static ConfigEntry<float> _cfgFishRackTurn, _cfgFishBasketFloor, _cfgPyramidZ;
+        private static ConfigEntry<float> _cfgFishRackTurn, _cfgFishBasketFloor, _cfgPyramidZ, _cfgPyramidGap;
         private static ConfigEntry<int> _cfgPyramidRows;
 
         private static void BindFishPropsConfig(ConfigFile cfg)
@@ -31,6 +31,7 @@ namespace LampOilIsland
                 "A pyramid of barrels lying on their sides against the house's EAST wall (the user's F9): rows from the bottom (4 = 4+3+2+1 = 10 barrels; 0 = none).");
             _cfgPyramidZ = cfg.Bind("FishHouse", "BarrelPyramidZ", 0.7f,
                 "Middle of the barrel pyramid along the east wall, metres from the house's middle (+ = towards the front / dock). The user's F9: island z 121.7 = 0.7.");
+            _cfgPyramidGap = cfg.Bind("FishHouse", "BarrelPyramidGap", 0.13f, "Free space between the barrel pyramid and the house's stone plinth in metres.");
             _cfgFishBigTable = cfg.Bind("FishHouse", "BigTable", true,
                 "A big fish processing table (3 x 1.1 m, built in code) in the middle of the workshop (the user's F9 point), with fish and knives on it.");
         }
@@ -270,7 +271,8 @@ namespace LampOilIsland
             float d = Mathf.Max(rb.size.y, rb.size.z) + 0.02f;                    // diameter + a hair of space
             float len = rb.size.x;
             float wallX = (float)(FishHousePlan.L * 0.5 + BuildingRules.PlinthLedge);   // the plinth's outer face
-            float cx = wallX + 0.03f + len * 0.5f, cz = _cfgPyramidZ.Value;
+            // round 2 (user's screenshot): 10 cm further off the wall
+            float cx = wallX + _cfgPyramidGap.Value + len * 0.5f, cz = _cfgPyramidZ.Value;
             // one level base: the highest ground under the bottom row (the ice never lower than 1.15)
             float g = float.MinValue;
             for (int i = 0; i < rows; i++)
@@ -283,7 +285,10 @@ namespace LampOilIsland
                 for (int i = 0; i < inRow; i++)
                 {
                     float z = cz + (i - (inRow - 1) * 0.5f) * d;
-                    Quaternion q = lie * Quaternion.Euler(0f, (k * 47) % 360, 0f);   // each turned about its own axis: the staves differ
+                    // each turned about its own axis for variety, but only by whole quarter turns: placing goes by the turned BOX
+                    // round the barrel, and an odd angle (the old 47 deg steps) made that box bigger, so the barrels sat askew,
+                    // floating and out of line (user's screenshot)
+                    Quaternion q = lie * Quaternion.Euler(0f, (k * 3 % 4) * 90f, 0f);
                     PutItem(done, barrel, q, new Vector3(cx, y, z), true, false, r > 0 ? "pyramid" : "", ref n, ref missing, "barrel water");
                     k++;
                 }
