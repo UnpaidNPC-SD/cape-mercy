@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using BepInEx.Configuration;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace LampOilIsland
         private static ConfigEntry<string>[] _cfgPack = new ConfigEntry<string>[NBASE];
         private static ConfigEntry<float>[] _cfgBright = new ConfigEntry<float>[NBASE];
         private static ConfigEntry<float>[] _cfgTile = new ConfigEntry<float>[NBASE];
-        private static ConfigEntry<float> _cfgPatchShare, _cfgMossShare, _cfgGray, _cfgLandDark;
+        private static ConfigEntry<float> _cfgPatchShare, _cfgMossShare, _cfgGray, _cfgLandDark, _cfgMossSat, _cfgMossPatch;
         private static ConfigEntry<bool> _cfgStyleOn;
         private static ConfigEntry<int> _cfgSoftB, _cfgSoftG, _cfgPaintB, _cfgPaintG;
         private static ConfigEntry<float> _cfgContrastB, _cfgContrastG, _cfgSatB, _cfgNormalB, _cfgNormalG, _cfgStoneCold;
@@ -42,7 +43,11 @@ namespace LampOilIsland
             _cfgLandDark = cfg.Bind("Textures", "LandBrightness", 0.7f,
                 "Overall brightness of the land (except snow), multiplied by each layer's own brightness (smaller = darker).");
             _cfgPatchShare = cfg.Bind("Textures", "PatchShare", 0.25f, "On what share of the tundra the Patch picture shows (0-1).");
-            _cfgMossShare = cfg.Bind("Textures", "MossShare", 0.06f, "On what share of the tundra the Moss picture shows (0-1).");
+            _cfgMossShare = cfg.Bind("Textures", "MossShare2", 0.08f,
+                "On what share of the tundra the Moss picture shows (0-1; measured exactly, the report gives the real share).");
+            _cfgMossSat = cfg.Bind("Textures", "MossSaturation", 0.85f,
+                "Colourfulness of the moss (1 = the picture's own green, 0 = grey); the land's Saturation does not apply to it.");
+            _cfgMossPatch = cfg.Bind("Textures", "MossPatchSize", 14f, "Typical size of the moss patches in metres (larger = fewer, bigger patches).");
             _cfgStyleOn = cfg.Bind("Style", "Painterly", true,
                 "true = the photo textures are softened towards the game's painted look (blurred detail, softer contrast, flatter relief).");
             _cfgSoftB = cfg.Bind("Style", "BuildingSoftness2", 2, "Buildings, lighthouse, dock: fine detail is averaged over this many pixels of a 1024 picture (1 = off, 2 / 4 / 8 = softer).");
@@ -333,10 +338,12 @@ namespace LampOilIsland
                 var tl = new TerrainLayer();
                 tl.name = "Cape Mercy " + LayerNames[i];
                 // every layer except snow is greyer (ash grey) and darker, by the settings
-                bool land = i != L_SNOW;
-                tl.diffuseTexture = LoadColor(cf, _cfgBright[i].Value * (land ? _cfgLandDark.Value : 1f), fb, LayerNames[i],
+                // the moss keeps its own colour (its own saturation, no overall land darkening), else it vanishes in the tundra
+                bool land = i != L_SNOW, moss = i == L_MOSS;
+                float grey = moss ? 1f - Mathf.Clamp(_cfgMossSat.Value, 0f, 2f) : 1f - Mathf.Clamp(_cfgGray.Value, 0f, 2f);
+                tl.diffuseTexture = LoadColor(cf, _cfgBright[i].Value * (land && !moss ? _cfgLandDark.Value : 1f), fb, LayerNames[i],
                                               land ? (Color?)Color.white : null,
-                                              land ? 1f - Mathf.Clamp(_cfgGray.Value, 0f, 2f) : 0f);
+                                              land ? grey : 0f);
                 tl.normalMapTexture = LoadNormal(nf, LayerNames[i]);
                 tl.normalScale = 1f;
                 tl.tileSize = new Vector2(_cfgTile[i].Value, _cfgTile[i].Value);
@@ -352,6 +359,27 @@ namespace LampOilIsland
             layers[L_SNOW_BIG] = Variant(layers[L_SNOW], "Snow big", 2.9f, new Vector2(2.45f, 1.18f));
             float patchShare = Mathf.Clamp01(_cfgPatchShare.Value), mossShare = Mathf.Clamp01(_cfgMossShare.Value);
             td.terrainLayers = layers;
+
+            // moss threshold: measured on the tundra itself, so MossShare is the real share (the noise's spread is uneven)
+            float mossScale = Mathf.Max(2f, _cfgMossPatch.Value) * 0.5f;
+            Func<float, float, float> MossNoise = (mx, mz) => Fbm(mx / mossScale - 70f, mz / mossScale + 40f);
+            float mc = 2f;
+            {
+                var vals = new List<float>();
+                for (int r = 0; r < 256; r++)
+                    for (int c = 0; c < 256; c++)
+                    {
+                        float x = sx0 + (c + 0.5f) * S / 256f, z = sz0 + (r + 0.5f) * S / 256f;
+                        int gi = Mathf.RoundToInt((x - x0) / g), gj = Mathf.RoundToInt((z - z0) / g);
+                        if (gi >= 0 && gj >= 0 && gi < nx && gj < nz && mat[gj * nx + gi] == 2) vals.Add(MossNoise(x, z));
+                    }
+                if (vals.Count > 0 && mossShare > 0f)
+                {
+                    vals.Sort();
+                    mc = vals[Mathf.Clamp(Mathf.RoundToInt((1f - mossShare) * (vals.Count - 1)), 0, vals.Count - 1)];
+                }
+            }
+            int mossPix = 0, tundraPix = 0;
 
             // which layer where: from the surface types, with a slightly blurred edge
             const int AR = 1024;
@@ -385,9 +413,9 @@ namespace LampOilIsland
                         float pn = Fbm(x / 16f + 50f, z / 16f - 20f);
                         float pc = 0.8f - 0.6f * patchShare;
                         float patch = Mathf.Clamp01(Mathf.InverseLerp(pc - 0.04f, pc + 0.04f, pn)) * 0.9f; // stony patches
-                        float mn = Fbm(x / 7f - 70f, z / 7f + 40f);
-                        float mc = 0.8f - 0.6f * mossShare;
-                        float moss = Mathf.Clamp01(Mathf.InverseLerp(mc - 0.03f, mc + 0.03f, mn)) * 0.8f; // rare moss patches
+                        float mn = MossNoise(x, z);
+                        float moss = Mathf.Clamp01(Mathf.InverseLerp(mc - 0.02f, mc + 0.02f, mn)) * 0.9f; // moss patches
+                        tundraPix++; if (moss > 0.45f) mossPix++;
                         float rest = (1f - patch) * (1f - moss);
                         w[r, c, L_TUNDRA] = (1f - mix) * rest;
                         w[r, c, L_TUNDRA_BIG] = mix * rest;
@@ -451,7 +479,8 @@ namespace LampOilIsland
             }
             t.Flush();
 
-            return "terrain " + S.ToString("F0") + " m, " + HR + " height points, layers: " + string.Join("; ", said) + "; material: " + matFrom;
+            return "terrain " + S.ToString("F0") + " m, " + HR + " height points, layers: " + string.Join("; ", said)
+                + "; moss on " + (tundraPix > 0 ? 100f * mossPix / tundraPix : 0f).ToString("0.0") + "% of the tundra" + "; material: " + matFrom;
         }
 
         private static TerrainLayer Variant(TerrainLayer src, string name, float sizeMul, Vector2 offsetFrac)

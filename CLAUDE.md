@@ -33,7 +33,7 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   90 degrees left): about 930 x 960 m, peak ~22 m, the bay faces north. The user wants gentle terrain
   (they rejected the first, too steep map).
 - Textures: ambientCG (CC0), CapeMercy\textures. Tundra Ground036 (mixed at 2 sizes against
-  repetition), rock Rock031, snow Snow010A, shore Gravel024, patches Ground110, rare moss Moss003 (was Snow015; Rock057 also extracted, unused).
+  repetition), rock Rock031, snow Snow010A, shore Gravel024, patches Ground110, rare moss Moss003 (was Snow015; Rock057 also extracted, unused). Moss keeps its own colour ([Textures] MossSaturation 0.85, no LandBrightness), patches ~[Textures] MossPatchSize 14 m, MossShare2 0.08 = real share (threshold measured on the tundra; the report gives the real %).
   The user dislikes a lot of moss and visible repetition. Land saturation 0.4, brightness 0.7.
 - Wreck (Horror): built from the game's own ships at runtime (like Terra Incognita).
 
