@@ -455,6 +455,19 @@ Detailed design: CAPE_MERCY_design.md. Main export: lamp oil, in a large barrel.
   candles); crate generic goods + coffee box + tobacco in the front corner by the partition. Kept free: front door's way in,
   partition door, the passage, the trader's floor, the stove's place (8.0, 1.5). CheckTradeFittings -> the report's trading
   house line "fittings check". Not seen in the game yet.
+  Round 2 (user's screenshots: items reached into the shelves' dividers/boards; "a fireplace at F9 right of the door";
+  "furnish the warehouse too"): shelves 0.5 m deep, FillRow fills BAY BY BAY (between the dividers, board top .. next board),
+  spread evenly; CheckRoomFittings: every item "on shelf" must lie inside one bay (else "reaches out of its bay").
+  FIREPLACE (TradeHousePlan, rule-based, validated: offline `-- trade` and `-- trade lamps` NO FAULTS): user's F9 = island
+  (-96.7, 124.4) = house (2.3, 2.4) -> brick K.Fireplace (new BuildingKit module = a Stove-kind part) against the partition's
+  east face x 1.6..2.2, z 1.75..3.25, h 1.2; glowing firebox ("dark" = lit-window material), mantel shelf, hearth stone,
+  K.Chimney through the front roof slope + smoke. [TradeHouse] Fireplace true (independent of [Buildings] Chimneys). The
+  corner crate moved to the front-EAST corner. WAREHOUSE FITTINGS (WarehouseFittings, same file; it is the port's warehouse
+  area, so the middle x -7.3..0.1, z -2.4..2.4 stays FREE for bought goods): 3 barrel water on the west wall between its
+  windows, crate salmon (e) / crate tea (good) in the west corners, barrel + crate grain + salt barrels on the back wall between
+  its windows, 2 salt barrels stacked by the partition, salt barrels beside the barn door's open leaves (x -6.67..-5.5,
+  -3..-1.83), crate generic goods + crate of firewood in the front-east corner, crate iron along the partition (z -2.85).
+  Kept free: barn door way, back door + leaf (x -6.84..-6), partition door + leaf. Report: "warehouse fittings ... check".
 
 ## Game mechanics we learned
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

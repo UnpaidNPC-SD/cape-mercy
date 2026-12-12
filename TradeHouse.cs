@@ -17,7 +17,7 @@ namespace LampOilIsland
     // Local frame of the building: x along the long side (west -> east), +z = the front (dock side), y = 0 the floor.
     internal static partial class TradeHouse
     {
-        private static ConfigEntry<bool> _cfgOn;
+        private static ConfigEntry<bool> _cfgOn, _cfgFireplace;
         private static ConfigEntry<float> _cfgX, _cfgZ, _cfgBearing, _cfgFloor;
 
         // The trading house is built mirrored (x -> -x): seen from the dock the trading house is on the LEFT (east),
@@ -39,6 +39,7 @@ namespace LampOilIsland
             _cfgBearing = cfg.Bind("TradeHouse", "FrontBearing", 0f, "The long front side with the porch faces this direction (0 = north, the dock).");
             _cfgFloor = cfg.Bind("TradeHouse", "FloorHeight", 2.0f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
             BindTradePropsConfig(cfg);
+            _cfgFireplace = cfg.Bind("TradeHouse", "Fireplace", true, "A brick fireplace with a chimney (and smoke) in the trading room, against the partition right of its door (the user's F9); independent of [Buildings] Chimneys.");
             BindHarbourConfig(cfg);
         }
 
@@ -90,7 +91,7 @@ namespace LampOilIsland
                                                  floor - (float)BuildingRules.SiteDrop, (float)BuildingRules.SiteBlend) : "no terrain";
             Func<double, double, double> terrain = GroundSampler(ter, root);
             Func<double, double, double> ground = (gx, gz) => Math.Max(terrain(gx, gz), TradeHousePlan.IceY);   // the dock's ice in front
-            Model m = TradeHousePlan.Build(x, z, yaw, floor, ground, Lamps, Chimneys);
+            Model m = TradeHousePlan.Build(x, z, yaw, floor, ground, Lamps, Chimneys, _cfgFireplace.Value);
             Begin(root, "Cape Mercy trading house", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
             string fit = TradeRoomFittings();

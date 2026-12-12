@@ -28,7 +28,7 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 
 | No | key (for ItemKind) | source | size W x H x D (m) | tris | has | status |
 |---|---|---|---|---|---|---|
-| 1 | `crate salmon (e)` | item [1] | 1.27 x 0.71 x 1.03 | 676 |  |  |
+| 1 | `crate salmon (e)` | item [1] | 1.27 x 0.71 x 1.03 | 676 |  || USED: warehouse room |
 | 9 | `crate sunspot fish (a)` | item [9] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 14 | `crate north fish (m)` | item [14] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 18 | `crate trout (m)` | item [18] | 1.27 x 0.71 x 1.03 | 676 |  |  |
@@ -49,7 +49,7 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 172 | `smoking rack e` | item [378] | 0.89 x 1.32 x 0.89 | 1388 | light, particles, sound |  |
 | 173 | `smoking rack m` | item [379] | 0.84 x 1.63 x 0.84 | 1560 | light, particles, sound | CHOSEN, USED: fish house west end |
 | 174 | `brining jar small` | item [381] | 0.58 x 0.58 x 0.76 | 362 |  |  |
-| 178 | `salt barrel` | item [385] | 0.40 x 0.43 x 0.40 | 844 | particles | CHOSEN, USED: fish house + outside the barn door |
+| 178 | `salt barrel` | item [385] | 0.40 x 0.43 x 0.40 | 844 | particles | CHOSEN, USED: fish house + outside the barn door, warehouse room |
 
 ### Crates, barrels, boxes
 
@@ -58,11 +58,11 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 2 | `crate dates (good)` | item [2] | 1.06 x 0.46 x 0.63 | 340 |  |  |
 | 3 | `crate coconuts (good)` | item [3] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 4 | `crate lamb (good)` | item [4] | 1.27 x 0.71 x 1.03 | 676 |  |  |
-| 5 | `crate tea (good)` | item [5] | 1.27 x 0.71 x 1.03 | 676 |  |  |
+| 5 | `crate tea (good)` | item [5] | 1.27 x 0.71 x 1.03 | 676 |  || USED: warehouse room |
 | 6 | `crate tuna (a)` | item [6] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 7 | `crate cheese (good)` | item [7] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 8 | `crate goat cheese (good)` | item [8] | 1.27 x 0.71 x 1.03 | 676 |  |  |
-| 10 | `barrel water` | item [10] | 1.00 x 1.07 x 1.01 | 804 |  | CHOSEN, USED: fish house + outside, whale station (oil barrels) |
+| 10 | `barrel water` | item [10] | 1.00 x 1.07 x 1.01 | 804 |  | CHOSEN, USED: fish house + outside, whale station (oil barrels), warehouse room |
 | 11 | `barrel rum` | item [11] | 1.00 x 1.07 x 1.01 | 804 |  |  |
 | 12 | `barrel beer` | item [12] | 1.00 x 1.07 x 1.01 | 804 |  |  |
 | 13 | `barrel wine` | item [13] | 1.00 x 1.07 x 1.01 | 804 |  |  |
@@ -70,17 +70,17 @@ always refer to a prop by its KEY). Background and the offline name scan: PROPS_
 | 16 | `crate pork` | item [16] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 17 | `crate bananas` | item [17] | 1.27 x 1.09 x 1.23 | 652 |  |  |
 | 20 | `crate gems` | item [20] | 1.06 x 0.46 x 0.63 | 340 |  |  |
-| 21 | `crate iron` | item [21] | 1.27 x 0.71 x 1.03 | 676 |  |  |
+| 21 | `crate iron` | item [21] | 1.27 x 0.71 x 1.03 | 676 |  || USED: warehouse room |
 | 22 | `crate gold` | item [22] | 1.06 x 0.46 x 0.63 | 340 |  |  |
 | 23 | `crate copper` | item [23] | 1.27 x 0.71 x 1.03 | 676 |  |  |
 | 24 | `barrel spices` | item [24] | 1.00 x 1.07 x 1.01 | 804 |  |  |
-| 25 | `crate grain` | item [25] | 1.27 x 1.09 x 1.23 | 652 |  |  |
+| 25 | `crate grain` | item [25] | 1.27 x 1.09 x 1.23 | 652 |  || USED: warehouse room |
 | 26 | `crate medicine` | item [26] | 1.06 x 0.46 x 0.63 | 340 |  |  |
 | 27 | `crate seafood` | item [27] | 1.06 x 0.46 x 0.63 | 340 |  |  |
 | 28 | `crate silk` | item [28] | 1.27 x 0.71 x 1.03 | 676 |  |  |
-| 29 | `crate generic goods` | item [29] | 1.27 x 0.71 x 1.03 | 676 |  | CHOSEN, USED: fish house, trading room corner |
+| 29 | `crate generic goods` | item [29] | 1.27 x 0.71 x 1.03 | 676 |  | CHOSEN, USED: fish house, trading room corner, warehouse room |
 | 30 | `crate books` | item [30] | 1.27 x 0.71 x 1.03 | 676 |  |  |
-| 77 | `crate of firewood` | item [108] | 1.06 x 0.46 x 0.63 | 340 |  | CHOSEN, USED: fish house, whale station |
+| 77 | `crate of firewood` | item [108] | 1.06 x 0.46 x 0.63 | 340 |  | CHOSEN, USED: fish house, whale station, warehouse room |
 | 100 | `lantern candle crate` | item [131] | 0.48 x 0.23 x 0.37 | 656 |  | CHOSEN, USED: trading room shelves |
 | 150 | `crate of tobacco white` | item [311] | 0.48 x 0.23 x 0.37 | 656 |  || USED: trading room shelves |
 | 152 | `crate of tobacco green` | item [313] | 0.48 x 0.23 x 0.37 | 656 |  || USED: trading room shelves |

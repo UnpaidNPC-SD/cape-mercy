@@ -21,12 +21,13 @@ namespace LampOilIsland
         public const double PartX = 1.5;                       // the partition's axis: trading room east of it
         public const double PorchD = 2.5, PorchWallY = 3.25, PorchPitch = 15, PorchOver = 0.25;
         public const double WinY0 = 1.0, WinY1 = 2.25, DoorY1 = 2.25, BarnY1 = 2.75;
-        public const double IceY = 1.15;                       // the dock's ice in front: the ground is never lower
+        public const double IceY = 1.15;
+        public const double FireZ = 2.5, FireW = 1.5, FireD = 0.6, FireH = 1.2;   // the fireplace (user's F9 at house z 2.4)                       // the dock's ice in front: the ground is never lower
 
         public const double SiteX0 = -L / 2 - R.PlinthLedge - 0.5, SiteX1 = L / 2 + R.PlinthLedge + 0.5;
         public const double SiteZ0 = -Wd / 2 - R.PlinthLedge - 0.5, SiteZ1 = Wd / 2 + PorchD + 0.5;
 
-        public static Model Build(double x, double z, double yaw, double floorY, Func<double, double, double> ground, bool lamps, bool chimneys)
+        public static Model Build(double x, double z, double yaw, double floorY, Func<double, double, double> ground, bool lamps, bool chimneys, bool fireplace = true)
         {
             var m = new Model { Name = "Cape Mercy trading house", X = x, Z = z, Yaw = yaw, FloorY = floorY, Ground = ground };
             m.OnGrid("length", L); m.OnGrid("width", Wd); m.OnGrid("eave height", E); m.OnGrid("partition axis", PartX);
@@ -81,6 +82,17 @@ namespace LampOilIsland
             {
                 Part stove = K.Stove(m, "stove", 8.0, 1.5);
                 K.Chimney(m, stove, "chimney");
+            }
+            // the fireplace in the trading room (user's F9: right of the partition door, seen from the room): brick against the
+            // partition's east face, a glowing firebox, a mantel shelf, a hearth stone, its chimney up through the front roof slope
+            if (fireplace)
+            {
+                double fx0 = PartX + t / 2, fx1 = fx0 + FireD, fz0 = FireZ - FireW / 2, fz1 = FireZ + FireW / 2;
+                Part fp = K.Fireplace(m, "fireplace", fx0, fx1, fz0, fz1, FireH);
+                m.Add(Part.Box("fireplace firebox", PartKind.Trim, "dark", false, fx1, fx1 + 0.02, 0.04, 0.72, FireZ - 0.4, FireZ + 0.4));
+                m.Add(Part.Box("fireplace mantel", PartKind.Trim, "stone", false, fx1, fx1 + 0.14, FireH - 0.08, FireH, fz0 - 0.1, fz1 + 0.1));
+                m.Add(Part.Box("fireplace hearth", PartKind.Trim, "stone", false, fx1, fx1 + 0.5, 0, 0.04, fz0 + 0.1, fz1 - 0.1));
+                K.Chimney(m, fp, "fireplace chimney");
             }
             if (lamps)
             {

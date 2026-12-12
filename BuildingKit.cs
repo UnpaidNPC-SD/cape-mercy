@@ -449,6 +449,12 @@ namespace LampOilIsland
             return m.Add(Part.Box(name, PartKind.Stove, "iron", true, x - 0.3, x + 0.3, 0, 0.8, z - 0.3, z + 0.3));
         }
 
+        // an open fireplace of brick against a wall (a stove-like part, so a chimney may stand on it): x/z the plan, h its height
+        public static Part Fireplace(Model m, string name, double x0, double x1, double z0, double z1, double h)
+        {
+            return m.Add(Part.Box(name, PartKind.Stove, "stone", true, x0, x1, 0, h, z0, z1));
+        }
+
         // a chimney straight over the stove: from the stove's top through the roof to ChimneyAbove over the roof's highest point round it
         public static void Chimney(Model m, Part stove, string name)
         {
