@@ -14,7 +14,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 - Many other mods installed; Tamarack Island (MartelloTowerPlugin) STAYS, work next to it
 - Custom Island API (com.winter.customislandapi 1.1.0): dependency only, no code copied (no licence)
 - Test with a NEW save. Logs: BepInEx\LogOutput.log, BepInEx\LampOilIsland_report.txt
-- Config: BepInEx\config\hu.lampoilisland.hordo.cfg, only the 17 live player settings; keep the GUID, edit only with the game
+- Config: BepInEx\config\hu.lampoilisland.hordo.cfg, only the 21 live player settings; keep the GUID, edit only with the game
   closed. Details and the Dev.File / Dev.User rule: docs/config.md
 
 ## Decisions
