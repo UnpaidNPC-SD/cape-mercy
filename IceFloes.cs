@@ -103,6 +103,13 @@ namespace LampOilIsland
             return m;
         }
 
+        // the floes' snow material for other builders (the wreck's pressure ridge)
+        internal static Material SnowMaterial(string dataDir)
+        {
+            return MakeMat(IslandTerrain.LoadColor(IslandTerrain.FindFile(dataDir, _cfgSnow.Value, "_Color.jpg"), 0.85f, new Color(0.8f, 0.82f, 0.86f), "floe snow"),
+                           IslandTerrain.LoadNormal(IslandTerrain.FindFile(dataDir, _cfgSnow.Value, "_NormalGL.jpg"), "floe snow"), 0.05f, "wreck ridge snow");
+        }
+
         // ------------------------------------------------------------ building
 
         internal static string Build(Transform root, List<Vector2> others, float clearR, string dataDir)

@@ -35,3 +35,8 @@
   against the wreck colliders, first 1.2 m skipped), the one with no hit and the end closest to the ice wins; log "still touches" if none. (to be tested)
   Later: torn sails/rigging,
   ice pressure ridge + snow drifts round the hull, snow on deck, horror mood (Effects thread).
+  NEW (to be tested) ICE PRESSURE RIDGE (WreckIce.cs, called at the end of Wreck.TryBuild): a closed ring of snowy rubble mound
+  (128 x 7 vertices, floe snow material via IceFloes.SnowMaterial, MeshCollider, layer 14) following the hull's waterline outline
+  (hull box x [Wreck] IceRidgeHullFit 0.8, pointed ends). Highest at the bow ([Wreck] IceRidgeHeight 2.4), 0.7 on the low (list) side,
+  low at the stern; width IceRidgeWidth 5.5 +-; its inner edge lies under the hull (height capped 0.9 m there, no poking through the
+  deck). No ice blocks (the user disliked the dark ones). Report line: "pressure ridge: ...". Tune HullFit / Height / Width by eye.

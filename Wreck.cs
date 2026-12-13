@@ -19,7 +19,8 @@ namespace LampOilIsland
     // If the boat is not in memory yet at build time, it retries every 15 s for 10 minutes (Tick).
     internal static class Wreck
     {
-        private static ConfigEntry<bool> _cfgOn, _cfgFallen, _cfgFlipBow, _cfgColliders, _cfgSurvey;
+        private static ConfigEntry<bool> _cfgOn, _cfgFallen, _cfgFlipBow, _cfgColliders, _cfgSurvey, _cfgRidge;
+        private static ConfigEntry<float> _cfgRidgeH, _cfgRidgeW, _cfgHullFit;
         private static ConfigEntry<float> _cfgX, _cfgZ, _cfgHeading, _cfgList, _cfgPitch, _cfgLift, _cfgDraft;
         private static ConfigEntry<float> _cfgStumpH, _cfgStumpJag, _cfgStumpAft, _cfgWeather, _cfgFallenLen;
         private static ConfigEntry<string> _cfgBoat, _cfgSkip, _cfgNoCollider, _cfgStumpFrom;
@@ -59,6 +60,10 @@ namespace LampOilIsland
             _cfgFallenLen = cfg.Bind(S, "FallenLength", 8f, "Length of the broken-off mast piece (metres; the rest of the mast is gone).");
             _cfgFallen = cfg.Bind(S, "FallenMast", true, "The broken-off upper part of the third mast lies across the rail down onto the ice.");
             _cfgWeather = cfg.Bind(S, "Weathering", 0.35f, "How grey, faded and dull the wreck's materials are (0 = like the new boat, 1 = all grey).");
+            _cfgRidge = cfg.Bind(S, "IceRidge", true, "An ice pressure ridge (snowy rubble mound) round the hull.");
+            _cfgRidgeH = cfg.Bind(S, "IceRidgeHeight", 2.4f, "Highest point of the ridge at the bow (metres above the ice; lower at the stern).");
+            _cfgRidgeW = cfg.Bind(S, "IceRidgeWidth", 5.5f, "Typical width of the ridge outside the hull (metres).");
+            _cfgHullFit = cfg.Bind(S, "IceRidgeHullFit", 0.8f, "How wide the hull is AT THE ICE compared to its widest box (0.8 = 80 %); the ridge starts there.");
             _cfgSurvey = cfg.Bind(S, "Survey", true, "Write BepInEx\\CapeMercy_wreck_survey.txt (the source boat's parts).");
         }
 
@@ -453,6 +458,27 @@ namespace LampOilIsland
                 }
                 stumpNote = "third mast stump from " + pieceFrom + " (" + made + " pieces) at " + (A(mastC) * sign).ToString("F1")
                     + ", deck " + deckY.ToString("F2") + " (" + deckFrom + "), broken " + _cfgStumpH.Value.ToString("F1") + " m above it; " + stumpNote;
+            }
+
+            // --- the ice pressure ridge round the hull
+            if (_cfgRidge.Value)
+            {
+                try
+                {
+                    Bounds hb2 = hullP != null ? hullP.b : B;
+                    float k2 = Mathf.Abs(sc.x);
+                    float lenA = (alongX ? hb2.size.x : hb2.size.z) * k2 * (hullP != null ? 1f : 0.75f);
+                    float widA = (alongX ? hb2.size.z : hb2.size.x) * k2 * _cfgHullFit.Value;
+                    float offA = (A(hb2.center) - A(B.center)) * sign * k2;   // hull middle ahead of the whole box's middle (bowsprit)
+                    float hr = _cfgHeading.Value * Mathf.Deg2Rad;
+                    float cxr = x + Mathf.Sin(hr) * offA, czr = z + Mathf.Cos(hr) * offA;
+                    string dd = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Wreck).Assembly.Location), "CapeMercy");
+                    Material snowM = IceFloes.SnowMaterial(dd);
+                    if (snowM == null) notes.Add("ridge: no snow material");
+                    else notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, cxr, czr, _cfgHeading.Value, 0.5f * lenA, 0.5f * widA,
+                        _cfgList.Value >= 0f ? -1f : 1f, _cfgRidgeH.Value, _cfgRidgeW.Value, 5));
+                }
+                catch (Exception re) { notes.Add("ridge ERROR: " + re.Message); }
             }
 
             if (_cfgSurvey.Value) WriteSurvey(survey);
