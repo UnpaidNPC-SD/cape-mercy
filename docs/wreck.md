@@ -40,3 +40,6 @@
   (hull box x [Wreck] IceRidgeHullFit 0.8, pointed ends). Highest at the bow ([Wreck] IceRidgeHeight 2.4), 0.7 on the low (list) side,
   low at the stern; width IceRidgeWidth 5.5 +-; its inner edge lies under the hull (height capped 0.9 m there, no poking through the
   deck). No ice blocks (the user disliked the dark ones). Report line: "pressure ridge: ...". Tune HullFit / Height / Width by eye.
+  NEW (to be tested) DECK SNOW (WreckSnow.cs, after the ridge): rays every 0.5 m from above onto the hull's colliders; flat-ish hits
+  (normal.y > 0.8) get a thin patchy snow mesh (noise edge, deeper on the low side), 0.02 m over the surface, no collider.
+  [Wreck] DeckSnow, DeckSnowDepth 0.16, DeckSnowCover 0.65. Report: "deck snow: ... ray hits ... triangles". Not yet: snow on rails/yards.

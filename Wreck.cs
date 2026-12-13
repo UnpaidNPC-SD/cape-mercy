@@ -20,7 +20,8 @@ namespace LampOilIsland
     internal static class Wreck
     {
         private static ConfigEntry<bool> _cfgOn, _cfgFallen, _cfgFlipBow, _cfgColliders, _cfgSurvey, _cfgRidge;
-        private static ConfigEntry<float> _cfgRidgeH, _cfgRidgeW, _cfgHullFit;
+        private static ConfigEntry<float> _cfgRidgeH, _cfgRidgeW, _cfgHullFit, _cfgSnowDepth, _cfgSnowCover;
+        private static ConfigEntry<bool> _cfgDeckSnow;
         private static ConfigEntry<float> _cfgX, _cfgZ, _cfgHeading, _cfgList, _cfgPitch, _cfgLift, _cfgDraft;
         private static ConfigEntry<float> _cfgStumpH, _cfgStumpJag, _cfgStumpAft, _cfgWeather, _cfgFallenLen;
         private static ConfigEntry<string> _cfgBoat, _cfgSkip, _cfgNoCollider, _cfgStumpFrom;
@@ -64,6 +65,9 @@ namespace LampOilIsland
             _cfgRidgeH = cfg.Bind(S, "IceRidgeHeight", 2.4f, "Highest point of the ridge at the bow (metres above the ice; lower at the stern).");
             _cfgRidgeW = cfg.Bind(S, "IceRidgeWidth", 5.5f, "Typical width of the ridge outside the hull (metres).");
             _cfgHullFit = cfg.Bind(S, "IceRidgeHullFit", 0.8f, "How wide the hull is AT THE ICE compared to its widest box (0.8 = 80 %); the ridge starts there.");
+            _cfgDeckSnow = cfg.Bind(S, "DeckSnow", true, "Snow lying on the decks.");
+            _cfgSnowDepth = cfg.Bind(S, "DeckSnowDepth", 0.16f, "Typical snow depth on the deck (metres; deeper on the low side).");
+            _cfgSnowCover = cfg.Bind(S, "DeckSnowCover", 0.65f, "Share of the deck covered by snow (0..1).");
             _cfgSurvey = cfg.Bind(S, "Survey", true, "Write BepInEx\\CapeMercy_wreck_survey.txt (the source boat's parts).");
         }
 
@@ -460,8 +464,21 @@ namespace LampOilIsland
                     + ", deck " + deckY.ToString("F2") + " (" + deckFrom + "), broken " + _cfgStumpH.Value.ToString("F1") + " m above it; " + stumpNote;
             }
 
+            // --- snow material shared by the ice ridge and the deck snow
+            Material snowM = null;
+            if (_cfgRidge.Value || _cfgDeckSnow.Value)
+            {
+                try
+                {
+                    string dd = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Wreck).Assembly.Location), "CapeMercy");
+                    snowM = IceFloes.SnowMaterial(dd);
+                }
+                catch (Exception se) { notes.Add("snow material ERROR: " + se.Message); }
+                if (snowM == null) notes.Add("ridge/deck snow: no snow material");
+            }
+
             // --- the ice pressure ridge round the hull
-            if (_cfgRidge.Value)
+            if (_cfgRidge.Value && snowM != null)
             {
                 try
                 {
@@ -472,13 +489,28 @@ namespace LampOilIsland
                     float offA = (A(hb2.center) - A(B.center)) * sign * k2;   // hull middle ahead of the whole box's middle (bowsprit)
                     float hr = _cfgHeading.Value * Mathf.Deg2Rad;
                     float cxr = x + Mathf.Sin(hr) * offA, czr = z + Mathf.Cos(hr) * offA;
-                    string dd = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Wreck).Assembly.Location), "CapeMercy");
-                    Material snowM = IceFloes.SnowMaterial(dd);
-                    if (snowM == null) notes.Add("ridge: no snow material");
-                    else notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, cxr, czr, _cfgHeading.Value, 0.5f * lenA, 0.5f * widA,
+                    notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, cxr, czr, _cfgHeading.Value, 0.5f * lenA, 0.5f * widA,
                         _cfgList.Value >= 0f ? -1f : 1f, _cfgRidgeH.Value, _cfgRidgeW.Value, 5));
                 }
                 catch (Exception re) { notes.Add("ridge ERROR: " + re.Message); }
+            }
+
+            // --- snow on the decks
+            if (_cfgDeckSnow.Value && snowM != null)
+            {
+                try
+                {
+                    Physics.SyncTransforms();
+                    Vector3 rightSrc = Vector3.Cross(Vector3.up, fwd);          // the ship's right in the source frame
+                    float halfB = 0.5f * (alongX ? B.size.z : B.size.x);
+                    float lowSgn = _cfgList.Value >= 0f ? -1f : 1f;             // low side: port (left) when the list is positive
+                    Transform fr = frame.transform;
+                    Vector3 mid = _root.InverseTransformPoint(fr.TransformPoint(B.center));
+                    float rad = 0.5f * B.size.magnitude * Mathf.Abs(sc.x) * 0.9f;
+                    notes.Add(WreckSnow.Build(_wreck.transform, fr, snowM, new Vector2(mid.x, mid.z), rad, 0.5f, _cfgSnowDepth.Value, _cfgSnowCover.Value,
+                        wp => Mathf.Clamp(lowSgn * Vector3.Dot(fr.InverseTransformPoint(wp) - B.center, rightSrc) / Mathf.Max(0.5f, halfB), -1f, 1f), 3));
+                }
+                catch (Exception de) { notes.Add("deck snow ERROR: " + de.Message); }
             }
 
             if (_cfgSurvey.Value) WriteSurvey(survey);
