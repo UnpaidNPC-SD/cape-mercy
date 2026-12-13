@@ -31,7 +31,7 @@
   CapeMercy\sfx (copied by the build, read with UnityWebRequest; every file of a folder is loaded, ogg/mp3/wav):
   wind\ (3 mp3, Wind_01-03), ice_cracks\ (10 short ogg, Ice_Crack_01-10), edge\ (10 ogg, Ice_Ocean_Splashing_01-10),
   floes\ (10 ogg, Ice_floes_ambient_01-10), floes_hits\ (4 mp3, Floe_Break_01-04), underwater\ (10 Ice_Air_Bubbles + 10 Ice_Ocean_Underwater_splash
-  ogg; Air_Bubbles = the crackle layer, the code picks it by the Ice_Air_Bubbles prefix), underwater_whale\ (10 Whale_Ambient ogg).
+  ogg; Air_Bubbles = the bubbles layer, the code picks it by the Ice_Air_Bubbles prefix, the rest = splash), underwater_whale\ (10 Whale_Ambient ogg).
   Naming rule: Category_NN(.ext); the code loads whole folders, so names are free. Repo = game folder (synced 2026-12-13).
   Sources: Audio\SFX folders of the user (Icefield, Icefield_inner, Icefield_water, Wind). Whole sfx folder ~43 MB.
 - SFX update (2026-12-13, commits 4bfb891, 1c3a0f3): the files were synced from the game folder; old Ice_Ocean_Ambient_01-03 (edge)
@@ -44,12 +44,13 @@
 - Only inside Cape Mercy's area: all weights fade out over the last 600 m of the floe field ([IceFloes] FieldRadius, 5 km), so other regions are silent.
 - Every loop plays as its own AudioSource (different pitch + start time). [Sound] keys: Enabled, Volume, WindVolume, FloeLoopVolume,
   EdgeVolume, CrackVolume, FloeBreakVolume, EdgeWidth, FadeSeconds, Crack/FloeBreak Min/MaxSeconds, Debug (zone weights in the log).
-- UNDERWATER: plays in the floe-field zone only, when the camera is below the island root's y (sea level); the surface layers are
-  muffled to 10% then (fast fade ~0.25 s). Three layers: sfx\underwater Ice_Ocean_* and Ice_Crackle_* loops run together (separate
-  volumes [Sound] UnderwaterOceanVolume / UnderwaterCrackleVolume, both x UnderwaterVolume); sfx\underwater_whale = one whale song
-  at a time, 3D 150-400 m away, only in the floe field under water, wait [Sound] WhaleMin/MaxMinutes (countdown runs only in the zone),
-  first song after half a wait, fades in/out over 2.5 s, WhaleVolume. All Dev.File (internal).
-  Crackle (Ice_Crackle_*) is heard under the WHOLE ice field (wind + edge + floe weights, under water), ocean only in the floe field.
+- UNDERWATER: when the camera is below the island root's y (sea level); the surface layers are muffled to 10% then (fast fade
+  ~0.25 s). Three layers, all [Sound] Dev.User (player-set), each x UnderwaterVolume:
+  - Ice_Ocean_Underwater_splash loops (UnderwaterSplashVolume): ONLY at the edge of the ice sheet (edge weight, both sides, EdgeWidth).
+  - Ice_Air_Bubbles loops (UnderwaterBubblesVolume): the WHOLE ice field (wind + edge + floe weights), not the floe field alone.
+  - sfx\underwater_whale = one whale song at a time (WhaleVolume), 3D 150-400 m away, only in the floe field under water, wait
+    [Sound] WhaleMin/MaxMinutes (countdown runs only in the zone), first song after half a wait, fades in/out over 2.5 s.
+  Splash = edge zone only; bubbles = whole ice field; whale = floe field only.
   sfx\underwater_whale = 10 Whale_Ambient_01-10 ogg (~850-900 KB each), copied from Audio\SFX\Icefield_underwater (2026-12-13).
 - Pitfalls: the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown). Missing folder = log note "sound folder missing". Adding or
   removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Not yet heard in the game: test with a new save.

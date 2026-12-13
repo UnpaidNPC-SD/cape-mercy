@@ -16,26 +16,27 @@ namespace LampOilIsland
     //     a whole short clip, or a random piece of a long recording, placed 3D at a random spot round the listener).
     //   - EDGE OF THE ICE SHEET (both sides of the edge, also the bay's channel): ice + ocean loops (sfx\edge).
     //   - FLOE FIELD (open sea outside the ice sheet): ice loops (sfx\floes) + ice breaking one-shots (sfx\floes_hits).
-    //   - UNDER THE WATER (camera below sea level): ice crackle loops on the whole ice field (sheet, edge, floes), ocean
-    //     loops in the floe field, and now and then one whale song (sfx\underwater_whale, 3D, 150-400 m away, floe field).
+    //   - UNDER THE WATER (camera below sea level): splash loops (sfx\underwater, Ice_Ocean_Underwater_splash) only at the
+    //     edge of the ice sheet, air bubble loops (sfx\underwater, Ice_Air_Bubbles) on the whole ice field, and now and then
+    //     one whale song (sfx\underwater_whale, 3D, 150-400 m away, floe field only).
     //  Files are read from BepInEx\plugins\LampOilIsland\CapeMercy\sfx (UnityWebRequest, ogg / mp3 / wav).
     internal static class CapeMercySfx
     {
         private static ConfigEntry<bool> _cfgOn, _cfgDebug;
         private static ConfigEntry<float> _cfgVolume, _cfgWind, _cfgFloes, _cfgEdge, _cfgCrack, _cfgHit, _cfgUnder;
-        private static ConfigEntry<float> _cfgUnderOcean, _cfgUnderCrackle, _cfgWhale, _cfgWhaleMin, _cfgWhaleMax;
+        private static ConfigEntry<float> _cfgUnderSplash, _cfgUnderBubbles, _cfgWhale, _cfgWhaleMin, _cfgWhaleMax;
         private static ConfigEntry<float> _cfgEdgeWidth, _cfgFade, _cfgCrackMin, _cfgCrackMax, _cfgHitMin, _cfgHitMax;
 
         // ---- loaded sound
         private static readonly List<AudioClip> _wind = new List<AudioClip>(), _floes = new List<AudioClip>(),
             _edge = new List<AudioClip>(), _under = new List<AudioClip>(), _hits = new List<AudioClip>(), _cracks = new List<AudioClip>(),
-            _underOcean = new List<AudioClip>(), _underCrackle = new List<AudioClip>(), _whaleClips = new List<AudioClip>();
+            _underSplash = new List<AudioClip>(), _underBubbles = new List<AudioClip>(), _whaleClips = new List<AudioClip>();
         private static bool _started, _loaded;
         private static GameObject _go;
 
         private class Loop { public AudioSource src; public float cur, seed, basePitch; }
         private static readonly List<Loop> _windL = new List<Loop>(), _floesL = new List<Loop>(), _edgeL = new List<Loop>(),
-            _underOceanL = new List<Loop>(), _underCrackleL = new List<Loop>();
+            _underSplashL = new List<Loop>(), _underBubblesL = new List<Loop>();
 
         private class Shot { public AudioSource src; public float t0, dur, peak, zoneW; public bool crack; }
         private static readonly List<Shot> _shots = new List<Shot>();
@@ -61,10 +62,10 @@ namespace LampOilIsland
             _cfgEdge = Dev.User.Bind("Sound", "EdgeVolume", 0.7f, "Ice + ocean loops at the edge of the ice sheet.");
             _cfgCrack = Dev.User.Bind("Sound", "CrackVolume", 0.9f, "Far ice cracks on the ice sheet.");
             _cfgHit = Dev.User.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
-            _cfgUnder = Dev.File.Bind("Sound", "UnderwaterVolume", 0.8f, "Underwater loops (sfx\\underwater), in the floe field only, when the camera is under the water.");
-            _cfgUnderOcean = Dev.File.Bind("Sound", "UnderwaterOceanVolume", 1f, "Ocean loops under water (sfx\\underwater, Ice_Ocean_*). Multiplies UnderwaterVolume.");
-            _cfgUnderCrackle = Dev.File.Bind("Sound", "UnderwaterCrackleVolume", 1f, "Air bubble loops under water (sfx\\underwater, Ice_Air_Bubbles_*), whole ice field. Multiplies UnderwaterVolume.");
-            _cfgWhale = Dev.File.Bind("Sound", "WhaleVolume", 0.8f, "Whale song (sfx\\underwater_whale): floe field, under water only.");
+            _cfgUnder = Dev.User.Bind("Sound", "UnderwaterVolume", 0.8f, "Master of the under-water ice sounds (splash and air bubbles), when the camera is under the water.");
+            _cfgUnderSplash = Dev.User.Bind("Sound", "UnderwaterSplashVolume", 1f, "Splash loops under water at the edge of the ice sheet (sfx\\underwater, Ice_Ocean_Underwater_splash). Multiplies UnderwaterVolume.");
+            _cfgUnderBubbles = Dev.User.Bind("Sound", "UnderwaterBubblesVolume", 1f, "Air bubble loops under water on the whole ice field (sfx\\underwater, Ice_Air_Bubbles). Multiplies UnderwaterVolume.");
+            _cfgWhale = Dev.User.Bind("Sound", "WhaleVolume", 0.8f, "Whale song (sfx\\underwater_whale): floe field, under water only.");
             _cfgWhaleMin = Dev.File.Bind("Sound", "WhaleMinMinutes", 4f, "Shortest wait between whale songs (minutes spent in the floe field under water).");
             _cfgWhaleMax = Dev.File.Bind("Sound", "WhaleMaxMinutes", 10f, "Longest wait between whale songs (minutes).");
             _cfgEdgeWidth = cfg.Bind("Sound", "EdgeWidth", 70f, "Metres from the ice edge (on both sides) over which the edge sound fades out.");
@@ -117,10 +118,11 @@ namespace LampOilIsland
             DriveLoops(_windL, _wWind * _cfgWind.Value * above, true);
             DriveLoops(_floesL, _wFloes * _cfgFloes.Value * above, false);
             DriveLoops(_edgeL, _wEdge * _cfgEdge.Value * above, false);
-            float under = _wFloes * _uw;                          // 1 = in the floe field and under water (whale, ocean)
-            float underIce = Mathf.Clamp01(_wWind + _wEdge + _wFloes) * _uw;   // 1 = anywhere on the ice field, under water (crackle)
-            DriveLoops(_underOceanL, under * _cfgUnder.Value * _cfgUnderOcean.Value * master, false);
-            DriveLoops(_underCrackleL, underIce * _cfgUnder.Value * _cfgUnderCrackle.Value * master, false);
+            float under = _wFloes * _uw;                          // 1 = in the floe field and under water (whale only)
+            float underEdge = _wEdge * _uw;                       // 1 = at the edge of the ice sheet and under water (splash)
+            float underIce = Mathf.Clamp01(_wWind + _wEdge + _wFloes) * _uw;   // 1 = anywhere on the ice field, under water (bubbles)
+            DriveLoops(_underSplashL, underEdge * _cfgUnder.Value * _cfgUnderSplash.Value * master, false);
+            DriveLoops(_underBubblesL, underIce * _cfgUnder.Value * _cfgUnderBubbles.Value * master, false);
 
             Camera cam = Camera.main;
             if (cam != null)
@@ -216,7 +218,7 @@ namespace LampOilIsland
         {
             _tWind = _tFloes = _tEdge = 0f;
             if (!_loaded) return;
-            foreach (var list in new[] { _windL, _floesL, _edgeL, _underOceanL, _underCrackleL })
+            foreach (var list in new[] { _windL, _floesL, _edgeL, _underSplashL, _underBubblesL })
                 foreach (Loop lp in list) { lp.cur = 0f; lp.src.volume = 0f; if (lp.src.isPlaying) lp.src.Pause(); }
             for (int i = _shots.Count - 1; i >= 0; i--) { UnityEngine.Object.Destroy(_shots[i].src.gameObject); _shots.RemoveAt(i); }
             if (_whale != null && _whale.isPlaying) _whale.Stop();
@@ -342,20 +344,20 @@ namespace LampOilIsland
             yield return LoadFolder(Path.Combine(dir, "floes_hits"), _hits);
             yield return LoadFolder(Path.Combine(dir, "ice_cracks"), _cracks);
 
-            // sfx\underwater holds two file families: Ice_Air_Bubbles_* (crackle layer) and Ice_Ocean_* (anything else counts as ocean)
+            // sfx\underwater holds two file families: Ice_Air_Bubbles_* (bubbles) and Ice_Ocean_* (splash, anything else)
             foreach (AudioClip c in _under)
-                (c.name.StartsWith("Ice_Air_Bubbles", StringComparison.OrdinalIgnoreCase) ? _underCrackle : _underOcean).Add(c);
+                (c.name.StartsWith("Ice_Air_Bubbles", StringComparison.OrdinalIgnoreCase) ? _underBubbles : _underSplash).Add(c);
 
             MakeLoops(_wind, _windL, "wind");
             MakeLoops(_floes, _floesL, "floes");
             MakeLoops(_edge, _edgeL, "edge");
-            MakeLoops(_underOcean, _underOceanL, "underwater ocean");
-            MakeLoops(_underCrackle, _underCrackleL, "underwater crackle");
+            MakeLoops(_underSplash, _underSplashL, "underwater splash");
+            MakeLoops(_underBubbles, _underBubblesL, "underwater bubbles");
             _whaleWait = UnityEngine.Random.Range(_cfgWhaleMin.Value, Mathf.Max(_cfgWhaleMin.Value, _cfgWhaleMax.Value)) * 60f * 0.5f;   // first song comes sooner
             MakeWhale();
             _loaded = true;
-            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4}, underwater ocean {5}, underwater crackle {6}, whale {7} (folder {8})",
-                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, _underOcean.Count, _underCrackle.Count, _whaleClips.Count, dir));
+            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4}, underwater splash {5}, underwater bubbles {6}, whale {7} (folder {8})",
+                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, _underSplash.Count, _underBubbles.Count, _whaleClips.Count, dir));
         }
 
         private static IEnumerator LoadFolder(string folder, List<AudioClip> into)
