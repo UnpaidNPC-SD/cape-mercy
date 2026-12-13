@@ -189,6 +189,10 @@ namespace LampOilIsland
                 if (why == null)
                     foreach (Material mt in rr.sharedMaterials)
                         if (mt != null && mt.name.StartsWith("Default-Material")) { why = "helper"; nSkipRx++; break; }
+                // the game's hull damage overlay (shows as a white blob when copied; the plain hull is copied anyway)
+                if (why == null)
+                    foreach (Material mt in rr.sharedMaterials)
+                        if (mt != null && mt.name.StartsWith("damage", StringComparison.OrdinalIgnoreCase)) { why = "damage overlay"; nSkipRx++; break; }
 
                 Matrix4x4 m = inv * rr.transform.localToWorldMatrix;
                 Bounds b = new Bounds(); bool has = false;
@@ -495,6 +499,13 @@ namespace LampOilIsland
             float jag = Mathf.Max(0f, _cfgStumpJag.Value);
             var vs = new Vector3[v.Length]; var vt = new Vector3[v.Length]; var nn = new Vector3[v.Length];
             bool anyStump = false, anyTop = false;
+            // a low-poly mast may have vertices only at its two ends: judge by the mesh's whole height range, not by vertices inside the band
+            float minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < v.Length; i++)
+            {
+                float wy = p.m.MultiplyPoint3x4(v[i]).y;
+                if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+            }
             for (int i = 0; i < v.Length; i++)
             {
                 Vector3 w = p.m.MultiplyPoint3x4(v[i]);
@@ -506,9 +517,9 @@ namespace LampOilIsland
                 vs[i] = new Vector3(w.x, Mathf.Clamp(w.y, bottom, cut + j), w.z);
                 if (w.y < cut + j) anyStump = true;
                 float lo = cut + j - jag * 0.8f, hi = cut + len + j2;
-                if (w.y > lo && w.y < hi) anyTop = true;
                 vt[i] = new Vector3(w.x - cx, Mathf.Clamp(w.y, lo, hi) - cut, w.z - cz);
             }
+            anyTop = maxY > cut + jag && minY < cut + len;
             stump = anyStump ? MakeMesh("wreck mast stump", vs, nn, uv, tri) : null;
             top = anyTop ? MakeMesh("wreck fallen mast", vt, nn, uv, tri) : null;
             if (stump != null && stump.bounds.size.y < 0.05f) stump = null;

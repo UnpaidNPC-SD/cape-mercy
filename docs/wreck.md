@@ -28,5 +28,8 @@
   Game round 2: capsules gone; the right-side mooring coils still floated (the keep-list regex "rig" matched "right" -> now
   static_rig); the stump had a fan of bars from its top = the mizzen's own shrouds 'static_rig_011' cut with it -> rigging
   (static_rig|stay|shroud) is no longer taken from StumpFrom (kept: the mast, metal_parts_002, trim_007 chainwale).
+  Game round 3: coils gone, stump good, but the fallen piece was missing ('fallen piece: NO renderers made'): the mast mesh
+  has vertices only at its two ends, CutMast looked for vertices inside the band -> now by the mesh's height range. A white
+  blob on the hull side = the game's 'damage tex' overlay -> parts with a 'damage...' material are skipped.
   Later: torn sails/rigging,
   ice pressure ridge + snow drifts round the hull, snow on deck, horror mood (Effects thread).
