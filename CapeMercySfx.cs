@@ -13,7 +13,7 @@ namespace LampOilIsland
     //
     //  Zones (from the listener's island-local position, 4 times a second, weights fade smoothly):
     //   - ICE SHEET (inside, away from the edge): wind loops (sfx\wind) + now and then a far ice crack (sfx\ice_cracks,
-    //     a random piece of the long recording, placed 3D at a random spot round the listener).
+    //     a whole short clip, or a random piece of a long recording, placed 3D at a random spot round the listener).
     //   - EDGE OF THE ICE SHEET (both sides of the edge, also the bay's channel): ice + ocean loops (sfx\edge).
     //   - FLOE FIELD (open sea outside the ice sheet): ice loops (sfx\floes) + ice breaking one-shots (sfx\floes_hits).
     //  Files are read from BepInEx\plugins\LampOilIsland\CapeMercy\sfx (UnityWebRequest, ogg / mp3 / wav).
@@ -206,9 +206,19 @@ namespace LampOilIsland
         private static void SpawnCrack(Vector3 listener)
         {
             AudioClip c = _cracks[UnityEngine.Random.Range(0, _cracks.Count)];
-            float dur = Mathf.Min(UnityEngine.Random.Range(5f, 10f), c.length - 0.5f);
-            if (dur < 1f) return;
-            float start = UnityEngine.Random.Range(0f, c.length - dur - 0.2f);
+            // long recording: a random 5-10 s piece; short clip (a few seconds): the whole clip
+            float dur, start;
+            if (c.length > 12f)
+            {
+                dur = UnityEngine.Random.Range(5f, 10f);
+                start = UnityEngine.Random.Range(0f, c.length - dur - 0.2f);
+            }
+            else
+            {
+                dur = c.length;
+                start = 0f;
+            }
+            if (dur < 0.5f) return;
             Shoot(c, listener, UnityEngine.Random.Range(25f, 90f), start, dur, UnityEngine.Random.Range(0.93f, 1.05f), _cfgCrack.Value, _wWind, true);
         }
 
