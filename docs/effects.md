@@ -33,6 +33,7 @@
 - Zones from the camera's island-local x,z, 4x/s, weights fade over [Sound] FadeSeconds: ice sheet inside = wind loops (gusts) + far
   3D ice cracks (random 5-10 s piece of the wav); edge (EdgeWidth 70 m both sides of the ice<->water change, also the bay channel) =
   edge loops; open sea outside radius*0.9 = floe loops + breaking-ice one-shots. Distance to the edge = rings of 8 directions of OpenAt.
+- Only inside Cape Mercy's area: all weights fade out over the last 600 m of the floe field ([IceFloes] FieldRadius, 5 km), so other regions are silent.
 - Every loop plays as its own AudioSource (different pitch + start time). [Sound] keys: Enabled, Volume, WindVolume, FloeLoopVolume,
   EdgeVolume, CrackVolume, FloeBreakVolume, EdgeWidth, FadeSeconds, Crack/FloeBreak Min/MaxSeconds, Debug (zone weights in the log).
 - Pitfalls: the wav is big (17 MB); the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown).
