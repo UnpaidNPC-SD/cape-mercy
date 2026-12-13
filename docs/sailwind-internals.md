@@ -10,6 +10,8 @@ Facts only, no history. One fact lives in one place; topic files link here inste
   Wave weights (OceanUpdaterCrest windWaves and inertiaWaves) are recomputed every frame -> a one-time change is
   overwritten; only multiply the current value and write it back each frame (as Tamarack and WaveCalm do).
   Simple Tides applies to any region named "Region Medi" (-1.45...+0.35 m).
+- GameState.distanceToLand looks only at the registered IslandHorizon elements; an island without one counts as open
+  sea. Wind, the long swell (DCTInertiaUpdate), shore sounds and the Simple Tides tide (10 km range) all depend on it.
 - Port.ports is originally Port[34] (Refs.portCount), every slot taken (8 = Tamarack). Slot 7
   "Test Port" is used by Terra Incognita too -> NOT usable. New port: a slot above 34 with the Custom
   Island API (avoid 67, another mod uses it).
