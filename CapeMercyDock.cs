@@ -21,7 +21,7 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             _cfgOn = cfg.Bind("Dock", "Enabled", true, "Wooden posts at the edge of the port's ice, with a mooring bollard on top.");
-            _cfgPostTop = cfg.Bind("Dock", "PostHeight", 2.1f, "The tops of the posts are this many metres above the water (the bollard goes on it).");
+            _cfgPostTop = cfg.Bind("Dock", "PostHeight", 1.9f, "The tops of the posts are this many metres above the water (the bollard goes on it).");
             _cfgSpacing = cfg.Bind("Dock", "PostSpacing", 12f, "A post stands at the ice edge every this many metres.");
             _cfgBollard = cfg.Bind("Dock", "BollardTemplate", "dock_mooring M",
                 "Which of the game's mooring bollards is copied (start of the name; the log lists the kinds there are).");

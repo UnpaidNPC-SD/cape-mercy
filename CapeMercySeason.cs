@@ -60,7 +60,7 @@ namespace LampOilIsland
         {
             CfgOn = cfg.Bind("Season", "Enabled", true,
                 "Two seasons at Cape Mercy (winter / summer) by the game's date. Off = always full winter.");
-            CfgDays = cfg.Bind("Season", "DaysInYear", 92,
+            CfgDays = Dev.File.Bind("Season", "DaysInYear", 92,
                 "Length of the year in game days, used only when the Climate mod is NOT installed "
                 + "(same default as Climate: 92; Climate also allows 365). Minimum 8.");
             CfgUseClimate = cfg.Bind("Season", "FollowClimateMod", true,
@@ -69,9 +69,9 @@ namespace LampOilIsland
                 "For testing: -1 = by the date; 0..1 = fixed snow cover (0 = summer, 1 = winter).");
             CfgDayOffset = cfg.Bind("Season", "TestDayOffset", 0,
                 "For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date.");
-            CfgKey = cfg.Bind("Season", "ReportKey", KeyCode.None,
+            CfgKey = Dev.File.Bind("Season", "ReportKey", KeyCode.F7,
                 "For testing: this key writes the current season into the log (None = off).");
-            CapeMercySnow.BindConfig(cfg);
+            CapeMercySnow.BindConfig(Dev.File);
         }
 
         internal static void Tick()

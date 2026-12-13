@@ -88,7 +88,7 @@ namespace LampOilIsland
             _cfgIce = cfg.Bind("Ice", "IceTexture", "Ice002", "Picture of bare ice (cracks, patches, the ice edge). If missing, it is made in code.");
             _cfgIceBright = cfg.Bind("Ice", "IceBrightness", 1.0f, "Brightness of bare ice.");
             _cfgIceTile = cfg.Bind("Ice", "IceSize", 9f, "The bare ice picture repeats every this many metres.");
-            _cfgIceBlue = cfg.Bind("Ice", "IceBlueTint", 0.85f, "How much the bare ice picture is tinted blue (0 = original greenish, 1 = fully bluish).");
+            _cfgIceBlue = cfg.Bind("Ice", "IceBlueTint", 0.4f, "How much the bare ice picture is tinted blue (0 = original greenish, 1 = fully bluish).");
             _cfgRidge = cfg.Bind("Ice", "RidgeHeight", 1f, "Multiplier for the height of the pressure ridges and the ice walls along the channel (1 = at most about 4.5 m).");
             // The area cleared in the bay (the player's F9 points, in metres from the island's centre, x = east, z = north)
             _bayOpen = new[] { new Vector2(-171f, 162f), new Vector2(-108f, 216f), new Vector2(-54f, 171f), new Vector2(-135f, 171f) };
@@ -210,8 +210,8 @@ namespace LampOilIsland
         {
             _cfgTopIsland = cfg.Bind("Ice", "TopHeightAtIsland", 1.2f, "The top of the ice is this many metres above water next to the island.");
             _cfgTopEdge = cfg.Bind("Ice", "TopHeightAtEdge", 1.0f, "The top of the ice is this many metres above water at the ice sheet's outer edge.");
-            _cfgThickIsland = cfg.Bind("Ice", "ThicknessAtIsland", 3.5f, "Full thickness of the ice next to the island (metres).");
-            _cfgThickEdge = cfg.Bind("Ice", "ThicknessAtEdge", 3f, "Full thickness of the ice at the outer edge (metres).");
+            _cfgThickIsland = cfg.Bind("Ice", "ThicknessAtIsland", 6.5f, "Full thickness of the ice next to the island (metres).");
+            _cfgThickEdge = cfg.Bind("Ice", "ThicknessAtEdge", 6f, "Full thickness of the ice at the outer edge (metres).");
         }
 
         private struct Sample { public float top, surf, bottom, baseTop, open, chd, hl; }

@@ -24,7 +24,7 @@ namespace LampOilIsland
             _cfgSmokeSize = cfg.Bind("Smoke", "Size", 1.0f, "Size multiplier of the puffs (a puff starts at about the chimney's width and grows ~4x).");
             _cfgSmokeRise = cfg.Bind("Smoke", "RiseSpeed", 0.9f, "Upward speed of the smoke in m/s.");
             _cfgSmokeShade = cfg.Bind("Smoke", "Shade", 0.62f, "Grey level of the smoke (0 = black, 1 = white).");
-            _cfgSmokeAlpha = cfg.Bind("Smoke", "Opacity", 0.45f, "How thick the smoke looks (0..1).");
+            _cfgSmokeAlpha = cfg.Bind("Smoke", "Opacity", 0.9f, "How thick the smoke looks (0..1).");
             _cfgSmokeWind = cfg.Bind("Smoke", "WindDrift", 0.12f, "How strongly the wind bends the plume (0 = straight up).");
         }
 

@@ -49,19 +49,19 @@ namespace LampOilIsland
                 "Which game region is copied (Region Medi = Aestrin).");
             CfgRegionRadius = cfg.Bind("Environment", "RegionRadiusM", 8000f,
                 "Within this radius the game switches to the island's region (metres).");
-            CfgArctic = cfg.Bind("Environment", "ArcticLook", true,
+            CfgArctic = Dev.User.Bind("Environment", "ArcticLook", true,
                 "The island's region gets a cold, grey, misty look (otherwise it looks exactly like the copied region).");
-            CfgDesaturate = cfg.Bind("Environment", "ArcticDesaturation", 0.45f,
+            CfgDesaturate = Dev.User.Bind("Environment", "ArcticDesaturation", 0.45f,
                 "How much colour is taken out of the sky, fog, light and water (0 = none, 1 = fully grey).");
-            CfgCool = cfg.Bind("Environment", "ArcticCoolness", 0.6f,
+            CfgCool = Dev.User.Bind("Environment", "ArcticCoolness", 0.6f,
                 "How much colder (bluer) the light and colours are (0 = unchanged, 1 = strongly cold).");
-            CfgFog = cfg.Bind("Environment", "ArcticFogMultiplier", 1.6f,
+            CfgFog = Dev.User.Bind("Environment", "ArcticFogMultiplier", 1.6f,
                 "Fog density multiplier (1 = unchanged, 2 = twice as dense).");
-            CfgDim = cfg.Bind("Environment", "ArcticSunlight", 0.85f,
+            CfgDim = Dev.User.Bind("Environment", "ArcticSunlight", 0.85f,
                 "Strength of sunlight and sky light (1 = unchanged, smaller = duller, overcast light).");
             CfgWaterColor = cfg.Bind("Environment", "ArcticWaterColor", "#030A1F",
                 "The deep water colour the sea is pulled towards near the island (#RRGGBB).");
-            CfgWaterDark = cfg.Bind("Environment", "ArcticWaterAmount", 0.75f,
+            CfgWaterDark = Dev.User.Bind("Environment", "ArcticWaterAmount", 0.75f,
                 "How strongly the water is pulled towards that colour (0 = the region's own water, 1 = exactly that colour).");
         }
 

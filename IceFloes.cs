@@ -29,8 +29,8 @@ namespace LampOilIsland
         {
             CfgOn = cfg.Bind("IceFloes", "Enabled", true, "Whether there is an outer ice floe field.");
             CfgOuterR = cfg.Bind("IceFloes", "FieldRadius", 5000f, "Outer radius of the ice floe field in metres (5000 = a 10 km field).");
-            CfgDensity = cfg.Bind("IceFloes", "Density", 1f, "Multiplier for the ice cover (0.5 = about half as many floes).");
-            CfgThick = cfg.Bind("IceFloes", "Thickness", 2.8f, "Full thickness of the ice floes in metres (about 0.5 m stands out of the water).");
+            CfgDensity = cfg.Bind("IceFloes", "Density", 0.6f, "Multiplier for the ice cover (0.5 = about half as many floes).");
+            CfgThick = cfg.Bind("IceFloes", "Thickness", 5f, "Full thickness of the ice floes in metres (about 0.5 m stands out of the water).");
             _cfgSnow = cfg.Bind("IceFloes", "SnowTexture", "Snow007A", "Picture of the snow on top of the floes.");
             _cfgIce = cfg.Bind("IceFloes", "IceTexture", "Ice002", "Picture of the floes' sides (ice).");
             _cfgMixLarge = cfg.Bind("IceFloes", "MixLarge", 0.40f, "Share of the ice area: large, smooth, gently wavy floes.");

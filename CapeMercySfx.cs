@@ -42,13 +42,13 @@ namespace LampOilIsland
 
         internal static void BindConfig(ConfigFile cfg)
         {
-            _cfgOn = cfg.Bind("Sound", "Enabled", true, "Ice sounds (wind, ice cracks, floes). They play only on the ice and the sea, never on land.");
-            _cfgVolume = cfg.Bind("Sound", "Volume", 1f, "Master volume of all Cape Mercy ice sounds (0..1).");
-            _cfgWind = cfg.Bind("Sound", "WindVolume", 0.8f, "Wind on the ice sheet.");
-            _cfgFloes = cfg.Bind("Sound", "FloeLoopVolume", 0.7f, "Ambient ice loops in the floe field.");
-            _cfgEdge = cfg.Bind("Sound", "EdgeVolume", 0.7f, "Ice + ocean loops at the edge of the ice sheet.");
-            _cfgCrack = cfg.Bind("Sound", "CrackVolume", 0.9f, "Far ice cracks on the ice sheet.");
-            _cfgHit = cfg.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
+            _cfgOn = Dev.User.Bind("Sound", "Enabled", true, "Ice sounds (wind, ice cracks, floes). They play only on the ice and the sea, never on land.");
+            _cfgVolume = Dev.User.Bind("Sound", "Volume", 1f, "Master volume of all Cape Mercy ice sounds (0..1).");
+            _cfgWind = Dev.User.Bind("Sound", "WindVolume", 0.8f, "Wind on the ice sheet.");
+            _cfgFloes = Dev.User.Bind("Sound", "FloeLoopVolume", 0.7f, "Ambient ice loops in the floe field.");
+            _cfgEdge = Dev.User.Bind("Sound", "EdgeVolume", 0.7f, "Ice + ocean loops at the edge of the ice sheet.");
+            _cfgCrack = Dev.User.Bind("Sound", "CrackVolume", 0.9f, "Far ice cracks on the ice sheet.");
+            _cfgHit = Dev.User.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
             _cfgEdgeWidth = cfg.Bind("Sound", "EdgeWidth", 70f, "Metres from the ice edge (on both sides) over which the edge sound fades out.");
             _cfgFade = cfg.Bind("Sound", "FadeSeconds", 3f, "How slowly the zones fade into each other.");
             _cfgCrackMin = cfg.Bind("Sound", "CrackMinSeconds", 8f, "Shortest wait between ice cracks on the ice sheet.");

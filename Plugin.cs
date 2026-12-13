@@ -62,26 +62,27 @@ namespace LampOilIsland
         private void Awake()
         {
             Instance = this;
+            Dev.User = Config;
 
-            CfgValue = Config.Bind("Barrel", "Value", 12000,
+            CfgValue = Dev.File.Bind("Barrel", "Value", 12000,
                 "Base price of the lamp oil barrel. (For comparison: beer 200, rum 220, wine 300, mead 400, the small olive oil barrel 2400; "
                 + "the lamp oil barrel holds about ten times as much, so by volume it costs half as much.)");
-            CfgMass = Config.Bind("Barrel", "Weight", 0f,
+            CfgMass = Dev.File.Bind("Barrel", "Weight", 0f,
                 "Weight of the full barrel. 0 = automatic: empty barrel + as much oil as there is water in the water barrel (oil is 12% lighter).");
             // Key renamed from ProducerPortIndex (default 2 = Neverdin) so the old cfg value is dropped:
             // the test production is OFF by default, only Cape Mercy produces lamp oil.
-            CfgTestPort = Config.Bind("Test", "ProducerPortIndex2", -1,
+            CfgTestPort = Dev.File.Bind("Test", "ProducerPortIndex2", -1,
                 "Extra port that produces lamp oil, for testing only (0-33). -1 = none (default: only Cape Mercy produces it). "
                 + "2 = Neverdin (the starting island), 0 = Gold Rock City.");
-            CfgTestProduction = Config.Bind("Test", "Production", 3f,
+            CfgTestProduction = Dev.File.Bind("Test", "Production", 3f,
                 "Production of the test port (positive = it produces; other ports work with values around 1-6).");
-            CfgTestSupply = Config.Bind("Test", "StartingStock", 20f,
+            CfgTestSupply = Dev.File.Bind("Test", "StartingStock", 20f,
                 "Number of barrels in the test port at the start (only if it has none yet).");
-            CfgSpawnKey = Config.Bind("Test", "SpawnBarrelKey", KeyCode.F8,
+            CfgSpawnKey = Dev.File.Bind("Test", "SpawnBarrelKey", KeyCode.U,
                 "This key spawns a lamp oil barrel in front of the player (for testing).");
 
-            Island.BindConfig(Config);
-            CapeMercySeason.BindConfig(Config);
+            Island.BindConfig(Dev.File);
+            CapeMercySeason.BindConfig(Dev.User);
 
             try
             {

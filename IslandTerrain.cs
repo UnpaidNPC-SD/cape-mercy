@@ -42,7 +42,7 @@ namespace LampOilIsland
                 "Colourfulness of the land (except snow): 1 = original colours, 0 = fully grey, above 1 more vivid.");
             _cfgLandDark = cfg.Bind("Textures", "LandBrightness", 0.7f,
                 "Overall brightness of the land (except snow), multiplied by each layer's own brightness (smaller = darker).");
-            _cfgPatchShare = cfg.Bind("Textures", "PatchShare", 0.25f, "On what share of the tundra the Patch picture shows (0-1).");
+            _cfgPatchShare = cfg.Bind("Textures", "PatchShare", 0.5f, "On what share of the tundra the Patch picture shows (0-1).");
             _cfgMossShare = cfg.Bind("Textures", "MossShare2", 0.08f,
                 "On what share of the tundra the Moss picture shows (0-1; measured exactly, the report gives the real share).");
             _cfgMossSat = cfg.Bind("Textures", "MossSaturation", 0.85f,
