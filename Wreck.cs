@@ -413,6 +413,28 @@ namespace LampOilIsland
                     if (fallenGo != null && top != null) AddPiece(fallenGo.transform, pc.r.name + " (fallen)", top, mats, pc == mast);
                     made++;
                 }
+                // where the fallen piece really is (for the report): its renderers' bounds in island metres
+                if (fallenGo != null)
+                {
+                    Bounds fb = new Bounds(); bool fh = false; int fr = 0;
+                    foreach (Renderer rr in fallenGo.GetComponentsInChildren<Renderer>())
+                    {
+                        Bounds wb = rr.bounds; fr++;
+                        if (!fh) { fb = wb; fh = true; } else fb.Encapsulate(wb);
+                    }
+                    if (fh)
+                    {
+                        Vector3 lo = _root.InverseTransformPoint(fb.min), hi = _root.InverseTransformPoint(fb.max);
+                        Vector3 ce = _root.InverseTransformPoint(fb.center);
+                        float yawDeg = _cfgHeading.Value;
+                        float bear = (Mathf.Atan2(ce.x - x, ce.z - z) * Mathf.Rad2Deg + 360f) % 360f;
+                        notes.Add("fallen piece: " + fr + " renderers, centre island " + ce.x.ToString("F1") + ", " + ce.z.ToString("F1")
+                            + " (y " + ce.y.ToString("F1") + "), size " + fb.size.x.ToString("F1") + " x " + fb.size.y.ToString("F1") + " x " + fb.size.z.ToString("F1")
+                            + ", lowest " + Mathf.Min(lo.y, hi.y).ToString("F1") + " (ice " + iceY.ToString("F1") + "), lies " + ((bear - yawDeg + 360f) % 360f < 180f ? "on the starboard" : "on the port")
+                            + " side at bearing " + bear.ToString("F0") + " from the wreck's middle");
+                    }
+                    else notes.Add("fallen piece: NO renderers made");
+                }
                 stumpNote = "third mast stump from " + pieceFrom + " (" + made + " pieces) at " + (A(mastC) * sign).ToString("F1")
                     + ", deck " + deckY.ToString("F2") + " (" + deckFrom + "), broken " + _cfgStumpH.Value.ToString("F1") + " m above it; " + stumpNote;
             }
