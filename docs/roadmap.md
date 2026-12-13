@@ -19,6 +19,7 @@ Open tasks only, no progress log (history = git commit messages). Details of eac
 - In progress: horror wreck details.
 
 ## Climate / seasons (docs/seasons.md)
+- Village paths done (8 paths, game-tested).
 - Later: weather and own map, seasons.
 
 ## Economy (docs/economy.md)
