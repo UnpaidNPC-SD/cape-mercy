@@ -83,6 +83,7 @@ namespace LampOilIsland
 
             Island.BindConfig(Dev.File);
             CapeMercySeason.BindConfig(Dev.User);
+            ShopSurvey.BindConfig(Dev.File);
 
             try
             {
@@ -106,6 +107,7 @@ namespace LampOilIsland
             }
             Island.Tick();
             CapeMercySeason.Tick();
+            ShopSurvey.Tick();
         }
 
         // ------------------------------------------------------------ reflection helpers
@@ -400,6 +402,7 @@ namespace LampOilIsland
 
             try { WriteReport(); }
             catch (Exception e) { Logger.LogError("Error in the report: " + e); }
+            ShopSurvey.Run("game start");
 
             // Second round: if a trader boat loaded later, fix that one too.
             yield return new WaitForSeconds(60f);
