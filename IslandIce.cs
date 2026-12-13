@@ -272,6 +272,13 @@ namespace LampOilIsland
                  * Mathf.Clamp01((z - 90f) / 15f) * Mathf.Clamp01((ChannelCutZ + 25f - z) / 15f);
         }
 
+        // The shore-fast ice: the bay's dock strip is frozen to the shore and does NOT follow the tide (IceTide moves
+        // only the floating part); the dock, the houses and the showroom stand on it. A rectangle on the 4 m grid
+        // (straight tidal cracks): its east and west sides lie on land, so only short cracks run across the bay's
+        // ice west and east of the open water, at z = FastZ1.
+        internal const float FastX0 = -264f, FastX1 = 44f, FastZ0 = 0f, FastZ1 = 180f;
+        internal static bool IsFast(float x, float z) { return x > FastX0 && x < FastX1 && z > FastZ0 && z < FastZ1; }
+
         private static float IceSurface(float x, float z, float d, float edgeR, float chDist, float halfW, float bt, float hl)
         {
             float y = bt + 0.35f * (Fbm(x / 80f, z / 80f) - 0.5f);
@@ -358,8 +365,12 @@ namespace LampOilIsland
             var parent = new GameObject("Cape Mercy ice (uszo)");
             parent.transform.SetParent(root, false);
             parent.transform.localPosition = Vector3.zero;
+            // the bay's dock strip: frozen to the shore (IceTide does not move it)
+            var fastParent = new GameObject("Cape Mercy ice (shore-fast)");
+            fastParent.transform.SetParent(root, false);
+            fastParent.transform.localPosition = Vector3.zero;
 
-            int chunks = 0, cellsUsed = 0, tris = 0;
+            int chunks = 0, cellsUsed = 0, tris = 0, fastCells = 0, crackWalls = 0;
             var smp = new Sample[(CV + 2) * (CV + 2)];
             var used = new bool[(CV - 1) * (CV - 1)];
             for (int cj = 0; cj < nch; cj++)
@@ -375,134 +386,191 @@ namespace LampOilIsland
                             smp[j * (CV + 2) + i] = Eval(s, cx0 + (i - 1) * Step, cz0 + (j - 1) * Step);
                     Func<int, int, Sample> P = (i, j) => smp[(j + 1) * (CV + 2) + (i + 1)];
 
-                    // --- mesh: inside the grid cells the ice edge is cut along the "open water = 0.5" line
-                    // (marching squares), so the edge is a smooth line, not 4 m teeth. At the edge a vertical
-                    // ice wall goes down to the ice's bottom; below a flat bottom. Submesh 0: top, 1: wall + bottom.
-                    var mv = new List<Vector3>(); var mn = new List<Vector3>(); var muv = new List<Vector2>();
-                    var topTri = new List<int>(); var iceTri = new List<int>();
-                    int[] cT = new int[CV * CV], cB = new int[CV * CV];
-                    for (int q = 0; q < cT.Length; q++) { cT[q] = -1; cB[q] = -1; }
-                    var eT = new Dictionary<int, int>(); var eB = new Dictionary<int, int>();
-                    Func<int, int, Vector3> Nrm = (i, j) =>
-                        new Vector3(P(i - 1, j).surf - P(i + 1, j).surf, 2f * Step, P(i, j - 1).surf - P(i, j + 1).surf).normalized;
-                    // the terrain shader maps uv 0..1 onto the centres of the first and last texel of the control map
-                    // (texel i = chunk start + i * 2 m), so uv = local metres / chunk size: neighbouring chunks then
-                    // sample the same place at their shared edge (no seam)
-                    Func<float, float, Vector2> CtlUv = (lx, lz) => new Vector2(lx / Chunk, lz / Chunk);
-                    Func<int, int, bool, int> Corner = (i, j, top) =>
+                    // two meshes per chunk: 0 = floating ice (follows the tide), 1 = the shore-fast dock strip
+                    bool chunkHasFast = cx0 < FastX1 && cx0 + Chunk > FastX0 && cz0 < FastZ1 && cz0 + Chunk > FastZ0;
+                    var meshes = new Mesh[2];
+                    for (int grp = 0; grp < 2; grp++)
                     {
-                        int[] arr = top ? cT : cB; int k = j * CV + i;
-                        if (arr[k] >= 0) return arr[k];
-                        Sample p = P(i, j); float lx = i * Step, lz = j * Step;
-                        arr[k] = mv.Count;
-                        mv.Add(new Vector3(lx, top ? p.surf : p.bottom, lz));
-                        mn.Add(top ? Nrm(i, j) : Vector3.down);
-                        muv.Add(top ? CtlUv(lx, lz) : new Vector2((cx0 + lx) / itile, (cz0 + lz) / itile));
-                        return arr[k];
-                    };
-                    // intersection of the grid edge (i1,j1)-(i2,j2) with the 0.5 line
-                    Func<int, int, int, int, float> Cross = (i1, j1, i2, j2) =>
-                    {
-                        float o1 = P(i1, j1).open, o2 = P(i2, j2).open;
-                        return Mathf.Clamp((0.5f - o1) / (o2 - o1), 0.02f, 0.98f);
-                    };
-                    Func<int, int, int, int, bool, int> EdgePt = (i1, j1, i2, j2, top) =>
-                    {
-                        // key: the smaller end point + direction (horizontal / vertical edge)
-                        int ia = Math.Min(i1, i2), ja = Math.Min(j1, j2);
-                        int key = (ja * CV + ia) * 2 + (j1 == j2 ? 0 : 1);
-                        var map = top ? eT : eB;
-                        int idx;
-                        if (map.TryGetValue(key, out idx)) return idx;
-                        float t = Cross(i1, j1, i2, j2);
-                        Sample a = P(i1, j1), b = P(i2, j2);
-                        float lx = Mathf.Lerp(i1, i2, t) * Step, lz = Mathf.Lerp(j1, j2, t) * Step;
-                        idx = mv.Count;
-                        mv.Add(new Vector3(lx, top ? Mathf.Lerp(a.surf, b.surf, t) : Mathf.Lerp(a.bottom, b.bottom, t), lz));
-                        mn.Add(top ? Vector3.Lerp(Nrm(i1, j1), Nrm(i2, j2), t).normalized : Vector3.down);
-                        muv.Add(top ? CtlUv(lx, lz) : new Vector2((cx0 + lx) / itile, (cz0 + lz) / itile));
-                        map[key] = idx;
-                        return idx;
-                    };
+                    bool fastGrp = grp == 1;
+                    if (fastGrp && !chunkHasFast) continue;
 
-                    int nUsed = 0;
-                    var polyT = new List<int>(8); var polyB = new List<int>(8); var isEdge = new List<bool>(8); var outD = new List<Vector3>(8);
-                    int[] ci4 = { 0, 1, 1, 0 }, cj4 = { 0, 0, 1, 1 };   // the cell's corners, counter-clockwise
-                    for (int j = 0; j < CV - 1; j++)
-                        for (int i = 0; i < CV - 1; i++)
+                        // --- mesh: inside the grid cells the ice edge is cut along the "open water = 0.5" line
+                        // (marching squares), so the edge is a smooth line, not 4 m teeth. At the edge a vertical
+                        // ice wall goes down to the ice's bottom; below a flat bottom. Submesh 0: top, 1: wall + bottom.
+                        var mv = new List<Vector3>(); var mn = new List<Vector3>(); var muv = new List<Vector2>();
+                        var topTri = new List<int>(); var iceTri = new List<int>();
+                        int[] cT = new int[CV * CV], cB = new int[CV * CV];
+                        for (int q = 0; q < cT.Length; q++) { cT[q] = -1; cB[q] = -1; }
+                        var eT = new Dictionary<int, int>(); var eB = new Dictionary<int, int>();
+                        Func<int, int, Vector3> Nrm = (i, j) =>
+                            new Vector3(P(i - 1, j).surf - P(i + 1, j).surf, 2f * Step, P(i, j - 1).surf - P(i, j + 1).surf).normalized;
+                        // the terrain shader maps uv 0..1 onto the centres of the first and last texel of the control map
+                        // (texel i = chunk start + i * 2 m), so uv = local metres / chunk size: neighbouring chunks then
+                        // sample the same place at their shared edge (no seam)
+                        Func<float, float, Vector2> CtlUv = (lx, lz) => new Vector2(lx / Chunk, lz / Chunk);
+                        Func<int, int, bool, int> Corner = (i, j, top) =>
                         {
-                            bool anyIn = false, underLand = true;
-                            for (int c = 0; c < 4; c++)
+                            int[] arr = top ? cT : cB; int k = j * CV + i;
+                            if (arr[k] >= 0) return arr[k];
+                            Sample p = P(i, j); float lx = i * Step, lz = j * Step;
+                            arr[k] = mv.Count;
+                            mv.Add(new Vector3(lx, top ? p.surf : p.bottom, lz));
+                            mn.Add(top ? Nrm(i, j) : Vector3.down);
+                            muv.Add(top ? CtlUv(lx, lz) : new Vector2((cx0 + lx) / itile, (cz0 + lz) / itile));
+                            return arr[k];
+                        };
+                        // intersection of the grid edge (i1,j1)-(i2,j2) with the 0.5 line
+                        Func<int, int, int, int, float> Cross = (i1, j1, i2, j2) =>
+                        {
+                            float o1 = P(i1, j1).open, o2 = P(i2, j2).open;
+                            return Mathf.Clamp((0.5f - o1) / (o2 - o1), 0.02f, 0.98f);
+                        };
+                        Func<int, int, int, int, bool, int> EdgePt = (i1, j1, i2, j2, top) =>
+                        {
+                            // key: the smaller end point + direction (horizontal / vertical edge)
+                            int ia = Math.Min(i1, i2), ja = Math.Min(j1, j2);
+                            int key = (ja * CV + ia) * 2 + (j1 == j2 ? 0 : 1);
+                            var map = top ? eT : eB;
+                            int idx;
+                            if (map.TryGetValue(key, out idx)) return idx;
+                            float t = Cross(i1, j1, i2, j2);
+                            Sample a = P(i1, j1), b = P(i2, j2);
+                            float lx = Mathf.Lerp(i1, i2, t) * Step, lz = Mathf.Lerp(j1, j2, t) * Step;
+                            idx = mv.Count;
+                            mv.Add(new Vector3(lx, top ? Mathf.Lerp(a.surf, b.surf, t) : Mathf.Lerp(a.bottom, b.bottom, t), lz));
+                            mn.Add(top ? Vector3.Lerp(Nrm(i1, j1), Nrm(i2, j2), t).normalized : Vector3.down);
+                            muv.Add(top ? CtlUv(lx, lz) : new Vector2((cx0 + lx) / itile, (cz0 + lz) / itile));
+                            map[key] = idx;
+                            return idx;
+                        };
+
+                        int nUsed = 0;
+                        var polyT = new List<int>(8); var polyB = new List<int>(8); var isEdge = new List<bool>(8); var outD = new List<Vector3>(8);
+                        int[] ci4 = { 0, 1, 1, 0 }, cj4 = { 0, 0, 1, 1 };   // the cell's corners, counter-clockwise
+                        for (int j = 0; j < CV - 1; j++)
+                            for (int i = 0; i < CV - 1; i++)
                             {
-                                Sample p = P(i + ci4[c], j + cj4[c]);
-                                if (p.open < 0.5f) anyIn = true;
-                                if (!(p.hl > p.surf + 0.5f)) underLand = false;
-                            }
-                            if (!anyIn || underLand) continue;
-                            nUsed++;
-                            polyT.Clear(); polyB.Clear(); isEdge.Clear(); outD.Clear();
-                            for (int c = 0; c < 4; c++)
-                            {
-                                int ia = i + ci4[c], ja = j + cj4[c], ib = i + ci4[(c + 1) % 4], jb = j + cj4[(c + 1) % 4];
-                                bool inA = P(ia, ja).open < 0.5f, inB = P(ib, jb).open < 0.5f;
-                                if (inA) { polyT.Add(Corner(ia, ja, true)); polyB.Add(Corner(ia, ja, false)); isEdge.Add(false); outD.Add(Vector3.zero); }
-                                if (inA != inB)
+                                // the cell belongs to this mesh (floating / shore-fast)?
+                                float ccx = cx0 + (i + 0.5f) * Step, ccz = cz0 + (j + 0.5f) * Step;
+                                if (chunkHasFast && IsFast(ccx, ccz) != fastGrp) continue;
+                                bool anyIn = false, underLand = true;
+                                for (int c = 0; c < 4; c++)
                                 {
-                                    polyT.Add(EdgePt(ia, ja, ib, jb, true)); polyB.Add(EdgePt(ia, ja, ib, jb, false)); isEdge.Add(true);
-                                    // direction pointing from the ice towards the water
-                                    Vector3 od = new Vector3(ib - ia, 0f, jb - ja);
-                                    outD.Add(inA ? od : -od);
+                                    Sample p = P(i + ci4[c], j + cj4[c]);
+                                    if (p.open < 0.5f) anyIn = true;
+                                    if (!(p.hl > p.surf + 0.5f)) underLand = false;
+                                }
+                                if (!anyIn || underLand) continue;
+                                nUsed++;
+                                polyT.Clear(); polyB.Clear(); isEdge.Clear(); outD.Clear();
+                                for (int c = 0; c < 4; c++)
+                                {
+                                    int ia = i + ci4[c], ja = j + cj4[c], ib = i + ci4[(c + 1) % 4], jb = j + cj4[(c + 1) % 4];
+                                    bool inA = P(ia, ja).open < 0.5f, inB = P(ib, jb).open < 0.5f;
+                                    if (inA) { polyT.Add(Corner(ia, ja, true)); polyB.Add(Corner(ia, ja, false)); isEdge.Add(false); outD.Add(Vector3.zero); }
+                                    if (inA != inB)
+                                    {
+                                        polyT.Add(EdgePt(ia, ja, ib, jb, true)); polyB.Add(EdgePt(ia, ja, ib, jb, false)); isEdge.Add(true);
+                                        // direction pointing from the ice towards the water
+                                        Vector3 od = new Vector3(ib - ia, 0f, jb - ja);
+                                        outD.Add(inA ? od : -od);
+                                    }
+                                }
+                                int n = polyT.Count;
+                                if (n < 3) continue;
+                                // top (facing up) and bottom (facing down)
+                                for (int k = 1; k < n - 1; k++)
+                                {
+                                    topTri.Add(polyT[0]); topTri.Add(polyT[k + 1]); topTri.Add(polyT[k]);
+                                    iceTri.Add(polyB[0]); iceTri.Add(polyB[k]); iceTri.Add(polyB[k + 1]);
+                                }
+                                // wall: between two consecutive intersections the polygon runs along the water side
+                                for (int k = 0; k < n; k++)
+                                {
+                                    int k2 = (k + 1) % n;
+                                    if (!isEdge[k] || !isEdge[k2]) continue;
+                                    Vector3 t0 = mv[polyT[k]], t1 = mv[polyT[k2]], b0 = mv[polyB[k]], b1 = mv[polyB[k2]];
+                                    Vector3 dir = t1 - t0; dir.y = 0f;
+                                    if (dir.sqrMagnitude < 1e-6f) continue;
+                                    Vector3 outN = new Vector3(dir.z, 0f, -dir.x).normalized;
+                                    // the wall should face the water (otherwise it is dark and shows from behind)
+                                    bool flip = Vector3.Dot(outN, outD[k] + outD[k2]) < 0f;
+                                    if (flip) outN = -outN;
+                                    int w = mv.Count;
+                                    mv.Add(t0); mv.Add(t1); mv.Add(b0); mv.Add(b1);
+                                    for (int q = 0; q < 4; q++) mn.Add(outN);
+                                    // horizontal texture coordinate along the wall's direction (no stretching)
+                                    bool alongX = Mathf.Abs(dir.x) >= Mathf.Abs(dir.z);
+                                    float u0 = (alongX ? cx0 + t0.x : cz0 + t0.z) / itile, u1 = (alongX ? cx0 + t1.x : cz0 + t1.z) / itile;
+                                    muv.Add(new Vector2(u0, t0.y / itile)); muv.Add(new Vector2(u1, t1.y / itile));
+                                    muv.Add(new Vector2(u0, b0.y / itile)); muv.Add(new Vector2(u1, b1.y / itile));
+                                    if (!flip)
+                                    {
+                                        iceTri.Add(w); iceTri.Add(w + 1); iceTri.Add(w + 2);
+                                        iceTri.Add(w + 1); iceTri.Add(w + 3); iceTri.Add(w + 2);
+                                    }
+                                    else
+                                    {
+                                        iceTri.Add(w); iceTri.Add(w + 2); iceTri.Add(w + 1);
+                                        iceTri.Add(w + 1); iceTri.Add(w + 2); iceTri.Add(w + 3);
+                                    }
+                                }
+                                // tidal crack: where the neighbouring cell belongs to the other part, an ice wall from the
+                                // top down to the bottom along the shared cell edge (facing the other part), so no gap
+                                // shows when the floating ice is higher or lower than the shore-fast strip
+                                if (!chunkHasFast) continue;
+                                for (int c = 0; c < 4; c++)
+                                {
+                                    int ia = i + ci4[c], ja = j + cj4[c], ib = i + ci4[(c + 1) % 4], jb = j + cj4[(c + 1) % 4];
+                                    // towards the neighbour across this edge (one of +-x, +-z)
+                                    Vector3 toN = new Vector3((ia + ib) - (2 * i + 1), 0f, (ja + jb) - (2 * j + 1));
+                                    if (IsFast(ccx + toN.x * Step, ccz + toN.z * Step) == fastGrp) continue;
+                                    bool inA = P(ia, ja).open < 0.5f, inB = P(ib, jb).open < 0.5f;
+                                    int ta = -1, tb = -1, ba = -1, bb = -1;
+                                    if (inA) { ta = Corner(ia, ja, true); ba = Corner(ia, ja, false); }
+                                    if (inA != inB)
+                                    {
+                                        int te = EdgePt(ia, ja, ib, jb, true), be = EdgePt(ia, ja, ib, jb, false);
+                                        if (inA) { tb = te; bb = be; } else { ta = te; ba = be; }
+                                    }
+                                    if (inB) { tb = Corner(ib, jb, true); bb = Corner(ib, jb, false); }
+                                    if (ta < 0 || tb < 0) continue;
+                                    Vector3 t0 = mv[ta], t1 = mv[tb], b0 = mv[ba], b1 = mv[bb];
+                                    int w = mv.Count;
+                                    mv.Add(t0); mv.Add(t1); mv.Add(b0); mv.Add(b1);
+                                    for (int q = 0; q < 4; q++) mn.Add(toN);
+                                    bool alongX = toN.z != 0f;
+                                    float u0 = (alongX ? cx0 + t0.x : cz0 + t0.z) / itile, u1 = (alongX ? cx0 + t1.x : cz0 + t1.z) / itile;
+                                    muv.Add(new Vector2(u0, t0.y / itile)); muv.Add(new Vector2(u1, t1.y / itile));
+                                    muv.Add(new Vector2(u0, b0.y / itile)); muv.Add(new Vector2(u1, b1.y / itile));
+                                    // Unity: the front face's normal is Cross(b - a, c - a)
+                                    if (Vector3.Dot(Vector3.Cross(t1 - t0, b0 - t0), toN) > 0f)
+                                    {
+                                        iceTri.Add(w); iceTri.Add(w + 1); iceTri.Add(w + 2);
+                                        iceTri.Add(w + 1); iceTri.Add(w + 3); iceTri.Add(w + 2);
+                                    }
+                                    else
+                                    {
+                                        iceTri.Add(w); iceTri.Add(w + 2); iceTri.Add(w + 1);
+                                        iceTri.Add(w + 1); iceTri.Add(w + 2); iceTri.Add(w + 3);
+                                    }
+                                    crackWalls++;
                                 }
                             }
-                            int n = polyT.Count;
-                            if (n < 3) continue;
-                            // top (facing up) and bottom (facing down)
-                            for (int k = 1; k < n - 1; k++)
-                            {
-                                topTri.Add(polyT[0]); topTri.Add(polyT[k + 1]); topTri.Add(polyT[k]);
-                                iceTri.Add(polyB[0]); iceTri.Add(polyB[k]); iceTri.Add(polyB[k + 1]);
-                            }
-                            // wall: between two consecutive intersections the polygon runs along the water side
-                            for (int k = 0; k < n; k++)
-                            {
-                                int k2 = (k + 1) % n;
-                                if (!isEdge[k] || !isEdge[k2]) continue;
-                                Vector3 t0 = mv[polyT[k]], t1 = mv[polyT[k2]], b0 = mv[polyB[k]], b1 = mv[polyB[k2]];
-                                Vector3 dir = t1 - t0; dir.y = 0f;
-                                if (dir.sqrMagnitude < 1e-6f) continue;
-                                Vector3 outN = new Vector3(dir.z, 0f, -dir.x).normalized;
-                                // the wall should face the water (otherwise it is dark and shows from behind)
-                                bool flip = Vector3.Dot(outN, outD[k] + outD[k2]) < 0f;
-                                if (flip) outN = -outN;
-                                int w = mv.Count;
-                                mv.Add(t0); mv.Add(t1); mv.Add(b0); mv.Add(b1);
-                                for (int q = 0; q < 4; q++) mn.Add(outN);
-                                // horizontal texture coordinate along the wall's direction (no stretching)
-                                bool alongX = Mathf.Abs(dir.x) >= Mathf.Abs(dir.z);
-                                float u0 = (alongX ? cx0 + t0.x : cz0 + t0.z) / itile, u1 = (alongX ? cx0 + t1.x : cz0 + t1.z) / itile;
-                                muv.Add(new Vector2(u0, t0.y / itile)); muv.Add(new Vector2(u1, t1.y / itile));
-                                muv.Add(new Vector2(u0, b0.y / itile)); muv.Add(new Vector2(u1, b1.y / itile));
-                                if (!flip)
-                                {
-                                    iceTri.Add(w); iceTri.Add(w + 1); iceTri.Add(w + 2);
-                                    iceTri.Add(w + 1); iceTri.Add(w + 3); iceTri.Add(w + 2);
-                                }
-                                else
-                                {
-                                    iceTri.Add(w); iceTri.Add(w + 2); iceTri.Add(w + 1);
-                                    iceTri.Add(w + 1); iceTri.Add(w + 2); iceTri.Add(w + 3);
-                                }
-                            }
-                        }
-                    if (nUsed == 0) continue;
-                    chunks++; cellsUsed += nUsed;
-                    tris += (topTri.Count + iceTri.Count) / 3;
-                    var topMesh = new Mesh { name = "cape mercy ice" };
-                    topMesh.SetVertices(mv); topMesh.SetNormals(mn); topMesh.SetUVs(0, muv);
-                    topMesh.subMeshCount = 2;
-                    topMesh.SetTriangles(topTri, 0);
-                    topMesh.SetTriangles(iceTri, 1);
-                    topMesh.RecalculateBounds();
+                        if (nUsed == 0) continue;
+                        cellsUsed += nUsed;
+                        if (fastGrp) fastCells += nUsed;
+                        tris += (topTri.Count + iceTri.Count) / 3;
+                        var topMesh = new Mesh { name = fastGrp ? "cape mercy ice (shore-fast)" : "cape mercy ice" };
+                        topMesh.SetVertices(mv); topMesh.SetNormals(mn); topMesh.SetUVs(0, muv);
+                        topMesh.subMeshCount = 2;
+                        topMesh.SetTriangles(topTri, 0);
+                        topMesh.SetTriangles(iceTri, 1);
+                        topMesh.RecalculateBounds();
+                        meshes[grp] = topMesh;
+                    }
+                    if (meshes[0] == null && meshes[1] == null) continue;
+                    chunks++;
 
                     // --- mixing the top's layers (a 2 m colour map for the chunk)
                     var ctl = new Color32[CR * CR];
@@ -552,22 +620,27 @@ namespace LampOilIsland
                         topMat.mainTextureOffset = new Vector2(cx0 / stile, cz0 / stile);
                     }
 
-                    var go = new GameObject("ice " + ci + "_" + cj);
-                    go.layer = 14;
-                    go.transform.SetParent(parent.transform, false);
-                    go.transform.localPosition = new Vector3(cx0, 0f, cz0);
-                    go.AddComponent<MeshFilter>().sharedMesh = topMesh;
-                    var mr = go.AddComponent<MeshRenderer>();
-                    mr.sharedMaterials = new[] { topMat, bottomMat ?? topMat };
-                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                    go.AddComponent<MeshCollider>().sharedMesh = topMesh;
+                    for (int grp = 0; grp < 2; grp++)
+                    {
+                        if (meshes[grp] == null) continue;
+                        var go = new GameObject("ice " + ci + "_" + cj + (grp == 1 ? " shore-fast" : ""));
+                        go.layer = 14;
+                        go.transform.SetParent(grp == 1 ? fastParent.transform : parent.transform, false);
+                        go.transform.localPosition = new Vector3(cx0, 0f, cz0);
+                        go.AddComponent<MeshFilter>().sharedMesh = meshes[grp];
+                        var mr = go.AddComponent<MeshRenderer>();
+                        mr.sharedMaterials = new[] { topMat, bottomMat ?? topMat };
+                        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                        go.AddComponent<MeshCollider>().sharedMesh = meshes[grp];
+                    }
                 }
 
             float iceKm2 = cellsUsed * Step * Step / 1e6f;
             return "ice sheet (floating): radius " + s.R.ToString("F0") + " m, about " + iceKm2.ToString("F1") + " km2, " + chunks + " chunks, "
                 + tris + " triangles; height " + _cfgTopIsland.Value.ToString("F1") + " -> " + _cfgTopEdge.Value.ToString("F1")
                 + " m, thickness " + _cfgThickIsland.Value.ToString("F1") + " -> " + _cfgThickEdge.Value.ToString("F1")
-                + " m; channel " + (ChannelHalfW * 2f).ToString("F0") + " m; cut out round " + s.holes.Count + " other islands; shader: "
+                + " m; channel " + (ChannelHalfW * 2f).ToString("F0") + " m; shore-fast dock strip " + (fastCells * Step * Step / 1e4f).ToString("F1")
+                + " ha (does not follow the tide), tidal crack " + crackWalls + " wall pieces (both sides); cut out round " + s.holes.Count + " other islands; shader: "
                 + (tsh != null ? tsh.name : "Standard (egyszeru)") + "; jegkep: " + (bf != null ? System.IO.Path.GetFileName(bf) : "kodbol")
                 + "; " + sw.ElapsedMilliseconds + " ms";
         }
