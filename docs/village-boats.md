@@ -28,7 +28,7 @@
   orange spine tips / dark tips; legs ~1.1 m across; Build(scale)). Offline pictures: `-- crabtrap` -> rajzok\rakcsapda.png,
   `-- kingcrab` -> rajzok\kiralyrak.png (ModelPicture = the whaleboat's 6-view drawer, now shared). Game: TradeHouse.SmallModels.cs
   TriModel(parent, name, tris, pos, rot, mat, tile, shadows) = reusable; CrabDecor from BuildVillage. TEMPORARY places inside the
-  net racks' arc: [Village] CrabTraps "x,z,yaw,stack" ("-156.8,130.2,40,2; -159.5,134.6,70,1; -158.4,127.6,15,1": the bottom
+  net racks' arc [MOVED 2026-12-13, user: not wanted there]: now two heaps on the dock ice ([Village] CrabTraps2 / KingCrabs2, x -141 and -103, z ~140, between the lantern posts and the ice edge). Old format: CrabTraps "x,z,yaw,stack" (the bottom
   pot of each place has the rope + buoy, upper ones turned a few deg), KingCrabs "x,z,heading" ("-155.6,132.8,200"),
   KingCrabScale 1. One box collider per pot stack; rocks skip 2 m / 1.5 m round them.
 - Fish house, trading house, boathouse: tested in the game by the user (2026-12-12, OK, "jöhet a bálnafeldolgozó").

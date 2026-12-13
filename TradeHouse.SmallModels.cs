@@ -9,7 +9,7 @@ namespace LampOilIsland
     // Small decoration models built from pure C# triangle lists (BoatTri): the old-style crab pot (CrabTrapModel.cs) and
     // the red king crab (KingCrabModel.cs). Offline pictures: tools\BuildingCheck "crabtrap" / "kingcrab".
     // TriModel = the reusable part: one mesh per material, box-projected uvs, looks only.
-    // Places ([Village] CrabTraps / KingCrabs) are TEMPORARY (inside the net racks' arc) until the user picks them.
+    // Places ([Village] CrabTraps2 / KingCrabs2): two heaps of pots on the dock ice.
     internal static partial class TradeHouse
     {
         private static ConfigEntry<string> _cfgCrabTraps, _cfgKingCrabs;
@@ -20,10 +20,12 @@ namespace LampOilIsland
 
         private static void BindSmallModelsConfig(ConfigFile cfg)
         {
-            _cfgCrabTraps = cfg.Bind("Village", "CrabTraps", "-156.8,130.2,40,2; -159.5,134.6,70,1; -158.4,127.6,15,1",
-                "Old-style wooden crab pots (decoration): 'x,z,yaw,stack; ...' (island metres; yaw 0 = the pot runs east-west; stack = how many pots on top of each other, the bottom one with its coiled rope and buoy). Temporary places inside the net racks' arc.");
-            _cfgKingCrabs = cfg.Bind("Village", "KingCrabs", "-155.6,132.8,200",
-                "Red king crabs (decoration): 'x,z,heading; ...' (heading = where it looks, 0 = north). Temporary place beside the crab pots.");
+            _cfgCrabTraps = cfg.Bind("Village", "CrabTraps2",
+                "-141.0,140.0,3,3; -139.8,140.4,-4,2; -140.3,138.9,88,2; -142.2,139.6,92,1; -138.9,138.8,12,1; "
+                + "-103.0,141.0,-6,3; -101.8,140.6,5,2; -102.4,139.5,86,2; -104.2,140.2,95,1",
+                "Old-style wooden crab pots (decoration): 'x,z,yaw,stack; ...' (island metres; yaw 0 = the pot runs east-west; stack = how many pots on top of each other, the bottom one with its coiled rope and buoy). Two heaps on the dock ice, between the lantern posts and the ice edge (user: not inside the net racks' arc).");
+            _cfgKingCrabs = cfg.Bind("Village", "KingCrabs2", "-139.6,137.4,200",
+                "Red king crabs (decoration): 'x,z,heading; ...' (heading = where it looks, 0 = north). Beside the west crab pot heap on the dock.");
             _cfgKingCrabScale = cfg.Bind("Village", "KingCrabScale", 1.0f, "Size of the king crabs (1 = a big male: shell ~24 cm, legs ~1.1 m across).");
             _crabTraps.Clear();
             foreach (string part in (_cfgCrabTraps.Value ?? "").Split(';'))
