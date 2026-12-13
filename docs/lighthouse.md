@@ -25,3 +25,4 @@
   At night (Sun.sun.localTime, [Lighthouse] LightOnHour 19 / LightOffHour 6) lens glows, point light, 2 turning beams.
   The report lists the game's own LighthouseHalo objects (maybe copy their glow later).
 - Lighthouse light: the user is happy with the current state ("jelenleg jó") - far glow / beams as in round 5.
+- Round 6: the far glow/flash had NO distance limit (seen from Neverdin). Now [Lighthouse] GlareMaxDistance (6000 game units) and it fades out by 1.4x of it.

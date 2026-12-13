@@ -26,6 +26,7 @@ namespace LampOilIsland
         private static ConfigEntry<Color> _cfgStripeColor;
         private static ConfigEntry<float> _cfgWallTile, _cfgBaseTile, _cfgBeamBright, _cfgGlare, _cfgGlareBright;
         private static Transform _glare, _lamp;
+        private static ConfigEntry<float> _cfgGlareMax;
         private static Material _glareMat;
 
         // the shaft: radius 4.0 m at the ground, 2.55 m under the cornice at 16 m
@@ -53,6 +54,8 @@ namespace LampOilIsland
             _cfgBeamBright = cfg.Bind("Lighthouse", "BeamBrightness2", 1f, "Brightness of the beams (1 = default, faint; 2 = twice as bright).");
             _cfgGlare = cfg.Bind("Lighthouse", "GlareSize3", 0.6f,
                 "The far glow of the lamp: it is always at least this big (degrees of the view), so it can be seen from far away. 0 = no glow.");
+            _cfgGlareMax = cfg.Bind("Lighthouse", "GlareMaxDistance", 6000f,
+                "The far glow/flash is seen up to this distance (game units), fading out by 1.4x of it.");
             _cfgGlareBright = cfg.Bind("Lighthouse", "GlareBrightness2", 1f, "Brightness of the far glow (1 = default).");
             _cfgGlareGame = cfg.Bind("Lighthouse", "GlareUseGameHalo2", true,
                 "true = the beams and the far glow use a copy of the game's own lighthouse halo material (fog does not hide it); false = our own additive one.");
@@ -691,7 +694,10 @@ namespace LampOilIsland
                 flash = flash * flash * (3f - 2f * flash);
             }
             float near = Mathf.Clamp01((dist - 40f) / 80f);   // close up the lamp itself is seen, not a glow
-            float vis = night * near * _occl;
+            // far limit: fully visible up to GlareMaxDistance, fading to nothing at 1.4x that (so not seen from other islands)
+            float maxD = Mathf.Max(500f, _cfgGlareMax.Value);
+            float far = 1f - Mathf.Clamp01((dist - maxD) / (0.4f * maxD));
+            float vis = night * near * _occl * far;
             if (vis <= 0.005f) { if (_glare.gameObject.activeSelf) _glare.gameObject.SetActive(false); return; }
             if (!_glare.gameObject.activeSelf) _glare.gameObject.SetActive(true);
 
