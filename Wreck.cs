@@ -189,10 +189,7 @@ namespace LampOilIsland
                 if (why == null)
                     foreach (Material mt in rr.sharedMaterials)
                         if (mt != null && mt.name.StartsWith("Default-Material")) { why = "helper"; nSkipRx++; break; }
-                // the game's hull damage overlay (shows as a white blob when copied; the plain hull is copied anyway)
-                if (why == null)
-                    foreach (Material mt in rr.sharedMaterials)
-                        if (mt != null && mt.name.StartsWith("damage", StringComparison.OrdinalIgnoreCase)) { why = "damage overlay"; nSkipRx++; break; }
+
 
                 Matrix4x4 m = inv * rr.transform.localToWorldMatrix;
                 Bounds b = new Bounds(); bool has = false;
