@@ -43,3 +43,7 @@
   NEW (to be tested) DECK SNOW (WreckSnow.cs, after the ridge): rays every 0.5 m from above onto the hull's colliders; flat-ish hits
   (normal.y > 0.8) get a thin patchy snow mesh (noise edge, deeper on the low side), 0.02 m over the surface, no collider.
   [Wreck] DeckSnow, DeckSnowDepth 0.16, DeckSnowCover 0.65. Report: "deck snow: ... ray hits ... triangles". Not yet: snow on rails/yards.
+  Game round 5 (user: ridge reaches into the hull, deck snow looked like paper cut-outs): the ridge outline is now MEASURED: rays inwards
+  from outside at 0.5/1.1/1.8/2.6 m over the ice (hull colliders), widest taken, 33 stations stern..bow, left/right separately (list);
+  the ridge's inner edge starts at that line (low there, crest ~0.5 m out). Deck snow: grid 0.35 m, soft 0.4-wide thinning band instead of a
+  hard noise edge. (to be tested) [Wreck] IceRidgeHullFit is no longer used.

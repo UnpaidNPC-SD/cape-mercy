@@ -482,14 +482,43 @@ namespace LampOilIsland
             {
                 try
                 {
-                    Bounds hb2 = hullP != null ? hullP.b : B;
-                    float k2 = Mathf.Abs(sc.x);
-                    float lenA = (alongX ? hb2.size.x : hb2.size.z) * k2 * (hullP != null ? 1f : 0.75f);
-                    float widA = (alongX ? hb2.size.z : hb2.size.x) * k2 * _cfgHullFit.Value;
-                    float offA = (A(hb2.center) - A(B.center)) * sign * k2;   // hull middle ahead of the whole box's middle (bowsprit)
+                    // measure the hull's outline at the ice: rays inwards from outside at four heights above the ice, widest taken
                     float hr = _cfgHeading.Value * Mathf.Deg2Rad;
-                    float cxr = x + Mathf.Sin(hr) * offA, czr = z + Mathf.Cos(hr) * offA;
-                    notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, cxr, czr, _cfgHeading.Value, 0.5f * lenA, 0.5f * widA,
+                    Vector3 fw3 = new Vector3(Mathf.Sin(hr), 0f, Mathf.Cos(hr)), rt3 = new Vector3(Mathf.Cos(hr), 0f, -Mathf.Sin(hr));
+                    float[] hs = { 0.5f, 1.1f, 1.8f, 2.6f };
+                    Transform frT = frame.transform;
+                    Func<Vector3, Vector3, float, float> Cast = (o, d, maxD) =>
+                    {
+                        float bd = -1f;
+                        foreach (RaycastHit h in Physics.RaycastAll(_root.TransformPoint(o), _root.TransformDirection(d), maxD, 1 << 14, QueryTriggerInteraction.Ignore))
+                            if (h.collider.transform.IsChildOf(frT) && (bd < 0f || h.distance < bd)) bd = h.distance;
+                        return bd;
+                    };
+                    float tipB = float.MinValue, tipS = float.MaxValue;
+                    foreach (float hh in hs)
+                    {
+                        Vector3 c0 = new Vector3(x, iceY + hh, z);
+                        float db = Cast(c0 + fw3 * 40f, -fw3, 80f), ds = Cast(c0 - fw3 * 40f, fw3, 80f);
+                        if (db >= 0f) tipB = Mathf.Max(tipB, 40f - db);
+                        if (ds >= 0f) tipS = Mathf.Min(tipS, ds - 40f);
+                    }
+                    if (tipB == float.MinValue || tipS == float.MaxValue) { tipB = 0.5f * B.size[alongX ? 0 : 2] * Mathf.Abs(sc.x); tipS = -tipB; notes.Add("ridge: hull tips not found, box used"); }
+                    const int M = 33;
+                    var along = new float[M]; var wR = new float[M]; var wL = new float[M];
+                    for (int i = 0; i < M; i++)
+                    {
+                        float a = Mathf.Lerp(tipS, tipB, i / (float)(M - 1));
+                        along[i] = a;
+                        if (i == 0 || i == M - 1) continue;      // pointed ends: width 0
+                        foreach (float hh in hs)
+                        {
+                            Vector3 c0 = new Vector3(x, iceY + hh, z) + fw3 * a;
+                            float dr = Cast(c0 + rt3 * 20f, -rt3, 40f), dl = Cast(c0 - rt3 * 20f, rt3, 40f);
+                            if (dr >= 0f) wR[i] = Mathf.Max(wR[i], 20f - dr);
+                            if (dl >= 0f) wL[i] = Mathf.Max(wL[i], 20f - dl);
+                        }
+                    }
+                    notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, new Vector2(x, z), _cfgHeading.Value, along, wR, wL,
                         _cfgList.Value >= 0f ? -1f : 1f, _cfgRidgeH.Value, _cfgRidgeW.Value, 5));
                 }
                 catch (Exception re) { notes.Add("ridge ERROR: " + re.Message); }
@@ -507,7 +536,7 @@ namespace LampOilIsland
                     Transform fr = frame.transform;
                     Vector3 mid = _root.InverseTransformPoint(fr.TransformPoint(B.center));
                     float rad = 0.5f * B.size.magnitude * Mathf.Abs(sc.x) * 0.9f;
-                    notes.Add(WreckSnow.Build(_wreck.transform, fr, snowM, new Vector2(mid.x, mid.z), rad, 0.5f, _cfgSnowDepth.Value, _cfgSnowCover.Value,
+                    notes.Add(WreckSnow.Build(_wreck.transform, fr, snowM, new Vector2(mid.x, mid.z), rad, 0.35f, _cfgSnowDepth.Value, _cfgSnowCover.Value,
                         wp => Mathf.Clamp(lowSgn * Vector3.Dot(fr.InverseTransformPoint(wp) - B.center, rightSrc) / Mathf.Max(0.5f, halfB), -1f, 1f), 3));
                 }
                 catch (Exception de) { notes.Add("deck snow ERROR: " + de.Message); }

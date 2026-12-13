@@ -47,7 +47,7 @@ namespace LampOilIsland
                     float x = x0 + i * step, z = z0 + j * step;
                     float c = 0.6f * Mathf.PerlinNoise(x * 0.22f + sx, z * 0.22f + sz) + 0.4f * Mathf.PerlinNoise(x * 0.85f + sz, z * 0.85f + sx);
                     c += 0.3f * lowv[i, j];                             // more snow on the low side
-                    float t = Mathf.Clamp01((c - (1f - cover) * 0.75f) / 0.18f);   // ragged edge: 0 .. 1 over a narrow band
+                    float t = Mathf.Clamp01((c - (1f - cover) * 0.75f) / 0.4f);    // ragged edge: 0 .. 1 over a wide band, so the snow thins out softly
                     t = t * t * (3f - 2f * t);
                     float d = depth * (0.55f + 0.9f * Mathf.PerlinNoise(x * 0.5f + sz, z * 0.5f + sx)) * (1f + 0.5f * Mathf.Max(0f, lowv[i, j]));
                     depthAt[i, j] = t * d;
@@ -65,7 +65,7 @@ namespace LampOilIsland
                     float lo = Mathf.Min(Mathf.Min(hitY[i, j], hitY[i + 1, j]), Mathf.Min(hitY[i, j + 1], hitY[i + 1, j + 1]));
                     float hi = Mathf.Max(Mathf.Max(hitY[i, j], hitY[i + 1, j]), Mathf.Max(hitY[i, j + 1], hitY[i + 1, j + 1]));
                     if (hi - lo > 0.3f) continue;                       // a step or a hatch edge between the corners
-                    if (depthAt[i, j] + depthAt[i + 1, j] + depthAt[i, j + 1] + depthAt[i + 1, j + 1] < 0.02f) continue;
+                    if (depthAt[i, j] + depthAt[i + 1, j] + depthAt[i, j + 1] + depthAt[i + 1, j + 1] < 0.004f) continue;
                     int a = Vtx(i, j), b = Vtx(i + 1, j), c = Vtx(i, j + 1), d = Vtx(i + 1, j + 1);
                     tris.Add(a); tris.Add(c); tris.Add(b);
                     tris.Add(b); tris.Add(c); tris.Add(d);
