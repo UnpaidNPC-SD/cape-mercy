@@ -42,7 +42,7 @@
   CapeMercySnow.Attach (IslandTerrain passes L_PATCH + dataDir). Summer: the main terrain gets the Patch layer (bare earth) on
   the path where there is no snow; winter: SnowSurface packs the snow to PackedSnowM and paints a 3rd layer (Snow006, 2 m tile)
   at 1024 alphamap; IslandRocks.Place skips 2.5 m round the paths.
-- NEW (to be tested) VILLAGE PATHS (user: "make the paths in the village"): TrailPaths.DefaultSpec now has 8 trails, door to door
+- DONE, game test OK (user, 2026-12-13) VILLAGE PATHS (user: "make the paths in the village"): TrailPaths.DefaultSpec now has 8 trails, door to door
   (door nodes worked out from the house plans, listed in the code comment): 1 dwelling 1 -> trading house front door -> market hall
   front -> inn front; 2 dwelling 2 -> inn front; 3 the street in front of the dwellings; 4 the lane behind the trading house (fish
   house side) -> dwelling 1; 5 the lane -> whale station (round the fish house's south); 6 inn kitchen door -> dwelling 2; 7 inn
@@ -51,4 +51,5 @@
   at the lane, <= ~118 in the square); a waypoint on a sea cell only works as the END of a leg (Route keeps start/goal passable).
   Route costs are now computed once per Ensure (the yards test ran 287k cells per leg). tools\SnowPreview also draws the village at
   6 px/m with the house footprints as yards: rajzok\falu_osvenyek.png (one colour per trail) + a text map of the ground codes.
-  Not tested in the game; the preview treats yards as footprint + 0.5 m, the game uses TradeHouse.BlocksAny (a bit wider).
+  The preview treats yards as footprint + 0.5 m, the game uses TradeHouse.BlocksAny (a bit wider), so a route can differ a little.
+  To change a path: edit its waypoints in TrailPaths.DefaultSpec (the code is the value, Dev.File), rebuild, check falu_osvenyek.png.
