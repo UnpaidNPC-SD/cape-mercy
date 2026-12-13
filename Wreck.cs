@@ -564,7 +564,8 @@ namespace LampOilIsland
                         }
                         if (sm == null) notes.Add("torn sails: no 'sail_paint' material found, white fallback");
                         Material sailM = sm != null ? Weathered(new[] { sm }, matCache)[0] : new Material(Shader.Find("Standard"));
-                        if (sm != null && sailM.HasProperty("_Cull")) sailM.SetFloat("_Cull", 0f);
+                        if (sailM.HasProperty("_Color")) sailM.color = Color.Lerp(sailM.color, new Color(0.9f, 0.86f, 0.76f, 1f), 0.55f);   // dirty cream, not black against the sky
+                        sailM.EnableKeyword("_EMISSION"); if (sailM.HasProperty("_EmissionColor")) sailM.SetColor("_EmissionColor", new Color(0.2f, 0.19f, 0.17f));
                         Material[] sparM = Weathered(groups[1][0].r.sharedMaterials, matCache);
                         float mainHi = float.MinValue, foreHi = float.MinValue;
                         foreach (Part p in groups[1]) mainHi = Mathf.Max(mainHi, p.b.max.y);

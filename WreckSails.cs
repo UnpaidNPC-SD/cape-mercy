@@ -36,21 +36,22 @@ namespace LampOilIsland
                 p += swing * ((1f - v) * sailH * u * u * 0.9f);
                 return p;
             };
-            Func<float, float, bool> mainKeep = (u, v) =>
+            Func<float, float, float> mainKeep = (u, v) =>
             {
                 float cut = tear * (0.15f + 0.75f * Mathf.PerlinNoise(u * 6.5f + 1.7f, 3.3f));
                 if (u > 0.8f) cut += 0.25f * (u - 0.8f) / 0.2f;
-                if (v < cut) return false;
-                if (Mathf.PerlinNoise(u * 4.5f + 9f, v * 4.5f + 2f) > 0.80f) return false;                 // small holes
+                float f = v - cut;
+                f = Mathf.Min(f, (0.93f - 0.14f * Mathf.PerlinNoise(v * 5f + 3f, 8.8f)) - u);                  // ragged leech
+                f = Mathf.Min(f, 0.34f - Mathf.PerlinNoise(u * 4.5f + 9f, v * 4.5f + 2f) * 0.42f);              // small holes
                 float dx = (u - 0.45f) / 0.12f, dy = (v - 0.62f) / 0.14f;
-                if (dx * dx + dy * dy < 1f) return false;                                                   // the big hole
-                if (v < 0.75f && Mathf.PerlinNoise(u * 14f + 5f, 0.5f) < 0.22f) return false;               // vertical slits -> ribbons
-                return true;
+                f = Mathf.Min(f, 0.12f * (Mathf.Sqrt(dx * dx + dy * dy) - 1f));                                  // the big hole
+                if (v < 0.75f) f = Mathf.Min(f, Mathf.PerlinNoise(u * 14f + 5f, 0.5f) - 0.22f);                 // slits -> ribbons
+                return f;
             };
-            AddCloth(root.transform, "main sail (torn)", Cloth(mainS, mainKeep, 44, 30), sailMat, layer);
+            AddCloth(root.transform, "main sail (torn)", Cloth(mainS, mainKeep, 60, 40), sailMat, layer);
 
             // spars: boom (aft end drooped, hanging on its lift), gaff
-            AddSpar(root.transform, "main boom", Tube(Pt(mainC, 0.35f, boomY, 0f), C + Vector3.up * 0.15f, 0.13f, 0.09f, 8), sparMats, layer);
+            AddSpar(root.transform, "main boom", Tube(Pt(mainC, 0.35f, boomY, 0f), Pt(mainC, -6.5f, boomY - 2.8f, 0f), 0.13f, 0.09f, 8), sparMats, layer);
             AddSpar(root.transform, "main gaff", Tube(H, P, 0.11f, 0.07f, 8), sparMats, layer);
             // a few loose lines hanging from the gaff end
             float[] ll = { 3.6f, 5.2f, 2.3f };
@@ -64,7 +65,7 @@ namespace LampOilIsland
             // ---- jib on the forestay: the upper part remains
             Vector3 Hj = Pt(foreC, 0.45f, foreHi - 3.5f, 0f);
             Vector3 Tj = tip - fwd * 1.0f; Tj.y = tip.y + 0.3f;
-            Vector3 Cj = Tj - fwd * 6.5f + Vector3.up * 2.5f;
+            Vector3 Cj = Tj - fwd * 8.5f + Vector3.up * 3.5f;
             float luff = Vector3.Distance(Tj, Hj);
             Func<float, float, Vector3> jibS = (u, v) =>
             {
@@ -75,46 +76,71 @@ namespace LampOilIsland
                 p += g * (0.6f * v * (1f - u));                     // the loose leech end sags
                 return p;
             };
-            Func<float, float, bool> jibKeep = (u, v) =>
+            Func<float, float, float> jibKeep = (u, v) =>
             {
-                float cut = 0.25f + 0.55f * tear + 0.35f * v + 0.3f * (Mathf.PerlinNoise(v * 3f + 4.1f, 1.3f) - 0.5f);
-                if (u < cut) return false;
-                if (Mathf.PerlinNoise(u * 5f + 2f, v * 5f + 7f) > 0.82f) return false;
-                if (v > 0.7f && Mathf.PerlinNoise(u * 12f, 6.2f) < 0.3f) return false;                       // ribbons on the leech
-                return true;
+                float cut = 0.12f + 0.45f * tear + 0.3f * v + 0.3f * (Mathf.PerlinNoise(v * 3f + 4.1f, 1.3f) - 0.5f);
+                float f = u - cut;
+                f = Mathf.Min(f, 0.36f - Mathf.PerlinNoise(u * 5f + 2f, v * 5f + 7f) * 0.42f);
+                if (v > 0.6f) f = Mathf.Min(f, Mathf.PerlinNoise(u * 12f, 6.2f) - 0.3f);                         // ribbons on the leech
+                return f;
             };
-            AddCloth(root.transform, "jib (torn)", Cloth(jibS, jibKeep, 34, 22), sailMat, layer);
+            AddCloth(root.transform, "jib (torn)", Cloth(jibS, jibKeep, 44, 30), sailMat, layer);
             return "torn sails: main (gaff " + gaffY.ToString("F1") + ", boom " + boomY.ToString("F1") + ") + jib (luff " + luff.ToString("F1") + " m), tear " + tear.ToString("F2");
         }
 
-        // a double-sided cloth: grid (nu x nv) over (u, v) in 0..1, cells whose middle fails 'keep' are left out
-        private static Mesh Cloth(Func<float, float, Vector3> S, Func<float, float, bool> keep, int nu, int nv)
+        // a double-sided cloth over (u, v) in 0..1: F(u, v) > 0 = cloth. The grid triangles are clipped along the F = 0 line
+        // (linear), so the torn edge is smooth, not stair-stepped. Normals from the surface itself.
+        private static Mesh Cloth(Func<float, float, Vector3> S, Func<float, float, float> F, int nu, int nv)
         {
-            int nvert = (nu + 1) * (nv + 1);
-            var vs = new Vector3[nvert * 2];
-            var uv = new Vector2[nvert * 2];
-            for (int j = 0; j <= nv; j++)
-                for (int i = 0; i <= nu; i++)
+            var vs = new List<Vector3>(); var ns = new List<Vector3>(); var uvs = new List<Vector2>(); var tri = new List<int>();
+            var fv = new float[(nu + 1) * (nv + 1)];
+            for (int j = 0; j <= nv; j++) for (int i = 0; i <= nu; i++) fv[j * (nu + 1) + i] = F(i / (float)nu, j / (float)nv);
+            Func<float, float, Vector3> N = (u, v) =>
+            {
+                const float e = 0.01f;
+                Vector3 du = S(Mathf.Min(1f, u + e), v) - S(Mathf.Max(0f, u - e), v), dv = S(u, Mathf.Min(1f, v + e)) - S(u, Mathf.Max(0f, v - e));
+                Vector3 n = Vector3.Cross(du, dv);
+                return n.sqrMagnitude < 1e-10f ? Vector3.up : n.normalized;
+            };
+            var poly = new List<Vector3>();      // (u, v, f)
+            Action<Vector3, Vector3, Vector3> Tri = (a, b, c) =>
+            {
+                poly.Clear();
+                Vector3[] q = { a, b, c };
+                for (int k = 0; k < 3; k++)
                 {
-                    float u = i / (float)nu, v = j / (float)nv;
-                    int k = j * (nu + 1) + i;
-                    vs[k] = vs[k + nvert] = S(u, v);
-                    uv[k] = uv[k + nvert] = new Vector2(u, v);
+                    Vector3 p0 = q[k], p1 = q[(k + 1) % 3];
+                    bool in0 = p0.z > 0f, in1 = p1.z > 0f;
+                    if (in0) poly.Add(p0);
+                    if (in0 != in1) { float t = p0.z / (p0.z - p1.z); poly.Add(Vector3.Lerp(p0, p1, t)); }
                 }
-            var tri = new List<int>();
+                for (int k = 1; k + 1 < poly.Count; k++)
+                {
+                    Vector3[] t3 = { poly[0], poly[k], poly[k + 1] };
+                    var pp = new Vector3[3]; var nn = new Vector3[3];
+                    for (int m = 0; m < 3; m++) { pp[m] = S(t3[m].x, t3[m].y); nn[m] = N(t3[m].x, t3[m].y); }
+                    bool flip = Vector3.Dot(Vector3.Cross(pp[1] - pp[0], pp[2] - pp[0]), nn[0] + nn[1] + nn[2]) < 0f;
+                    int b0 = vs.Count;
+                    for (int m = 0; m < 3; m++) { vs.Add(pp[m]); ns.Add(nn[m]); uvs.Add(new Vector2(t3[m].x, t3[m].y)); }
+                    if (flip) { tri.Add(b0); tri.Add(b0 + 2); tri.Add(b0 + 1); } else { tri.Add(b0); tri.Add(b0 + 1); tri.Add(b0 + 2); }
+                    int b1 = vs.Count;                                                     // the back side
+                    for (int m = 0; m < 3; m++) { vs.Add(pp[m]); ns.Add(-nn[m]); uvs.Add(new Vector2(t3[m].x, t3[m].y)); }
+                    if (flip) { tri.Add(b1); tri.Add(b1 + 1); tri.Add(b1 + 2); } else { tri.Add(b1); tri.Add(b1 + 2); tri.Add(b1 + 1); }
+                }
+            };
             for (int j = 0; j < nv; j++)
                 for (int i = 0; i < nu; i++)
                 {
-                    if (!keep((i + 0.5f) / nu, (j + 0.5f) / nv)) continue;
-                    int a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
-                    tri.Add(a); tri.Add(c); tri.Add(b); tri.Add(b); tri.Add(c); tri.Add(d);
-                    a += nvert; b += nvert; c += nvert; d += nvert;                    // the back side: reversed winding
-                    tri.Add(a); tri.Add(b); tri.Add(c); tri.Add(b); tri.Add(d); tri.Add(c);
+                    float u0 = i / (float)nu, u1 = (i + 1) / (float)nu, v0 = j / (float)nv, v1 = (j + 1) / (float)nv;
+                    Vector3 A = new Vector3(u0, v0, fv[j * (nu + 1) + i]), B = new Vector3(u1, v0, fv[j * (nu + 1) + i + 1]);
+                    Vector3 Cc = new Vector3(u0, v1, fv[(j + 1) * (nu + 1) + i]), D = new Vector3(u1, v1, fv[(j + 1) * (nu + 1) + i + 1]);
+                    Tri(A, Cc, B); Tri(B, Cc, D);
                 }
-            var m = new Mesh { name = "torn cloth", vertices = vs, uv = uv, triangles = tri.ToArray() };
-            m.RecalculateNormals();
-            m.RecalculateBounds();
-            return m;
+            var m2 = new Mesh { name = "torn cloth" };
+            if (vs.Count > 65000) m2.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m2.SetVertices(vs); m2.SetNormals(ns); m2.SetUVs(0, uvs); m2.SetTriangles(tri, 0);
+            m2.RecalculateBounds();
+            return m2;
         }
 
         private static Mesh Tube(Vector3 p0, Vector3 p1, float r0, float r1, int seg)
