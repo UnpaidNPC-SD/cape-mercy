@@ -74,13 +74,11 @@
   2 'slicing knife M', a bucket on the shelf ([FishHouse] BigTable). F9 now also prints island-local x / z (0.1 m).
   Round 3 (user's screenshot: the fish lay on the basket handles): basket fish now lie on the basket floor along its length,
   one each side of the middle ([FishHouse] BasketFloor 0.06 m over the bottom). The user approved the whaleboat ("jó lett").
-  Round 4: BARREL PYRAMID at the user's F9 (island -119.7, 121.7) against the fish house's EAST wall: 'barrel water' items on
-  their sides (axis along house x, just off the plinth), 4+3+2+1, each upper one in the groove (rise d*sin60), turned about its
-  own axis for variety, colliders; level base on the highest ground of the bottom row. [FishHouse] BarrelPyramidRows 4 (0 = off),
-  BarrelPyramidZ 0.7 (house z of the middle). The report's props line gives its height.
-  Round 5 (user: "to the F9 wall", the south gable -> the F9 wall): now on the BACK wall (house z -, the west long side) at the F9
-  island (-135.9, 124.2) = house x -7.2: [FishHouse] BarrelPyramidWall back (or gable = the old place), BarrelPyramidX -7.2 (+ = south).
-  Props are not in BuildingCheck: the game's report prop check decides the faults.
+  BARREL PYRAMID (done, user approved "jó lett"): 'barrel water' items on their sides, 4+3+2+1, each upper one in the groove
+  (rise d*sin60), turned by whole quarter turns, colliders; level base on the highest ground of the bottom row. It stands just
+  off the fish house's BACK wall (house z -, the west long side) at the user's F9 island (-135.9, 124.2) = house x -7.2.
+  [FishHouse] BarrelPyramidWall back (gable = the old spot at the south gable), BarrelPyramidX -7.2 (+ = south),
+  BarrelPyramidRows 4 (0 = off), BarrelPyramidGap 0.13. Props are not in BuildingCheck: the game's report prop check decides faults.
   Round 2 (user's screenshot: barrels askew, out of line): placing goes by the TURNED BOX round the item, so the 47 deg spins
   about the barrel's axis grew that box -> floating/shifted barrels. Now only quarter-turn spins. [FishHouse] BarrelPyramidGap 0.13
   (user: 10 cm further off the wall). Rule for every prop: turn items only by multiples of 90 deg unless the box does not matter.
