@@ -53,17 +53,21 @@
   depth capture (PopulateCache is synchronous) a hidden "false sea floor" disc at -2 m inside the ice ring
   (+60 m, fading to -45 m over 450 m) is put on layer 14, then destroyed. [Environment] CalmInsideIce,
   CalmDepthM. Floes share IslandIce.WallMaterial / WallTile (same side colour as the ice sheet wall).
-- NEW (to be tested) step 2 WaveCalm.cs: while the player is within CalmInnerM (3000 m) of the island the game's wave weights (OceanUpdaterCrest windWaves/inertiaWaves _weight) are scaled by CalmSwellMult 0.15 / CalmWindWavesMult 0.4, fading to normal at CalmOuterM (6500 m). Harmony prefix restores the game value, postfix scales it (no compounding; the game lerps the weights). The wave meter line shows the calm factors. Check the crest values in the log (LogOutput.log, "wave meter").
-- Waves (2026-12-13 analysis): Crest never damps to zero (~15% of open-sea waves stay even over land), so the false floor
-  is already near the maximum; the floe field (5 km) is outside the 3.2 km depth cache; Simple Tides moves the sea level
-  -1.45..+0.35 m in our "Region Medi" copy. Plan: 0 wave meter, 1 ice follows tide, 2 swell weight lowered near the
-  island (multiply, Tamarack sets the same _weight), 3 outer depth cache for the floes, 4 Crest clip surface under the ice.
-- NEW (to be tested) step 0+1: WaveMeter.cs ([Environment] WaveMeter, WaveMeterSeconds 60): a report line with wave height
-  at bay / ice W / ice N / floes N / player, sea level, ice move, OceanUpdaterCrest wind + swell weights (measures only).
-  IceTide.cs ([Ice] FollowTide, TideStepM 0.03): "Cape Mercy ice (uszo)", "Cape Mercy ice floes" and the wreck move with
-  Crest's SeaLevel (steps, static colliders). User's choice (a): the dock strip is SHORE-FAST ("Cape Mercy ice (shore-fast)",
-  IslandIce.IsFast rectangle x -264..44, z 0..180 on the 4 m grid, E/W sides meant to be on land); tidal-crack walls on
-  both sides where the two parts meet.
+- Waves (state 2026-12-13): Crest never damps to zero (~15% of open-sea waves stay even over land), and the false
+  sea floor is near its maximum. Tests showed: the bay (dock) still reaches 1-3 m crests, the ice sheet W side too.
+  Plan left: 3 outer depth cache for the 5 km floe field (the 3.2 km cache misses it), 4 Crest clip surface under the ice.
+- Wave meter (WaveMeter.cs, [Environment] WaveMeter, WaveMeterSeconds 60): measures only. Report line "wave meter (60 s)"
+  in LogOutput.log (not the report file) with wave height at bay / ice W / ice N / floe field N / player, sea level,
+  ice move, the game's wave weights and the WaveCalm factors. "no data" = Crest has no waves that far from the camera.
+- Ice tide (IceTide.cs, [Ice] FollowTide, TideStepM 0.03): "Cape Mercy ice (uszo)", "Cape Mercy ice floes" and the wreck
+  follow Crest SeaLevel in steps. PITFALL: in the first test the sea level stayed +0.00 m, so nothing moved. Simple Tides
+  may not drive Crest SeaLevel; not yet checked.
+- Dock strip shore-fast (IslandIce.cs): "Cape Mercy ice (shore-fast)", rectangle x -264..44, z 0..180 (4 m grid). Walls
+  ("tidal cracks") on the edge where it meets the floating ice. E/W sides meant to be on land; not yet checked in game.
+- Wave calm (WaveCalm.cs, [Environment] CalmWaves, CalmSwellMult 0.15, CalmWindWavesMult 0.4, CalmInnerM 3000,
+  CalmOuterM 6500): scales OceanUpdaterCrest windWaves and inertiaWaves _weight near the island. A Harmony prefix on
+  OceanUpdaterCrest.Update restores the game's value, the postfix scales it, so nothing compounds (the game lerps the
+  weights every frame). Tamarack also writes the swell weight; check the wave meter line after a test.
 - IslandRocks.cs: about 2100 flat-sided stones/boulders built in code (fixed layout, the terrain's Rock031
   picture, triplanar projection), 96 m chunks, stones above 0.6 m collide, layer 14. Denser on rocky parts
   and the shore, rare groups on the tundra, none at the dock. [Rocks] Density, Size, TextureSize.
