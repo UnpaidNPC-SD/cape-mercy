@@ -63,9 +63,9 @@ namespace LampOilIsland
             }
 
             // ---- jib on the forestay: the upper part remains
-            Vector3 Hj = Pt(foreC, 0.45f, foreHi - 3.5f, 0f);
-            Vector3 Tj = tip - fwd * 1.0f; Tj.y = tip.y + 0.3f;
-            Vector3 Cj = Tj - fwd * 8.5f + Vector3.up * 3.5f;
+            Vector3 Hj = Pt(foreC, 0f, foreHi, 0f);                                   // head: the forestay's top at the fore mast
+            Vector3 Tj = tip;                                                         // tack: the forestay's end at the bowsprit tip
+            Vector3 Cj = Pt(foreC, -5.5f, Mathf.Min(0.3f * foreHi, tip.y), 0f);        // clew: aft and low
             float luff = Vector3.Distance(Tj, Hj);
             Func<float, float, Vector3> jibS = (u, v) =>
             {
