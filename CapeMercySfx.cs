@@ -16,21 +16,26 @@ namespace LampOilIsland
     //     a whole short clip, or a random piece of a long recording, placed 3D at a random spot round the listener).
     //   - EDGE OF THE ICE SHEET (both sides of the edge, also the bay's channel): ice + ocean loops (sfx\edge).
     //   - FLOE FIELD (open sea outside the ice sheet): ice loops (sfx\floes) + ice breaking one-shots (sfx\floes_hits).
+    //   - UNDER THE WATER in the floe field (camera below sea level): ocean + ice crackle loops (sfx\underwater, two
+    //     file families running together), and now and then one whale song (sfx\underwater_whale, 3D, 150-400 m away).
     //  Files are read from BepInEx\plugins\LampOilIsland\CapeMercy\sfx (UnityWebRequest, ogg / mp3 / wav).
     internal static class CapeMercySfx
     {
         private static ConfigEntry<bool> _cfgOn, _cfgDebug;
         private static ConfigEntry<float> _cfgVolume, _cfgWind, _cfgFloes, _cfgEdge, _cfgCrack, _cfgHit, _cfgUnder;
+        private static ConfigEntry<float> _cfgUnderOcean, _cfgUnderCrackle, _cfgWhale, _cfgWhaleMin, _cfgWhaleMax;
         private static ConfigEntry<float> _cfgEdgeWidth, _cfgFade, _cfgCrackMin, _cfgCrackMax, _cfgHitMin, _cfgHitMax;
 
         // ---- loaded sound
         private static readonly List<AudioClip> _wind = new List<AudioClip>(), _floes = new List<AudioClip>(),
-            _edge = new List<AudioClip>(), _under = new List<AudioClip>(), _hits = new List<AudioClip>(), _cracks = new List<AudioClip>();
+            _edge = new List<AudioClip>(), _under = new List<AudioClip>(), _hits = new List<AudioClip>(), _cracks = new List<AudioClip>(),
+            _underOcean = new List<AudioClip>(), _underCrackle = new List<AudioClip>(), _whaleClips = new List<AudioClip>();
         private static bool _started, _loaded;
         private static GameObject _go;
 
         private class Loop { public AudioSource src; public float cur, seed, basePitch; }
-        private static readonly List<Loop> _windL = new List<Loop>(), _floesL = new List<Loop>(), _edgeL = new List<Loop>(), _underL = new List<Loop>();
+        private static readonly List<Loop> _windL = new List<Loop>(), _floesL = new List<Loop>(), _edgeL = new List<Loop>(),
+            _underOceanL = new List<Loop>(), _underCrackleL = new List<Loop>();
 
         private class Shot { public AudioSource src; public float t0, dur, peak, zoneW; public bool crack; }
         private static readonly List<Shot> _shots = new List<Shot>();
@@ -40,6 +45,12 @@ namespace LampOilIsland
         private static float _wWind, _wFloes, _wEdge;           // current
         private static float _tWind, _tFloes, _tEdge;           // target
         private static float _nextZone, _nextCrack, _nextHit, _nextDebug;
+
+        // ---- whale: one long song now and then (floe field + under water only)
+        private static AudioSource _whale;
+        private static float _whaleEnv, _whaleWait;              // fade 0..1; seconds left to the next song (counts down in the zone)
+        private static bool _whaleActive;
+        private static int _lastWhale = -1;
 
         internal static void BindConfig(ConfigFile cfg)
         {
@@ -51,6 +62,11 @@ namespace LampOilIsland
             _cfgCrack = Dev.User.Bind("Sound", "CrackVolume", 0.9f, "Far ice cracks on the ice sheet.");
             _cfgHit = Dev.User.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
             _cfgUnder = Dev.File.Bind("Sound", "UnderwaterVolume", 0.8f, "Underwater loops (sfx\\underwater), in the floe field only, when the camera is under the water.");
+            _cfgUnderOcean = Dev.File.Bind("Sound", "UnderwaterOceanVolume", 1f, "Ocean loops under water (sfx\\underwater, Ice_Ocean_*). Multiplies UnderwaterVolume.");
+            _cfgUnderCrackle = Dev.File.Bind("Sound", "UnderwaterCrackleVolume", 1f, "Ice crackle loops under water (sfx\\underwater, Ice_Crackle_*). Multiplies UnderwaterVolume.");
+            _cfgWhale = Dev.File.Bind("Sound", "WhaleVolume", 0.8f, "Whale song (sfx\\underwater_whale): floe field, under water only.");
+            _cfgWhaleMin = Dev.File.Bind("Sound", "WhaleMinMinutes", 4f, "Shortest wait between whale songs (minutes spent in the floe field under water).");
+            _cfgWhaleMax = Dev.File.Bind("Sound", "WhaleMaxMinutes", 10f, "Longest wait between whale songs (minutes).");
             _cfgEdgeWidth = cfg.Bind("Sound", "EdgeWidth", 70f, "Metres from the ice edge (on both sides) over which the edge sound fades out.");
             _cfgFade = cfg.Bind("Sound", "FadeSeconds", 3f, "How slowly the zones fade into each other.");
             _cfgCrackMin = cfg.Bind("Sound", "CrackMinSeconds", 8f, "Shortest wait between ice cracks on the ice sheet.");
@@ -101,7 +117,9 @@ namespace LampOilIsland
             DriveLoops(_windL, _wWind * _cfgWind.Value * above, true);
             DriveLoops(_floesL, _wFloes * _cfgFloes.Value * above, false);
             DriveLoops(_edgeL, _wEdge * _cfgEdge.Value * above, false);
-            DriveLoops(_underL, _wFloes * _uw * _cfgUnder.Value * master, false);
+            float under = _wFloes * _uw;                          // 1 = in the floe field and under water
+            DriveLoops(_underOceanL, under * _cfgUnder.Value * _cfgUnderOcean.Value * master, false);
+            DriveLoops(_underCrackleL, under * _cfgUnder.Value * _cfgUnderCrackle.Value * master, false);
 
             Camera cam = Camera.main;
             if (cam != null)
@@ -118,12 +136,13 @@ namespace LampOilIsland
                 }
             }
             TickShots(above);
+            TickWhale(under, master, cam);
 
             if (_cfgDebug.Value && Time.unscaledTime >= _nextDebug)
             {
                 _nextDebug = Time.unscaledTime + 10f;
-                Plugin.Note(string.Format("sound zones: wind {0:0.00} edge {1:0.00} floes {2:0.00} (targets {3:0.00} {4:0.00} {5:0.00}), one-shots {6}",
-                    _wWind, _wEdge, _wFloes, _tWind, _tEdge, _tFloes, _shots.Count));
+                Plugin.Note(string.Format("sound zones: wind {0:0.00} edge {1:0.00} floes {2:0.00} (targets {3:0.00} {4:0.00} {5:0.00}), one-shots {6}, under {7:0.00}, whale wait {8:0} s",
+                    _wWind, _wEdge, _wFloes, _tWind, _tEdge, _tFloes, _shots.Count, under, _whaleWait));
             }
         }
 
@@ -196,9 +215,11 @@ namespace LampOilIsland
         {
             _tWind = _tFloes = _tEdge = 0f;
             if (!_loaded) return;
-            foreach (var list in new[] { _windL, _floesL, _edgeL, _underL })
+            foreach (var list in new[] { _windL, _floesL, _edgeL, _underOceanL, _underCrackleL })
                 foreach (Loop lp in list) { lp.cur = 0f; lp.src.volume = 0f; if (lp.src.isPlaying) lp.src.Pause(); }
             for (int i = _shots.Count - 1; i >= 0; i--) { UnityEngine.Object.Destroy(_shots[i].src.gameObject); _shots.RemoveAt(i); }
+            if (_whale != null && _whale.isPlaying) _whale.Stop();
+            _whaleActive = false;
         }
 
         // ------------------------------------------------------------ one-shots
@@ -255,6 +276,58 @@ namespace LampOilIsland
             }
         }
 
+        // ------------------------------------------------------------ whale (one song, far away, now and then)
+
+        private static void MakeWhale()
+        {
+            var g = new GameObject("whale song");
+            g.transform.SetParent(_go.transform, false);
+            _whale = g.AddComponent<AudioSource>();
+            _whale.loop = false; _whale.playOnAwake = false; _whale.volume = 0f;
+            _whale.spatialBlend = 1f; _whale.rolloffMode = AudioRolloffMode.Linear;
+            _whale.minDistance = 40f; _whale.maxDistance = 600f; _whale.dopplerLevel = 0f;
+        }
+
+        // under: 1 = in the floe field and under water. The song plays only then and fades out when the camera leaves.
+        private static void TickWhale(float under, float master, Camera cam)
+        {
+            if (_whale == null || cam == null || _whaleClips.Count == 0) return;
+            float dt = Time.unscaledDeltaTime;
+            bool inZone = under > 0.5f;
+            if (_whale.isPlaying)
+            {
+                _whaleEnv += ((inZone ? 1f : 0f) - _whaleEnv) * Mathf.Clamp01(dt / 2.5f);
+                _whale.volume = _cfgWhale.Value * master * _whaleEnv;
+                if (_whaleEnv < 0.01f && !inZone) { _whale.Stop(); EndWhale(); }
+                return;
+            }
+            if (_whaleActive) EndWhale();                      // the song finished on its own
+            if (!inZone) return;
+            _whaleWait -= dt;
+            if (_whaleWait > 0f) return;
+            StartWhale(cam.transform.position);
+        }
+
+        private static void StartWhale(Vector3 listener)
+        {
+            int i = UnityEngine.Random.Range(0, _whaleClips.Count);
+            if (_whaleClips.Count > 1 && i == _lastWhale) i = (i + 1) % _whaleClips.Count;   // no repeat in a row
+            _lastWhale = i;
+            float an = UnityEngine.Random.value * Mathf.PI * 2f;
+            float dist = UnityEngine.Random.Range(150f, 400f);
+            _whale.transform.position = listener + new Vector3(Mathf.Cos(an) * dist, -6f, Mathf.Sin(an) * dist);
+            _whale.clip = _whaleClips[i];
+            _whale.time = 0f; _whale.volume = 0f;
+            _whale.Play();
+            _whaleEnv = 0f; _whaleActive = true;
+        }
+
+        private static void EndWhale()
+        {
+            _whaleActive = false;
+            _whaleWait = UnityEngine.Random.Range(_cfgWhaleMin.Value, Mathf.Max(_cfgWhaleMin.Value, _cfgWhaleMax.Value)) * 60f;
+        }
+
         // ------------------------------------------------------------ loading
 
         private static IEnumerator LoadAll()
@@ -264,16 +337,24 @@ namespace LampOilIsland
             yield return LoadFolder(Path.Combine(dir, "floes"), _floes);
             yield return LoadFolder(Path.Combine(dir, "edge"), _edge);
             yield return LoadFolder(Path.Combine(dir, "underwater"), _under);
+            yield return LoadFolder(Path.Combine(dir, "underwater_whale"), _whaleClips);
             yield return LoadFolder(Path.Combine(dir, "floes_hits"), _hits);
             yield return LoadFolder(Path.Combine(dir, "ice_cracks"), _cracks);
+
+            // sfx\underwater holds two file families: Ice_Crackle_* and Ice_Ocean_* (anything else counts as ocean)
+            foreach (AudioClip c in _under)
+                (c.name.StartsWith("Ice_Crackle", StringComparison.OrdinalIgnoreCase) ? _underCrackle : _underOcean).Add(c);
 
             MakeLoops(_wind, _windL, "wind");
             MakeLoops(_floes, _floesL, "floes");
             MakeLoops(_edge, _edgeL, "edge");
-            MakeLoops(_under, _underL, "underwater");
+            MakeLoops(_underOcean, _underOceanL, "underwater ocean");
+            MakeLoops(_underCrackle, _underCrackleL, "underwater crackle");
+            _whaleWait = UnityEngine.Random.Range(_cfgWhaleMin.Value, Mathf.Max(_cfgWhaleMin.Value, _cfgWhaleMax.Value)) * 60f * 0.5f;   // first song comes sooner
+            MakeWhale();
             _loaded = true;
-            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4}, underwater {5} (folder {6})",
-                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, _under.Count, dir));
+            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4}, underwater ocean {5}, underwater crackle {6}, whale {7} (folder {8})",
+                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, _underOcean.Count, _underCrackle.Count, _whaleClips.Count, dir));
         }
 
         private static IEnumerator LoadFolder(string folder, List<AudioClip> into)

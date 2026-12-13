@@ -43,6 +43,10 @@
 - Every loop plays as its own AudioSource (different pitch + start time). [Sound] keys: Enabled, Volume, WindVolume, FloeLoopVolume,
   EdgeVolume, CrackVolume, FloeBreakVolume, EdgeWidth, FadeSeconds, Crack/FloeBreak Min/MaxSeconds, Debug (zone weights in the log).
 - UNDERWATER: plays in the floe-field zone only, when the camera is below the island root's y (sea level); the surface layers are
-  muffled to 10% then (fast fade ~0.25 s). [Sound] UnderwaterVolume (internal).
+  muffled to 10% then (fast fade ~0.25 s). Three layers: sfx\underwater Ice_Ocean_* and Ice_Crackle_* loops run together (separate
+  volumes [Sound] UnderwaterOceanVolume / UnderwaterCrackleVolume, both x UnderwaterVolume); sfx\underwater_whale = one whale song
+  at a time, 3D 150-400 m away, only in the floe field under water, wait [Sound] WhaleMin/MaxMinutes (countdown runs only in the zone),
+  first song after half a wait, fades in/out over 2.5 s, WhaleVolume. All Dev.File (internal).
+  Pitfall: the whale folder was empty when this was written (no Whale_Sing file in the project yet): log says "whale 0".
 - Pitfalls: the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown). Missing folder = log note "sound folder missing". Adding or
   removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Not yet heard in the game: test with a new save.
