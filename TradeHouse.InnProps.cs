@@ -43,7 +43,7 @@ namespace LampOilIsland
                 "Only if the chairs stand upside down: the chair model is stood up from its mesh; true turns it over the other way.");
             _cfgInnClockTurn = cfg.Bind("Inn", "ClockTurn", 180f,
                 "Extra turn of the wall clock in degrees (multiples of 90) on top of 'its depth axis towards the room'. 180 = after the first look in the game (it showed its back); try 0 if the dial is hidden now.");
-            _cfgInnChairTurn = cfg.Bind("Inn", "ChairTurn", 0f,
+            _cfgInnChairTurn = cfg.Bind("Inn", "ChairTurn", 90f,
                 "Extra turn of the chairs in degrees (multiples of 90), added to the turn that faces them to their table. Try 180 if they sit with their backs to the table.");
         }
 

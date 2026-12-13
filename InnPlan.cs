@@ -95,7 +95,7 @@ namespace LampOilIsland
                 m.Add(Part.Box("fireplace hood", PartKind.Stove, "stone", true, fx0, fx1, hood0, hood1, fz0, fz1));
                 Part breast = m.Add(Part.Box("fireplace breast", PartKind.Stove, "stone", true, FireX - 0.45, FireX + 0.45, hood1, hood1 + 0.55, fz0, fz1));
                 m.Add(Part.Box("fireplace firebox floor", PartKind.Trim, "stone", false, ox0, ox1, 0, FireBoxFloor, fz0, fz1));
-                m.Add(Part.Box("fireplace firebox back", PartKind.Trim, "dark", false, ox0, ox1, FireBoxFloor, hood0, fz0, fz0 + 0.03));
+                m.Add(Part.Box("fireplace firebox back", PartKind.Trim, "iron", false, ox0, ox1, FireBoxFloor, hood0, fz0, fz0 + 0.03));
                 m.Add(Part.Box("fireplace hearth", PartKind.Trim, "stone", false, fx0 - 0.15, fx1 + 0.15, 0, 0.04, fz1, fz1 + 0.5));
                 m.Add(Part.Box("fireplace ledge", PartKind.Trim, "stone", false, fx0 - 0.1, fx1 + 0.1, hood1 - 0.08, hood1, fz1, fz1 + 0.1));
                 K.Chimney(m, breast, "fireplace chimney");

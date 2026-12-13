@@ -88,8 +88,13 @@ namespace LampOilIsland
             if (fireplace)
             {
                 double fx0 = PartX + t / 2, fx1 = fx0 + FireD, fz0 = FireZ - FireW / 2, fz1 = FireZ + FireW / 2;
-                Part fp = K.Fireplace(m, "fireplace", fx0, fx1, fz0, fz1, FireH);
-                m.Add(Part.Box("fireplace firebox", PartKind.Trim, "dark", false, fx1, fx1 + 0.02, 0.04, 0.72, FireZ - 0.4, FireZ + 0.4));
+                // a hollow firebox (empty, no glow): two brick jambs, a hood over the opening, the chimney on the hood
+                const double OpenZ = 0.4, OpenTop = 0.72;
+                m.Add(Part.Box("fireplace jamb north", PartKind.Stove, "stone", true, fx0, fx1, 0, OpenTop, fz0, FireZ - OpenZ));
+                m.Add(Part.Box("fireplace jamb south", PartKind.Stove, "stone", true, fx0, fx1, 0, OpenTop, FireZ + OpenZ, fz1));
+                Part fp = m.Add(Part.Box("fireplace", PartKind.Stove, "stone", true, fx0, fx1, OpenTop, FireH, fz0, fz1));
+                m.Add(Part.Box("fireplace firebox floor", PartKind.Trim, "stone", false, fx0, fx1, 0, 0.04, FireZ - OpenZ, FireZ + OpenZ));
+                m.Add(Part.Box("fireplace firebox back", PartKind.Trim, "iron", false, fx0, fx0 + 0.03, 0.04, OpenTop, FireZ - OpenZ, FireZ + OpenZ));
                 m.Add(Part.Box("fireplace mantel", PartKind.Trim, "stone", false, fx1, fx1 + 0.14, FireH - 0.08, FireH, fz0 - 0.1, fz1 + 0.1));
                 m.Add(Part.Box("fireplace hearth", PartKind.Trim, "stone", false, fx1, fx1 + 0.5, 0, 0.04, fz0 + 0.1, fz1 - 0.1));
                 K.Chimney(m, fp, "fireplace chimney");
