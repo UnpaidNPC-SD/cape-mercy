@@ -7,6 +7,8 @@ Facts only, no history. One fact lives in one place; topic files link here inste
 - Water: Crest; waves are damped in shallow water (AttenuationInShallows 0.95) by sea floor depth.
   Shallow damping never reaches zero (Crest 4 keeps 10% + AttenuationInShallows 0.95 -> ~15% of open-sea waves even over land).
   Swell = OceanUpdaterCrest.inertiaWaves (ShapeGerstnerBatched[], own _weight); Tamarack lowers that weight near its reef.
+  Wave weights (OceanUpdaterCrest windWaves and inertiaWaves) are recomputed every frame -> a one-time change is
+  overwritten; only multiply the current value and write it back each frame (as Tamarack and WaveCalm do).
   Simple Tides applies to any region named "Region Medi" (-1.45...+0.35 m).
 - Port.ports is originally Port[34] (Refs.portCount), every slot taken (8 = Tamarack). Slot 7
   "Test Port" is used by Terra Incognita too -> NOT usable. New port: a slot above 34 with the Custom
