@@ -17,7 +17,7 @@ namespace LampOilIsland
     //   - EDGE OF THE ICE SHEET (both sides of the edge, also the bay's channel): ice + ocean loops (sfx\edge).
     //   - FLOE FIELD (open sea outside the ice sheet): ice loops (sfx\floes) + ice breaking one-shots (sfx\floes_hits).
     //   - UNDER THE WATER (camera below sea level): splash loops (sfx\underwater, Ice_Ocean_Underwater_splash) only at the
-    //     edge of the ice sheet, air bubble loops (sfx\underwater, Ice_Air_Bubbles) on the whole ice field, and now and then
+    //     edge of the ice sheet, air bubble loops (sfx\underwater, Ice_Air_Bubbles) on the ice sheet and its edge (not the floe field), and now and then
     //     one whale song (sfx\underwater_whale, 3D, 150-400 m away, floe field only).
     //  Files are read from BepInEx\plugins\LampOilIsland\CapeMercy\sfx (UnityWebRequest, ogg / mp3 / wav).
     internal static class CapeMercySfx
@@ -64,7 +64,7 @@ namespace LampOilIsland
             _cfgHit = Dev.User.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
             _cfgUnder = Dev.User.Bind("Sound", "UnderwaterVolume", 0.8f, "Master of the under-water ice sounds (splash and air bubbles), when the camera is under the water.");
             _cfgUnderSplash = Dev.User.Bind("Sound", "UnderwaterSplashVolume", 1f, "Splash loops under water at the edge of the ice sheet (sfx\\underwater, Ice_Ocean_Underwater_splash). Multiplies UnderwaterVolume.");
-            _cfgUnderBubbles = Dev.User.Bind("Sound", "UnderwaterBubblesVolume", 1f, "Air bubble loops under water on the whole ice field (sfx\\underwater, Ice_Air_Bubbles). Multiplies UnderwaterVolume.");
+            _cfgUnderBubbles = Dev.User.Bind("Sound", "UnderwaterBubblesVolume", 1f, "Air bubble loops under water on the ice sheet and its edge, not in the floe field (sfx\\underwater, Ice_Air_Bubbles). Multiplies UnderwaterVolume.");
             _cfgWhale = Dev.User.Bind("Sound", "WhaleVolume", 0.8f, "Whale song (sfx\\underwater_whale): floe field, under water only.");
             _cfgWhaleMin = Dev.File.Bind("Sound", "WhaleMinMinutes", 4f, "Shortest wait between whale songs (minutes spent in the floe field under water).");
             _cfgWhaleMax = Dev.File.Bind("Sound", "WhaleMaxMinutes", 10f, "Longest wait between whale songs (minutes).");
@@ -120,7 +120,7 @@ namespace LampOilIsland
             DriveLoops(_edgeL, _wEdge * _cfgEdge.Value * above, false);
             float under = _wFloes * _uw;                          // 1 = in the floe field and under water (whale only)
             float underEdge = _wEdge * _uw;                       // 1 = at the edge of the ice sheet and under water (splash)
-            float underIce = Mathf.Clamp01(_wWind + _wEdge + _wFloes) * _uw;   // 1 = anywhere on the ice field, under water (bubbles)
+            float underIce = Mathf.Clamp01(_wWind + _wEdge) * _uw;   // 1 = on the ice sheet or its edge, under water (bubbles; not the floe field)
             DriveLoops(_underSplashL, underEdge * _cfgUnder.Value * _cfgUnderSplash.Value * master, false);
             DriveLoops(_underBubblesL, underIce * _cfgUnder.Value * _cfgUnderBubbles.Value * master, false);
 
