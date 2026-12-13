@@ -25,6 +25,7 @@ namespace LampOilIsland
             _cfgInnZ = cfg.Bind("Inn", "Z4", 115f, "Middle of the inn (without the porch): metres north of the island's centre.");
             _cfgInnBearing = cfg.Bind("Inn", "FrontBearing4", 270f, "The front with the entrance porch faces this direction (0 = north, 270 = west: onto the market square; the kitchen end is at the water).");
             _cfgInnFloor = cfg.Bind("Inn", "FloorHeight", 0f, "Height of the floor above the sea; 0 = automatic (the ground in the middle + 0.45 m).");
+            BindInnPropsConfig(cfg);
         }
 
         private static bool InnBlocks(float x, float z)
@@ -54,10 +55,12 @@ namespace LampOilIsland
             Model m = InnPlan.Build(x, z, yaw, floor, GroundSampler(ter, island), Lamps);
             Begin(island, "Cape Mercy inn", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
+            _innFloorY = floor;
+            string fit = InnFittings();
             string check = CheckModel(m, island);
             return "inn (rule-based): at x " + x.ToString("F0") + ", z " + z.ToString("F0") + ", front bearing " + yaw.ToString("F0") + ", floor " + floor.ToString("F2")
                    + " m (ground in the middle " + ground.ToString("F2") + " m; " + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; "
-                   + string.Join("; ", m.Notes.ToArray()) + "; " + check + "; " + sw.ElapsedMilliseconds + " ms";
+                   + string.Join("; ", m.Notes.ToArray()) + "; " + check + fit + "; " + sw.ElapsedMilliseconds + " ms";
         }
     }
 }
