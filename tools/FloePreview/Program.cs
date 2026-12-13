@@ -69,7 +69,21 @@ namespace LampOilIsland
                 + cvv + " vertices / " + ctt + " triangles, biggest chunk " + maxV + " vertices (" + sw.ElapsedMilliseconds + " ms)");
             Console.WriteLine("OLD meshes (estimate): about " + OldVerts(old) + " vertices");
             long[] kv2 = new long[3], kc2 = new long[3];
-            foreach (FloeSpot f in floes) { var b = new FloeMeshBuf(); FloeLayout.AddFloe(b, f, new FV3(0f, 0f, 0f), 2.8f); kv2[(int)f.kind] += b.v.Count; kc2[(int)f.kind] += b.cv.Count; }
+            int noBottom = 0, emptyFloes = 0;
+            foreach (FloeSpot f in floes)
+            {
+                var b = new FloeMeshBuf(); FloeLayout.AddFloe(b, f, new FV3(0f, 0f, 0f), 2.8f); kv2[(int)f.kind] += b.v.Count; kc2[(int)f.kind] += b.cv.Count;
+                // BOTTOM CHECK: every floe needs downward-facing ice triangles (seen from underwater it must not be see-through)
+                float down = 0f;
+                for (int t = 0; t < b.side.Count; t += 3)
+                {
+                    FV3 A = b.v[b.side[t]]; FV3 n = FV3.Cross(b.v[b.side[t + 1]] - A, b.v[b.side[t + 2]] - A);
+                    if (n.Length > 1e-6f && n.Normalized.y < -0.9f) down += n.Length * 0.5f;
+                }
+                if (down < 1f && b.top.Count == 0) { emptyFloes++; continue; }  // empty floe (all plates too small): nothing drawn at all, harmless
+                if (down < 1f) { noBottom++; if (noBottom < 4) Console.WriteLine("  NO BOTTOM: kind " + f.kind + " r " + f.r.ToString("F1") + " at " + f.x.ToString("F0") + "," + f.z.ToString("F0")); }
+            }
+            Console.WriteLine("floes with no geometry at all (all plates too small, nothing drawn): " + emptyFloes); Console.WriteLine(noBottom == 0 ? "bottom check: all floes have a bottom - OK" : "FAULT: " + noBottom + " floes have no bottom");
             Console.WriteLine("render vertices by kind: large " + kv2[0] + ", broken " + kv2[1] + ", ridged " + kv2[2] + "; collider: " + kc2[0] + ", " + kc2[1] + ", " + kc2[2]);
 
             W = 2000; Hh = 1510;

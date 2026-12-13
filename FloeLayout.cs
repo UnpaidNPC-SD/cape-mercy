@@ -632,6 +632,8 @@ namespace LampOilIsland
                 var mid = new FV3((poly[i].x + poly[i1].x) * 0.5f - c.x, 0f, (poly[i].z + poly[i1].z) * 0.5f - c.z);
                 Face(b, new[] { top[i], top[i1], bot[i1], bot[i] }, mid, origin, 1, true, true);
             }
+            // bottom (render only, faces down; the plate is convex so a fan works) - without it the plate is see-through from below
+            Face(b, bot, new FV3(0f, -1f, 0f), origin, 1, true, false);
         }
 
         // the pressure ridge: a rubble mound along the crack + tilted ice blocks on it

@@ -38,6 +38,9 @@
   (Climate thread). IslandIce.cs untouched (W/NW edge ridging there = possible later).
   Game round 1 (user: 59 fps but felt slower; the dark tilted ridge blocks looked bad, "not needed if it is faster"):
   [IceFloes] RidgeBlocks false (only the snowy mound; 790k -> 594k render vertices), CastShadows false (floes only receive).
+- NEW (to be tested, 2026-12-13) floe BOTTOMS: broken/ridged plates (FloeLayout.Slab) had top + walls but no bottom (see-through from
+  underwater; user screenshot). Slab now adds a down-facing render-only bottom. tools\FloePreview prints "bottom check ... OK" (every
+  floe with geometry needs down-facing ice triangles); 18 tiny floes have no geometry at all (harmless).
 - CapeMercyEnv.cs: wave damping with Crest.OceanDepthCache (reflection, layer 14, 3.2 km) and an own
   region (a copy of "Region Medi", Tamarack method, 8 km), because after a teleport the game keeps the
   old region's colours (e.g. Al'Ankh). The copy keeps the name "Region Medi" (Simple Tides and Tamarack
