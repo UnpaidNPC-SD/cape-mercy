@@ -70,7 +70,7 @@ namespace LampOilIsland
                 "Trodden paths (with [Season] SnowCover): a bare earth strip in summer, packed trodden snow in winter, no stones on them.");
             CfgTrails = cfg.Bind("Paths", "Trails", TrailPaths.DefaultSpec,
                 "Waypoints in island metres (F9 prints them): \"x,z; x,z; ...\" for one path, paths separated by |. The route between two "
-                + "waypoints is found on the map (it avoids steep slopes, rock, water and the yards). Default: the trading house's back yard -> the lighthouse door.");
+                + "waypoints is found on the map (it avoids steep slopes, rock, water and the yards). Default: the village's door-to-door paths, the whale station, the boathouse and the lighthouse door (TrailPaths.DefaultSpec).");
             CfgPathWidth = cfg.Bind("Paths", "WidthM", 1.4f, "Width of the trodden strip (m), plus a soft 0.8 m edge on each side.");
             CfgPacked = cfg.Bind("Paths", "PackedSnowM", 0.04f, "Depth of the packed snow on the path in winter (m; the loose snow beside it is [Season] SnowDepthM).");
             CfgTrodden = cfg.Bind("Paths", "TroddenSnowTexture", "Snow006", "Picture of the trodden snow on the paths (ambientCG pack in CapeMercy\\textures).");

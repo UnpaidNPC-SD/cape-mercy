@@ -37,8 +37,10 @@ namespace LampOilIsland
                 + (100f * perMat[1] / land).ToString("0.0") + "%, tundra " + (100f * perMat[2] / land).ToString("0.0") + "%, rock "
                 + (100f * perMat[3] / land).ToString("0.0") + "%, village " + (100f * perMat[6] / land).ToString("0.0") + "%");
 
-            Console.WriteLine("trails: " + TrailPaths.Ensure(TrailPaths.DefaultSpec, _nx, _nz, _g, _x0, _z0, _h, _mat, null));
+            Console.WriteLine("trails: " + TrailPaths.Ensure(TrailPaths.DefaultSpec, _nx, _nz, _g, _x0, _z0, _h, _mat, VillageBlocked));
             TrailPicture(Path.Combine(dir, "rajzok", "osveny_torony.png"), p);
+            VillagePicture(Path.Combine(dir, "rajzok", "falu_osvenyek.png"));
+            DumpMat();
             float[] snows = { -1f, 0f, 1f / 3f, 2f / 3f, 1f, -2f };
             int step = Math.Max(1, (int)Math.Ceiling(Math.Max(_nx, _nz) / 380.0));
             int pw = _nx / step, ph = _nz / step, gap = 8, bar = 12;
@@ -124,6 +126,89 @@ namespace LampOilIsland
                     if (w > 0f) col = Mix(col, new[] { 0.85f, 0.15f, 0.1f }, Math.Max(w, 0.6f));
                     float sh = Shade(i, j);
                     Put(img, W, px, py, new[] { col[0] * sh, col[1] * sh, col[2] * sh });
+                }
+            File.WriteAllBytes(png, Png(img, W, H));
+            Console.WriteLine("picture: " + png);
+        }
+
+        // the village houses: centre x, z, yaw (Quaternion.Euler(0, yaw, 0)), half length (house x), local z from, to (with the porch)
+        static readonly float[][] Houses =
+        {
+            new[] { -115f, 118f, 90f, 9f, -4.5f, 7f },      // trading house
+            new[] { -77.75f, 115f, 270f, 9f, -4.5f, 6.25f }, // inn
+            new[] { -96f, 106f, 0f, 9f, -5f, 6.75f },        // market hall
+            new[] { -117f, 91f, 0f, 7f, -4f, 5.5f },         // dwelling 1
+            new[] { -75f, 91f, 0f, 7f, -4f, 5.5f },          // dwelling 2
+            new[] { -130f, 117f, 90f, 10f, -4.5f, 4.5f },    // fish house
+            new[] { -44f, 179.5f, 210f, 6f, -3.5f, 3.5f },   // boathouse
+        };
+
+        static bool InHouse(float[] h, float x, float z, float margin)
+        {
+            double a = h[2] * Math.PI / 180, c = Math.Cos(a), sn = Math.Sin(a);
+            double dx = x - h[0], dz = z - h[1];
+            double lx = dx * c - dz * sn, lz = dx * sn + dz * c;      // inverse of x' = x c + z s, z' = -x s + z c
+            return Math.Abs(lx) < h[3] + margin && lz > h[4] - margin && lz < h[5] + margin;
+        }
+
+        // like the game's yards: the footprints + 0.5 m, and the whale station deck
+        static bool VillageBlocked(float x, float z)
+        {
+            foreach (float[] h in Houses) if (InHouse(h, x, z, 0.5f)) return true;
+            double a = 53 * Math.PI / 180, c = Math.Cos(a), sn = Math.Sin(a);
+            double dx = x + 171, dz = z - 153, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+            return Math.Abs(lx) < 9 && lz > -9 && lz < 30;
+        }
+
+        // text map of the ground codes round the village (x -140..-60, z 130..95; one char = 2 m): ~ sea, 1 shore ... , # a house
+        static void DumpMat()
+        {
+            for (float z = 130f; z >= 95f; z -= 2f)
+            {
+                var sb = new StringBuilder(); sb.Append(((int)z).ToString("000") + " ");
+                for (float x = -140f; x <= -60f; x += 2f)
+                {
+                    int i = (int)Math.Round((x - _x0) / _g), j = (int)Math.Round((z - _z0) / _g);
+                    byte m = _mat[j * _nx + i]; bool house = false;
+                    foreach (float[] h in Houses) if (InHouse(h, x, z, 0f)) house = true;
+                    sb.Append(house ? '#' : (char)('0' + m));
+                }
+                Console.WriteLine(sb.ToString());
+            }
+        }
+
+        // the village: 6 px per metre, the ground, the house footprints (dark) and the trails (red)
+        static void VillagePicture(string png)
+        {
+            const float X0 = -195f, X1 = -30f, Z0 = 85f, Z1 = 190f; const int S = 6;
+            int W = (int)((X1 - X0) * S), H = (int)((Z1 - Z0) * S);
+            var img = new byte[W * H * 3];
+            for (int py = 0; py < H; py++)
+                for (int px = 0; px < W; px++)
+                {
+                    float x = X0 + (px + 0.5f) / S, z = Z1 - (py + 0.5f) / S;
+                    int i = (int)Math.Round((x - _x0) / _g), j = (int)Math.Round((z - _z0) / _g);
+                    float[] col = Base(_mat[j * _nx + i], TrailPaths.HeightAt(x, z, _nx, _nz, _g, _x0, _z0, _h), false);
+                    float w = TrailPaths.Weight(x, z);
+                    if (w > 0f)
+                    {
+                        // colour by trail: the nearest line decides
+                        int best = 0; float bd = float.MaxValue;
+                        for (int q = 0; q < TrailPaths.Lines.Count; q++)
+                            for (int k = 0; k + 1 < TrailPaths.Lines[q].Count; k++)
+                            {
+                                float[] a = TrailPaths.Lines[q][k], b = TrailPaths.Lines[q][k + 1];
+                                float ddx = b[0] - a[0], ddz = b[1] - a[1], l2 = ddx * ddx + ddz * ddz;
+                                float t = l2 > 1e-9f ? Math.Max(0f, Math.Min(1f, ((x - a[0]) * ddx + (z - a[1]) * ddz) / l2)) : 0f;
+                                float ex = a[0] + t * ddx - x, ez = a[1] + t * ddz - z, d = ex * ex + ez * ez;
+                                if (d < bd) { bd = d; best = q; }
+                            }
+                        float[][] pal = { new[] { 1f, 0.1f, 0.1f }, new[] { 1f, 0.9f, 0.1f }, new[] { 0.1f, 1f, 0.2f }, new[] { 0.1f, 0.9f, 1f }, new[] { 0.9f, 0.3f, 1f },
+                                          new[] { 1f, 0.55f, 0.1f }, new[] { 1f, 1f, 1f }, new[] { 0.3f, 0.4f, 1f }, new[] { 0.9f, 0.5f, 0.6f } };
+                        col = Mix(col, pal[best % pal.Length], w);
+                    }
+                    foreach (float[] hs in Houses) if (InHouse(hs, x, z, 0f)) col = new[] { 0.25f, 0.2f, 0.2f };
+                    Put(img, W, px, py, col);
                 }
             File.WriteAllBytes(png, Png(img, W, H));
             Console.WriteLine("picture: " + png);

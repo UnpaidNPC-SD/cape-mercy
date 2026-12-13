@@ -14,9 +14,25 @@ namespace LampOilIsland
     // to a few cm and shows trodden snow), IslandRocks (no stones on the path).
     internal static class TrailPaths
     {
-        // the trading house's back yard -> the lighthouse door (Lighthouse X2 -167, Z2 -68, DoorBearing2 15: 11 m out = just
-        // outside the lighthouse's block circle)
-        internal const string DefaultSpec = "-96,111; -164.2,-57.4";
+        // the village paths, door to door (island metres; each door node is just outside the steps, door positions worked out
+        // from the house plans: house-local -> island with the same turn as Quaternion.Euler(0, yaw, 0)).
+        //   Dwelling 1 door (-117, 99.5), dwelling 2 door (-75, 99.5), trading house front door (-106.5, 113.25) / barn door
+        //   (-106.5, 122.25) / back door (-122.5, 123.5; the ground ends at z ~119 there, the lane starts at -122, 117.5), market hall front (-96, 115.5), inn front (-86.25, 115) / kitchen
+        //   door (-70.25, 120.75), whale station land side (-181, 146), boathouse side door (-43.2, 172.3), lighthouse door
+        //   (-164.2, -57.4: Lighthouse X2 -167, Z2 -68, DoorBearing2 15, 11 m out = just outside its block circle).
+        // Trails: 1 the main way dwelling 1 -> trading house -> market hall -> inn; 2 dwelling 2 -> inn; 3 the village street in
+        // front of the dwellings; 4 the lane behind the trading house (fish house, back door) -> dwelling 1; 5 the barn door ->
+        // market hall; 6 the lane -> whale station; 7 inn back door -> dwelling 2; 8 inn back door -> boathouse; 9 dwelling 1 ->
+        // lighthouse.
+        internal const string DefaultSpec =
+            "-117,99.5; -106.5,113.25; -96,115.5; -86.25,115"
+            + "|-75,99.5; -86.25,115"
+            + "|-117,99.5; -98,98.5; -82,98.5; -75,99.5"
+            + "|-122,117.5; -122.5,108; -117,99.5"
+            + "|-122,117.5; -181,146"
+            + "|-70.25,120.75; -75,99.5"
+            + "|-70.25,120.75; -43.2,172.3"
+            + "|-117,99.5; -164.2,-57.4";
         internal static float WidthM = 1.4f;     // full-strength width
         internal static float EdgeM = 0.8f;      // soft edge on each side
         internal static readonly List<List<float[]>> Lines = new List<List<float[]>>();   // points {x, z}
@@ -35,6 +51,21 @@ namespace LampOilIsland
             if (Ready) return Report;
             Reset();
             var sb = new System.Text.StringBuilder();
+            float[] cost = null;
+            if (!string.IsNullOrEmpty(spec))
+            {
+                // the step cost of every cell, worked out ONCE for all legs (the yards test is the slow part)
+                cost = new float[nx * nz];
+                for (int k = 0; k < cost.Length; k++)
+                {
+                    byte m = mat[k];
+                    if (m == SnowMap.SEA || m == SnowMap.LAKE) { cost[k] = float.PositiveInfinity; continue; }
+                    float c = 1f;
+                    if (m == SnowMap.ROCK) c += 2f;
+                    if (blocked != null && blocked(x0 + (k % nx) * g, z0 + (k / nx) * g)) c += 12f;
+                    cost[k] = c;
+                }
+            }
             if (!string.IsNullOrEmpty(spec))
                 foreach (string trail in spec.Split('|'))
                 {
@@ -51,7 +82,7 @@ namespace LampOilIsland
                     var line = new List<float[]>();
                     for (int k = 0; k + 1 < pts.Count; k++)
                     {
-                        List<float[]> leg = Route(pts[k], pts[k + 1], nx, nz, g, x0, z0, h, mat, blocked);
+                        List<float[]> leg = Route(pts[k], pts[k + 1], nx, nz, g, x0, z0, h, cost);
                         if (leg == null) { sb.Append("no route from " + Fmt(pts[k]) + " to " + Fmt(pts[k + 1]) + "; "); leg = new List<float[]> { pts[k], pts[k + 1] }; }
                         if (line.Count > 0) leg.RemoveAt(0);
                         line.AddRange(leg);
@@ -101,23 +132,13 @@ namespace LampOilIsland
 
         // ---------------------------------------------------------------- route finding
 
-        private static List<float[]> Route(float[] a, float[] b, int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat,
-                                           Func<float, float, bool> blocked)
+        private static List<float[]> Route(float[] a, float[] b, int nx, int nz, float g, float x0, float z0, float[] h, float[] cost)
         {
             int ai = Clamp((int)Math.Round((a[0] - x0) / g), nx), aj = Clamp((int)Math.Round((a[1] - z0) / g), nz);
             int bi = Clamp((int)Math.Round((b[0] - x0) / g), nx), bj = Clamp((int)Math.Round((b[1] - z0) / g), nz);
             int n = nx * nz, start = aj * nx + ai, goal = bj * nx + bi;
-            var cost = new float[n];
-            for (int k = 0; k < n; k++)
-            {
-                byte m = mat[k];
-                if (m == SnowMap.SEA || m == SnowMap.LAKE) { cost[k] = float.PositiveInfinity; continue; }
-                float c = 1f;
-                if (m == SnowMap.ROCK) c += 2f;
-                if (blocked != null && blocked(x0 + (k % nx) * g, z0 + (k / nx) * g)) c += 12f;
-                cost[k] = c;
-            }
-            cost[start] = 1f; cost[goal] = 1f;
+            float startCost = cost[start], goalCost = cost[goal];
+            cost[start] = 1f; cost[goal] = 1f;      // a waypoint on the shore may sit on a sea cell: it stays the end of the leg
             var dist = new float[n]; var from = new int[n];
             for (int k = 0; k < n; k++) { dist[k] = float.PositiveInfinity; from[k] = -1; }
             var open = new MinHeap();
@@ -144,6 +165,7 @@ namespace LampOilIsland
                     if (nd < dist[nk]) { dist[nk] = nd; from[nk] = cur; open.Push(nk, nd + Heur(nk, goal, nx, g)); }
                 }
             }
+            cost[start] = startCost; cost[goal] = goalCost;
             if (from[goal] < 0 && goal != start) return null;
             var cells = new List<int>();
             for (int c = goal; c >= 0; c = from[c]) cells.Add(c);
