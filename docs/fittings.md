@@ -50,3 +50,19 @@
   its windows, 2 salt barrels stacked by the partition, salt barrels beside the barn door's open leaves (x -6.67..-5.5,
   -3..-1.83), crate generic goods + crate of firewood in the front-east corner, crate iron along the partition (z -2.85).
   Kept free: barn door way, back door + leaf (x -6.84..-6), partition door + leaf. Report: "warehouse fittings ... check".
+- MARKET HALL FITTINGS (2026-12-13, user: "furnish the market hall, use the king crab model too"; TradeHouse.MarketProps.cs,
+  called after BuildModel in BuildMarketHall; [MarketHall] Props true, KingCrabs true, KingCrabScale 0.6; independent of
+  [Buildings] Furniture). Hall frame of MarketHallPlan (floor top y 0, back wall inner face z -4.8, ends x +-8.8, partitions
+  x +-3). Three code-built counters (top 1.0, z -0.9..-0.25, 0.12 overhang to the customers), each with a 1 m SELLER GAP at its
+  OUTER end (x -8.8..-7.75, 1.95..2.9, 7.75..8.8) and 3.4 m of seller floor behind it; shelves 0.5 m deep, top 2.3 (the high
+  windows start at 2.5). Stall 0 FISH: ice tray (2.5 x 0.68) on the counter with 3 KingCrabModel crabs facing the aisle (one
+  build, root localScale 0.9..1.0), fish + bucket on the counter, gutting table (3.2 x 0.6) on the back wall with fish and
+  knives, a rail at y 2.15 with ~11 hanging fish (DryFish: north fish + trout), 3 salt barrels, bucket, basket of fish, crate
+  salmon + eel in the west corner. Stall 1 TOOLS: oakum, axe, hammer, crate of hooks, rope coil (RopeCoil), bucket, lantern on
+  the counter; 2 shelves (3 bays each) of lanterns / candles / oakum / buckets; 3 oars leaning between them; iron crate,
+  gear basket. Stall 2 FIREWOOD & OIL: 12 oil bottles + lanterns on the counter, 1 shelf, the lamp oil barrel (barrel water)
+  under the high window, firewood crates stacked 3 + 2 high in two rows, chopping block + axe. Kept free: the three gaps and the
+  seller strips; the aisle holds nothing. Anchors for the Economy thread (hall frame; MarketToIsland converts):
+  TradeHouse.MarketCounterTopLocal(stall) / MarketSellerLocal(stall), stall 0 fish, 1 tools, 2 firewood & oil. Check: the
+  hall report's "fittings check" (CheckRoomFittings: inside the walls, no overlaps, shelf goods inside one bay, keep-free
+  zones). Compiles; NOT seen in the game yet - if crabs/fish look wrong: [MarketHall] KingCrabScale, [FishHouse] BasketFloor.

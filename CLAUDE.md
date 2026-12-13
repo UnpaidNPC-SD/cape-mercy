@@ -75,6 +75,6 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 
 ## Next steps
 - Waiting for game tests: whale station, market hall, new harbour layout, fittings, oil lamps (details in docs/).
-- Then: stall fittings in the market hall, dwellings and village path, furniture / chimneys back (each validated).
+- Then: dwellings and village path, furniture / chimneys back (each validated).
 - Later: dock wood textures, keeper's house, horror wreck details, weather and own map, seasons, lantern refilling
   from the barrel (ShipItemLanternFuel).

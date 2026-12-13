@@ -136,9 +136,8 @@
   [MarketHall] Enabled, X -80.5, Z 118.5, FrontBearing 15, FloorHeight 2.0, Stove true (independent of [Buildings] Chimneys);
   ground = max(terrain, ice 1.15), site lowered to floor - 0.35; rocks skip it (MarketBlocks in BlocksAny). Trading house
   moved: [TradeHouse] X2 -104 (renamed key; offline `-- trade` now at -104: NO FAULTS), woodshed [Village] Woodsheds4
-  "-48.1,130.7,315; -97.5,114.4,0; -126.5,113.4,0". NEXT (after the user's game test): the stalls' fittings (counters with
-  room for the NPC sellers, shelves/racks, goods; anchor points for the Economy thread like TradeHouse.CounterTopLocal),
-  then the dwellings and the path.
+  "-48.1,130.7,315; -97.5,114.4,0; -126.5,113.4,0". Stall fittings DONE 2026-12-13 (docs/fittings.md, MARKET HALL FITTINGS; anchors
+  MarketCounterTopLocal / MarketSellerLocal for the Economy thread). NEXT (after the user's game test): the dwellings' path.
 
 - HARBOUR MASTER PLAN (2026-12-12; user on the first layout: "it looks squeezed in afterwards; build it as if every place had
   been planned at once"). rajzok\kikoto_elrendezes.svg (tools\Drawings\harbour_site_sheet.py). A MARKET SQUARE (x -108..-84,

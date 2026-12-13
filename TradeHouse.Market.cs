@@ -7,8 +7,8 @@ namespace LampOilIsland
     // The market hall in the game: MarketHallPlan (rule-based, validated) placed at [MarketHall] X2 / Z2 / FrontBearing2:
     // at the back (south) of the market square, facing the bay across it (the harbour master plan:
     // rajzok\kikoto_elrendezes.svg). The ground under it is lowered to the floor - SiteDrop; it is never lower than the dock's
-    // ice in front. The stalls' counters, shelves and goods come later as fittings (each stall: a counter with room behind
-    // it for the NPC seller).
+    // ice in front. The stalls' counters, shelves and goods are the fittings in TradeHouse.MarketProps.cs (each stall: a counter
+    // with room behind it for the NPC seller; the fish stall shows king crabs on ice).
     internal static partial class TradeHouse
     {
         private static ConfigEntry<bool> _cfgMarketOn, _cfgMarketStove;
@@ -22,6 +22,7 @@ namespace LampOilIsland
             _cfgMarketBearing = cfg.Bind("MarketHall", "FrontBearing2", 0f, "The front with the porch and the double door faces this direction (0 = north: across the market square to the bay).");
             _cfgMarketFloor = cfg.Bind("MarketHall", "FloorHeight2", 2.8f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
             _cfgMarketStove = cfg.Bind("MarketHall", "Stove", true, "An iron stove in the aisle with a chimney (and smoke); independent of [Buildings] Chimneys.");
+            BindMarketPropsConfig(cfg);
         }
 
         // stones keep off the hall, its porch and steps (IslandRocks asks this through BlocksAny)
@@ -49,9 +50,10 @@ namespace LampOilIsland
             Model m = MarketHallPlan.Build(x, z, yaw, floor, ground, Lamps, _cfgMarketStove.Value);
             Begin(island, "Cape Mercy market hall", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
+            string fit = MarketFittings();
             string check = CheckModel(m, island);
             return "market hall (rule-based): at x " + x.ToString("F1") + ", z " + z.ToString("F1") + ", front bearing " + yaw.ToString("F0") + ", floor " + floor.ToString("F2")
-                   + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + "; " + check + "; "
+                   + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + "; " + check + fit + "; "
                    + sw.ElapsedMilliseconds + " ms";
         }
     }
