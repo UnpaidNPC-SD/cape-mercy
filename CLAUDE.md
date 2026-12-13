@@ -57,6 +57,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 | docs/economy.md | port, trade, ledger, lamp oil barrel |
 | docs/wreck.md | the wreck |
 | docs/props.md | prop catalogue, showroom |
+| docs/shop-items.md | shop items, food, drink, what the player can buy or consume |
 | docs/config.md | cfg file, GUID, Dev.File / Dev.User settings |
 | docs/sailwind-internals.md | how the game works: regions, water, port slots, goods, prices, ShipItem, buttons |
 | docs/roadmap.md | what is open, per thread; read at the start of a new task |
