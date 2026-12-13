@@ -78,6 +78,9 @@
   their sides (axis along house x, just off the plinth), 4+3+2+1, each upper one in the groove (rise d*sin60), turned about its
   own axis for variety, colliders; level base on the highest ground of the bottom row. [FishHouse] BarrelPyramidRows 4 (0 = off),
   BarrelPyramidZ 0.7 (house z of the middle). The report's props line gives its height.
+  Round 5 (user: "to the F9 wall", the south gable -> the F9 wall): now on the BACK wall (house z -, the west long side) at the F9
+  island (-135.9, 124.2) = house x -7.2: [FishHouse] BarrelPyramidWall back (or gable = the old place), BarrelPyramidX -7.2 (+ = south).
+  Props are not in BuildingCheck: the game's report prop check decides the faults.
   Round 2 (user's screenshot: barrels askew, out of line): placing goes by the TURNED BOX round the item, so the 47 deg spins
   about the barrel's axis grew that box -> floating/shifted barrels. Now only quarter-turn spins. [FishHouse] BarrelPyramidGap 0.13
   (user: 10 cm further off the wall). Rule for every prop: turn items only by multiples of 90 deg unless the box does not matter.
@@ -152,7 +155,7 @@
   lanes: fish/trading x -122.5, both sides of the hall. Dwellings (next): (-117, 91) and (-75, 91), bearing 0, across the
   back street. Boathouse, whale station, racks, lamp posts unchanged. Offline (Program.cs now at these places): market,
   trade, fish, inn (+ lamps) ALL NO FAULTS. Earlier squeezed-in places (hall at -80.5/118.5/15 etc.): commit 0552ac5.
-
+
 - DWELLINGS (2026-12-13, user: "the two not-walkable dwellings"; to be tested in the game): DwellingPlan.cs (rule-based) from
   the user's drawing "Vintage Hungarian Residence Blueprint.png": 14 x 8 m, eaves 3.0, pitch 35 (ridge 5.80), gabled porch
   3 x 1.5 m with a SHUT door, 3 m steps, 4 + 4 windows (dark panes -> lit windows), a window in each gable end; no rooms inside,

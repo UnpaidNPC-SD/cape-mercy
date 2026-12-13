@@ -15,7 +15,8 @@ namespace LampOilIsland
     internal static partial class TradeHouse
     {
         private static ConfigEntry<bool> _cfgFishProps, _cfgFishTableFlip, _cfgFishBigTable;
-        private static ConfigEntry<float> _cfgFishRackTurn, _cfgFishBasketFloor, _cfgPyramidZ, _cfgPyramidGap;
+        private static ConfigEntry<float> _cfgFishRackTurn, _cfgFishBasketFloor, _cfgPyramidZ, _cfgPyramidGap, _cfgPyramidX;
+        private static ConfigEntry<string> _cfgPyramidWall;
         private static ConfigEntry<int> _cfgPyramidRows;
 
         private static void BindFishPropsConfig(ConfigFile cfg)
@@ -28,9 +29,13 @@ namespace LampOilIsland
             _cfgFishBasketFloor = cfg.Bind("FishHouse", "BasketFloor", 0.06f,
                 "Height of the fish in the baskets over the basket's bottom in metres (raise it if the fish sink into the basket's floor).");
             _cfgPyramidRows = cfg.Bind("FishHouse", "BarrelPyramidRows", 4,
-                "A pyramid of barrels lying on their sides against the house's EAST wall (the user's F9): rows from the bottom (4 = 4+3+2+1 = 10 barrels; 0 = none).");
+                "A pyramid of barrels lying on their sides against the house's wall: rows from the bottom (4 = 4+3+2+1 = 10 barrels; 0 = none).");
+            _cfgPyramidWall = cfg.Bind("FishHouse", "BarrelPyramidWall", "back",
+                "Which wall the barrel pyramid stands against: 'back' = the back wall (the west long side) at the user's F9 point (default); 'gable' = the old place at the south gable.");
+            _cfgPyramidX = cfg.Bind("FishHouse", "BarrelPyramidX", -7.2f,
+                "For 'back': the pyramid's middle along the back wall, house metres from the house's middle (+ = towards the south gable). The user's F9 (island -135.9, 124.2) = -7.2.");
             _cfgPyramidZ = cfg.Bind("FishHouse", "BarrelPyramidZ", 0.7f,
-                "Middle of the barrel pyramid along the east wall, metres from the house's middle (+ = towards the front / dock). The user's F9: island z 121.7 = 0.7.");
+                "For 'gable' only: middle of the barrel pyramid along the south gable, metres from the house's middle (+ = towards the front / dock).");
             _cfgPyramidGap = cfg.Bind("FishHouse", "BarrelPyramidGap", 0.13f, "Free space between the barrel pyramid and the house's stone plinth in metres.");
             _cfgFishBigTable = cfg.Bind("FishHouse", "BigTable", true,
                 "A big fish processing table (3 x 1.1 m, built in code) in the middle of the workshop (the user's F9 point), with fish and knives on it.");
@@ -208,7 +213,7 @@ namespace LampOilIsland
                 PutItem(done, isWater ? water : salt, Quaternion.Euler(0f, spot.z, 0f), p, true, false, "", ref n, ref missing, isWater ? "barrel water" : "salt barrel");
             }
 
-            // ---- the barrel pyramid against the east wall (user's F9 at island -119.7, 121.7): barrels on their sides, their
+            // ---- the barrel pyramid against the back wall at the user's F9 (island -135.9, 124.2): barrels on their sides, their
             //      ends towards the viewer, each upper one in the groove between two below (rise = d * sin 60)
             string pyr = BarrelPyramid(ter, island, done, water, ref n, ref missing);
 
@@ -266,17 +271,33 @@ namespace LampOilIsland
             int rows = _cfgPyramidRows.Value;
             if (rows <= 0) return "";
             if (barrel == null) { missing += (missing.Length > 0 ? ", " : "") + "barrel water"; return ""; }
-            Quaternion lie = Quaternion.Euler(0f, 0f, 90f);                      // the barrel's own axis (y) along house x
+            // "back": against the back wall (house z -, the west side) at the user's F9 point; "gable": the old place at the
+            // south gable (house x +). The barrel's own axis (y) runs across the wall: along house z for the back wall, house x for the gable.
+            bool back = !string.Equals(_cfgPyramidWall.Value, "gable", StringComparison.OrdinalIgnoreCase);
+            Quaternion lie = Quaternion.Euler(0f, 0f, 90f);                      // axis along house x
+            if (back) lie = Quaternion.Euler(0f, 90f, 0f) * lie;                 // axis along house z
             Bounds rb = RotBounds(barrel, lie);
-            float d = Mathf.Max(rb.size.y, rb.size.z) + 0.02f;                    // diameter + a hair of space
-            float len = rb.size.x;
-            float wallX = (float)(FishHousePlan.L * 0.5 + BuildingRules.PlinthLedge);   // the plinth's outer face
-            // round 2 (user's screenshot): 10 cm further off the wall
-            float cx = wallX + _cfgPyramidGap.Value + len * 0.5f, cz = _cfgPyramidZ.Value;
+            float len = back ? rb.size.z : rb.size.x;                             // the barrel's length: its depth out from the wall
+            float d = (back ? Mathf.Max(rb.size.x, rb.size.y) : Mathf.Max(rb.size.y, rb.size.z)) + 0.02f;   // diameter + a hair of space
+            float gap = _cfgPyramidGap.Value;                                      // round 2 (user's screenshot): 10 cm off the wall
+            float cx, cz;                                                          // the pyramid's middle, house metres
+            if (back)
+            {
+                cx = _cfgPyramidX.Value;
+                cz = -(float)(FishHousePlan.Wd * 0.5 + BuildingRules.PlinthLedge) - gap - len * 0.5f;
+            }
+            else
+            {
+                float wallX = (float)(FishHousePlan.L * 0.5 + BuildingRules.PlinthLedge);   // the plinth's outer face
+                cx = wallX + gap + len * 0.5f;
+                cz = _cfgPyramidZ.Value;
+            }
+            // a row's barrel at offset 'off' along the wall, at height y
+            Vector3 At(float off, float y) { return back ? new Vector3(cx + off, y, cz) : new Vector3(cx, y, cz + off); }
             // one level base: the highest ground under the bottom row (the ice never lower than 1.15)
             float g = float.MinValue;
             for (int i = 0; i < rows; i++)
-                g = Mathf.Max(g, GroundRel(ter, island, new Vector3(cx, 0f, cz + (i - (rows - 1) * 0.5f) * d), (float)FishHousePlan.IceY));
+                g = Mathf.Max(g, GroundRel(ter, island, At((i - (rows - 1) * 0.5f) * d, 0f), (float)FishHousePlan.IceY));
             int k = 0;
             for (int r = 0; r < rows; r++)
             {
@@ -284,16 +305,16 @@ namespace LampOilIsland
                 float y = g + r * d * 0.8660254f;
                 for (int i = 0; i < inRow; i++)
                 {
-                    float z = cz + (i - (inRow - 1) * 0.5f) * d;
                     // each turned about its own axis for variety, but only by whole quarter turns: placing goes by the turned BOX
                     // round the barrel, and an odd angle (the old 47 deg steps) made that box bigger, so the barrels sat askew,
                     // floating and out of line (user's screenshot)
                     Quaternion q = lie * Quaternion.Euler(0f, (k * 3 % 4) * 90f, 0f);
-                    PutItem(done, barrel, q, new Vector3(cx, y, z), true, false, r > 0 ? "pyramid" : "", ref n, ref missing, "barrel water");
+                    PutItem(done, barrel, q, At((i - (inRow - 1) * 0.5f) * d, y), true, false, r > 0 ? "pyramid" : "", ref n, ref missing, "barrel water");
                     k++;
                 }
             }
-            return "barrel pyramid: " + k + " barrels in " + rows + " rows against the east wall, " + (g + (rows - 1) * d * 0.866f + d).ToString("F1") + " m high over the floor line";
+            return "barrel pyramid: " + k + " barrels in " + rows + " rows against the " + (back ? "back wall (F9)" : "south gable") + ", "
+                   + (g + (rows - 1) * d * 0.866f + d).ToString("F1") + " m high over the floor line";
         }
 
         // every prop inside its room and clear of the others and of the workshop's posts (stacked ones may touch what they stand on)
