@@ -308,6 +308,11 @@ namespace LampOilIsland
                 float low = arm.y;
                 foreach (Vector3 p in pts)
                     if (p.y > lo + 0.5f * hgt && (p.x - arm.x) * (p.x - arm.x) + (p.z - arm.z) * (p.z - arm.z) < 0.06f * 0.06f) low = Mathf.Min(low, p.y);
+                // the game's hook ring sits a little inside the arm's tip (user screenshot: about 9 cm), so the lantern
+                // moves that much towards the post to hang from the ring
+                const float RingInset = 0.09f;
+                Vector3 inward = new Vector3(foot.x - arm.x, 0f, foot.z - arm.z);
+                if (inward.sqrMagnitude > 1e-6f) arm += inward.normalized * RingInset;
                 _postHook = new Vector3(arm.x, low, arm.z);
                 _postNote = "post foot " + foot.ToString("F2") + ", arm end " + arm.ToString("F2") + ", lantern hangs at " + _postHook.Value.ToString("F2")
                             + " (" + Mathf.Sqrt(best).ToString("F2") + " m out)";
