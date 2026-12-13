@@ -22,6 +22,8 @@ namespace LampOilIsland
         private static ConfigEntry<bool> _cfgOn, _cfgFallen, _cfgFlipBow, _cfgColliders, _cfgSurvey, _cfgRidge;
         private static ConfigEntry<float> _cfgRidgeH, _cfgRidgeW, _cfgHullFit, _cfgSnowDepth, _cfgSnowCover;
         private static ConfigEntry<bool> _cfgDeckSnow;
+        private static ConfigEntry<bool> _cfgSails;
+        private static ConfigEntry<float> _cfgBoomY, _cfgSailTear;
         private static ConfigEntry<float> _cfgX, _cfgZ, _cfgHeading, _cfgList, _cfgPitch, _cfgLift, _cfgDraft;
         private static ConfigEntry<float> _cfgStumpH, _cfgStumpJag, _cfgStumpAft, _cfgWeather, _cfgFallenLen;
         private static ConfigEntry<string> _cfgBoat, _cfgSkip, _cfgNoCollider, _cfgStumpFrom;
@@ -68,6 +70,9 @@ namespace LampOilIsland
             _cfgDeckSnow = cfg.Bind(S, "DeckSnow", true, "Snow lying on the decks.");
             _cfgSnowDepth = cfg.Bind(S, "DeckSnowDepth", 0.16f, "Typical snow depth on the deck (metres; deeper on the low side).");
             _cfgSnowCover = cfg.Bind(S, "DeckSnowCover", 0.65f, "Share of the deck covered by snow (0..1).");
+            _cfgSails = cfg.Bind(S, "TornSails", true, "Two torn sails (gaff main + jib) hang on the masts (code-made cloth, the game's sail material).");
+            _cfgBoomY = cfg.Bind(S, "SailBoomY", 8.5f, "Height of the main boom above the source boat's keel (metres); the main sail hangs from the gaff above it.");
+            _cfgSailTear = cfg.Bind(S, "SailTear", 0.5f, "How much of the sails is ripped away (0 = nearly whole, 1 = only rags at the top).");
             _cfgSurvey = cfg.Bind(S, "Survey", true, "Write BepInEx\\CapeMercy_wreck_survey.txt (the source boat's parts).");
         }
 
@@ -540,6 +545,48 @@ namespace LampOilIsland
                         wp => Mathf.Clamp(lowSgn * Vector3.Dot(fr.InverseTransformPoint(wp) - B.center, rightSrc) / Mathf.Max(0.5f, halfB), -1f, 1f), 3));
                 }
                 catch (Exception de) { notes.Add("deck snow ERROR: " + de.Message); }
+            }
+
+            // --- torn sails (code-made cloth with the source boat's own sail material)
+            if (_cfgSails.Value)
+            {
+                try
+                {
+                    if (groups.Count < 2) notes.Add("torn sails: fewer than 2 masts found, skipped");
+                    else
+                    {
+                        Material sm = null;
+                        foreach (Renderer rr in src.GetComponentsInChildren<Renderer>(true))
+                        {
+                            foreach (Material mt in rr.sharedMaterials)
+                                if (mt != null && mt.name.ToLowerInvariant().Contains("sail_paint")) { sm = mt; break; }
+                            if (sm != null) break;
+                        }
+                        if (sm == null) notes.Add("torn sails: no 'sail_paint' material found, white fallback");
+                        Material sailM = sm != null ? Weathered(new[] { sm }, matCache)[0] : new Material(Shader.Find("Standard"));
+                        if (sm != null && sailM.HasProperty("_Cull")) sailM.SetFloat("_Cull", 0f);
+                        Material[] sparM = Weathered(groups[1][0].r.sharedMaterials, matCache);
+                        float mainHi = float.MinValue, foreHi = float.MinValue;
+                        foreach (Part p in groups[1]) mainHi = Mathf.Max(mainHi, p.b.max.y);
+                        foreach (Part p in groups[0]) foreHi = Mathf.Max(foreHi, p.b.max.y);
+                        // the bowsprit tip: the furthest corner of the sprit parts towards the bow
+                        Vector3 tip = groups[0][0].b.center + fwd * 8f; float tipA = float.MinValue; bool tipFound = false;
+                        foreach (Part p in parts)
+                        {
+                            if (!p.path.ToLowerInvariant().Contains("sprit")) continue;
+                            for (int cI = 0; cI < 8; cI++)
+                            {
+                                Vector3 cc = p.b.center + new Vector3(((cI & 1) == 0 ? -1f : 1f) * p.b.extents.x, ((cI & 2) == 0 ? -1f : 1f) * p.b.extents.y, ((cI & 4) == 0 ? -1f : 1f) * p.b.extents.z);
+                                float da = Vector3.Dot(cc, fwd);
+                                if (da > tipA) { tipA = da; tip = cc; tipFound = true; }
+                            }
+                        }
+                        if (!tipFound) notes.Add("torn sails: no bowsprit found, jib tack guessed");
+                        notes.Add(WreckSails.Build(frame.transform, fwd, Vector3.Cross(Vector3.up, fwd), groups[1][0].b.center, mainHi, groups[0][0].b.center, foreHi,
+                            tip, _cfgBoomY.Value, _cfgSailTear.Value, _cfgList.Value >= 0f ? -1f : 1f, sailM, sparM, 14));
+                    }
+                }
+                catch (Exception se2) { notes.Add("torn sails ERROR: " + se2.Message); }
             }
 
             if (_cfgSurvey.Value) WriteSurvey(survey);
