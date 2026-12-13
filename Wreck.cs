@@ -381,11 +381,26 @@ namespace LampOilIsland
                     Vector3 topL = _wreck.transform.InverseTransformPoint(topW);
                     Quaternion yaw = Quaternion.Euler(0f, _cfgHeading.Value, 0f);
                     Vector3 low = yaw * (_cfgList.Value >= 0f ? Vector3.left : Vector3.right), aft = yaw * Vector3.back;
-                    Vector3 hd = (low + 0.45f * aft).normalized;
-                    float iceThere = IceTop(topL.x + hd.x * flen * 0.8f, topL.z + hd.z * flen * 0.8f, _wreck.transform);
-                    float drop = topL.y - iceThere;
-                    float sa = Mathf.Clamp(drop / flen, 0.05f, 0.95f);
-                    Vector3 dir = hd * Mathf.Sqrt(1f - sa * sa) + Vector3.down * sa;
+                    // The hull flares outwards below the rail, so a steep mast would cut into it. Try several headings (more aft)
+                    // and slopes (flatter) and take the one that does not touch the wreck, ending closest to the ice.
+                    float wlen = flen * Mathf.Abs(sc.y);
+                    float bestScore = float.MaxValue, sa = 0.05f; Vector3 hd = (low + 0.45f * aft).normalized, dir = Vector3.down;
+                    int bestHits = int.MaxValue;
+                    foreach (float aftShare in new[] { 0.45f, 0.9f, 1.6f, 3f })
+                    {
+                        Vector3 h2 = (low + aftShare * aft).normalized;
+                        float ice2 = IceTop(topL.x + h2.x * wlen * 0.8f, topL.z + h2.z * wlen * 0.8f, _wreck.transform);
+                        float sa0 = Mathf.Clamp((topL.y - ice2) / wlen, 0.05f, 0.95f);
+                        for (float s = sa0; s >= 0.04f; s -= 0.04f)
+                        {
+                            Vector3 d2 = h2 * Mathf.Sqrt(1f - s * s) + Vector3.down * s;
+                            int hits = MastHits(topL, d2, wlen);
+                            float score = hits * 1000f + (topL.y + d2.y * wlen - ice2);
+                            if (score < bestScore) { bestScore = score; bestHits = hits; sa = s; hd = h2; dir = d2; }
+                            if (hits == 0) break;   // flatter only lifts the end off the ice
+                        }
+                    }
+                    if (bestHits > 0) Plugin.Note("wreck: the fallen mast still touches the hull at " + bestHits + " collider(s)");
                     fallenGo = new GameObject("fallen mast");
                     fallenGo.transform.SetParent(_wreck.transform, false);
                     fallenGo.transform.localPosition = topL;
@@ -470,6 +485,18 @@ namespace LampOilIsland
                 if (h.distance < best) { best = h.distance; y = _root.InverseTransformPoint(h.point).y; }
             }
             return y;
+        }
+
+        // how many wreck colliders (hull, deck...) a mast of length 'len' from 'top' along 'dir' (wreck-local) would overlap;
+        // the first 1.2 m next to the stump are not tested (the broken end rests there)
+        private static int MastHits(Vector3 top, Vector3 dir, float len)
+        {
+            Physics.SyncTransforms();
+            Vector3 a = _wreck.transform.TransformPoint(top + dir * 1.2f), b = _wreck.transform.TransformPoint(top + dir * len);
+            int n = 0;
+            foreach (Collider c in Physics.OverlapCapsule(a, b, 0.3f, 1 << 14, QueryTriggerInteraction.Ignore))
+                if (c.transform.IsChildOf(_wreck.transform)) n++;
+            return n;
         }
 
         private static void AddPiece(Transform parent, string name, Mesh mesh, Material[] mats, bool collider)

@@ -31,5 +31,7 @@
   Game round 3: coils gone, stump good, but the fallen piece was missing ('fallen piece: NO renderers made'): the mast mesh
   has vertices only at its two ends, CutMast looked for vertices inside the band -> now by the mesh's height range.
   (The white dot seen on the hull is the game's crosshair, not a bug.)
+  Game round 4: the fallen mast cut into the flared hull -> the direction is searched (heading more aft x flatter slope, OverlapCapsule
+  against the wreck colliders, first 1.2 m skipped), the one with no hit and the end closest to the ice wins; log "still touches" if none. (to be tested)
   Later: torn sails/rigging,
   ice pressure ridge + snow drifts round the hull, snow on deck, horror mood (Effects thread).
