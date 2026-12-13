@@ -24,8 +24,8 @@ namespace LampOilIsland
                 "-141.0,140.0,3,3; -139.8,140.4,-4,2; -140.3,138.9,88,2; -142.2,139.6,92,1; -138.9,138.8,12,1; "
                 + "-103.0,141.0,-6,3; -101.8,140.6,5,2; -102.4,139.5,86,2; -104.2,140.2,95,1",
                 "Old-style wooden crab pots (decoration): 'x,z,yaw,stack; ...' (island metres; yaw 0 = the pot runs east-west; stack = how many pots on top of each other, the bottom one with its coiled rope and buoy). Two heaps on the dock ice, between the lantern posts and the ice edge (user: not inside the net racks' arc).");
-            _cfgKingCrabs = cfg.Bind("Village", "KingCrabs2", "-139.6,137.4,200",
-                "Red king crabs (decoration): 'x,z,heading; ...' (heading = where it looks, 0 = north). Beside the west crab pot heap on the dock.");
+            _cfgKingCrabs = cfg.Bind("Village", "KingCrabs2", "",
+                "Red king crabs (decoration): 'x,z,heading; ...' (heading = where it looks, 0 = north). Empty = none (the user had the crab removed).");
             _cfgKingCrabScale = cfg.Bind("Village", "KingCrabScale", 1.0f, "Size of the king crabs (1 = a big male: shell ~24 cm, legs ~1.1 m across).");
             _crabTraps.Clear();
             foreach (string part in (_cfgCrabTraps.Value ?? "").Split(';'))
