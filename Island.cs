@@ -70,6 +70,7 @@ namespace LampOilIsland
             CapeMercyEnv.BindConfig(cfg);
             IceTide.BindConfig(cfg);
             WaveMeter.BindConfig(cfg);
+            WaveCalm.BindConfig(cfg);
             CapeMercyPort.BindConfig(cfg);
             Wreck.BindConfig(cfg);
             CapeMercySfx.BindConfig(cfg);
@@ -93,6 +94,7 @@ namespace LampOilIsland
                 try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
                 // after the wreck: a wreck built this frame is found with the ice's current move
                 try { IceTide.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice tide: " + e); }
+                try { WaveCalm.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave calm: " + e); }
                 try { WaveMeter.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave meter: " + e); }
             }
             if (Input.GetKeyDown(CfgWhereKey.Value))

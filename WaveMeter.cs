@@ -129,7 +129,7 @@ namespace LampOilIsland
                 }
                 p.min = float.MaxValue; p.max = float.MinValue; p.n = 0;
             }
-            sb.Append("; ").Append(WaveWeights());
+            sb.Append("; ").Append(WaveWeights()).Append(" (calm factors: swell ").Append(WaveCalm.SwellFactor.ToString("F2")).Append(", wind ").Append(WaveCalm.WindFactor.ToString("F2")).Append(")");
             _seaMin = float.MaxValue; _seaMax = float.MinValue;
             Plugin.Note(sb.ToString());
         }
