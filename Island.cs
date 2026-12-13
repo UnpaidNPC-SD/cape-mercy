@@ -37,6 +37,7 @@ namespace LampOilIsland
         private const float SkipBelow = -19f;  // deeper sea floor is not built
 
         private static GameObject _root;
+        internal static Transform RootTransform { get { return _root != null ? _root.transform : null; } }
         private static bool _failed;
         private static float _nextTry;
 
@@ -69,6 +70,7 @@ namespace LampOilIsland
             CapeMercyEnv.BindConfig(cfg);
             CapeMercyPort.BindConfig(cfg);
             Wreck.BindConfig(cfg);
+            CapeMercySfx.BindConfig(cfg);
         }
 
         internal static Vector3 RealCenter()
@@ -85,6 +87,7 @@ namespace LampOilIsland
                 try { TradeHouse.TickWindows(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lit windows: " + e); }
                 try { TradeHouse.TickLamps(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the oil lamps: " + e); }
             try { Lighthouse.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lighthouse light: " + e); }
+                try { CapeMercySfx.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice sounds: " + e); }
                 try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
             }
             if (Input.GetKeyDown(CfgWhereKey.Value))

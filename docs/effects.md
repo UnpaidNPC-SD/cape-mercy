@@ -26,3 +26,13 @@
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key).
 
+## Ice sounds (CapeMercySfx.cs, 2026-12-13, NEW, to be tested)
+- Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). Files in
+  CapeMercy\sfx (copied by the build, read with UnityWebRequest): wind\ (3 mp3), ice_cracks\ (one 96 s wav), edge\ (3 ogg),
+  floes\ (3 ogg loops), floes_hits\ (4 mp3). Sources: Audio\SFX folders of the user (Icefield, Icefield_inner, Icefield_water, Wind).
+- Zones from the camera's island-local x,z, 4x/s, weights fade over [Sound] FadeSeconds: ice sheet inside = wind loops (gusts) + far
+  3D ice cracks (random 5-10 s piece of the wav); edge (EdgeWidth 70 m both sides of the ice<->water change, also the bay channel) =
+  edge loops; open sea outside radius*0.9 = floe loops + breaking-ice one-shots. Distance to the edge = rings of 8 directions of OpenAt.
+- Every loop plays as its own AudioSource (different pitch + start time). [Sound] keys: Enabled, Volume, WindVolume, FloeLoopVolume,
+  EdgeVolume, CrackVolume, FloeBreakVolume, EdgeWidth, FadeSeconds, Crack/FloeBreak Min/MaxSeconds, Debug (zone weights in the log).
+- Pitfalls: the wav is big (17 MB); the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown).

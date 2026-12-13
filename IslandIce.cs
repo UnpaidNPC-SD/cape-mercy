@@ -24,6 +24,8 @@ namespace LampOilIsland
         private static ConfigEntry<string> _cfgIce, _cfgSnow, _cfgBaySnow;
         // the dock asks with this where the ice ends (0 = ice, 1 = open water); set after the ice is built
         internal static Func<float, float, float> OpenAt;
+        // the land's height (m) under the ice at an island-local x, z (the sound system stays silent on land); set after the ice is built
+        internal static Func<float, float, float> LandAt;
         // the material of the ice sheet's wall and bottom (the floes share it); set after the ice is built
         internal static Material WallMaterial;
         internal static float WallTile = 9f;
@@ -331,6 +333,7 @@ namespace LampOilIsland
             Texture2D baySnowCol = tf != null ? IslandTerrain.LoadColor(tf, _cfgSnowBright.Value, new Color(0.7f, 0.72f, 0.75f), "bay snow") : snowCol;
             Texture2D baySnowNrm = tf != null ? IslandTerrain.LoadNormal(IslandTerrain.FindFile(dataDir, _cfgBaySnow.Value, "_NormalGL.jpg"), "bay snow") : snowNrm;
             OpenAt = (ox, oz) => Eval(s, ox, oz).open;
+            LandAt = (ox, oz) => s.Island(ox, oz);
 
             // the top uses the game's terrain shader (it mixes the layers the same way as the island's terrain)
             Terrain tpl = IslandTerrain.TemplateTerrain();

@@ -63,6 +63,11 @@
       <CmTextures Include="$(MSBuildProjectDirectory)\CapeMercy\textures\*.jpg" />
     </ItemGroup>
     <Copy SourceFiles="@(CmTextures)" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy\textures" SkipUnchangedFiles="true" />
+    <!-- The ice sounds (Cape Mercy atmosphere): sfx\floes, floes_hits, edge, ice_cracks, wind. -->
+    <ItemGroup>
+      <CmSfx Include="$(MSBuildProjectDirectory)\CapeMercy\sfx\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CmSfx)" DestinationFiles="@(CmSfx->'$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy\sfx\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     <Message Importance="high" Text="LampOilIsland.dll copied to: $(SailwindDir)\BepInEx\plugins\LampOilIsland" />
   </Target>
 

@@ -1,0 +1,296 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using BepInEx.Configuration;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace LampOilIsland
+{
+    // CAPE MERCY - ice atmosphere sounds (Effects thread). Sounds play ONLY on the ice and on the sea round it,
+    // NEVER on the land (and so not inside the houses).
+    //
+    //  Zones (from the listener's island-local position, 4 times a second, weights fade smoothly):
+    //   - ICE SHEET (inside, away from the edge): wind loops (sfx\wind) + now and then a far ice crack (sfx\ice_cracks,
+    //     a random piece of the long recording, placed 3D at a random spot round the listener).
+    //   - EDGE OF THE ICE SHEET (both sides of the edge, also the bay's channel): ice + ocean loops (sfx\edge).
+    //   - FLOE FIELD (open sea outside the ice sheet): ice loops (sfx\floes) + ice breaking one-shots (sfx\floes_hits).
+    //  Files are read from BepInEx\plugins\LampOilIsland\CapeMercy\sfx (UnityWebRequest, ogg / mp3 / wav).
+    internal static class CapeMercySfx
+    {
+        private static ConfigEntry<bool> _cfgOn, _cfgDebug;
+        private static ConfigEntry<float> _cfgVolume, _cfgWind, _cfgFloes, _cfgEdge, _cfgCrack, _cfgHit;
+        private static ConfigEntry<float> _cfgEdgeWidth, _cfgFade, _cfgCrackMin, _cfgCrackMax, _cfgHitMin, _cfgHitMax;
+
+        // ---- loaded sound
+        private static readonly List<AudioClip> _wind = new List<AudioClip>(), _floes = new List<AudioClip>(),
+            _edge = new List<AudioClip>(), _hits = new List<AudioClip>(), _cracks = new List<AudioClip>();
+        private static bool _started, _loaded;
+        private static GameObject _go;
+
+        private class Loop { public AudioSource src; public float cur, seed, basePitch; }
+        private static readonly List<Loop> _windL = new List<Loop>(), _floesL = new List<Loop>(), _edgeL = new List<Loop>();
+
+        private class Shot { public AudioSource src; public float t0, dur, peak, zoneW; public bool crack; }
+        private static readonly List<Shot> _shots = new List<Shot>();
+
+        // ---- zone weights (smoothed)
+        private static float _wWind, _wFloes, _wEdge;           // current
+        private static float _tWind, _tFloes, _tEdge;           // target
+        private static float _nextZone, _nextCrack, _nextHit, _nextDebug;
+
+        internal static void BindConfig(ConfigFile cfg)
+        {
+            _cfgOn = cfg.Bind("Sound", "Enabled", true, "Ice sounds (wind, ice cracks, floes). They play only on the ice and the sea, never on land.");
+            _cfgVolume = cfg.Bind("Sound", "Volume", 1f, "Master volume of all Cape Mercy ice sounds (0..1).");
+            _cfgWind = cfg.Bind("Sound", "WindVolume", 0.8f, "Wind on the ice sheet.");
+            _cfgFloes = cfg.Bind("Sound", "FloeLoopVolume", 0.7f, "Ambient ice loops in the floe field.");
+            _cfgEdge = cfg.Bind("Sound", "EdgeVolume", 0.7f, "Ice + ocean loops at the edge of the ice sheet.");
+            _cfgCrack = cfg.Bind("Sound", "CrackVolume", 0.9f, "Far ice cracks on the ice sheet.");
+            _cfgHit = cfg.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
+            _cfgEdgeWidth = cfg.Bind("Sound", "EdgeWidth", 70f, "Metres from the ice edge (on both sides) over which the edge sound fades out.");
+            _cfgFade = cfg.Bind("Sound", "FadeSeconds", 3f, "How slowly the zones fade into each other.");
+            _cfgCrackMin = cfg.Bind("Sound", "CrackMinSeconds", 8f, "Shortest wait between ice cracks on the ice sheet.");
+            _cfgCrackMax = cfg.Bind("Sound", "CrackMaxSeconds", 25f, "Longest wait between ice cracks on the ice sheet.");
+            _cfgHitMin = cfg.Bind("Sound", "FloeBreakMinSeconds", 10f, "Shortest wait between breaking-ice sounds in the floe field.");
+            _cfgHitMax = cfg.Bind("Sound", "FloeBreakMaxSeconds", 30f, "Longest wait between breaking-ice sounds in the floe field.");
+            _cfgDebug = cfg.Bind("Sound", "Debug", false, "Write the zone weights to the log every 10 seconds.");
+        }
+
+        private static string SfxDir()
+        {
+            return Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(CapeMercySfx).Assembly.Location), "CapeMercy"), "sfx");
+        }
+
+        // Called by Island.Tick every frame (only when the island exists).
+        internal static void Tick()
+        {
+            if (!_cfgOn.Value) { Silence(); return; }
+            if (!_started)
+            {
+                if (Plugin.Instance == null) return;
+                _started = true;
+                _go = new GameObject("Cape Mercy sounds");
+                UnityEngine.Object.DontDestroyOnLoad(_go);
+                Plugin.Instance.StartCoroutine(LoadAll());
+                return;
+            }
+            if (!_loaded) return;
+
+            float dt = Time.unscaledDeltaTime;
+            if (Time.unscaledTime >= _nextZone)
+            {
+                _nextZone = Time.unscaledTime + 0.25f;
+                ComputeZones();
+            }
+            float k = Mathf.Clamp01(dt / Mathf.Max(0.2f, _cfgFade.Value));
+            _wWind += (_tWind - _wWind) * k;
+            _wFloes += (_tFloes - _wFloes) * k;
+            _wEdge += (_tEdge - _wEdge) * k;
+
+            float master = Mathf.Clamp01(_cfgVolume.Value);
+            DriveLoops(_windL, _wWind * _cfgWind.Value * master, true);
+            DriveLoops(_floesL, _wFloes * _cfgFloes.Value * master, false);
+            DriveLoops(_edgeL, _wEdge * _cfgEdge.Value * master, false);
+
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                if (_wWind > 0.12f && _cracks.Count > 0 && Time.unscaledTime >= _nextCrack)
+                {
+                    _nextCrack = Time.unscaledTime + UnityEngine.Random.Range(_cfgCrackMin.Value, Mathf.Max(_cfgCrackMin.Value, _cfgCrackMax.Value));
+                    SpawnCrack(cam.transform.position);
+                }
+                if (_wFloes > 0.12f && _hits.Count > 0 && Time.unscaledTime >= _nextHit)
+                {
+                    _nextHit = Time.unscaledTime + UnityEngine.Random.Range(_cfgHitMin.Value, Mathf.Max(_cfgHitMin.Value, _cfgHitMax.Value));
+                    SpawnHit(cam.transform.position);
+                }
+            }
+            TickShots(master);
+
+            if (_cfgDebug.Value && Time.unscaledTime >= _nextDebug)
+            {
+                _nextDebug = Time.unscaledTime + 10f;
+                Plugin.Note(string.Format("sound zones: wind {0:0.00} edge {1:0.00} floes {2:0.00} (targets {3:0.00} {4:0.00} {5:0.00}), one-shots {6}",
+                    _wWind, _wEdge, _wFloes, _tWind, _tEdge, _tFloes, _shots.Count));
+            }
+        }
+
+        // ------------------------------------------------------------ zones
+
+        private static void ComputeZones()
+        {
+            Transform root = Island.RootTransform;
+            Camera cam = Camera.main;
+            if (root == null || cam == null || IslandIce.OpenAt == null) { _tWind = _tFloes = _tEdge = 0f; return; }
+            Vector3 l = root.InverseTransformPoint(cam.transform.position);
+            float x = l.x, z = l.z;
+
+            // land: silent (smooth over the shore)
+            float hl = IslandIce.LandAt != null ? IslandIce.LandAt(x, z) : -10f;
+            float land = Smooth(-1.0f, 0.8f, hl);
+
+            bool open = IslandIce.OpenAt(x, z) >= 0.5f;
+            // distance to where the state changes (ice <-> water): rings of 8 directions
+            float width = Mathf.Max(10f, _cfgEdgeWidth.Value);
+            float t = width;
+            float[] radii = { 6f, 12f, 20f, 30f, 45f, 65f, 90f, 120f, 160f };
+            bool found = false;
+            for (int r = 0; r < radii.Length && !found; r++)
+            {
+                if (radii[r] > width) break;
+                for (int a = 0; a < 8; a++)
+                {
+                    float an = a * Mathf.PI / 4f;
+                    bool o2 = IslandIce.OpenAt(x + Mathf.Cos(an) * radii[r], z + Mathf.Sin(an) * radii[r]) >= 0.5f;
+                    if (o2 != open) { t = radii[r]; found = true; break; }
+                }
+            }
+            float edgeW = 1f - Smooth(0f, width, t);        // 1 right at the edge, 0 far from it
+            float d = Mathf.Sqrt(x * x + z * z);
+            bool outside = d > IslandIce.CfgRadius.Value * 0.9f;
+
+            float quiet = 1f - land;
+            _tEdge = edgeW * quiet;
+            _tWind = open ? 0f : (1f - edgeW) * quiet;
+            _tFloes = (open && outside) ? (1f - edgeW) * quiet : 0f;
+        }
+
+        private static float Smooth(float a, float b, float v)
+        {
+            float u = Mathf.Clamp01((v - a) / Mathf.Max(1e-4f, b - a));
+            return u * u * (3f - 2f * u);
+        }
+
+        // ------------------------------------------------------------ loops
+
+        private static void DriveLoops(List<Loop> loops, float level, bool gusts)
+        {
+            for (int i = 0; i < loops.Count; i++)
+            {
+                Loop lp = loops[i];
+                float v = level / Mathf.Sqrt(Mathf.Max(1, loops.Count));
+                if (gusts) v *= 0.55f + 0.45f * Mathf.PerlinNoise(Time.unscaledTime * 0.07f + lp.seed, lp.seed * 3.1f);
+                lp.cur += (v - lp.cur) * Mathf.Clamp01(Time.unscaledDeltaTime * 4f);
+                lp.src.volume = lp.cur;
+                if (lp.cur > 0.002f) { if (!lp.src.isPlaying) lp.src.Play(); }
+                else if (lp.src.isPlaying) lp.src.Pause();
+            }
+        }
+
+        private static void Silence()
+        {
+            _tWind = _tFloes = _tEdge = 0f;
+            if (!_loaded) return;
+            foreach (var list in new[] { _windL, _floesL, _edgeL })
+                foreach (Loop lp in list) { lp.cur = 0f; lp.src.volume = 0f; if (lp.src.isPlaying) lp.src.Pause(); }
+            for (int i = _shots.Count - 1; i >= 0; i--) { UnityEngine.Object.Destroy(_shots[i].src.gameObject); _shots.RemoveAt(i); }
+        }
+
+        // ------------------------------------------------------------ one-shots
+
+        private static void SpawnCrack(Vector3 listener)
+        {
+            AudioClip c = _cracks[UnityEngine.Random.Range(0, _cracks.Count)];
+            float dur = Mathf.Min(UnityEngine.Random.Range(5f, 10f), c.length - 0.5f);
+            if (dur < 1f) return;
+            float start = UnityEngine.Random.Range(0f, c.length - dur - 0.2f);
+            Shoot(c, listener, UnityEngine.Random.Range(25f, 90f), start, dur, UnityEngine.Random.Range(0.93f, 1.05f), _cfgCrack.Value, _wWind, true);
+        }
+
+        private static void SpawnHit(Vector3 listener)
+        {
+            AudioClip c = _hits[UnityEngine.Random.Range(0, _hits.Count)];
+            Shoot(c, listener, UnityEngine.Random.Range(40f, 160f), 0f, c.length - 0.05f, UnityEngine.Random.Range(0.9f, 1.1f), _cfgHit.Value, _wFloes, false);
+        }
+
+        private static void Shoot(AudioClip c, Vector3 listener, float dist, float start, float dur, float pitch, float vol, float zoneW, bool crack)
+        {
+            float an = UnityEngine.Random.value * Mathf.PI * 2f;
+            var g = new GameObject("ice sound");
+            g.transform.SetParent(_go.transform, false);
+            g.transform.position = listener + new Vector3(Mathf.Cos(an) * dist, 0f, Mathf.Sin(an) * dist);
+            AudioSource s = g.AddComponent<AudioSource>();
+            s.clip = c; s.loop = false; s.playOnAwake = false; s.pitch = pitch;
+            s.spatialBlend = 1f; s.rolloffMode = AudioRolloffMode.Linear; s.minDistance = 15f; s.maxDistance = 260f; s.dopplerLevel = 0f;
+            s.volume = 0f; s.time = Mathf.Clamp(start, 0f, Mathf.Max(0f, c.length - 0.1f));
+            s.Play();
+            _shots.Add(new Shot { src = s, t0 = Time.unscaledTime, dur = dur / pitch, peak = vol, zoneW = zoneW, crack = crack });
+        }
+
+        private static void TickShots(float master)
+        {
+            for (int i = _shots.Count - 1; i >= 0; i--)
+            {
+                Shot s = _shots[i];
+                float age = Time.unscaledTime - s.t0;
+                if (age >= s.dur || !s.src.isPlaying) { UnityEngine.Object.Destroy(s.src.gameObject); _shots.RemoveAt(i); continue; }
+                float fin = Mathf.Clamp01(age / 0.4f), fout = Mathf.Clamp01((s.dur - age) / 1.2f);
+                float zone = s.crack ? _wWind : _wFloes;                 // follows the listener leaving the zone
+                s.src.volume = s.peak * master * Mathf.Min(fin, fout) * Mathf.Clamp01(zone * 1.5f);
+            }
+        }
+
+        // ------------------------------------------------------------ loading
+
+        private static IEnumerator LoadAll()
+        {
+            string dir = SfxDir();
+            yield return LoadFolder(Path.Combine(dir, "wind"), _wind);
+            yield return LoadFolder(Path.Combine(dir, "floes"), _floes);
+            yield return LoadFolder(Path.Combine(dir, "edge"), _edge);
+            yield return LoadFolder(Path.Combine(dir, "floes_hits"), _hits);
+            yield return LoadFolder(Path.Combine(dir, "ice_cracks"), _cracks);
+
+            MakeLoops(_wind, _windL, "wind");
+            MakeLoops(_floes, _floesL, "floes");
+            MakeLoops(_edge, _edgeL, "edge");
+            _loaded = true;
+            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4} (folder {5})",
+                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, dir));
+        }
+
+        private static IEnumerator LoadFolder(string folder, List<AudioClip> into)
+        {
+            if (!Directory.Exists(folder)) { Plugin.Note("sound folder missing: " + folder); yield break; }
+            string[] files = Directory.GetFiles(folder);
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            foreach (string f in files)
+            {
+                AudioType type;
+                string ext = Path.GetExtension(f).ToLowerInvariant();
+                if (ext == ".ogg") type = AudioType.OGGVORBIS;
+                else if (ext == ".mp3") type = AudioType.MPEG;
+                else if (ext == ".wav") type = AudioType.WAV;
+                else continue;
+                using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(new Uri(f).AbsoluteUri, type))
+                {
+                    yield return req.SendWebRequest();
+                    if (!string.IsNullOrEmpty(req.error)) { Plugin.Note("sound not loaded: " + f + " (" + req.error + ")"); continue; }
+                    AudioClip clip = DownloadHandlerAudioClip.GetContent(req);
+                    if (clip == null || clip.length < 0.1f) { Plugin.Note("sound empty: " + f); continue; }
+                    clip.name = Path.GetFileNameWithoutExtension(f);
+                    into.Add(clip);
+                }
+            }
+        }
+
+        // every clip plays as its own endless loop (different pitch + start time, so the mix does not repeat)
+        private static void MakeLoops(List<AudioClip> clips, List<Loop> into, string name)
+        {
+            float[] pitches = { 1f, 0.96f, 1.05f, 0.92f };
+            for (int i = 0; i < clips.Count; i++)
+            {
+                var g = new GameObject("loop " + name + " " + i);
+                g.transform.SetParent(_go.transform, false);
+                AudioSource s = g.AddComponent<AudioSource>();
+                s.clip = clips[i]; s.loop = true; s.playOnAwake = false; s.spatialBlend = 0f; s.volume = 0f;
+                s.pitch = pitches[i % pitches.Length];
+                s.time = UnityEngine.Random.Range(0f, Mathf.Max(0.1f, clips[i].length - 0.2f));
+                into.Add(new Loop { src = s, seed = UnityEngine.Random.Range(0f, 100f) });
+            }
+        }
+    }
+}
