@@ -37,3 +37,4 @@
 - Every loop plays as its own AudioSource (different pitch + start time). [Sound] keys: Enabled, Volume, WindVolume, FloeLoopVolume,
   EdgeVolume, CrackVolume, FloeBreakVolume, EdgeWidth, FadeSeconds, Crack/FloeBreak Min/MaxSeconds, Debug (zone weights in the log).
 - Pitfalls: the wav is big (17 MB); the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown).
+- UNDERWATER (2026-12-13): sfx\underwater\ (any ogg/mp3/wav, loops; folder is empty for now, user adds files). Plays in the floe-field zone only, when the camera is below the island root's y (sea level); the surface layers are muffled to 10% then (fast fade ~0.25 s). [Sound] UnderwaterVolume (internal).

@@ -20,22 +20,23 @@ namespace LampOilIsland
     internal static class CapeMercySfx
     {
         private static ConfigEntry<bool> _cfgOn, _cfgDebug;
-        private static ConfigEntry<float> _cfgVolume, _cfgWind, _cfgFloes, _cfgEdge, _cfgCrack, _cfgHit;
+        private static ConfigEntry<float> _cfgVolume, _cfgWind, _cfgFloes, _cfgEdge, _cfgCrack, _cfgHit, _cfgUnder;
         private static ConfigEntry<float> _cfgEdgeWidth, _cfgFade, _cfgCrackMin, _cfgCrackMax, _cfgHitMin, _cfgHitMax;
 
         // ---- loaded sound
         private static readonly List<AudioClip> _wind = new List<AudioClip>(), _floes = new List<AudioClip>(),
-            _edge = new List<AudioClip>(), _hits = new List<AudioClip>(), _cracks = new List<AudioClip>();
+            _edge = new List<AudioClip>(), _under = new List<AudioClip>(), _hits = new List<AudioClip>(), _cracks = new List<AudioClip>();
         private static bool _started, _loaded;
         private static GameObject _go;
 
         private class Loop { public AudioSource src; public float cur, seed, basePitch; }
-        private static readonly List<Loop> _windL = new List<Loop>(), _floesL = new List<Loop>(), _edgeL = new List<Loop>();
+        private static readonly List<Loop> _windL = new List<Loop>(), _floesL = new List<Loop>(), _edgeL = new List<Loop>(), _underL = new List<Loop>();
 
         private class Shot { public AudioSource src; public float t0, dur, peak, zoneW; public bool crack; }
         private static readonly List<Shot> _shots = new List<Shot>();
 
         // ---- zone weights (smoothed)
+        private static float _uw;                                // 0 above the water .. 1 under it (fast)
         private static float _wWind, _wFloes, _wEdge;           // current
         private static float _tWind, _tFloes, _tEdge;           // target
         private static float _nextZone, _nextCrack, _nextHit, _nextDebug;
@@ -49,6 +50,7 @@ namespace LampOilIsland
             _cfgEdge = Dev.User.Bind("Sound", "EdgeVolume", 0.7f, "Ice + ocean loops at the edge of the ice sheet.");
             _cfgCrack = Dev.User.Bind("Sound", "CrackVolume", 0.9f, "Far ice cracks on the ice sheet.");
             _cfgHit = Dev.User.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
+            _cfgUnder = Dev.File.Bind("Sound", "UnderwaterVolume", 0.8f, "Underwater loops (sfx\\underwater), in the floe field only, when the camera is under the water.");
             _cfgEdgeWidth = cfg.Bind("Sound", "EdgeWidth", 70f, "Metres from the ice edge (on both sides) over which the edge sound fades out.");
             _cfgFade = cfg.Bind("Sound", "FadeSeconds", 3f, "How slowly the zones fade into each other.");
             _cfgCrackMin = cfg.Bind("Sound", "CrackMinSeconds", 8f, "Shortest wait between ice cracks on the ice sheet.");
@@ -89,10 +91,17 @@ namespace LampOilIsland
             _wFloes += (_tFloes - _wFloes) * k;
             _wEdge += (_tEdge - _wEdge) * k;
 
+            // under the water: the sea level (Crest) against the camera; the surface sounds are muffled then
+            Camera cam0 = Camera.main;
+            Transform rt = Island.RootTransform;     // the island root sits at sea level (y = 0 in the shifting world)
+            bool below = cam0 != null && rt != null && cam0.transform.position.y < rt.position.y - 0.15f;
+            _uw += ((below ? 1f : 0f) - _uw) * Mathf.Clamp01(dt * 4f);
             float master = Mathf.Clamp01(_cfgVolume.Value);
-            DriveLoops(_windL, _wWind * _cfgWind.Value * master, true);
-            DriveLoops(_floesL, _wFloes * _cfgFloes.Value * master, false);
-            DriveLoops(_edgeL, _wEdge * _cfgEdge.Value * master, false);
+            float above = master * (1f - 0.9f * _uw);
+            DriveLoops(_windL, _wWind * _cfgWind.Value * above, true);
+            DriveLoops(_floesL, _wFloes * _cfgFloes.Value * above, false);
+            DriveLoops(_edgeL, _wEdge * _cfgEdge.Value * above, false);
+            DriveLoops(_underL, _wFloes * _uw * _cfgUnder.Value * master, false);
 
             Camera cam = Camera.main;
             if (cam != null)
@@ -108,7 +117,7 @@ namespace LampOilIsland
                     SpawnHit(cam.transform.position);
                 }
             }
-            TickShots(master);
+            TickShots(above);
 
             if (_cfgDebug.Value && Time.unscaledTime >= _nextDebug)
             {
@@ -187,7 +196,7 @@ namespace LampOilIsland
         {
             _tWind = _tFloes = _tEdge = 0f;
             if (!_loaded) return;
-            foreach (var list in new[] { _windL, _floesL, _edgeL })
+            foreach (var list in new[] { _windL, _floesL, _edgeL, _underL })
                 foreach (Loop lp in list) { lp.cur = 0f; lp.src.volume = 0f; if (lp.src.isPlaying) lp.src.Pause(); }
             for (int i = _shots.Count - 1; i >= 0; i--) { UnityEngine.Object.Destroy(_shots[i].src.gameObject); _shots.RemoveAt(i); }
         }
@@ -244,15 +253,17 @@ namespace LampOilIsland
             yield return LoadFolder(Path.Combine(dir, "wind"), _wind);
             yield return LoadFolder(Path.Combine(dir, "floes"), _floes);
             yield return LoadFolder(Path.Combine(dir, "edge"), _edge);
+            yield return LoadFolder(Path.Combine(dir, "underwater"), _under);
             yield return LoadFolder(Path.Combine(dir, "floes_hits"), _hits);
             yield return LoadFolder(Path.Combine(dir, "ice_cracks"), _cracks);
 
             MakeLoops(_wind, _windL, "wind");
             MakeLoops(_floes, _floesL, "floes");
             MakeLoops(_edge, _edgeL, "edge");
+            MakeLoops(_under, _underL, "underwater");
             _loaded = true;
-            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4} (folder {5})",
-                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, dir));
+            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4}, underwater {5} (folder {6})",
+                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, _under.Count, dir));
         }
 
         private static IEnumerator LoadFolder(string folder, List<AudioClip> into)
