@@ -26,8 +26,9 @@ namespace LampOilIsland
     // InnDrinkSlotLocal(0..3) (a point on the board where the item's bottom goes), InnKeeperLocal (where the innkeeper stands).
     internal static partial class TradeHouse
     {
-        private static ConfigEntry<bool> _cfgInnProps;
-        private static ConfigEntry<float> _cfgInnStoveTurn, _cfgInnChairTurn;
+        private static ConfigEntry<bool> _cfgInnProps, _cfgInnFireplace, _cfgInnChairFlip;
+        private static ConfigEntry<float> _cfgInnStoveTurn, _cfgInnChairTurn, _cfgInnClockTurn;
+        private static Quaternion _chairQ = Quaternion.identity;
         private static float _innFloorY;
 
         private static void BindInnPropsConfig(ConfigFile cfg)
@@ -36,6 +37,12 @@ namespace LampOilIsland
                 "The guest hall's fittings: the bar at the user's F9 with room on it for goods to buy, the stove behind it, shelves, tables and chairs (independent of [Buildings] Furniture).");
             _cfgInnStoveTurn = cfg.Bind("Inn", "StoveTurn", 0f,
                 "Turn of the game's stove in degrees (multiples of 90). 0 = its door faces the front (+z, the guests). Try 180 / 90 / 270 if the door is on the wrong side.");
+            _cfgInnFireplace = cfg.Bind("Inn", "Fireplace", true,
+                "A brick fireplace with a chimney on the guest hall's back wall (the user's second F9); the firebox is empty (the fire effect belongs to the Effects thread).");
+            _cfgInnChairFlip = cfg.Bind("Inn", "ChairFlip", false,
+                "Only if the chairs stand upside down: the chair model is stood up from its mesh; true turns it over the other way.");
+            _cfgInnClockTurn = cfg.Bind("Inn", "ClockTurn", 180f,
+                "Extra turn of the wall clock in degrees (multiples of 90) on top of 'its depth axis towards the room'. 180 = after the first look in the game (it showed its back); try 0 if the dial is hidden now.");
             _cfgInnChairTurn = cfg.Bind("Inn", "ChairTurn", 0f,
                 "Extra turn of the chairs in degrees (multiples of 90), added to the turn that faces them to their table. Try 180 if they sit with their backs to the table.");
         }
@@ -63,6 +70,9 @@ namespace LampOilIsland
             i = Mathf.Clamp(i, 0, DrinkSlots - 1);
             return new Vector3(DrinkX0 + (i + 0.5f) * (DrinkX1 - DrinkX0) / DrinkSlots, BoardY, (DrinkZ0 + DrinkZ1) * 0.5f);
         }
+
+        // the middle of the empty firebox (house frame, bottom of the opening): the Effects thread puts the fire here
+        internal static Vector3 InnFireLocal { get { return new Vector3((float)InnPlan.FireX, (float)InnPlan.FireBoxFloor, (float)(-(InnPlan.Wd / 2 - LampOilIsland.BuildingRules.WallT) + InnPlan.FireD * 0.5)); } }
 
         internal static Vector3 InnKeeperLocal { get { return new Vector3(3.3f, 0f, 0.85f); } }
 
@@ -101,10 +111,14 @@ namespace LampOilIsland
             if (PrefabsDirectory.instance == null) return "; fittings: the game's item list was not ready";
             _inDone = new List<Placed>(); _inN = 0; _inMissing = ""; _inKinds = new Dictionary<string, Kind>();
             string note = "";
+            _chairQ = Quaternion.identity;
             Quaternion none = Quaternion.identity;
             Kind mug = InKind("mug metal"), lantern = InKind("lantern m big"), stove = InKind("stove_small_m"), beer = InKind("barrel beer"),
                  wine = InKind("wine"), water = InKind("water bottle"), empty = InKind("empty bottle"), chair = InKind("chair m large 2"),
                  table = InKind("table m large"), tableS = InKind("table m small"), clock = InKind("clock m");
+
+            string chairHow = "";
+            if (chair != null) { _chairQ = ChairUpright(chair, _cfgInnChairFlip.Value, out chairHow); note += "; chair " + chairHow; }
 
             // ---------------------------------------------------------------- the bar: an L of panelled counters
             float cx = (BarX0 + BarX1) * 0.5f, cl = BarX1 - BarX0, mz = (BarZ0 + BarZ1) * 0.5f, md = BarZ1 - BarZ0;
@@ -211,11 +225,11 @@ namespace LampOilIsland
                 ChairAt(chair, t1, 0, -0.45f); ChairAt(chair, t1, 0, 0.45f); ChairAt(chair, t1, 1, -0.45f); ChairAt(chair, t1, 1, 0.45f);
                 Put(mug, Quaternion.Euler(0f, 15f, 0f), new Vector3(-2.7f, t1.max.y, -0.18f), false, "table", "mug metal");
                 Put(mug, Quaternion.Euler(0f, -40f, 0f), new Vector3(-1.85f, t1.max.y, 0.2f), false, "table", "mug metal");
-                // back table by the back wall
-                Bounds t2 = Put(table, tq, new Vector3(-0.4f, 0f, -2.9f), true, "", "table m large");
+                // back table by the back wall, east of the fireplace
+                Bounds t2 = Put(table, tq, new Vector3(0.9f, 0f, -2.9f), true, "", "table m large");
                 ChairAt(chair, t2, 0, -0.45f); ChairAt(chair, t2, 0, 0.45f); ChairAt(chair, t2, 1, -0.45f); ChairAt(chair, t2, 1, 0.45f);
-                Put(mug, Quaternion.Euler(0f, 80f, 0f), new Vector3(-0.8f, t2.max.y, -2.75f), false, "table", "mug metal");
-                Put(mug, Quaternion.Euler(0f, 0f, 0f), new Vector3(0.1f, t2.max.y, -3.05f), false, "table", "mug metal");
+                Put(mug, Quaternion.Euler(0f, 80f, 0f), new Vector3(0.5f, t2.max.y, -2.75f), false, "table", "mug metal");
+                Put(mug, Quaternion.Euler(0f, 0f, 0f), new Vector3(1.4f, t2.max.y, -3.05f), false, "table", "mug metal");
             }
             else _inMissing += (_inMissing.Length > 0 ? ", " : "") + "table m large";
             if (tableS != null)
@@ -229,7 +243,7 @@ namespace LampOilIsland
             // the clock on the guest wall between the two doors (its depth axis turned to x; its front side is a guess)
             if (clock != null)
             {
-                Quaternion cq = Quaternion.Euler(0f, 90f, 0f);
+                Quaternion cq = Quaternion.Euler(0f, 90f + _cfgInnClockTurn.Value, 0f);
                 Bounds cb = RotBounds(clock, cq);
                 Put(clock, cq, new Vector3(-4.4f + cb.size.x * 0.5f + 0.01f, 1.55f, -0.35f), false, "wall", "clock m");
             }
@@ -242,6 +256,7 @@ namespace LampOilIsland
                 new KeyValuePair<string, Bounds>("the front door's way in", new Bounds(new Vector3(0f, 1f, 3.4f), new Vector3(3.2f, 2f, 1.8f))),
                 new KeyValuePair<string, Bounds>("guest room door 1", new Bounds(new Vector3(-3.9f, 1f, -2.25f), new Vector3(1.0f, 2f, 1.4f))),
                 new KeyValuePair<string, Bounds>("guest room door 2", new Bounds(new Vector3(-3.9f, 1f, 1.5f), new Vector3(1.0f, 2f, 1.2f))),
+                new KeyValuePair<string, Bounds>("the fireplace and its hearth", new Bounds(new Vector3((float)InnPlan.FireX, 1f, -3.75f), new Vector3(2.0f, 2f, 1.1f))),
                 new KeyValuePair<string, Bounds>("the kitchen door", new Bounds(new Vector3(2.4f, 1f, -2.25f), new Vector3(1.0f, 2f, 1.4f))),
                 new KeyValuePair<string, Bounds>("the kitchen corner", new Bounds(new Vector3(3.775f, 1f, -2.35f), new Vector3(1.75f, 2f, 3.9f))),
                 new KeyValuePair<string, Bounds>("the innkeeper's passage", new Bounds(new Vector3(3.275f, 1f, 0.58f), new Vector3(0.85f, 2f, 1.975f))),
@@ -271,13 +286,64 @@ namespace LampOilIsland
             }
         }
 
+        // The chair item lies on its back in the item list (its long axis, the height, is horizontal). This finds that axis, which end
+        // is the top (the legs' end has the wide footprint, the backrest's end only a thin bar) and which way the seat faces (away from
+        // the backrest), and returns the turn that stands it up with its front on +z. Unreadable mesh: guessed (ChairFlip / ChairTurn).
+        private static Quaternion ChairUpright(Kind k, bool flip, out string how)
+        {
+            Vector3 s = k.b.size;
+            int ax = s.x >= s.y && s.x >= s.z ? 0 : s.y >= s.z ? 1 : 2;
+            int a1 = (ax + 1) % 3, a2 = (ax + 2) % 3;
+            float hi = k.b.max[ax], lo = k.b.min[ax], band = (hi - lo) * 0.2f;
+            float[] tMin = { 1e9f, 1e9f }, tMax = { -1e9f, -1e9f }, bMin = { 1e9f, 1e9f }, bMax = { -1e9f, -1e9f };
+            Vector2 tSum = Vector2.zero, bSum = Vector2.zero; int tN = 0, bN = 0; bool read = false;
+            try
+            {
+                Matrix4x4 inv = k.src.transform.worldToLocalMatrix;
+                foreach (MeshRenderer r in Looks(k.src))
+                {
+                    Mesh mesh = r.GetComponent<MeshFilter>().sharedMesh;
+                    if (!mesh.isReadable) continue;
+                    read = true;
+                    Matrix4x4 mm = inv * r.transform.localToWorldMatrix;
+                    foreach (Vector3 v0 in mesh.vertices)
+                    {
+                        Vector3 v = mm.MultiplyPoint3x4(v0);
+                        float h = v[ax], p = v[a1], pq = v[a2];
+                        if (h > hi - band) { tMin[0] = Mathf.Min(tMin[0], p); tMax[0] = Mathf.Max(tMax[0], p); tMin[1] = Mathf.Min(tMin[1], pq); tMax[1] = Mathf.Max(tMax[1], pq); tSum += new Vector2(p, pq); tN++; }
+                        else if (h < lo + band) { bMin[0] = Mathf.Min(bMin[0], p); bMax[0] = Mathf.Max(bMax[0], p); bMin[1] = Mathf.Min(bMin[1], pq); bMax[1] = Mathf.Max(bMax[1], pq); bSum += new Vector2(p, pq); bN++; }
+                    }
+                }
+            }
+            catch { read = false; }
+            bool hiIsTop = true; Vector3 back = Vector3.zero; string front = "front guessed";
+            if (read && tN > 0 && bN > 0)
+            {
+                float areaHi = (tMax[0] - tMin[0]) * (tMax[1] - tMin[1]), areaLo = (bMax[0] - bMin[0]) * (bMax[1] - bMin[1]);
+                hiIsTop = areaHi <= areaLo;                       // the wide end (legs) is the bottom
+                Vector2 topC = hiIsTop ? tSum / tN : bSum / bN, botC = hiIsTop ? bSum / bN : tSum / tN, d = topC - botC;   // towards the backrest
+                if (Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.y)) > 0.03f)
+                {
+                    if (Mathf.Abs(d.x) >= Mathf.Abs(d.y)) back[a1] = Mathf.Sign(d.x); else back[a2] = Mathf.Sign(d.y);
+                    front = "seat faces away from the backrest";
+                }
+            }
+            if (back == Vector3.zero) back[a1] = 1f;
+            Vector3 up = Vector3.zero; up[ax] = hiIsTop ? 1f : -1f;
+            if (flip) up = -up;
+            Vector3 fwd = -back;
+            Quaternion q = Quaternion.Inverse(Quaternion.LookRotation(fwd, up));
+            how = "axis " + "xyz"[ax] + (hiIsTop ? "+" : "-") + (read ? " from the mesh, " + front : " (mesh not readable: guessed, " + front + ")") + (flip ? ", flipped" : "");
+            return q;
+        }
+
         // a chair beside a table, facing it: side 0 = the +z side, 1 = -z, 2 = +x, 3 = -x; 'along' = offset from the table's middle
         private static void ChairAt(Kind chair, Bounds tb, int side, float along)
         {
             if (chair == null) { if (!_inMissing.Contains("chair m large 2")) _inMissing += (_inMissing.Length > 0 ? ", " : "") + "chair m large 2"; return; }
             const float Gap = 0.04f;
-            float yaw = side == 0 ? 180f : side == 1 ? 0f : side == 2 ? 270f : 90f;   // the sitter looks at the table (a chair's front = +z, a guess)
-            Quaternion q = Quaternion.Euler(0f, yaw + _cfgInnChairTurn.Value, 0f);
+            float yaw = side == 0 ? 180f : side == 1 ? 0f : side == 2 ? 270f : 90f;   // the sitter looks at the table (the front is +z after ChairUpright)
+            Quaternion q = Quaternion.Euler(0f, yaw + _cfgInnChairTurn.Value, 0f) * _chairQ;
             Bounds rb = RotBounds(chair, q);
             float x, z;
             if (side < 2)

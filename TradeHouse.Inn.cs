@@ -52,7 +52,7 @@ namespace LampOilIsland
             string low = ter != null ? LowerRect(ter, island, sc, rot, (float)((InnPlan.SiteX1 - InnPlan.SiteX0) / 2), (float)((InnPlan.SiteZ1 - InnPlan.SiteZ0) / 2),
                                                  floor - (float)BuildingRules.SiteDrop, (float)BuildingRules.SiteBlend) : "no terrain";
 
-            Model m = InnPlan.Build(x, z, yaw, floor, GroundSampler(ter, island), Lamps);
+            Model m = InnPlan.Build(x, z, yaw, floor, GroundSampler(ter, island), Lamps, _cfgInnFireplace.Value);
             Begin(island, "Cape Mercy inn", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
             _innFloorY = floor;
