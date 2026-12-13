@@ -16,8 +16,8 @@ namespace LampOilIsland
     //     a whole short clip, or a random piece of a long recording, placed 3D at a random spot round the listener).
     //   - EDGE OF THE ICE SHEET (both sides of the edge, also the bay's channel): ice + ocean loops (sfx\edge).
     //   - FLOE FIELD (open sea outside the ice sheet): ice loops (sfx\floes) + ice breaking one-shots (sfx\floes_hits).
-    //   - UNDER THE WATER in the floe field (camera below sea level): ocean + ice crackle loops (sfx\underwater, two
-    //     file families running together), and now and then one whale song (sfx\underwater_whale, 3D, 150-400 m away).
+    //   - UNDER THE WATER (camera below sea level): ice crackle loops on the whole ice field (sheet, edge, floes), ocean
+    //     loops in the floe field, and now and then one whale song (sfx\underwater_whale, 3D, 150-400 m away, floe field).
     //  Files are read from BepInEx\plugins\LampOilIsland\CapeMercy\sfx (UnityWebRequest, ogg / mp3 / wav).
     internal static class CapeMercySfx
     {
@@ -117,9 +117,10 @@ namespace LampOilIsland
             DriveLoops(_windL, _wWind * _cfgWind.Value * above, true);
             DriveLoops(_floesL, _wFloes * _cfgFloes.Value * above, false);
             DriveLoops(_edgeL, _wEdge * _cfgEdge.Value * above, false);
-            float under = _wFloes * _uw;                          // 1 = in the floe field and under water
+            float under = _wFloes * _uw;                          // 1 = in the floe field and under water (whale, ocean)
+            float underIce = Mathf.Clamp01(_wWind + _wEdge + _wFloes) * _uw;   // 1 = anywhere on the ice field, under water (crackle)
             DriveLoops(_underOceanL, under * _cfgUnder.Value * _cfgUnderOcean.Value * master, false);
-            DriveLoops(_underCrackleL, under * _cfgUnder.Value * _cfgUnderCrackle.Value * master, false);
+            DriveLoops(_underCrackleL, underIce * _cfgUnder.Value * _cfgUnderCrackle.Value * master, false);
 
             Camera cam = Camera.main;
             if (cam != null)
