@@ -29,8 +29,9 @@
 ## Ice sounds (CapeMercySfx.cs, 2026-12-13, NEW, to be tested)
 - Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). Files in
   CapeMercy\sfx (copied by the build, read with UnityWebRequest; every file of a folder is loaded, ogg/mp3/wav):
-  wind\ (3 mp3), ice_cracks\ (10 short ogg, Ice_Crack_01-10), edge\ (10 ogg, Ice_Ocean_Surface_01-10),
-  floes\ (3 Ice_Ambient + 10 Iceberg_Graveyard ogg loops), floes_hits\ (4 mp3), underwater\ (10 Ice_Ocean_Underwater + 10 Ice_Crackle ogg).
+  wind\ (3 mp3, Wind_01-03), ice_cracks\ (10 short ogg, Ice_Crack_01-10), edge\ (10 ogg, Ice_Ocean_Surface_01-10),
+  floes\ (3 Ice_Ambient + 10 Iceberg_Graveyard ogg loops), floes_hits\ (4 mp3, Floe_Break_01-04), underwater\ (10 Ice_Ocean_Underwater + 10 Ice_Crackle ogg),
+  underwater_whale\ (10 Whale_Ambient ogg). Naming rule: Category_NN(.ext); the code loads whole folders, so names are free.
   Sources: Audio\SFX folders of the user (Icefield, Icefield_inner, Icefield_water, Wind). Whole sfx folder ~43 MB.
 - SFX update (2026-12-13, commits 4bfb891, 1c3a0f3): the files were synced from the game folder; old Ice_Ocean_Ambient_01-03 (edge)
   and the 17 MB Lower_Sardine_Lake_Ice_Cracking.wav (ice_cracks) were removed; underwater\ is no longer empty. The crack code
