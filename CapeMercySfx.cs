@@ -63,7 +63,7 @@ namespace LampOilIsland
             _cfgHit = Dev.User.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
             _cfgUnder = Dev.File.Bind("Sound", "UnderwaterVolume", 0.8f, "Underwater loops (sfx\\underwater), in the floe field only, when the camera is under the water.");
             _cfgUnderOcean = Dev.File.Bind("Sound", "UnderwaterOceanVolume", 1f, "Ocean loops under water (sfx\\underwater, Ice_Ocean_*). Multiplies UnderwaterVolume.");
-            _cfgUnderCrackle = Dev.File.Bind("Sound", "UnderwaterCrackleVolume", 1f, "Ice crackle loops under water (sfx\\underwater, Ice_Crackle_*). Multiplies UnderwaterVolume.");
+            _cfgUnderCrackle = Dev.File.Bind("Sound", "UnderwaterCrackleVolume", 1f, "Air bubble loops under water (sfx\\underwater, Ice_Air_Bubbles_*), whole ice field. Multiplies UnderwaterVolume.");
             _cfgWhale = Dev.File.Bind("Sound", "WhaleVolume", 0.8f, "Whale song (sfx\\underwater_whale): floe field, under water only.");
             _cfgWhaleMin = Dev.File.Bind("Sound", "WhaleMinMinutes", 4f, "Shortest wait between whale songs (minutes spent in the floe field under water).");
             _cfgWhaleMax = Dev.File.Bind("Sound", "WhaleMaxMinutes", 10f, "Longest wait between whale songs (minutes).");
@@ -342,9 +342,9 @@ namespace LampOilIsland
             yield return LoadFolder(Path.Combine(dir, "floes_hits"), _hits);
             yield return LoadFolder(Path.Combine(dir, "ice_cracks"), _cracks);
 
-            // sfx\underwater holds two file families: Ice_Crackle_* and Ice_Ocean_* (anything else counts as ocean)
+            // sfx\underwater holds two file families: Ice_Air_Bubbles_* (crackle layer) and Ice_Ocean_* (anything else counts as ocean)
             foreach (AudioClip c in _under)
-                (c.name.StartsWith("Ice_Crackle", StringComparison.OrdinalIgnoreCase) ? _underCrackle : _underOcean).Add(c);
+                (c.name.StartsWith("Ice_Air_Bubbles", StringComparison.OrdinalIgnoreCase) ? _underCrackle : _underOcean).Add(c);
 
             MakeLoops(_wind, _windL, "wind");
             MakeLoops(_floes, _floesL, "floes");
