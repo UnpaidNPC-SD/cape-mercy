@@ -47,6 +47,6 @@
   volumes [Sound] UnderwaterOceanVolume / UnderwaterCrackleVolume, both x UnderwaterVolume); sfx\underwater_whale = one whale song
   at a time, 3D 150-400 m away, only in the floe field under water, wait [Sound] WhaleMin/MaxMinutes (countdown runs only in the zone),
   first song after half a wait, fades in/out over 2.5 s, WhaleVolume. All Dev.File (internal).
-  Pitfall: the whale folder was empty when this was written (no Whale_Sing file in the project yet): log says "whale 0".
+  sfx\underwater_whale = 10 Whale_Ambient_01-10 ogg (~850-900 KB each), copied from Audio\SFX\Icefield_underwater (2026-12-13).
 - Pitfalls: the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown). Missing folder = log note "sound folder missing". Adding or
   removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Not yet heard in the game: test with a new save.
