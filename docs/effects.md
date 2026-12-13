@@ -6,7 +6,7 @@
   leave changing them to the Effects thread.
 - Existing effects (2026-12-12): Lighthouse.cs (point light, beams, far glow/halo, lens); TradeHouse.Smoke.cs (ChimneySmoke +
   SmokeWind, used by BuildModel and the whale tryworks); TradeHouse.LitWindows.cs (emissive panes + glow quads);
-  oil lamps (below); fireplace firebox = "dark" lit-window material. NO sound effects yet (no AudioSource anywhere in the mod).
+  oil lamps (below); fireplace firebox = "dark" lit-window material. sounds: see "Ice sounds" below.
 - NEW (to be tested) OIL LAMPS (TradeHouse.Lamps.cs; user: model = the game's 'lantern M big', lit evening to morning, places:
   entrances outside + walkable rooms inside + harbour/paths). MakeLamp = static copy of the lantern's LOOKS + from the game's own
   ShipItemLight (private fields via AccessTools): its flame ParticleSystem (Instantiate of that child, everything but renderers/
@@ -28,13 +28,21 @@
 
 ## Ice sounds (CapeMercySfx.cs, 2026-12-13, NEW, to be tested)
 - Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). Files in
-  CapeMercy\sfx (copied by the build, read with UnityWebRequest): wind\ (3 mp3), ice_cracks\ (one 96 s wav), edge\ (3 ogg),
-  floes\ (3 ogg loops), floes_hits\ (4 mp3). Sources: Audio\SFX folders of the user (Icefield, Icefield_inner, Icefield_water, Wind).
+  CapeMercy\sfx (copied by the build, read with UnityWebRequest; every file of a folder is loaded, ogg/mp3/wav):
+  wind\ (3 mp3), ice_cracks\ (10 short ogg, Ice_Crack_01-10), edge\ (10 ogg, Ice_Ocean_Surface_01-10),
+  floes\ (3 Ice_Ambient + 10 Iceberg_Graveyard ogg loops), floes_hits\ (4 mp3), underwater\ (10 Ice_Ocean_Underwater + 10 Ice_Crackle ogg).
+  Sources: Audio\SFX folders of the user (Icefield, Icefield_inner, Icefield_water, Wind). Whole sfx folder ~43 MB.
+- SFX update (2026-12-13, commits 4bfb891, 1c3a0f3): the files were synced from the game folder; old Ice_Ocean_Ambient_01-03 (edge)
+  and the 17 MB Lower_Sardine_Lake_Ice_Cracking.wav (ice_cracks) were removed; underwater\ is no longer empty. The crack code
+  (SpawnCrack) plays a clip of 12 s or less WHOLE, a longer recording as a random 5-10 s piece, so short clips are not cut.
 - Zones from the camera's island-local x,z, 4x/s, weights fade over [Sound] FadeSeconds: ice sheet inside = wind loops (gusts) + far
-  3D ice cracks (random 5-10 s piece of the wav); edge (EdgeWidth 70 m both sides of the ice<->water change, also the bay channel) =
-  edge loops; open sea outside radius*0.9 = floe loops + breaking-ice one-shots. Distance to the edge = rings of 8 directions of OpenAt.
+  3D ice cracks (3D, 25-90 m round the listener, every [Sound] Crack Min/MaxSeconds); edge (EdgeWidth 70 m both sides of the
+  ice<->water change, also the bay channel) = edge loops; open sea outside radius*0.9 = floe loops + breaking-ice one-shots.
+  Distance to the edge = rings of 8 directions of OpenAt.
 - Only inside Cape Mercy's area: all weights fade out over the last 600 m of the floe field ([IceFloes] FieldRadius, 5 km), so other regions are silent.
 - Every loop plays as its own AudioSource (different pitch + start time). [Sound] keys: Enabled, Volume, WindVolume, FloeLoopVolume,
   EdgeVolume, CrackVolume, FloeBreakVolume, EdgeWidth, FadeSeconds, Crack/FloeBreak Min/MaxSeconds, Debug (zone weights in the log).
-- Pitfalls: the wav is big (17 MB); the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown).
-- UNDERWATER (2026-12-13): sfx\underwater\ (any ogg/mp3/wav, loops; folder is empty for now, user adds files). Plays in the floe-field zone only, when the camera is below the island root's y (sea level); the surface layers are muffled to 10% then (fast fade ~0.25 s). [Sound] UnderwaterVolume (internal).
+- UNDERWATER: plays in the floe-field zone only, when the camera is below the island root's y (sea level); the surface layers are
+  muffled to 10% then (fast fade ~0.25 s). [Sound] UnderwaterVolume (internal).
+- Pitfalls: the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown). Missing folder = log note "sound folder missing". Adding or
+  removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Not yet heard in the game: test with a new save.
