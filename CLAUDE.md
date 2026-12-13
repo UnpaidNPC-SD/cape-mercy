@@ -14,7 +14,11 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 - Many other mods installed; Tamarack Island (MartelloTowerPlugin) STAYS, work next to it
 - Custom Island API (com.winter.customislandapi 1.1.0): dependency only, no code copied (no licence)
 - Test with a NEW save. Logs: BepInEx\LogOutput.log, BepInEx\LampOilIsland_report.txt
-- Config: BepInEx\config\hu.lampoilisland.hordo.cfg (keep this GUID; edit only while the game is closed)
+- Config: BepInEx\config\hu.lampoilisland.hordo.cfg (keep this GUID; edit only while the game is closed). It holds ONLY
+  the 17 live player settings ([Sound], [Environment] Arctic*, [Season] Enabled/FollowClimateMod/ForceSnow/TestDayOffset).
+  Everything else is internal: `Dev.File.Bind(...)` (Dev.cs), hidden and in memory; the default in the code IS the value
+  (tune it in code + rebuild). A new setting is internal by default; `Dev.User.Bind` only if the player may change it AND
+  the code re-reads it every frame.
 
 ## Decisions
 - No Unity editor: everything is built in code from fixed data files. Map generated once by tools\CapeMercyGen.
