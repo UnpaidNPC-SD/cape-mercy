@@ -14,11 +14,8 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 - Many other mods installed; Tamarack Island (MartelloTowerPlugin) STAYS, work next to it
 - Custom Island API (com.winter.customislandapi 1.1.0): dependency only, no code copied (no licence)
 - Test with a NEW save. Logs: BepInEx\LogOutput.log, BepInEx\LampOilIsland_report.txt
-- Config: BepInEx\config\hu.lampoilisland.hordo.cfg (keep this GUID; edit only while the game is closed). It holds ONLY
-  the 17 live player settings ([Sound], [Environment] Arctic*, [Season] Enabled/FollowClimateMod/ForceSnow/TestDayOffset).
-  Everything else is internal: `Dev.File.Bind(...)` (Dev.cs), hidden and in memory; the default in the code IS the value
-  (tune it in code + rebuild). A new setting is internal by default; `Dev.User.Bind` only if the player may change it AND
-  the code re-reads it every frame.
+- Config: BepInEx\config\hu.lampoilisland.hordo.cfg, only the 17 live player settings; keep the GUID, edit only with the game
+  closed. Details and the Dev.File / Dev.User rule: docs/config.md
 
 ## Decisions
 - No Unity editor: everything is built in code from fixed data files. Map generated once by tools\CapeMercyGen.
@@ -33,6 +30,10 @@ lanterns from it. Design: CAPE_MERCY_design.md.
   English message naming the thread. `git add <files>` only your own files, never `git add -A` while others have work.
 - If `git` is not found: $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 - Old ..\backup_* folders: do not read or search them.
+- SHARED files (CLAUDE.md, docs/roadmap.md, docs/sailwind-internals.md): only the coordinating session edits them. Another
+  thread puts a proposal in its reply (new Sailwind fact, roadmap change) and the coordinator writes it in.
+- Each thread edits only its own topic file (table below); roadmap changes go to the coordinator as proposals (roadmap has one section per thread).
+- Size: CLAUDE.md under 120 lines; topic files about 200 lines is a recommendation only, never split a document that belongs together.
 
 ## Working rules
 - Structure first: BuildingRules.cs holds every threshold; `dotnet run --project tools\BuildingCheck` (`-- selftest`,
@@ -56,29 +57,11 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 | docs/economy.md | port, trade, ledger, lamp oil barrel |
 | docs/wreck.md | the wreck |
 | docs/props.md | prop catalogue, showroom |
+| docs/config.md | cfg file, GUID, Dev.File / Dev.User settings |
+| docs/sailwind-internals.md | how the game works: regions, water, port slots, goods, prices, ShipItem, buttons |
+| docs/roadmap.md | what is open, per thread; read at the start of a new task |
 
 ## Writing notes
 - Do NOT add progress logs to this file. Put notes in the matching docs/ file: current state and pitfalls only, a few
   lines; history belongs in git commit messages. Keep this file under 120 lines.
 - docs/archive_CLAUDE_2026-12-12.md is the old full file: do not read it unless something is missing.
-
-## Game mechanics we learned
-- Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.
-- Water: Crest; waves are damped in shallow water (AttenuationInShallows 0.95) by sea floor depth.
-- Port.ports is originally Port[34] (Refs.portCount), every slot taken (8 = Tamarack). Slot 7
-  "Test Port" is used by Terra Incognita too -> NOT usable. New port: a slot above 34 with the Custom
-  Island API (avoid 67, another mod uses it).
-- The goods array is 65 long; good index -> item index: i<=30 the same, otherwise +170.
-- Price: IslandMarket.GetGoodPriceAtSupply from the base price and the stock; the display comes from PriceReports.
-- GoPointerButton (clickable button): RequireComponent(Renderer) -> only on a visible model; on an empty
-  object AddComponent returns null. (The Cape Mercy port was created at slot 34, the book on the crate.)
-- ShipItem: spawn at the root (not under shiftingWorld), sold=true, then SaveablePrefab.RegisterToSave().
-- Tamarack creates a port by adding Port, IslandEconomy, IslandMarket, IslandMarketWarehouseArea to an
-  empty object in code (PortMake), with its own clickable trade office (EconomyUI is global).
-
-
-## Next steps
-- Waiting for game tests: whale station, market hall, new harbour layout, fittings, oil lamps (details in docs/).
-- Then: dwellings and village path, furniture / chimneys back (each validated).
-- Later: dock wood textures, keeper's house, horror wreck details, weather and own map, seasons, lantern refilling
-  from the barrel (ShipItemLanternFuel).

@@ -1,5 +1,12 @@
 # Ground, ice, floes, region look, rocks, dock
 
+- Island shape source: the user's height map (CapeMercy\forras_heightmap2.webp, rotated 90 degrees left): about 930 x 960 m,
+  peak ~22 m, the bay faces north. The user wants gentle terrain (they rejected the first, too steep map).
+- Ground textures: ambientCG (CC0), CapeMercy\textures. Tundra Ground036 (mixed at 2 sizes against repetition), rock Rock031,
+  snow Snow010A, shore Gravel024, patches Ground110, rare moss Moss003 (was Snow015; Rock057 also extracted, unused).
+  Moss keeps its own colour ([Textures] MossSaturation 0.85, no LandBrightness), patches ~[Textures] MossPatchSize 14 m,
+  MossShare2 0.08 = real share (threshold measured on the tundra; the report gives the real %).
+  The user dislikes a lot of moss and visible repetition. Land saturation 0.4, brightness 0.7.
 - Cape Mercy ground with textures (Island.cs + IslandTerrain.cs). Land raised +1 m (Island.RaiseLand,
   [Island] LandRaiseM; 4 m was too much).
 - Inner ice sheet (IslandIce.cs): a FLOATING mesh in 128 m chunks (top with the game's terrain shader +

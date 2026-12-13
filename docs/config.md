@@ -1,0 +1,8 @@
+# Config (BepInEx\config\hu.lampoilisland.hordo.cfg)
+
+- Keep the plugin GUID "hu.lampoilisland.hordo": changing it would rename the config file. Edit the cfg only while the game is closed.
+- Test with a NEW save: prices and barrels can get stuck in an old save.
+- The cfg holds ONLY the 17 live player settings ([Sound], [Environment] Arctic*, [Season] Enabled/FollowClimateMod/ForceSnow/TestDayOffset).
+- Everything else is internal: `Dev.File.Bind(...)` (Dev.cs), hidden and in memory; the default in the code IS the value
+  (tune it in code + rebuild). A new setting is internal by default; `Dev.User.Bind` only if the player may change it AND
+  the code re-reads it every frame.
