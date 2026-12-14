@@ -58,9 +58,10 @@ namespace LampOilIsland
             _innFloorY = floor;
             string fit = InnFittings();
             string check = CheckModel(m, island);
+            string sign = InnTavern(island, x, z, rot, floor);
             return "inn (rule-based): at x " + x.ToString("F0") + ", z " + z.ToString("F0") + ", front bearing " + yaw.ToString("F0") + ", floor " + floor.ToString("F2")
                    + " m (ground in the middle " + ground.ToString("F2") + " m; " + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; "
-                   + string.Join("; ", m.Notes.ToArray()) + "; " + check + fit + "; " + sw.ElapsedMilliseconds + " ms";
+                   + string.Join("; ", m.Notes.ToArray()) + "; " + check + fit + "; " + sign + "; " + sw.ElapsedMilliseconds + " ms";
         }
     }
 }
