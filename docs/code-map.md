@@ -31,7 +31,7 @@ Where things live, so a task needs one Grep, not a full read. Big files (over ~2
 - BeaconModel.cs (pure C#, drawn by tools: `-CheckArgs beacon`) + Beacon.cs (docs/beacon.md): the two whale-rib channel beacons: `Spots`, `Build`, `BuildFire`, `Tick`.
 - Lighthouse.cs (docs/lighthouse.md): `Build`, `BuildLight`, `DrawBlocks`, `Tick` / `UpdateGlare` (night beam), `Flatten` (ground).
 - Wreck.cs + WreckSails / WreckIce / WreckSnow (docs/wreck.md): `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
-- CapeMercyPort.cs (docs/economy.md): port, goods, prices, LedgerButton. CapeMercyEnv.cs: region look. CapeMercySfx.cs: sounds.
+- CapeMercyPort.cs (docs/economy.md): port, goods, prices, LedgerButton. CapeMercyEnv.cs: region look. BetterStormQuarantine.cs: BetterStorm switched off in our region (docs/weather-plan.md). CapeMercySfx.cs: sounds.
 
 ## Tools (dotnet run --project tools\<name>)
 - BuildingCheck (validator, pictures into rajzok\, output last_*_check.txt is not tracked in git), CapeMercyGen (map), FloePreview, SnowPreview.

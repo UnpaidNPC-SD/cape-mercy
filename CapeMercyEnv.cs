@@ -49,6 +49,7 @@ namespace LampOilIsland
                 "Which game region is copied (Region Medi = Aestrin).");
             CfgRegionRadius = cfg.Bind("Environment", "RegionRadiusM", 8000f,
                 "Within this radius the game switches to the island's region (metres).");
+            BetterStormQuarantine.BindConfig(Dev.File);
             CfgArctic = Dev.User.Bind("Environment", "ArcticLook", true,
                 "The island's region gets a cold, grey, misty look (otherwise it looks exactly like the copied region).");
             CfgDesaturate = Dev.User.Bind("Environment", "ArcticDesaturation", 0.45f,
@@ -162,6 +163,30 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ region
 
+        /// <summary>Centre (world position) and radius of the island's region, false before it exists.</summary>
+        internal static bool RegionCircle(out Vector3 centre, out float radius)
+        {
+            centre = Vector3.zero; radius = 0f;
+            if (_regionGo == null || CfgRegionRadius == null) return false;
+            centre = _regionGo.transform.position; radius = CfgRegionRadius.Value;
+            return true;
+        }
+
+        /// <summary>True while the player is inside the island's region radius.</summary>
+        internal static bool PlayerInside()
+        {
+            if (_regionGo == null) return false;
+            if (_player == null)
+            {
+                GameObject p = GameObject.FindWithTag("Player");
+                if (p == null) return false;
+                _player = p.transform;
+            }
+            Vector3 d = _player.position - _regionGo.transform.position;
+            d.y = 0f;
+            return d.magnitude < CfgRegionRadius.Value;
+        }
+
         internal static void Tick(Transform root)
         {
             if (root == null || CfgRegion == null || !CfgRegion.Value) return;
@@ -169,6 +194,7 @@ namespace LampOilIsland
             _nextCheck = Time.time + 2f;
             if (_regionGo == null && !_regionFailed) MakeRegion(root);
             if (_region == null) return;
+            BetterStormQuarantine.TryPatch();
             UpdateDawnVariant();
             RegionBlender rb = RegionBlender.instance;
             if (rb == null) return;
