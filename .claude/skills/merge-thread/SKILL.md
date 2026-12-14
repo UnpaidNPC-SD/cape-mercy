@@ -1,0 +1,12 @@
+---
+name: merge-thread
+description: Coordinator only. Merge a finished thread branch into main after checks, with a diff summary and the user's approval.
+argument-hint: <area>
+disable-model-invocation: true
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Read, Grep
+---
+Branch: thread/$ARGUMENTS. Run from the main checkout on `main` only.
+1. `git status` must be clean for the files involved; `git diff main...thread/$ARGUMENTS --stat` and check every file is owned by that area (.claude/ownership.json), no shared file touched.
+2. Check the thread's worktree build result first (`tools\build-check.ps1` there, or ask the thread's session for its last result) and show it.
+3. Show a short diff summary and ask the user to approve `git merge --no-ff thread/$ARGUMENTS`. Merge only after a clear yes.
+4. Afterwards: tell the other threads to rebase/merge main; the worktree is removed separately with `tools\worktree.ps1 remove <area>` (approval).
