@@ -32,7 +32,7 @@ namespace LampOilIsland
             _cfgRibbonLenCalm = Dev.File.Bind("Smoke", "RibbonLengthCalm", 12f, "Length of the smoke line in metres when there is no wind.");
             _cfgRibbonLenWind = Dev.File.Bind("Smoke", "RibbonLengthWind", 30f, "Extra length in metres in strong wind (length grows with the wind).");
             _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 0.5f, "How wild the scribble is (0 = nearly straight, 1 = loopy). Keep it low: tight loops cause graphics bugs.");
-            _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.05f, "How fast the scribble slowly changes shape (0 = frozen, 0.05 = very calm).");
+            _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.1f, "How fast the scribble changes shape (0 = frozen, 0.1 = calm).");
             _cfgRibbonMinAlpha = Dev.File.Bind("Smoke", "RibbonMinOpacity", 0.35f, "The line never fades below this opacity (0..1).");
             _cfgRibbonNightDim = Dev.File.Bind("Smoke", "RibbonNightBrightness", 0.3f, "Brightness of the scribble at night from 20:00 to 06:00 (1 = as bright as by day).");
             _cfgRibbonLean = Dev.File.Bind("Smoke", "RibbonWindLean", 1.0f, "How far the line leans downwind (0 = straight up).");
@@ -148,7 +148,7 @@ namespace LampOilIsland
             lr.positionCount = ScribblePoints;
             lr.sharedMaterial = mat;
             lr.widthMultiplier = Mathf.Max(0.02f, _cfgRibbonWidth.Value);
-            lr.widthCurve = new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.85f, 1f), new Keyframe(1f, 0.7f));
+            lr.widthCurve = new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.5f, 1.4f), new Keyframe(1f, 2f));   // the free end is twice as thick
             lr.numCornerVertices = 2;
             lr.numCapVertices = 0;
             lr.textureMode = LineTextureMode.Stretch;
