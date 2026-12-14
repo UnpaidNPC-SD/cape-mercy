@@ -21,7 +21,9 @@ namespace LampOilIsland
         internal static ConfigEntry<bool> CfgWaves, CfgRegion;
         internal static ConfigEntry<float> CfgWaveArea, CfgRegionRadius;
         internal static ConfigEntry<string> CfgRegionName;
-        internal static ConfigEntry<bool> CfgArctic, CfgCalm;
+        internal static ConfigEntry<bool> CfgArctic, CfgCalm, CfgSeasonLook;
+        internal static ConfigEntry<float> CfgDesSummer, CfgCoolSummer, CfgFogSummer, CfgDimSummer;
+        private static float _lookSnow = -1f;   // snow cover the current look was made for
         internal static ConfigEntry<float> CfgCalmDepth;
         internal static ConfigEntry<float> CfgDesaturate, CfgCool, CfgFog, CfgDim, CfgWaterDark;
         internal static ConfigEntry<string> CfgWaterColor;
@@ -65,6 +67,16 @@ namespace LampOilIsland
                 "The deep water colour the sea is pulled towards near the island (#RRGGBB).");
             CfgWaterDark = Dev.User.Bind("Environment", "ArcticWaterAmount", 0.75f,
                 "How strongly the water is pulled towards that colour (0 = the region's own water, 1 = exactly that colour).");
+            CfgSeasonLook = Dev.User.Bind("Environment", "ArcticFollowsSeason", true,
+                "The island's look follows the season: in summer the lighter 'Summer' values below, in winter the values above.");
+            CfgDesSummer = Dev.User.Bind("Environment", "ArcticDesaturationSummer", 0.25f,
+                "Colour taken out in summer (see ArcticDesaturation for winter).");
+            CfgCoolSummer = Dev.User.Bind("Environment", "ArcticCoolnessSummer", 0.35f,
+                "Coldness in summer (see ArcticCoolness for winter).");
+            CfgFogSummer = Dev.User.Bind("Environment", "ArcticFogMultiplierSummer", 1.2f,
+                "Fog density multiplier in summer (see ArcticFogMultiplier for winter).");
+            CfgDimSummer = Dev.User.Bind("Environment", "ArcticSunlightSummer", 1f,
+                "Sunlight in summer (see ArcticSunlight for winter).");
         }
 
         // ------------------------------------------------------------ waves
@@ -196,6 +208,15 @@ namespace LampOilIsland
             if (_region == null) return;
             BetterStormQuarantine.TryPatch();
             UpdateDawnVariant();
+            // season look: re-tint our own copies when the snow cover moved (about 2 % of the year is one step)
+            float snowNow = CfgSeasonLook.Value ? Mathf.Clamp01(CapeMercySeason.Snow) : 1f;
+            if (_dawnSets.Count > 0 && Mathf.Abs(snowNow - _lookSnow) >= 0.05f)
+            {
+                _lookSnow = snowNow;
+                float lookDes, lookCool, lookFog, lookDim;
+                SeasonLook(out lookDes, out lookCool, out lookFog, out lookDim);
+                ApplyArcticLook(lookDes, lookCool, lookFog, lookDim);
+            }
             RegionBlender rb = RegionBlender.instance;
             if (rb == null) return;
             if (_player == null)
@@ -286,39 +307,95 @@ namespace LampOilIsland
             r.rainVolufog = OwnFog(go, r.rainVolufog, "rain");
             r.stormVolufog = OwnFog(go, r.stormVolufog, "storm");
 
-            float des = Mathf.Clamp01(CfgDesaturate.Value), cool = Mathf.Clamp01(CfgCool.Value);
-            float fog = Mathf.Clamp(CfgFog.Value, 0.2f, 5f), dim = Mathf.Clamp(CfgDim.Value, 0.2f, 1.5f);
             _dawnSets.Clear();
+            _fogSets.Clear();
             _dawnVariant = -1;
             foreach (WeatherSet w in new[] { r.clearWeather, r.cloudyWeather, r.rainWeather, r.stormWeather })
             {
                 if (w == null) continue;
+                // snapshot of the game's own values BEFORE any tint: every later tint starts from these (so they never stack)
+                var set = new DawnSet { W = w, Day0 = w.dayPalette, Dawn0 = w.dawnPalette, Particles0 = w.particles };
+                set.DayMat = w.dayPalette.skyMaterial;
+                set.DawnMat = w.dawnPalette.skyMaterial;
                 // the game has ONE dawn palette for both sunrise and sunset; we keep two (morning / evening) and
                 // swap them at noon / midnight (UpdateDawnVariant), when the day or the night palette fully rules
-                OceanColorPalette morning = w.dawnPalette, evening = w.dawnPalette;
-                if (evening.skyMaterial != null) evening.skyMaterial = UnityEngine.Object.Instantiate(evening.skyMaterial);
-                w.dayPalette = Tinted(w.dayPalette, DayTone, des, cool, fog, dim);
-                morning = Tinted(morning, MorningTone, des, cool, fog, dim);
-                evening = Tinted(evening, EveningTone, des, cool, fog, dim);
-                w.dawnPalette = morning;
-                _dawnSets.Add(new DawnSet { W = w, Morning = morning, Evening = evening });
-                if (w.particles != null)
-                    w.particles = new WeatherParticlesSettings
-                    {
-                        rainDensity = w.particles.rainDensity,
-                        cloudDensity = w.particles.cloudDensity * Mathf.Lerp(1f, 1.25f, des),
-                        cloudColor = Cold(w.particles.cloudColor, des, cool)
-                    };
+                set.EveMat = set.DawnMat != null ? UnityEngine.Object.Instantiate(set.DawnMat) : null;
+                set.DayBase = SkyBase(set.DayMat);
+                set.DawnBase = SkyBase(set.DawnMat);
+                set.EveBase = SkyBase(set.EveMat);
+                _dawnSets.Add(set);
             }
             foreach (VolufogSet v in new[] { r.clearVolufog, r.cloudyVolufog, r.rainVolufog, r.stormVolufog })
             {
                 if (v == null) continue;
-                v.dayDensity *= fog; v.dawnDensity *= fog; v.nightDensity *= fog;
-                v.daySaturation *= 1f - des; v.dawnSaturation *= 1f - des; v.nightSaturation *= 1f - des;
+                _fogSets.Add(new FogBase { V = v, B = new[] { v.dayDensity, v.dawnDensity, v.nightDensity, v.daySaturation, v.dawnSaturation, v.nightSaturation } });
             }
+            _lookSnow = CfgSeasonLook.Value ? Mathf.Clamp01(CapeMercySeason.Snow) : 1f;
+            float des, cool, fog, dim;
+            SeasonLook(out des, out cool, out fog, out dim);
+            ApplyArcticLook(des, cool, fog, dim);
             return "arctic region look (desaturation " + des.ToString("0.##") + ", coolness " + cool.ToString("0.##")
                 + ", fog x" + fog.ToString("0.##") + ", sunlight x" + dim.ToString("0.##") + "); clear weather before: " + before
                 + " | after: " + Describe(r.clearWeather);
+        }
+
+        // The look for the current season: the summer values at snow 0, the winter values at snow 1.
+        // With ArcticFollowsSeason off, or the season system off (snow 1), it is always the winter look.
+        private static void SeasonLook(out float des, out float cool, out float fog, out float dim)
+        {
+            float snow = CfgSeasonLook.Value ? Mathf.Clamp01(CapeMercySeason.Snow) : 1f;
+            des = Mathf.Lerp(Mathf.Clamp01(CfgDesSummer.Value), Mathf.Clamp01(CfgDesaturate.Value), snow);
+            cool = Mathf.Lerp(Mathf.Clamp01(CfgCoolSummer.Value), Mathf.Clamp01(CfgCool.Value), snow);
+            fog = Mathf.Lerp(Mathf.Clamp(CfgFogSummer.Value, 0.2f, 5f), Mathf.Clamp(CfgFog.Value, 0.2f, 5f), snow);
+            dim = Mathf.Lerp(Mathf.Clamp(CfgDimSummer.Value, 0.2f, 1.5f), Mathf.Clamp(CfgDim.Value, 0.2f, 1.5f), snow);
+        }
+
+        // Re-tints OUR copies from the snapshot. Tinted() multiplies some values in place (exposure, fog density), so the
+        // sky materials and volufog values are first put back to their snapshot values.
+        private static void ApplyArcticLook(float des, float cool, float fog, float dim)
+        {
+            foreach (DawnSet s in _dawnSets)
+            {
+                WeatherSet w = s.W;
+                if (w == null) continue;
+                RestoreSky(s.DayMat, s.DayBase);
+                RestoreSky(s.DawnMat, s.DawnBase);
+                RestoreSky(s.EveMat, s.EveBase);
+                w.dayPalette = Tinted(s.Day0, DayTone, des, cool, fog, dim);
+                s.Morning = Tinted(s.Dawn0, MorningTone, des, cool, fog, dim);
+                OceanColorPalette eve = s.Dawn0;
+                eve.skyMaterial = s.EveMat;
+                s.Evening = Tinted(eve, EveningTone, des, cool, fog, dim);
+                w.dawnPalette = _dawnVariant == 1 ? s.Evening : s.Morning;
+                if (s.Particles0 != null)
+                    w.particles = new WeatherParticlesSettings
+                    {
+                        rainDensity = s.Particles0.rainDensity,
+                        cloudDensity = s.Particles0.cloudDensity * Mathf.Lerp(1f, 1.25f, des),
+                        cloudColor = Cold(s.Particles0.cloudColor, des, cool)
+                    };
+            }
+            foreach (FogBase f in _fogSets)
+            {
+                VolufogSet v = f.V;
+                float[] b = f.B;
+                v.dayDensity = b[0] * fog; v.dawnDensity = b[1] * fog; v.nightDensity = b[2] * fog;
+                v.daySaturation = b[3] * (1f - des); v.dawnSaturation = b[4] * (1f - des); v.nightSaturation = b[5] * (1f - des);
+            }
+        }
+
+        private static float[] SkyBase(Material m)
+        {
+            if (m == null) return null;
+            return new[] { m.HasProperty("_Exposure") ? m.GetFloat("_Exposure") : 0f,
+                           m.HasProperty("_AtmosphereThickness") ? m.GetFloat("_AtmosphereThickness") : 0f };
+        }
+
+        private static void RestoreSky(Material m, float[] b)
+        {
+            if (m == null || b == null) return;
+            if (m.HasProperty("_Exposure")) m.SetFloat("_Exposure", b[0]);
+            if (m.HasProperty("_AtmosphereThickness")) m.SetFloat("_AtmosphereThickness", b[1]);
         }
 
         private static WeatherSet OwnWeather(GameObject go, WeatherSet src, string name)
@@ -361,7 +438,16 @@ namespace LampOilIsland
             public Color skyTint;   // Skybox/Procedural _SkyTint, set directly (see Tinted)
         }
 
-        private sealed class DawnSet { public WeatherSet W; public OceanColorPalette Morning, Evening; }
+        private sealed class DawnSet
+        {
+            public WeatherSet W;
+            public OceanColorPalette Morning, Evening, Day0, Dawn0;   // Day0 / Dawn0: the game's values (snapshot)
+            public WeatherParticlesSettings Particles0;
+            public Material DayMat, DawnMat, EveMat;
+            public float[] DayBase, DawnBase, EveBase;                 // exposure, atmosphere thickness
+        }
+        private sealed class FogBase { public VolufogSet V; public float[] B; }
+        private static readonly List<FogBase> _fogSets = new List<FogBase>();
 
         // morning/afternoon: cold, diffused steel-blue and grey-white light, pale grey-blue sky
         private static readonly Tone DayTone = new Tone

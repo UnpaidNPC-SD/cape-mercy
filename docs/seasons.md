@@ -58,3 +58,8 @@
   SnowSurface and RockSnow. RockSnow rebuilds the snowy chunks when the depth moved >= 2 cm. TIMELAPSE (Dev.File): [Season] TimelapseKey F8
   starts/stops one year in TimelapseSeconds 120 (a private day offset, the game date is untouched); each game day is logged
   ("TIMELAPSE day +n ... depth cm"). The offline SnowPreview has no depth table yet.
+- BUILT (to be tested) SEASON LOOK of the island's region (CapeMercyEnv.cs): [Environment] ArcticFollowsSeason (true). Summer values
+  (ArcticDesaturationSummer 0.25, ArcticCoolnessSummer 0.35, ArcticFogMultiplierSummer 1.2, ArcticSunlightSummer 1.0) at snow 0,
+  winter values (the old ArcticDesaturation etc.) at snow 1. Re-tints from a snapshot of the game's values taken before the first tint
+  (Tinted multiplies in place, so repeats would stack); re-tint when snow moves >= 0.05. Only our own copies are touched; BetterStorm
+  is blocked in the region by BetterStormQuarantine.cs.
