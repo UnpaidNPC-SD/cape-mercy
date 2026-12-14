@@ -44,6 +44,7 @@ namespace LampOilIsland
         private static Material _snowMat;
         private static float _tile = 2.5f, _snowTile = 5f;
         private static int _seenVersion = -1;
+        private static float _builtDepth = -1f;
         private static bool _on;
 
         private static bool Wanted()
@@ -54,7 +55,7 @@ namespace LampOilIsland
 
         internal static void Reset()
         {
-            _chunks.Clear(); _queue.Clear(); _ter = null; _root = null; _seenVersion = -1;
+            _chunks.Clear(); _queue.Clear(); _ter = null; _root = null; _seenVersion = -1; _builtDepth = -1f;
             _on = Wanted();
         }
 
@@ -99,7 +100,7 @@ namespace LampOilIsland
             if (_snowMat.HasProperty("_Glossiness")) _snowMat.SetFloat("_Glossiness", 0.1f);
             if (_snowMat.HasProperty("_Metallic")) _snowMat.SetFloat("_Metallic", 0f);
             int n = 0; foreach (ChunkRec c in _chunks.Values) n += c.stones.Count;
-            return "rock snow ready (" + n + " stones in " + _chunks.Count + " chunks, depth " + CapeMercySnow.CfgDepth.Value.ToString("0.00") + " m)";
+            return "rock snow ready (" + n + " stones in " + _chunks.Count + " chunks, depth " + CapeMercySnow.Depth().ToString("0.00") + " m)";
         }
 
         /// <summary>Called every frame (from CapeMercySeason.Tick).</summary>
@@ -109,7 +110,10 @@ namespace LampOilIsland
             if (CapeMercySnow.Version != _seenVersion && _queue.Count == 0)
             {
                 _seenVersion = CapeMercySnow.Version;
-                float depth = Mathf.Max(0.02f, CapeMercySnow.CfgDepth.Value);
+                float depth = CapeMercySnow.Depth();
+                // the caps are as thick as the depth: rebuild the snowy chunks when it moved by 2 cm or more
+                bool thick = Mathf.Abs(depth - _builtDepth) >= 0.02f;
+                if (thick) _builtDepth = depth;
                 int snowy = 0, buried = 0;
                 foreach (ChunkRec c in _chunks.Values)
                 {
@@ -119,6 +123,7 @@ namespace LampOilIsland
                         bool sn = CapeMercySnow.CoverAt(s.x, s.z) > 0.5f;
                         bool bu = sn && RockSnowGeom.Buried(s.tri, s.gy, depth);
                         if (sn != s.snowy || bu != s.buried) { s.snowy = sn; s.buried = bu; c.dirty = true; }
+                        else if (thick && sn) c.dirty = true;
                         if (sn) snowy++; if (bu) buried++;
                     }
                     if (c.dirty) _queue.Add(c);
@@ -137,7 +142,7 @@ namespace LampOilIsland
         {
             c.dirty = false;
             if (c.go == null) return;
-            float depth = Mathf.Max(0.02f, CapeMercySnow.CfgDepth.Value);
+            float depth = CapeMercySnow.Depth();
             Vector3 o = c.origin;
 
             // the rock mesh without the buried stones (same vertices / triplanar uvs as IslandRocks.ChunkData)

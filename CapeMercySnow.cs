@@ -19,7 +19,7 @@ namespace LampOilIsland
     internal static class CapeMercySnow
     {
         internal static ConfigEntry<bool> CfgOn;
-        internal static ConfigEntry<float> CfgSummer, CfgWinter, CfgWind, CfgDepth;
+        internal static ConfigEntry<float> CfgSummer, CfgWinter, CfgWind, CfgDepthWinter, CfgDepthSummer;
         internal static ConfigEntry<bool> CfgRockSnow, CfgSkirt;
 
         private const int RowsPerFrame = 48;
@@ -57,6 +57,15 @@ namespace LampOilIsland
         }
         private static float _cutApplied;
 
+        /// <summary>Snow depth (m) of the cover that was last written: linear, summer depth at snow 0 .. winter depth at snow 1.</summary>
+        internal static float Depth()
+        {
+            float s = _applied >= 0f ? _applied : CapeMercySeason.Snow;
+            float w = CfgDepthWinter != null ? CfgDepthWinter.Value : 0.6f;
+            float su = CfgDepthSummer != null ? CfgDepthSummer.Value : 0.2f;
+            return Mathf.Max(0.02f, Mathf.Lerp(su, w, Mathf.Clamp01(s)));
+        }
+
         internal static void BindConfig(ConfigFile cfg)
         {
             CfgOn = cfg.Bind("Season", "SnowCover", true,
@@ -76,8 +85,10 @@ namespace LampOilIsland
             CfgTrodden = cfg.Bind("Paths", "TroddenSnowTexture", "Snow006", "Picture of the trodden snow on the paths (ambientCG pack in CapeMercy\\textures).");
             CfgRockSnow = cfg.Bind("Season", "RockSnow", true,
                 "With SnowCover: the stones get a snow layer too - small ones disappear under it, bigger ones get a snow cap and a snow ring at the foot.");
-            CfgDepth = cfg.Bind("Season", "SnowDepthM", 0.2f,
-                "Depth of the snow layer on the stones (m): stones sticking out less than this are buried; the caps are at most this thick.");
+            CfgDepthWinter = cfg.Bind("Season", "SnowDepthWinterM", 0.6f,
+                "Depth of the snow layer in full winter (m). It follows the snow cover linearly between summer and winter depth.");
+            CfgDepthSummer = cfg.Bind("Season", "SnowDepthSummerM", 0.2f,
+                "Depth of the snow layer where snow stays in summer (m). Stones sticking out less than the current depth are buried.");
             CfgSkirt = cfg.Bind("Season", "RockSnowRing", true,
                 "A low snow ring round the foot of every snowy stone (hides the hard line between the stone and the snowy ground).");
             CfgWind = cfg.Bind("Season", "WindFromBearing", 270f,

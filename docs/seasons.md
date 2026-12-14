@@ -53,3 +53,8 @@
   6 px/m with the house footprints as yards: rajzok\falu_osvenyek.png (one colour per trail) + a text map of the ground codes.
   The preview treats yards as footprint + 0.5 m, the game uses TradeHouse.BlocksAny (a bit wider), so a route can differ a little.
   To change a path: edit its waypoints in TrailPaths.DefaultSpec (the code is the value, Dev.File), rebuild, check falu_osvenyek.png.
+- NEW (to be tested) DYNAMIC SNOW DEPTH + TIMELAPSE (user: winter 60 cm, summer 20 cm, changing in the game): CapeMercySnow.Depth() =
+  Lerp([Season] SnowDepthSummerM 0.2, SnowDepthWinterM 0.6, snow of the LAST WRITTEN cover); replaces the old fixed SnowDepthM in
+  SnowSurface and RockSnow. RockSnow rebuilds the snowy chunks when the depth moved >= 2 cm. TIMELAPSE (Dev.File): [Season] TimelapseKey F8
+  starts/stops one year in TimelapseSeconds 120 (a private day offset, the game date is untouched); each game day is logged
+  ("TIMELAPSE day +n ... depth cm"). The offline SnowPreview has no depth table yet.

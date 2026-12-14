@@ -70,7 +70,7 @@ namespace LampOilIsland
             var sw = System.Diagnostics.Stopwatch.StartNew();
             TerrainData md = _main.terrainData;
             int hr = md.heightmapResolution;
-            float depth = Mathf.Max(0.02f, CapeMercySnow.CfgDepth.Value);
+            float depth = CapeMercySnow.Depth();
             float packed = Mathf.Clamp(CapeMercySnow.CfgPacked.Value, 0.01f, depth);
             Vector3 size = md.size;
             Vector3 lp = _main.transform.localPosition;   // island-local (the terrain hangs under the island's root)

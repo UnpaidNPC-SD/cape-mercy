@@ -40,7 +40,12 @@ namespace LampOilIsland
         internal static ConfigEntry<bool> CfgUseClimate;
         internal static ConfigEntry<float> CfgForceSnow;
         internal static ConfigEntry<int> CfgDayOffset;
-        internal static ConfigEntry<KeyCode> CfgKey;
+        internal static ConfigEntry<KeyCode> CfgKey, CfgLapseKey;
+        internal static ConfigEntry<float> CfgLapseSec;
+        private static bool _lapse;
+        private static float _lapseDays;      // timelapse offset (days), added to the game day; not saved
+        private static float _lapseLeft;
+        private static int _lapseLogDay = int.MinValue;
 
         internal enum Phase { Winter, Thaw, Summer, FreezeUp }
 
@@ -71,6 +76,11 @@ namespace LampOilIsland
                 "For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date.");
             CfgKey = Dev.File.Bind("Season", "ReportKey", KeyCode.F7,
                 "For testing: this key writes the current season into the log (None = off).");
+            CfgLapseKey = Dev.File.Bind("Season", "TimelapseKey", KeyCode.F8,
+                "For testing: this key starts / stops a TIMELAPSE: one whole year runs in TimelapseSeconds, the snow cover and its depth "
+                + "follow (the game's date does not change); every game day is written into the log (None = off).");
+            CfgLapseSec = Dev.File.Bind("Season", "TimelapseSeconds", 120f,
+                "For testing: how many real seconds one year takes in the timelapse (10..1200).");
             CapeMercySnow.BindConfig(Dev.File);
         }
 
@@ -83,6 +93,34 @@ namespace LampOilIsland
             {
                 try { Update(); Plugin.Note("Season (key): " + Describe()); }
                 catch (Exception e) { Plugin.NoteOnce("ERROR in the season clock: " + e); }
+            }
+            if (CfgLapseKey.Value != KeyCode.None && Input.GetKeyDown(CfgLapseKey.Value))
+            {
+                _lapse = !_lapse;
+                if (_lapse)
+                {
+                    _lapseDays = 0f; _lapseLeft = Mathf.Max(1, YearLength); _lapseLogDay = int.MinValue;
+                    Plugin.Note("TIMELAPSE start: one year (" + YearLength + " days) in " + Mathf.Clamp(CfgLapseSec.Value, 10f, 1200f) + " s.");
+                }
+                else { _lapseDays = 0f; Plugin.Note("TIMELAPSE stopped."); }
+            }
+            if (_lapse)
+            {
+                try
+                {
+                    float step = YearLength / Mathf.Clamp(CfgLapseSec.Value, 10f, 1200f) * Time.unscaledDeltaTime;
+                    _lapseDays += step; _lapseLeft -= step;
+                    Update();
+                    int ld = Mathf.FloorToInt(_lapseDays);
+                    if (ld != _lapseLogDay)
+                    {
+                        _lapseLogDay = ld;
+                        Plugin.Note("TIMELAPSE day +" + ld + ": " + Describe() + ", depth " + (CapeMercySnow.Depth() * 100f).ToString("0") + " cm");
+                    }
+                    if (_lapseLeft <= 0f) { _lapse = false; _lapseDays = 0f; Plugin.Note("TIMELAPSE finished (back to the game's date)."); }
+                }
+                catch (Exception e) { _lapse = false; _lapseDays = 0f; Plugin.NoteOnce("ERROR in the timelapse: " + e); }
+                return;
             }
             if (Time.unscaledTime < _nextUpdate) return;
             _nextUpdate = Time.unscaledTime + 1f;
@@ -111,7 +149,7 @@ namespace LampOilIsland
         {
             YearLength = ReadYearLength();
             float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
-            float d = Mod((GameState.day + CfgDayOffset.Value) + Mathf.Clamp(hour, 0f, 24f) / 24f, YearLength);
+            float d = Mod((GameState.day + CfgDayOffset.Value) + _lapseDays + Mathf.Clamp(hour, 0f, 24f) / 24f, YearLength);
 
             int season; float progress, seasonLen; int seasonDay;
             Locate(d, YearLength, out season, out progress, out seasonLen, out seasonDay);
