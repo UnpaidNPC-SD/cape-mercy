@@ -57,8 +57,8 @@ namespace LampOilIsland
         private const int FoodSlots = 7, DrinkSlots = 5;
 
         // suggested goods for the slots (the Economy thread decides; keys of the game's items).
-        // No smoked fish exists in the game (checked in CapeMercy_shop_survey.txt): the fish slots are left out until the user picks one.
-        internal static readonly string[] InnFoodGoods = { "bun", "crab cakes", "cheese", "goat cheese", "sausage", "bun", "crab cakes" };
+        // No smoked fish exists in the game (checked in CapeMercy_shop_survey.txt): the user chose the game's sausage instead (twice).
+        internal static readonly string[] InnFoodGoods = { "bun", "crab cakes", "cheese", "goat cheese", "sausage", "bun", "sausage" };
         internal static readonly string[] InnDrinkGoods = { "honey beer", "honey beer", "wine", "water bottle", "coco wine" };
 
         internal static Vector3 InnFoodSlotLocal(int i)
