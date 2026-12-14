@@ -216,6 +216,8 @@ namespace LampOilIsland
                 float lookDes, lookCool, lookFog, lookDim;
                 SeasonLook(out lookDes, out lookCool, out lookFog, out lookDim);
                 ApplyArcticLook(lookDes, lookCool, lookFog, lookDim);
+                Plugin.Note("Cape Mercy: season look, snow " + snowNow.ToString("0.00") + " -> desaturation " + lookDes.ToString("0.00")
+                            + ", coolness " + lookCool.ToString("0.00") + ", fog x" + lookFog.ToString("0.00") + ", sunlight x" + lookDim.ToString("0.00"));
             }
             RegionBlender rb = RegionBlender.instance;
             if (rb == null) return;
