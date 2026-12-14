@@ -22,7 +22,8 @@ namespace LampOilIsland
         private static ConfigEntry<bool> _cfgOn, _cfgFallen, _cfgFlipBow, _cfgColliders, _cfgSurvey, _cfgRidge;
         private static ConfigEntry<float> _cfgRidgeH, _cfgRidgeW, _cfgHullFit, _cfgSnowDepth, _cfgSnowCover;
         private static ConfigEntry<bool> _cfgDeckSnow;
-        private static ConfigEntry<bool> _cfgSails;
+        private static ConfigEntry<bool> _cfgSails, _cfgFromFile, _cfgBreak3;
+        private static ConfigEntry<string> _cfgSkipCap;
         private static ConfigEntry<float> _cfgBoomY, _cfgSailTear;
         private static ConfigEntry<float> _cfgX, _cfgZ, _cfgHeading, _cfgList, _cfgPitch, _cfgLift, _cfgDraft;
         private static ConfigEntry<float> _cfgStumpH, _cfgStumpJag, _cfgStumpAft, _cfgWeather, _cfgFallenLen;
@@ -41,8 +42,8 @@ namespace LampOilIsland
             _cfgX = cfg.Bind(S, "X", 865.2f, "Place of the wreck's middle: island-local x (metres east of the island's centre; F9 prints it).");
             _cfgZ = cfg.Bind(S, "Z", -588.6f, "Place of the wreck's middle: island-local z (metres north of the island's centre).");
             _cfgHeading = cfg.Bind(S, "Heading", 215f, "Bearing the bow points to (degrees, clockwise from north).");
-            _cfgList = cfg.Bind(S, "ListDeg", 13f, "How much the ship lists (heels) to one side, degrees (positive = to port, negative = to starboard).");
-            _cfgPitch = cfg.Bind(S, "PitchDeg", 3f, "Bow raised by this many degrees (the ice pushed it up).");
+            _cfgList = cfg.Bind(S, "ListDeg", 0f,"How much the ship lists (heels) to one side, degrees (positive = to port, negative = to starboard).");
+            _cfgPitch = cfg.Bind(S, "PitchDeg", 0f,"Bow raised by this many degrees (the ice pushed it up).");
             _cfgLift = cfg.Bind(S, "LiftM", 0.4f, "The ship's waterline is this many metres ABOVE the ice top (the ice squeezed the hull up).");
             _cfgDraft = cfg.Bind(S, "WaterlineM", -1f, "The source boat's waterline above its keel (metres). -1 = automatic (from where the source boat floats).");
             _cfgBoat = cfg.Bind(S, "Boat", "medi medium", "Which of the game's boats the wreck is made from: its scene name after 'BOAT ' (medi medium = the Aestrin brig).");
@@ -73,7 +74,12 @@ namespace LampOilIsland
             _cfgSails = cfg.Bind(S, "TornSails", true, "Two torn sails (gaff main + jib) hang on the masts (code-made cloth, the game's sail material).");
             _cfgBoomY = cfg.Bind(S, "SailBoomY", 8.5f, "Height of the main boom above the source boat's keel (metres); the main sail hangs from the gaff above it.");
             _cfgSailTear = cfg.Bind(S, "SailTear", 0.5f, "How much of the sails is ripped away (0 = nearly whole, 1 = only rags at the top).");
+            _cfgFromFile = cfg.Bind(S, "FromCapturedModel", true, "Build the wreck from the boat model saved with the capture key (CapeMercy_wreck_model.bin) instead of the game's own boat in memory.");
+            _cfgBreak3 = cfg.Bind(S, "BreakThirdMast", false, "Captured model only: the third (mizzen) mast is cut to a stump with a fallen piece (false = it stands as built, with its sail).");
+            _cfgSkipCap = cfg.Bind(S, "SkipCaptured", @"water|mask|trigger|splash|telltale|lantern|light|hammock|embark|shadow|\bcol\b|_col|col_|tp_target|purchase|\bui\b|fender|mooring",
+                "Captured model only: parts NOT built (regular expression on the part's path, case ignored).");
             _cfgSurvey = cfg.Bind(S, "Survey", true, "Write BepInEx\\CapeMercy_wreck_survey.txt (the source boat's parts).");
+            WreckCapture.BindConfig(cfg);
         }
 
         // Island.BuildIce calls it after the ice (the ice top is found with a raycast).
@@ -89,6 +95,7 @@ namespace LampOilIsland
         // Island.Tick: retries while the source boat is not found
         internal static void Tick()
         {
+            WreckCapture.Tick();
             if (_done || _root == null || !_cfgOn.Value) return;
             float t = Time.unscaledTime;
             if (t < _nextTry || t > _giveUp) return;
@@ -103,7 +110,7 @@ namespace LampOilIsland
 
         private sealed class Part
         {
-            public MeshRenderer r; public Mesh mesh; public Matrix4x4 m; public string path; public Bounds b; public bool collider;
+            public string name; public Material[] mats; public UnityEngine.Rendering.ShadowCastingMode shadow = UnityEngine.Rendering.ShadowCastingMode.On; public bool baked; public Mesh mesh; public Matrix4x4 m; public string path; public Bounds b; public bool collider;
         }
 
         private static string PathOf(Transform t, Transform root)
@@ -149,9 +156,26 @@ namespace LampOilIsland
         private static string TryBuild()
         {
             _tries++;
-            string seen;
-            GameObject src = FindBoat(out seen);
-            if (src == null)
+            string seen = "";
+            WreckModel model = null; string modelNote = "";
+            if (_cfgFromFile.Value)
+            {
+                string mf0 = WreckModel.FindFile();
+                if (mf0 != null)
+                {
+                    try
+                    {
+                        model = WreckModel.Load(mf0);
+                        // the game's own meshes are not all in memory yet (scene still loading): wait and retry
+                        if (model.unresolved > model.parts.Count / 10 && Time.unscaledTime <= _giveUp)
+                            return "wreck: " + model.unresolved + " of " + model.parts.Count + " captured meshes not in memory yet (try " + _tries + "), retrying every 15 s";
+                        modelNote = "from the captured model " + mf0 + " (" + model.parts.Count + " parts, " + model.unresolved + " meshes not found)";
+                    }
+                    catch (Exception me) { Plugin.Note("wreck: captured model not usable (" + me.Message + "), using the game's boat"); model = null; }
+                }
+            }
+            GameObject src = model != null ? null : FindBoat(out seen);
+            if (src == null && model == null)
             {
                 if (Time.unscaledTime > _giveUp) _done = true;
                 return "wreck: the boat 'BOAT " + _cfgBoat.Value + "' is not in memory yet (try " + _tries + "; boats seen: " + seen + ")"
@@ -160,12 +184,13 @@ namespace LampOilIsland
             _done = true;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var notes = new List<string>();
-            Transform st = src.transform;
-            Matrix4x4 inv = st.worldToLocalMatrix;
+            Transform st = src != null ? src.transform : null;
+            Matrix4x4 inv = st != null ? st.worldToLocalMatrix : Matrix4x4.identity;
+            string srcName = model != null ? model.boat : src.name;
 
             // renderers of the lower levels of detail are skipped
             var lodSkip = new HashSet<Renderer>();
-            foreach (LODGroup lg in src.GetComponentsInChildren<LODGroup>(true))
+            foreach (LODGroup lg in (src != null ? src.GetComponentsInChildren<LODGroup>(true) : new LODGroup[0]))
             {
                 LOD[] lods = lg.GetLODs();
                 var keep = new HashSet<Renderer>();
@@ -177,13 +202,38 @@ namespace LampOilIsland
             var noColRx = new Regex(_cfgNoCollider.Value, RegexOptions.IgnoreCase);
             var parts = new List<Part>();
             var survey = new StringBuilder();
-            survey.AppendLine("Cape Mercy wreck survey - source: '" + src.name + "' at " + st.position + ", scale " + st.lossyScale + ", rotation " + st.rotation.eulerAngles);
+            survey.AppendLine("Cape Mercy wreck survey - source: '" + srcName + "'" + (st != null ? " at " + st.position + ", scale " + st.lossyScale + ", rotation " + st.rotation.eulerAngles : " " + modelNote));
             survey.AppendLine("boats seen: " + seen);
             survey.AppendLine("columns: USED/skip reason | path | mesh (vertices) | local centre | local size | materials/shaders");
             int nSkipRx = 0, nSkipOff = 0, nSkipLod = 0, nSkipBatch = 0, nSkipOut = 0;
             var miz = new List<Part>();
             string mizName = _cfgStumpFrom.Value.Trim().ToLowerInvariant();
-            foreach (Renderer rr in src.GetComponentsInChildren<Renderer>(true))
+            if (model != null)
+            {
+                var capRx = new Regex(_cfgSkipCap.Value, RegexOptions.IgnoreCase);
+                foreach (WreckModel.MPart mp in model.parts)
+                {
+                    string why = mp.mesh == null ? "no mesh" : (capRx.IsMatch(mp.path) ? "skip" : null);
+                    if (why == "skip") nSkipRx++;
+                    Bounds b = new Bounds(); bool has = false;
+                    if (mp.mesh != null) Grow(ref b, ref has, mp.m, mp.mesh.bounds);
+                    survey.AppendLine((why == null ? "USED" : why) + " | " + mp.path + " | " + mp.meshName + " (" + mp.meshVerts + ")" + (mp.baked ? " BAKED" : "")
+                        + " | " + V(b.center) + " | " + V(b.size));
+                    if (mp.mesh == null) continue;
+                    string nm = mp.path.Substring(mp.path.LastIndexOf('/') + 1);
+                    var np = new Part { name = nm, mats = mp.mats, mesh = mp.mesh, m = mp.m, path = mp.path, b = b, baked = mp.baked };
+                    if (_cfgBreak3.Value && mizName.Length > 0 && mp.path.ToLowerInvariant().Contains(mizName))
+                    {
+                        // the third mast is cut: its bare spar and bands make the stump, its sail and rigging are not built
+                        if (!mp.baked && !Regex.IsMatch(mp.path, "sail|flag|rope|winch|crow|static_rig|stay|shroud", RegexOptions.IgnoreCase)) miz.Add(np);
+                        continue;
+                    }
+                    if (why != null) continue;
+                    np.collider = !mp.baked && !noColRx.IsMatch(mp.path) && b.size.magnitude > 0.6f;
+                    parts.Add(np);
+                }
+            }
+            foreach (Renderer rr in (src != null ? src.GetComponentsInChildren<Renderer>(true) : new Renderer[0]))
             {
                 string path = PathOf(rr.transform, st);
                 var mr = rr as MeshRenderer;
@@ -216,13 +266,14 @@ namespace LampOilIsland
                 // the hidden mizzen mast (and its metal bands): the stump is cut from it
                 if (mr != null && mesh != null && mizName.Length > 0 && path.ToLowerInvariant().Contains(mizName)
                     && !Regex.IsMatch(path, "sail|flag|rope|winch|crow|static_rig|stay|shroud", RegexOptions.IgnoreCase))
-                    miz.Add(new Part { r = mr, mesh = mesh, m = m, path = path, b = b });
+                    miz.Add(new Part { name = rr.name, mats = rr.sharedMaterials, mesh = mesh, m = m, path = path, b = b });
                 if (why != null) continue;
-                parts.Add(new Part { r = mr, mesh = mesh, m = m, path = path, b = b, collider = !noColRx.IsMatch(path) && b.size.magnitude > 0.6f });
+                parts.Add(new Part { name = rr.name, mats = rr.sharedMaterials, shadow = rr.shadowCastingMode, mesh = mesh, m = m, path = path, b = b, collider = !noColRx.IsMatch(path) && b.size.magnitude > 0.6f });
             }
-            survey.AppendLine("colliders on the source: " + src.GetComponentsInChildren<Collider>(true).Length
-                + ", cloth: " + src.GetComponentsInChildren<Cloth>(true).Length
-                + ", line renderers: " + src.GetComponentsInChildren<LineRenderer>(true).Length);
+            if (src != null)
+                survey.AppendLine("colliders on the source: " + src.GetComponentsInChildren<Collider>(true).Length
+                    + ", cloth: " + src.GetComponentsInChildren<Cloth>(true).Length
+                    + ", line renderers: " + src.GetComponentsInChildren<LineRenderer>(true).Length);
             // parts outside the hull (e.g. mooring ropes thrown to the dock the source boat lies at) are left out
             Part hullP = null;
             foreach (Part p in parts) if (Regex.IsMatch(p.path, @"(^|/)hull$", RegexOptions.IgnoreCase)) { hullP = p; break; }
@@ -235,7 +286,7 @@ namespace LampOilIsland
                     Vector3 c = parts[i].b.center;
                     if (c.x >= hb.min.x && c.x <= hb.max.x && c.z >= hb.min.z && c.z <= hb.max.z) continue;
                     // (not a bare "rig": it is also in "right" - the mooring ropes of the right side slipped through)
-                    if (Regex.IsMatch(parts[i].path, @"sprit|stay|static_rig|shroud|rudder", RegexOptions.IgnoreCase)) continue;
+                    if (Regex.IsMatch(parts[i].path, model != null ? @"sprit|stay|static_rig|shroud|rudder|sail|cloth|rope|boom|gaff|yard|flag" : @"sprit|stay|static_rig|shroud|rudder", RegexOptions.IgnoreCase)) continue;
                     survey.AppendLine("left out (outside the hull): " + parts[i].path);
                     parts.RemoveAt(i); nSkipOut++;
                 }
@@ -243,7 +294,7 @@ namespace LampOilIsland
             if (parts.Count == 0)
             {
                 WriteSurvey(survey);
-                return "wreck: '" + src.name + "' has no copyable parts (see CapeMercy_wreck_survey.txt)";
+                return "wreck: '" + srcName + "' has no copyable parts (see CapeMercy_wreck_survey.txt)";
             }
 
             // the hull's box in the source boat's frame
@@ -257,8 +308,8 @@ namespace LampOilIsland
             foreach (Part p in parts)
             {
                 string pl = p.path.ToLowerInvariant();
-                if (pl.Contains("rudder")) { sign = A(p.b.center) < A(B.center) ? 1f : -1f; bowFrom = "rudder '" + p.r.name + "'"; break; }
-                if (pl.Contains("bowsprit")) { sign = A(p.b.center) > A(B.center) ? 1f : -1f; bowFrom = "bowsprit '" + p.r.name + "'"; break; }
+                if (pl.Contains("rudder")) { sign = A(p.b.center) < A(B.center) ? 1f : -1f; bowFrom = "rudder '" + p.name + "'"; break; }
+                if (pl.Contains("bowsprit")) { sign = A(p.b.center) > A(B.center) ? 1f : -1f; bowFrom = "bowsprit '" + p.name + "'"; break; }
             }
             if (_cfgFlipBow.Value) { sign = -sign; bowFrom += ", flipped"; }
             Vector3 fwd = axis * sign;
@@ -284,7 +335,7 @@ namespace LampOilIsland
             }
 
             // the waterline in the source frame
-            float wl = _cfgDraft.Value >= 0f ? B.min.y + _cfgDraft.Value : (0f - st.position.y) / Mathf.Max(0.01f, st.lossyScale.y);
+            float wl = _cfgDraft.Value >= 0f ? B.min.y + _cfgDraft.Value : (st == null ? 0f : (0f - st.position.y) / Mathf.Max(0.01f, st.lossyScale.y));
             string wlFrom = _cfgDraft.Value >= 0f ? "set" : "from the source's float height";
             if (wl < B.min.y + 0.5f || wl > B.min.y + 6f) { wl = B.min.y + 2.5f; wlFrom = "guessed (keel + 2.5)"; }
 
@@ -303,14 +354,14 @@ namespace LampOilIsland
             // --- placing: bow -> Heading, list, pitch
             Quaternion q0 = Quaternion.FromToRotation(fwd, Vector3.forward);
             Quaternion R = Quaternion.Euler(0f, _cfgHeading.Value, 0f) * Quaternion.Euler(-_cfgPitch.Value, 0f, _cfgList.Value) * q0;
-            Vector3 sc = st.lossyScale;
+            Vector3 sc = st != null ? st.lossyScale : Vector3.one;
             Vector3 pivot = new Vector3(B.center.x, wl, B.center.z);
             Vector3 target = new Vector3(x, iceY + _cfgLift.Value, z);
 
             _wreck = new GameObject("Cape Mercy wreck (Horror)");
             _wreck.transform.SetParent(_root, false);
             _wreck.transform.localPosition = Vector3.zero;
-            var frame = new GameObject("hull (" + src.name + ")");
+            var frame = new GameObject("hull (" + srcName + ")");
             frame.transform.SetParent(_wreck.transform, false);
             frame.transform.localRotation = R;
             frame.transform.localScale = sc;
@@ -320,7 +371,7 @@ namespace LampOilIsland
             int nCol = 0, tris = 0;
             foreach (Part p in parts)
             {
-                var go = new GameObject(p.r.name);
+                var go = new GameObject(p.name);
                 go.layer = 14;
                 go.transform.SetParent(frame.transform, false);
                 go.transform.localPosition = p.m.MultiplyPoint3x4(Vector3.zero);
@@ -328,8 +379,8 @@ namespace LampOilIsland
                 go.transform.localScale = p.m.lossyScale;
                 go.AddComponent<MeshFilter>().sharedMesh = p.mesh;
                 var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterials = Weathered(p.r.sharedMaterials, matCache);
-                mr.shadowCastingMode = p.r.shadowCastingMode;
+                mr.sharedMaterials = Weathered(p.mats, matCache);
+                mr.shadowCastingMode = p.shadow;
                 for (int s = 0; s < p.mesh.subMeshCount; s++) tris += (int)(p.mesh.GetIndexCount(s) / 3);
                 if (_cfgColliders.Value && p.collider && p.mesh.isReadable)
                 {
@@ -346,11 +397,13 @@ namespace LampOilIsland
             var pieces = new List<Part>();
             Vector3 shift = Vector3.zero;
             string pieceFrom = null;
-            if (miz.Count > 0)
+            bool keepThird = model != null && !_cfgBreak3.Value;      // captured model: the third mast stands as built
+            if (keepThird) stumpNote = "third mast stands as built";
+            else if (miz.Count > 0)
             {
                 pieces.AddRange(miz);
                 pieces.Sort((p1, p2) => p2.b.size.y.CompareTo(p1.b.size.y));   // the mast itself first, then its bands
-                pieceFrom = "the hidden '" + pieces[0].r.name + "'" + (pieces.Count > 1 ? " + " + (pieces.Count - 1) + " fittings" : "");
+                pieceFrom = "the hidden '" + pieces[0].name + "'" + (pieces.Count > 1 ? " + " + (pieces.Count - 1) + " fittings" : "");
             }
             else if (groups.Count > 0)
             {
@@ -364,7 +417,7 @@ namespace LampOilIsland
                 if ((stumpA - sternEnd) * sign < 3.5f) stumpA = sternEnd + sign * 3.5f;   // not closer than 3.5 m to the stern end
                 shift = axis * (stumpA - mainA);
                 pieces.Add(lower);
-                pieceFrom = "the main mast '" + lower.r.name + "' moved aft by " + Mathf.Abs(stumpA - mainA).ToString("F1") + " m";
+                pieceFrom = "the main mast '" + lower.name + "' moved aft by " + Mathf.Abs(stumpA - mainA).ToString("F1") + " m";
             }
             if (pieces.Count > 0)
             {
@@ -438,9 +491,9 @@ namespace LampOilIsland
                         notes.Add("mast mesh not readable: the stump is a spar made in code (r " + rad.ToString("F2") + " m)");
                     }
                     else continue;
-                    Material[] mats = Weathered(pc.r.sharedMaterials, matCache);
-                    AddPiece(stumpGo.transform, pc.r.name + " (stump)", stump, mats, pc == mast);
-                    if (fallenGo != null && top != null) AddPiece(fallenGo.transform, pc.r.name + " (fallen)", top, mats, pc == mast);
+                    Material[] mats = Weathered(pc.mats, matCache);
+                    AddPiece(stumpGo.transform, pc.name + " (stump)", stump, mats, pc == mast);
+                    if (fallenGo != null && top != null) AddPiece(fallenGo.transform, pc.name + " (fallen)", top, mats, pc == mast);
                     made++;
                 }
                 // where the fallen piece really is (for the report): its renderers' bounds in island metres
@@ -529,6 +582,13 @@ namespace LampOilIsland
                 catch (Exception re) { notes.Add("ridge ERROR: " + re.Message); }
             }
 
+            // --- the white band round the hull (WreckIce.cs)
+            try
+            {
+                notes.Add(WreckStripe.Build(_wreck.transform, frame.transform, x, z, iceY + _cfgLift.Value + WreckStripe.HeightAboveWaterline, _cfgHeading.Value));
+            }
+            catch (Exception se) { notes.Add("stripe ERROR: " + se.Message); }
+
             // --- snow on the decks
             if (_cfgDeckSnow.Value && snowM != null)
             {
@@ -548,7 +608,7 @@ namespace LampOilIsland
             }
 
             // --- torn sails (code-made cloth with the source boat's own sail material)
-            if (_cfgSails.Value)
+            if (_cfgSails.Value && model == null)
             {
                 try
                 {
@@ -570,7 +630,7 @@ namespace LampOilIsland
                         if (sailM.HasProperty("_Cull")) sailM.SetFloat("_Cull", 0f);
                         if (sailM.HasProperty("_Color")) sailM.color = Color.Lerp(sailM.color, new Color(0.9f, 0.86f, 0.76f, 1f), 0.55f);   // dirty cream, not black against the sky
                         sailM.EnableKeyword("_EMISSION"); if (sailM.HasProperty("_EmissionColor")) sailM.SetColor("_EmissionColor", new Color(0.2f, 0.19f, 0.17f));
-                        Material[] sparM = Weathered(groups[1][0].r.sharedMaterials, matCache);
+                        Material[] sparM = Weathered(groups[1][0].mats, matCache);
                         float mainHi = float.MinValue, foreHi = float.MinValue;
                         foreach (Part p in groups[1]) mainHi = Mathf.Max(mainHi, p.b.max.y);
                         foreach (Part p in groups[0]) foreHi = Mathf.Max(foreHi, p.b.max.y);
@@ -595,7 +655,7 @@ namespace LampOilIsland
             }
 
             if (_cfgSurvey.Value) WriteSurvey(survey);
-            return "wreck (Horror) from '" + src.name + "': " + parts.Count + " parts, " + tris + " triangles, " + nCol + " colliders"
+            return "wreck (Horror) from '" + srcName + "'" + (model != null ? " " + modelNote : "") + ": " + parts.Count + " parts, " + tris + " triangles, " + nCol + " colliders"
                 + " (skipped: " + nSkipRx + " by name/shader, " + nSkipOff + " off, " + nSkipLod + " lod, " + nSkipBatch + " batched, " + nSkipOut + " outside the hull); size "
                 + B.size.x.ToString("F1") + " x " + B.size.y.ToString("F1") + " x " + B.size.z.ToString("F1") + " m, length along " + (alongX ? "x" : "z")
                 + ", bow from " + bowFrom + "; masts " + groups.Count + ": " + string.Join(", ", mastInfo.ToArray())
@@ -752,6 +812,8 @@ namespace LampOilIsland
                         float g = 0.3f * k.r + 0.59f * k.g + 0.11f * k.b;
                         Color grey = new Color(g * 0.92f, g * 0.95f, g, k.a);
                         Color o = Color.Lerp(k, grey, w) * (1f - 0.35f * w);
+                        // blue paint on the ship becomes black (blue-dominant colours only)
+                        if (k.b > k.r && k.b > k.g) o = new Color(0.05f, 0.05f, 0.06f, 1f);
                         o.a = k.a;
                         c.color = o;
                     }
