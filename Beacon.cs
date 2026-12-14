@@ -100,6 +100,8 @@ namespace LampOilIsland
             Func<string, Material> mat = k => k == "bone" ? bone : k == "iron" ? iron : k == "ropered" ? ropeRed : k == "oil" ? oil : rope;
 
             string rep = "";
+            var ends = new Vector3[2];
+            var have = new bool[2];
             for (int side = 0; side < 2; side++)
             {
                 Vector2 p = side == 0 ? w : e;
@@ -117,6 +119,8 @@ namespace LampOilIsland
                 }
                 if (hits == 0) { rep += (rep.Length > 0 ? "; " : "") + (side == 0 ? "west" : "east") + " beacon: no ice under it at x " + p.x.ToString("F0") + ", z " + p.y.ToString("F0") + ", skipped"; continue; }
                 float baseY = low - 0.3f;
+                ends[side] = new Vector3(p.x, baseY + (float)info.ContactY, p.y);
+                have[side] = true;
 
                 var go = TradeHouse.TriModel(parent, side == 0 ? "Cape Mercy beacon west" : "Cape Mercy beacon east", tris, Vector3.zero, Quaternion.identity, mat, k => 2f, true);
                 go.transform.position = root.TransformPoint(new Vector3(p.x, baseY, p.y));
@@ -139,6 +143,17 @@ namespace LampOilIsland
                 _towers.Add(tw);
                 rep += (rep.Length > 0 ? "; " : "") + (side == 0 ? "west" : "east") + " at x " + p.x.ToString("F0") + ", z " + p.y.ToString("F0") + ", ice " + low.ToString("F2")
                        + " m, fire " + (baseY + info.OilY).ToString("F1") + " m (" + info.Report().Substring(8) + ")";
+            }
+            if (have[0] && have[1])
+            {
+                // a rope tied across the channel between the two lashings
+                Vector3 mid = (ends[0] + ends[1]) * 0.5f;
+                Vector3 r0 = ends[0] - mid, r1 = ends[1] - mid;
+                List<BoatTri> ropeTris = BeaconModel.Rope(new V3(r0.x, r0.y, r0.z), new V3(r1.x, r1.y, r1.z), 1.5, 24);
+                var rg = TradeHouse.TriModel(parent, "Cape Mercy beacon rope", ropeTris, Vector3.zero, Quaternion.identity, mat, k => 2f, true);
+                rg.transform.position = root.TransformPoint(mid);
+                rg.transform.rotation = root.rotation;
+                rep += "; rope between the beacons";
             }
             return "beacons: channel entrance at z " + zc.ToString("F0") + "; " + rep;
         }
