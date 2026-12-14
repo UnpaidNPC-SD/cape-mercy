@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -129,6 +130,95 @@ namespace LampOilIsland
                 if (h.distance < best) { best = h.distance; y = root.InverseTransformPoint(h.point).y; }
             }
             return y;
+        }
+    }
+
+    // The white band round the wreck's hull (Wreck thread), like the white wale stripe of a navy ship model.
+    // A thin ribbon on each side that follows the hull outline at one height. The outline is measured with rays
+    // from outside (like the ice ridge does), so the band hugs the hull's shape and is lifted a few cm off it.
+    // (Kept in this file: WreckStripe.cs is not yet in the wreck area of .claude/ownership.json.)
+    internal static class WreckStripe
+    {
+        internal const float HeightAboveWaterline = 1.1f;   // band centre, metres above the waterline
+        internal const float HalfHeight = 0.11f;            // half the band's height, metres
+        internal const float Outset = 0.04f;                // lifted off the hull, metres
+
+        // parent: the wreck (same local space as the ridge code). frame: the hull's own transform (the only colliders hit).
+        // Returns a note for the log.
+        internal static string Build(Transform parent, Transform frame, float x, float z, float bandY, float headingDeg)
+        {
+            float hr = headingDeg * Mathf.Deg2Rad;
+            Vector3 fw = new Vector3(Mathf.Sin(hr), 0f, Mathf.Cos(hr)), rt = new Vector3(Mathf.Cos(hr), 0f, -Mathf.Sin(hr));
+            Transform root = parent;
+            Func<Vector3, Vector3, float, float> Cast = (o, d, maxD) =>
+            {
+                float bd = -1f;
+                foreach (RaycastHit h in Physics.RaycastAll(root.TransformPoint(o), root.TransformDirection(d), maxD, 1 << 14, QueryTriggerInteraction.Ignore))
+                    if (h.collider.transform.IsChildOf(frame) && (bd < 0f || h.distance < bd)) bd = h.distance;
+                return bd;
+            };
+
+            // the hull's two tips along the heading
+            Vector3 c0 = new Vector3(x, bandY, z);
+            float tipB = float.MinValue, tipS = float.MaxValue;
+            float db = Cast(c0 + fw * 40f, -fw, 80f), ds = Cast(c0 - fw * 40f, fw, 80f);
+            if (db >= 0f) tipB = 40f - db;
+            if (ds >= 0f) tipS = ds - 40f;
+            if (tipB == float.MinValue || tipS == float.MaxValue) return "stripe: hull tips not found at the band height, no stripe";
+
+            const int M = 41;
+            var right = new List<Vector3>();
+            var left = new List<Vector3>();
+            for (int i = 1; i < M - 1; i++)
+            {
+                float a = Mathf.Lerp(tipS, tipB, i / (float)(M - 1));
+                Vector3 c = c0 + fw * a;
+                float dr = Cast(c + rt * 20f, -rt, 40f), dl = Cast(c - rt * 20f, rt, 40f);
+                if (dr < 0f || dl < 0f) continue;       // the ray missed the hull here (bow or stern curve)
+                right.Add(c + rt * (20f - dr + Outset));
+                left.Add(c - rt * (20f - dl + Outset));
+            }
+            if (right.Count < 3) return "stripe: the outline was not found, no stripe";
+
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            AddRibbon(verts, tris, right, rt);
+            AddRibbon(verts, tris, left, -rt);
+
+            var mesh = new Mesh { name = "wreck white stripe" };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            var mat = new Material(Shader.Find("Standard")) { name = "wreck white stripe" };
+            mat.color = new Color(0.92f, 0.92f, 0.9f, 1f);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.25f);
+
+            var go = new GameObject("wreck white stripe");
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return "stripe: " + right.Count + " stations per side, band at " + bandY.ToString("F2");
+        }
+
+        // a vertical strip of quads along 'pts'; the front face looks towards 'outward'
+        private static void AddRibbon(List<Vector3> verts, List<int> tris, List<Vector3> pts, Vector3 outward)
+        {
+            int b = verts.Count;
+            Vector3 up = Vector3.up * HalfHeight;
+            for (int i = 0; i < pts.Count; i++)
+            {
+                verts.Add(pts[i] - up);     // bottom
+                verts.Add(pts[i] + up);     // top
+            }
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                int bl = b + 2 * i, tl = bl + 1, br = b + 2 * (i + 1), tr = br + 1;
+                Vector3 n = Vector3.Cross(verts[tl] - verts[bl], verts[br] - verts[bl]);
+                if (Vector3.Dot(n, outward) >= 0f) { tris.Add(bl); tris.Add(tl); tris.Add(br); tris.Add(tl); tris.Add(tr); tris.Add(br); }
+                else { tris.Add(bl); tris.Add(br); tris.Add(tl); tris.Add(tl); tris.Add(br); tris.Add(tr); }
+            }
         }
     }
 }
