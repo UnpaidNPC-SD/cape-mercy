@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
@@ -23,11 +24,15 @@ namespace LampOilIsland
 
         internal sealed class InnKeeperMarker : MonoBehaviour { }
 
+        // the spawners of the bar's goods (InnShopLink registers their items with the shop area, see below)
+        private static readonly List<ShopItemSpawner> _innSpawners = new List<ShopItemSpawner>();
+
         // builds the shop parts under the house root; returns a short note
         private static string InnShop()
         {
             try
             {
+                _innSpawners.Clear();
                 var goods = new List<KeyValuePair<string, Vector3>>();
                 for (int i = 0; i < FoodSlots && i < InnFoodGoods.Length; i++) goods.Add(new KeyValuePair<string, Vector3>(InnFoodGoods[i], InnFoodSlotLocal(i)));
                 for (int i = 0; i < DrinkSlots && i < InnDrinkGoods.Length; i++) goods.Add(new KeyValuePair<string, Vector3>(InnDrinkGoods[i], InnDrinkSlotLocal(i)));
@@ -49,6 +54,7 @@ namespace LampOilIsland
                     spawner.availableAtNight = true;
                     spawner.priceMult = 1f;
                     sp.SetActive(true);
+                    _innSpawners.Add(spawner);
                     n++;
                 }
 
@@ -89,11 +95,31 @@ namespace LampOilIsland
         {
             internal ShopArea area;
             private float _next;
+            private bool _linked, _loggedReg;
+
+            // Buying in the game = hold an UNSOLD item and right-click: ShipItem.OnAltActivate uses item.shopArea, which the game sets
+            // only when the item's collider enters the area's trigger (AddToShop). If that physics event is missed, the click does
+            // nothing, so every spawned item is registered here directly (user: "can't buy from the counter").
+            private void RegisterItems()
+            {
+                FieldInfo shopAreaField = AccessTools.Field(typeof(ShipItem), "shopArea");
+                FieldInfo itemField = AccessTools.Field(typeof(ShopItemSpawner), "item");
+                if (shopAreaField == null || itemField == null) return;
+                foreach (ShopItemSpawner sp in _innSpawners)
+                {
+                    if (sp == null) continue;
+                    var it = itemField.GetValue(sp) as ShipItem;
+                    if (it == null || it.sold || shopAreaField.GetValue(it) != null) continue;
+                    it.AddToShop(area);
+                    if (!_loggedReg) { _loggedReg = true; Plugin.Note("Inn shop: registered '" + it.name + "' with the shop area by code (the trigger had not)."); }
+                }
+            }
 
             private void Update()
             {
                 if (Time.unscaledTime < _next) return;
                 _next = Time.unscaledTime + 2f;
+                if (_linked) { if (area != null) RegisterItems(); return; }
                 IslandEconomy eco = CapeMercyPort.EconomyOrNull;
                 if (eco == null || area == null) return;
                 Region region = null;
@@ -107,7 +133,21 @@ namespace LampOilIsland
                 AccessTools.Field(typeof(Shopkeeper), "shop").SetValue(sk, area);
                 AccessTools.Field(typeof(ShopArea), "keeper").SetValue(area, sk);
                 Plugin.Note("Inn shop linked: the Shopkeeper uses the Cape Mercy economy and the region " + region.name + ".");
-                Destroy(this);
+                _linked = true;   // stays alive: RegisterItems keeps the shop's items registered
+            }
+        }
+    }
+
+    // log every purchase attempt at the inn bar (so the next test shows in the log whether the click arrived and what happened)
+    [HarmonyPatch(typeof(Shopkeeper), "TryToSellItem")]
+    internal static class InnBuyLogPatch
+    {
+        static void Prefix(Shopkeeper __instance, object[] __args)
+        {
+            if (__instance != null && __instance.GetComponent<TradeHouse.InnKeeperMarker>() != null)
+            {
+                var it = __args != null && __args.Length > 0 ? __args[0] as ShipItem : null;
+                Plugin.Note("Inn shop: buy attempt for '" + (it != null ? it.name : "?") + "'.");
             }
         }
     }
