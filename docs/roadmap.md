@@ -30,4 +30,5 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 - Later: weather and own map, seasons.
 
 ## Economy (docs/economy.md)
-- In progress: lantern refilling from the barrel (ShipItemLanternFuel).
+- Done (in-game test pending, new save): lantern refilling from the lamp oil barrel; new barrels show 100 % oil (health = used part).
+- Open: tune BottlesPerBarrel (40 is a guess); should a part-empty barrel weigh less / sell cheaper?
