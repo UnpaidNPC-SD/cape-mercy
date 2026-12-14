@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab") { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -41,6 +41,21 @@ namespace LampOilIsland
             if (Array.IndexOf(args, "whaleboat") >= 0) return BoatPicture(dir);
             if (Array.IndexOf(args, "crabtrap") >= 0)
                 return ModelPicture(dir, CrabTrapModel.Build(new TrapOptions()), 300, new V3(0.05, 0.2, 0.2), "rakcsapda.png", "crab trap");
+            if (Array.IndexOf(args, "beacon") >= 0)
+            {
+                int rc = 0;
+                for (int side = 0; side < 2; side++)
+                {
+                    BeaconInfo bi;
+                    var bo = new BeaconOptions { Seed = 11 + side * 5, Rope = side == 0 ? "ropered" : "rope", Yaw = 90 + side * 40 };
+                    List<BoatTri> bt = BeaconModel.Build(bo, out bi);
+                    Console.WriteLine((side == 0 ? "west " : "east ") + bi.Report());
+                    foreach (string f in bi.Faults) { Console.WriteLine("FAULT: " + f); rc = 1; }
+                    ModelPicture(dir, bt, 46, new V3(0, 3.1, 0), side == 0 ? "csontjelzofeny_nyugati.png" : "csontjelzofeny_keleti.png", "beacon");
+                }
+                if (rc == 0) Console.WriteLine("NO FAULTS");
+                return rc;
+            }
             if (Array.IndexOf(args, "kingcrab") >= 0)
                 return ModelPicture(dir, KingCrabModel.Build(1.0), 380, new V3(0, 0.1, 0), "kiralyrak.png", "king crab");
 
@@ -277,6 +292,7 @@ namespace LampOilIsland
                 case "paint": return "#e2ddd0"; case "sheer": return "#2c3b40"; case "inside": return "#b89a6a";
                 case "timber": return "#6b4a30"; case "iron": return "#2b2b2b"; case "rope": return "#c9b48a";
                 case "net": return "#8a7a5c"; case "stone": return "#77787a"; case "buoy": return "#a8322a"; case "buoy2": return "#e8e2d4";
+                case "bone": return "#e3dcc6"; case "ropered": return "#a8322a"; case "snow": return "#f2f4f6"; case "oil": return "#1a1208";
                 case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";
                 default: return "#999999";
             }

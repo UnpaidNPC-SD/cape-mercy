@@ -26,5 +26,6 @@
     <Compile Include="..\..\WhaleBoatModel.cs" Link="Shared\WhaleBoatModel.cs" />
     <Compile Include="..\..\CrabTrapModel.cs" Link="Shared\CrabTrapModel.cs" />
     <Compile Include="..\..\KingCrabModel.cs" Link="Shared\KingCrabModel.cs" />
+    <Compile Include="..\..\BeaconModel.cs" Link="Shared\BeaconModel.cs" />
   </ItemGroup>
 </Project>
