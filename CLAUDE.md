@@ -33,7 +33,8 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 - SHARED files (CLAUDE.md, docs/roadmap.md, docs/sailwind-internals.md): only the coordinating session edits them. Another
   thread puts a proposal in its reply (new Sailwind fact, roadmap change) and the coordinator writes it in.
 - Each thread edits only its own topic file (table below); roadmap changes go to the coordinator as proposals (roadmap has one section per thread).
-- Parallel threads: each area has its own worktree (CapeMercy_Worktrees\<area>, branch thread/<area>), made by
+- Parallel threads: only an area that works in parallel gets its own worktree (the rest work here, one at a time),
+  at CapeMercy_Worktrees\<area>, branch thread/<area>, made by
   `tools\worktree.ps1` after the user approves. Start there with `/thread-start <area>`; end with `/thread-finish`.
   File ownership = .claude/ownership.json (single source; guard hook uses env CM_AREA); area notes = .claude/rules/.
 - Build without touching the game: `tools\build-check.ps1`. Deploy only with `/deploy-test` (one branch at a time).
