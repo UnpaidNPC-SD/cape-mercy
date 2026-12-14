@@ -33,7 +33,7 @@ namespace LampOilIsland
         {
             _cfgOn = cfg.Bind("Beacon", "Enabled", true, "The two whale-rib beacons at the north channel's entrance.");
             _cfgOffset = cfg.Bind("Beacon", "Offset", 11f, "Distance of each beacon from the channel's edge (metres, towards the ice wall's crest).");
-            _cfgBack = cfg.Bind("Beacon", "EntranceBack", 30f, "The pair stands this many metres inside the open ice's edge.");
+            _cfgBack = cfg.Bind("Beacon", "EntranceBack", 10f, "The pair stands this many metres inside the open ice's edge.");
             _cfgRib = cfg.Bind("Beacon", "RibLength", 7.4f, "Length of the whale ribs (metres; the tips stand about 0.9 x this high).");
             _cfgAlways = cfg.Bind("Beacon", "LightAlwaysOn", true, "true = the fires burn day and night; false = only between LightOnHour and LightOffHour.");
             _cfgOnHour = cfg.Bind("Beacon", "LightOnHour", 19f, "The fires are lit at this hour (game time).");
