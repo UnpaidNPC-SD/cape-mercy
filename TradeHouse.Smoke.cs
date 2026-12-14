@@ -32,12 +32,13 @@ namespace LampOilIsland
             _cfgRibbonLenCalm = Dev.File.Bind("Smoke", "RibbonLengthCalm", 12f, "Length of the smoke line in metres when there is no wind.");
             _cfgRibbonLenWind = Dev.File.Bind("Smoke", "RibbonLengthWind", 30f, "Extra length in metres in strong wind (length grows with the wind).");
             _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 1.0f, "How wild the scribble is (0 = nearly straight, 2 = very tangled).");
-            _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.3f, "How fast the scribble slowly changes shape (0 = frozen).");
+            _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.05f, "How fast the scribble slowly changes shape (0 = frozen, 0.05 = very calm).");
+            _cfgRibbonMinAlpha = Dev.File.Bind("Smoke", "RibbonMinOpacity", 0.35f, "The line never fades below this opacity (0..1).");
             _cfgRibbonLean = Dev.File.Bind("Smoke", "RibbonWindLean", 1.0f, "How far the line leans downwind (0 = straight up).");
         }
 
         private static ConfigEntry<string> _cfgSmokeStyle;
-        private static ConfigEntry<float> _cfgRibbonWidth, _cfgRibbonLenCalm, _cfgRibbonLenWind, _cfgRibbonScribble, _cfgRibbonBoil, _cfgRibbonLean;
+        private static ConfigEntry<float> _cfgRibbonWidth, _cfgRibbonLenCalm, _cfgRibbonLenWind, _cfgRibbonScribble, _cfgRibbonBoil, _cfgRibbonLean, _cfgRibbonMinAlpha;
         private static Material _mRibbon;
 
         // a smoke plume at localPos under parent; null if switched off or no particle shader
@@ -153,10 +154,10 @@ namespace LampOilIsland
             lr.alignment = LineAlignment.View;
             lr.shadowCastingMode = ShadowCastingMode.Off;
             lr.receiveShadows = false;
-            float a = Mathf.Clamp01(_cfgSmokeAlpha.Value);
+            float a = Mathf.Max(Mathf.Clamp01(_cfgRibbonMinAlpha.Value), Mathf.Clamp01(_cfgSmokeAlpha.Value));
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.86f, 0.68f), 0f), new GradientColorKey(new Color(1f, 0.82f, 0.64f), 1f) },
-                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(a * 0.8f, 0.06f), new GradientAlphaKey(a, 0.5f), new GradientAlphaKey(0f, 1f) });
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(a, 0.06f), new GradientAlphaKey(a, 0.5f), new GradientAlphaKey(0f, 1f) });
             lr.colorGradient = g;
 
             var sc = go.AddComponent<SmokeScribble>();
@@ -239,12 +240,13 @@ namespace LampOilIsland
             private bool _init;
             private float _next, _last, _t;
             private readonly Vector3[] _pts = new Vector3[ScribblePoints];
+            private readonly Vector3[] _cur = new Vector3[ScribblePoints];
 
             private void Update()
             {
                 if (line == null || Time.time < _next) return;
                 float dt = _init ? Mathf.Min(1f, Time.time - _last) : 1f;
-                _last = Time.time; _next = Time.time + 0.12f;
+                _last = Time.time; _next = Time.time + 0.05f;
                 Vector3 target = SmokeWind.Current();
                 _w = _init ? Vector3.Lerp(_w, target, 1f - Mathf.Exp(-dt * 0.4f)) : target;
                 _init = true;
@@ -274,7 +276,8 @@ namespace LampOilIsland
                     Vector3 world = axis * (len * prog) + side * o1 + up2 * o2;
                     _pts[i] = transform.InverseTransformVector(world);
                 }
-                line.SetPositions(_pts);
+                for (int i = 0; i < ScribblePoints; i++) _cur[i] = Vector3.Lerp(_cur[i], _pts[i], 0.2f);   // ease towards the new shape
+                line.SetPositions(_cur);
             }
         }
 
