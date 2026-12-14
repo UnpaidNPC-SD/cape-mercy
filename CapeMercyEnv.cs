@@ -331,7 +331,8 @@ namespace LampOilIsland
         private struct Tone
         {
             public Color fog, ambient, sun, sky;
-            public float fogB, ambB, sunB, seaB, temp, thick;
+            public float fogB, ambB, sunB, seaB, temp, thick, kMin, lightB, exposure;
+            public Color skyTint;   // Skybox/Procedural _SkyTint, set directly (see Tinted)
         }
 
         private sealed class DawnSet { public WeatherSet W; public OceanColorPalette Morning, Evening; }
@@ -340,22 +341,22 @@ namespace LampOilIsland
         private static readonly Tone DayTone = new Tone
         {
             fog = new Color(0.60f, 0.70f, 0.80f), ambient = new Color(0.40f, 0.52f, 0.66f),
-            sun = new Color(0.82f, 0.86f, 0.92f), sky = new Color(0.50f, 0.60f, 0.72f),
-            fogB = 1f, ambB = 0.95f, sunB = 1f, seaB = 1f, temp = -10f, thick = 0.65f
+            sun = new Color(0.82f, 0.86f, 0.92f), sky = new Color(0.50f, 0.60f, 0.72f), skyTint = new Color(0.60f, 0.53f, 0.35f),
+            fogB = 1f, ambB = 0.95f, sunB = 1f, seaB = 1f, temp = -10f, thick = 0.65f, kMin = 0f, lightB = 1f, exposure = 1f
         };
         // dawn: pale pink and blue
         private static readonly Tone MorningTone = new Tone
         {
             fog = new Color(0.68f, 0.70f, 0.84f), ambient = new Color(0.46f, 0.52f, 0.68f),
-            sun = new Color(0.96f, 0.80f, 0.84f), sky = new Color(0.70f, 0.64f, 0.80f),
-            fogB = 0.95f, ambB = 0.9f, sunB = 0.9f, seaB = 1.1f, temp = -5f, thick = 0.75f
+            sun = new Color(0.96f, 0.80f, 0.84f), sky = new Color(0.70f, 0.64f, 0.80f), skyTint = new Color(0.67f, 0.50f, 0.42f),
+            fogB = 0.95f, ambB = 0.9f, sunB = 0.9f, seaB = 1.1f, temp = -5f, thick = 0.75f, kMin = 0f, lightB = 1f, exposure = 1f
         };
         // dusk: deep blue and amber (low amber sun)
         private static readonly Tone EveningTone = new Tone
         {
             fog = new Color(0.18f, 0.28f, 0.46f), ambient = new Color(0.20f, 0.29f, 0.46f),
-            sun = new Color(1.00f, 0.60f, 0.24f), sky = new Color(0.20f, 0.30f, 0.52f),
-            fogB = 0.55f, ambB = 0.7f, sunB = 0.8f, seaB = 0.7f, temp = -2f, thick = 0.9f
+            sun = new Color(1.00f, 0.60f, 0.24f), sky = new Color(0.20f, 0.30f, 0.52f), skyTint = new Color(0.50f, 0.52f, 0.56f),
+            fogB = 0.7f, ambB = 1.0f, sunB = 0.8f, seaB = 0.7f, temp = -2f, thick = 0.9f, kMin = 0.92f, lightB = 1.3f, exposure = 0.9f
         };
 
         private static readonly List<DawnSet> _dawnSets = new List<DawnSet>();
@@ -374,7 +375,7 @@ namespace LampOilIsland
 
         private static OceanColorPalette Tinted(OceanColorPalette p, Tone t, float des, float cool, float fog, float dim)
         {
-            float k = Mathf.Clamp01(0.55f + 0.4f * des);
+            float k = Mathf.Max(Mathf.Clamp01(0.55f + 0.4f * des), t.kMin);
             p.fog = Hue(p.fog, t.fog, k, t.fogB);
             p.ambientColor = Hue(p.ambientColor, t.ambient, k, t.ambB);
             Color sun = Hue(p.sunColor, t.sun, k, t.sunB);
@@ -387,12 +388,15 @@ namespace LampOilIsland
             p.surfaceColor = ToWater(p.surfaceColor, deep * 1.6f, wd * 0.8f);
             p.scatteringColor = ToWater(p.scatteringColor, deep * 1.3f, wd);
             p.fogDensity *= fog;
-            p.skyLightIntensity *= dim;
+            p.skyLightIntensity *= dim * t.lightB;
             Material m = p.skyMaterial;
             if (m != null)
             {
                 string prop = m.HasProperty("_SkyTint") ? "_SkyTint" : (m.HasProperty("_Tint") ? "_Tint" : null);
-                if (prop != null) m.SetColor(prop, Hue(m.GetColor(prop), t.sky, k, 1f));
+                // the procedural sky turns _SkyTint into scattering wavelengths: neutral grey = the default BLUE sky, so a
+                // "blue" tint makes the sky bluer, not greyer. The tint values are FIRST GUESSES (not calculated): tune them by the screenshots.
+                if (prop != null) m.SetColor(prop, t.skyTint);
+                if (m.HasProperty("_Exposure")) m.SetFloat("_Exposure", m.GetFloat("_Exposure") * t.exposure);
                 // a thinner atmosphere makes a procedural sky paler (greyer), not deep blue
                 if (m.HasProperty("_AtmosphereThickness"))
                     m.SetFloat("_AtmosphereThickness", Mathf.Lerp(m.GetFloat("_AtmosphereThickness"), t.thick, k));
