@@ -15,6 +15,11 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 
 ## Wreck (docs/wreck.md)
 - In progress: horror wreck details.
+- Open, not yet game-tested (last deploy b92995e, needs a NEW save):
+  - Stern: ice cut at ice level only, does the open-water gap still show?
+  - Hold cargo: do crate/barrel labels show now (items at the root)? Do they fit under the deck?
+  - Hull depth: waterline at -0.75 m vs ice top; the requested -2 m would flood the hold. Decide if deeper is wanted.
+  - Docs: add WreckCargo.cs and WreckIce.CutIce to docs/code-map.md.
 
 ## Climate / seasons (docs/seasons.md)
 - Village paths done (8 paths, game-tested).
