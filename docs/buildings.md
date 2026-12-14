@@ -40,7 +40,11 @@
 - Work order (user): validator -> fix -> rerun until the log is EMPTY, on the simplest house; the other houses ONLY after
   the user's approval. Rule-based so far: the INN (InnPlan.cs): 18 x 9 m, eaves 2.75, pitch 28 deg -> ridge 5.14 m over the
   floor; porch 4 x 1.75 m, 35 deg, eave overhang 0.125; windows 1.0 x 1.25 m (sill 1.0); doors 2.25 m high; hall walls
-  at x 3 / 4.75 / -4.5, z -0.5; trusses every 2.25 m; site lowered to floor - 0.35 over house + porch + 0.5 m. Offline log:
+  at x 3 / 4.75 / -4.5, z -0.5; trusses every 2.25 m; site lowered to floor - 0.35 over house + porch + 0.5 m.
+  REST SIGN (TradeHouse.InnTavern.cs): a copy of the vanilla Tavern's common parent (scroll, price text, GPButtonTavernSleep),
+  on the hall side of the guest wall at door 2 (z 1.5, the right-hand door from the hall), 1.45 m high. Price = the vanilla
+  rawPrice, region medi. Works in the game (user test). Pitfall: needs a loaded vanilla Tavern when the inn is built; the
+  build log line "inn sign:" says whether it was placed and where the vanilla parts were. Offline log:
   NO FAULTS (also with the lamps). APPROVED by the user in the game (after the MESH fix).
   FIREPLACE (2026-12-14, user: "a second F9, a fireplace with a chimney, the firebox empty"): on the hall's back wall at house x -1.0
   (the user's second F9 = island -73.7, 114.0), 1.5 m wide, 0.6 m deep, hood 0.4 m, breast carries the chimney (same

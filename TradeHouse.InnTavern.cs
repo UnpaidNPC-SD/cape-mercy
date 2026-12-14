@@ -50,8 +50,8 @@ namespace LampOilIsland
             Tavern src = VanillaTavern();
             if (src == null) return "inn sign: no vanilla tavern loaded (not placed)";
 
-            // the guest wall is at x = GuestX; door 1 is at z -2.25; the hall is on the +x side of the wall
-            Vector3 p = new Vector3(x, 0f, z) + rot * new Vector3((float)InnPlan.GuestX + 0.12f, 0f, -2.25f);
+            // the guest wall is at x = GuestX; door 2 (z 1..2, centre 1.5) is the right-hand door from the hall; the hall is on the +x side
+            Vector3 p = new Vector3(x, 0f, z) + rot * new Vector3((float)InnPlan.GuestX + 0.12f, 0f, 1.5f);
             // the tavern, its scroll (roomUI) and price text are not always under one object: copy their nearest common parent
             Transform root = src.transform;
             while (root != null && !(IsUnder(src.roomUI.transform, root) && IsUnder(src.text.transform, root))) root = root.parent;
