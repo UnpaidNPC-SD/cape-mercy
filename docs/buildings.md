@@ -42,6 +42,9 @@
   floor; porch 4 x 1.75 m, 35 deg, eave overhang 0.125; windows 1.0 x 1.25 m (sill 1.0); doors 2.25 m high; hall walls
   at x 3 / 4.75 / -4.5, z -0.5; trusses every 2.25 m; site lowered to floor - 0.35 over house + porch + 0.5 m. Offline log:
   NO FAULTS (also with the lamps). APPROVED by the user in the game (after the MESH fix).
+  FIREPLACE (2026-12-14, user: "a second F9, a fireplace with a chimney, the firebox empty"): on the hall's back wall at house x -1.0
+  (the user's second F9 = island -73.7, 114.0), 1.5 m wide, 0.6 m deep, hood 0.4 m, breast carries the chimney (same
+  BuildingKit.Chimney as the other houses). Interior furniture: docs/fittings.md. Smoke: Model.Smokes. Glow: none on purpose.
 - Rule-based FISH HOUSE (FishHousePlan.cs; TradeHouse.Harbour.BuildFishHouse places it): 20 x 9 m, eaves 4.0, pitch 31 deg
   -> ridge 6.70 m over the floor (floor 2.2 from [FishHouse] FloorHeight). Closed part x -2..10 (front wall from x -2, east
   wall, partition at x -2 with a shut door, barn door 3..6.5 shut, dark panes; inner gable over the partition); open
