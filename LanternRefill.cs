@@ -6,8 +6,8 @@ using UnityEngine;
 namespace LampOilIsland
 {
     // Refilling lantern oil bottles from the lamp oil barrel (item 215).
-    // The barrel is a plain ShipItem (olive oil template). Its oil level is kept in ShipItem.health as a FRACTION
-    // 0..1 (1 = full), which the game saves with the item. The game's own oil bottle (ShipItemLanternFuel,
+    // The barrel is a plain ShipItem (olive oil template). Its USED oil is kept in ShipItem.health as a FRACTION
+    // 0..1 (0 = full, the default), which the game saves with the item. The game's own oil bottle (ShipItemLanternFuel,
     // oilBottle = true) keeps its oil in health too (0..initialHealth). Holding a bottle and clicking the barrel
     // moves oil from the barrel into the bottle.
     internal static class LanternRefill
@@ -25,6 +25,12 @@ namespace LampOilIsland
             return sp != null && sp.prefabIndex == Plugin.BarrelItemIndex;
         }
 
+        // The game resets health to 0 on new barrels, so health stores the USED part: 0 = full (default), 1 = empty.
+        internal static float OilLeft(ShipItem barrel)
+        {
+            return 1f - Mathf.Clamp01(barrel.health);
+        }
+
         static float BottleSize(ShipItemLanternFuel bottle)
         {
             return InitialHealth == null ? 0f : (float)InitialHealth.GetValue(bottle);
@@ -37,12 +43,12 @@ namespace LampOilIsland
             if (bottle == null || !bottle.oilBottle || !bottle.sold) return false;
             float size = BottleSize(bottle);
             float need = size - bottle.health;
-            if (size <= 0f || need <= 0.0001f || barrel.health <= 0f) return false;
+            if (size <= 0f || need <= 0.0001f || OilLeft(barrel) <= 0f) return false;
 
             float perFraction = size * BottlesPerBarrel;   // bottle units in a full barrel
-            float give = Mathf.Min(need, barrel.health * perFraction);
+            float give = Mathf.Min(need, OilLeft(barrel) * perFraction);
             bottle.health += give;
-            barrel.health = Mathf.Max(0f, barrel.health - give / perFraction);
+            barrel.health = Mathf.Clamp01(barrel.health + give / perFraction);
 
             if (UISoundPlayer.instance != null) UISoundPlayer.instance.PlayLiquidPourSound();
             bottle.UpdateLookText();
@@ -82,7 +88,7 @@ namespace LampOilIsland
         static void Postfix(ShipItem __instance)
         {
             if (!LanternRefill.IsBarrel(__instance) || !__instance.sold) return;
-            __instance.description = Mathf.RoundToInt(Mathf.Clamp01(__instance.health) * 100f) + " % oil";
+            __instance.description = Mathf.RoundToInt(LanternRefill.OilLeft(__instance) * 100f) + " % oil";
         }
     }
 }

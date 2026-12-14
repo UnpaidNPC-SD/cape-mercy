@@ -55,3 +55,8 @@
 - `Wreck.TryBuild` uses it when `FromCapturedModel` (default true): static meshes by name + vertex count + nearest bounds, baked sails rebuilt, materials copied by name with the saved colour. Parts matching `SkipCaptured` are left out. Falls back to the live boat if the file is missing/unreadable.
 - Third mast stands as built unless `BreakThirdMast = true` (stump from the captured mizzen + fallen piece). Code-made torn sails are only used on the live-boat path.
 - Open: baked sail placement/scale (BakeMesh on cloth; capture report showed 4-6 m bounds errors) must be checked in the game; survey file lists every part with its bounds.
+
+## Round 6 (to be tested): hold cargo, tighter ice, bigger stripe
+- WreckCargo.cs: real pickable items (crates/barrels of food, drink, firewood, medicine) on the hold floor; floor = ray down from waterline+0.8 on the hull colliders, roof check, box overlap; sold + RegisterToSave, skipped if a ShipItem already stands there. [Wreck] HoldCargo, HoldCargoMax. Pitfall: a save reload respawns crates that were taken away.
+- Ridge now starts 0.3 m UNDER the hull and is measured at the ice contact line (heights 0.05/0.3/0.8), inner height 0.6 (cap 0.9): no water gap.
+- White stripe: closed loop (side rays + bow/stern rays sorted by angle), 0.5 m high, centre 1.8 m over the waterline.

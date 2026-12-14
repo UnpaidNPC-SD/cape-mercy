@@ -238,7 +238,7 @@ namespace LampOilIsland
             SetField(si, "value", CfgValue.Value);
             SetField(si, "firewoodAmount", 0);
             SetField(si, "category", "bulkGood");
-            si.health = 1f; // barrel oil level 0..1; new barrels start full
+            si.health = 0f; // barrel USED oil 0..1 (0 = full); see LanternRefill.OilLeft
 
             Good g = go.GetComponent<Good>();
             if (g == null) throw new Exception("The olive oil template has no Good.");

@@ -19,7 +19,7 @@ namespace LampOilIsland
 
             const int N = 128;
             float[] profU = { 0f, 0.12f, 0.25f, 0.40f, 0.58f, 0.78f, 1f };
-            float[] profH = { 0.30f, 1.00f, 0.95f, 0.72f, 0.42f, 0.16f, 0f };
+            float[] profH = { 0.60f, 1.00f, 0.95f, 0.72f, 0.42f, 0.16f, 0f };
             int K = profU.Length, M = alongPos.Length;
 
             // the outline (along, across) = the hull's MEASURED widest extent at the ice, stern (index 0) .. bow (M-1)
@@ -63,11 +63,11 @@ namespace LampOilIsland
 
                 for (int k = 0; k < K; k++)
                 {
-                    float d = -0.1f + (W + 0.1f) * profU[k];
+                    float d = -0.3f + (W + 0.3f) * profU[k];   // starts a little UNDER the hull: no gap to the water
                     Vector2 p2 = outline[i] + nOut * d;              // (along, across)
                     Vector2 wp = new Vector2(cx, cz) + fwd * p2.x + right * p2.y;
                     float h = H * profH[k];
-                    if (k == 0) h = Mathf.Min(h, 0.5f);              // the inner edge touches the hull: low, no poking into it
+                    if (k == 0) h = Mathf.Min(h, 0.9f);              // the inner edge touches the hull: low, no poking into it
                     if (k > 0 && k < K - 1)
                         h *= 0.8f + 0.4f * Mathf.PerlinNoise(wp.x * 0.45f + seedX, wp.y * 0.45f + seedZ);
                     float ice = IceAt(parent, ignore, wp.x, wp.y);
@@ -139,8 +139,8 @@ namespace LampOilIsland
     // (Kept in this file: WreckStripe.cs is not yet in the wreck area of .claude/ownership.json.)
     internal static class WreckStripe
     {
-        internal const float HeightAboveWaterline = 1.1f;   // band centre, metres above the waterline
-        internal const float HalfHeight = 0.11f;            // half the band's height, metres
+        internal const float HeightAboveWaterline = 1.8f;   // band centre, metres above the waterline
+        internal const float HalfHeight = 0.25f;            // half the band's height, metres
         internal const float Outset = 0.04f;                // lifted off the hull, metres
 
         // parent: the wreck (same local space as the ridge code). frame: the hull's own transform (the only colliders hit).
@@ -158,32 +158,36 @@ namespace LampOilIsland
                 return bd;
             };
 
-            // the hull's two tips along the heading
+            // the hull's outline at the band height: lateral rays (sides) + lengthwise rays (bow and stern), joined into one closed loop
             Vector3 c0 = new Vector3(x, bandY, z);
+            var pts = new List<Vector3>();
+            const int Sides = 61, Ends = 15;
             float tipB = float.MinValue, tipS = float.MaxValue;
             float db = Cast(c0 + fw * 40f, -fw, 80f), ds = Cast(c0 - fw * 40f, fw, 80f);
             if (db >= 0f) tipB = 40f - db;
             if (ds >= 0f) tipS = ds - 40f;
             if (tipB == float.MinValue || tipS == float.MaxValue) return "stripe: hull tips not found at the band height, no stripe";
-
-            const int M = 41;
-            var right = new List<Vector3>();
-            var left = new List<Vector3>();
-            for (int i = 1; i < M - 1; i++)
+            for (int i = 0; i < Sides; i++)
             {
-                float a = Mathf.Lerp(tipS, tipB, i / (float)(M - 1));
-                Vector3 c = c0 + fw * a;
+                Vector3 c = c0 + fw * Mathf.Lerp(tipS, tipB, i / (float)(Sides - 1));
                 float dr = Cast(c + rt * 20f, -rt, 40f), dl = Cast(c - rt * 20f, rt, 40f);
-                if (dr < 0f || dl < 0f) continue;       // the ray missed the hull here (bow or stern curve)
-                right.Add(c + rt * (20f - dr + Outset));
-                left.Add(c - rt * (20f - dl + Outset));
+                if (dr >= 0f) pts.Add(c + rt * (20f - dr + Outset));
+                if (dl >= 0f) pts.Add(c - rt * (20f - dl + Outset));
             }
-            if (right.Count < 3) return "stripe: the outline was not found, no stripe";
-
+            for (int i = 0; i < Ends; i++)
+            {
+                float u = Mathf.Lerp(-4.5f, 4.5f, i / (float)(Ends - 1));
+                Vector3 c = c0 + rt * u;
+                float d1 = Cast(c + fw * 40f, -fw, 80f), d2 = Cast(c - fw * 40f, fw, 80f);
+                if (d1 >= 0f) pts.Add(c + fw * (40f - d1 + Outset));
+                if (d2 >= 0f) pts.Add(c - fw * (40f - d2 + Outset));
+            }
+            if (pts.Count < 8) return "stripe: the outline was not found, no stripe";
+            // closed loop: sort by the angle round the centre (the hull is star-shaped seen from its middle)
+            pts.Sort((p, q) => Mathf.Atan2(Vector3.Dot(p - c0, rt), Vector3.Dot(p - c0, fw)).CompareTo(Mathf.Atan2(Vector3.Dot(q - c0, rt), Vector3.Dot(q - c0, fw))));
             var verts = new List<Vector3>();
             var tris = new List<int>();
-            AddRibbon(verts, tris, right, rt);
-            AddRibbon(verts, tris, left, -rt);
+            AddRing(verts, tris, pts, c0);
 
             var mesh = new Mesh { name = "wreck white stripe" };
             mesh.SetVertices(verts);
@@ -199,24 +203,22 @@ namespace LampOilIsland
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            return "stripe: " + right.Count + " stations per side, band at " + bandY.ToString("F2");
+            return "stripe: closed loop of " + pts.Count + " points, band at " + bandY.ToString("F2");
         }
 
-        // a vertical strip of quads along 'pts'; the front face looks towards 'outward'
-        private static void AddRibbon(List<Vector3> verts, List<int> tris, List<Vector3> pts, Vector3 outward)
+        // a closed vertical strip of quads round 'pts'; each quad's front face looks away from the centre
+        private static void AddRing(List<Vector3> verts, List<int> tris, List<Vector3> pts, Vector3 centre)
         {
-            int b = verts.Count;
+            int b = verts.Count, n = pts.Count;
             Vector3 up = Vector3.up * HalfHeight;
-            for (int i = 0; i < pts.Count; i++)
+            for (int i = 0; i < n; i++) { verts.Add(pts[i] - up); verts.Add(pts[i] + up); }
+            for (int i = 0; i < n; i++)
             {
-                verts.Add(pts[i] - up);     // bottom
-                verts.Add(pts[i] + up);     // top
-            }
-            for (int i = 0; i < pts.Count - 1; i++)
-            {
-                int bl = b + 2 * i, tl = bl + 1, br = b + 2 * (i + 1), tr = br + 1;
-                Vector3 n = Vector3.Cross(verts[tl] - verts[bl], verts[br] - verts[bl]);
-                if (Vector3.Dot(n, outward) >= 0f) { tris.Add(bl); tris.Add(tl); tris.Add(br); tris.Add(tl); tris.Add(tr); tris.Add(br); }
+                int j = (i + 1) % n;
+                int bl = b + 2 * i, tl = bl + 1, br = b + 2 * j, tr = br + 1;
+                Vector3 mid = (verts[bl] + verts[br]) * 0.5f - centre; mid.y = 0f;
+                Vector3 nrm = Vector3.Cross(verts[tl] - verts[bl], verts[br] - verts[bl]);
+                if (Vector3.Dot(nrm, mid) >= 0f) { tris.Add(bl); tris.Add(tl); tris.Add(br); tris.Add(tl); tris.Add(tr); tris.Add(br); }
                 else { tris.Add(bl); tris.Add(br); tris.Add(tl); tris.Add(tl); tris.Add(br); tris.Add(tr); }
             }
         }

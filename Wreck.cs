@@ -19,6 +19,7 @@ namespace LampOilIsland
     // If the boat is not in memory yet at build time, it retries every 15 s for 10 minutes (Tick).
     internal static class Wreck
     {
+        private static ConfigEntry<bool> _cfgCargo; private static ConfigEntry<int> _cfgCargoMax;
         private static ConfigEntry<bool> _cfgOn, _cfgFallen, _cfgFlipBow, _cfgColliders, _cfgSurvey, _cfgRidge;
         private static ConfigEntry<float> _cfgRidgeH, _cfgRidgeW, _cfgHullFit, _cfgSnowDepth, _cfgSnowCover;
         private static ConfigEntry<bool> _cfgDeckSnow;
@@ -64,6 +65,8 @@ namespace LampOilIsland
             _cfgFallenLen = cfg.Bind(S, "FallenLength", 8f, "Length of the broken-off mast piece (metres; the rest of the mast is gone).");
             _cfgFallen = cfg.Bind(S, "FallenMast", true, "The broken-off upper part of the third mast lies across the rail down onto the ice.");
             _cfgWeather = cfg.Bind(S, "Weathering", 0.35f, "How grey, faded and dull the wreck's materials are (0 = like the new boat, 1 = all grey).");
+            _cfgCargo = cfg.Bind(S, "HoldCargo", true, "Pickable expedition crates and barrels (food, drink, fuel, medicine) in the wreck's hold.");
+            _cfgCargoMax = cfg.Bind(S, "HoldCargoMax", 14, "How many cargo items at most.");
             _cfgRidge = cfg.Bind(S, "IceRidge", true, "An ice pressure ridge (snowy rubble mound) round the hull.");
             _cfgRidgeH = cfg.Bind(S, "IceRidgeHeight", 2.4f, "Highest point of the ridge at the bow (metres above the ice; lower at the stern).");
             _cfgRidgeW = cfg.Bind(S, "IceRidgeWidth", 5.5f, "Typical width of the ridge outside the hull (metres).");
@@ -543,7 +546,7 @@ namespace LampOilIsland
                     // measure the hull's outline at the ice: rays inwards from outside at four heights above the ice, widest taken
                     float hr = _cfgHeading.Value * Mathf.Deg2Rad;
                     Vector3 fw3 = new Vector3(Mathf.Sin(hr), 0f, Mathf.Cos(hr)), rt3 = new Vector3(Mathf.Cos(hr), 0f, -Mathf.Sin(hr));
-                    float[] hs = { 0.5f, 1.1f, 1.8f, 2.6f };
+                    float[] hs = { 0.05f, 0.3f, 0.8f };   // the contact line at the ice (the hull flares out higher up)
                     Transform frT = frame.transform;
                     Func<Vector3, Vector3, float, float> Cast = (o, d, maxD) =>
                     {
@@ -588,6 +591,13 @@ namespace LampOilIsland
                 notes.Add(WreckStripe.Build(_wreck.transform, frame.transform, x, z, iceY + _cfgLift.Value + WreckStripe.HeightAboveWaterline, _cfgHeading.Value));
             }
             catch (Exception se) { notes.Add("stripe ERROR: " + se.Message); }
+
+            // --- expedition cargo in the hold (pickable items)
+            try
+            {
+                if (_cfgCargo.Value) notes.Add(WreckCargo.Build(_wreck.transform, frame.transform, x, z, iceY + _cfgLift.Value, _cfgHeading.Value, _cfgCargoMax.Value));
+            }
+            catch (Exception ce) { notes.Add("cargo ERROR: " + ce.Message); }
 
             // --- snow on the decks
             if (_cfgDeckSnow.Value && snowM != null)

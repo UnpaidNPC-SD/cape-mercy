@@ -31,8 +31,7 @@
 ## Lantern refill from the barrel (LanternRefill.cs) - built, NOT tested in the game
 - Game facts (IL read 2026-12-14): oil bottle 132 = ShipItemLanternFuel (oilBottle true), oil in ShipItem.health, full = initialHealth.
   Holding a bottle and clicking a lantern -> ShipItemLight.LoadFuel -> bottle.RequestOil. Only oil bottles fit oil lanterns.
-- Our barrel (215) is a plain ShipItem; its oil level is a FRACTION in ShipItem.health (1 = full, saved by the game).
-  Needs `si.health = 1f` in Plugin.BuildBarrel (coordinator); without it new barrels are empty. Old test barrels stay empty.
+- Our barrel (215) is a plain ShipItem; its USED oil is a FRACTION in ShipItem.health (0 = full, the game resets health to 0 on new barrels).
 - Harmony (PatchAll picks them up): ShipItem.OnItemClick prefix (barrel + held oil bottle -> move oil, pour sound),
   ShipItemLanternFuel.AllowOnItemClick postfix (bottle may click the barrel), ShipItem.UpdateLookText postfix ("NN % oil").
 - BottlesPerBarrel = 40 is a guess: tune in the game. To check: does a half-empty barrel sell cheaper / weigh less (price, mass)?
