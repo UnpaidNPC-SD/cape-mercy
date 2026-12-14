@@ -28,10 +28,10 @@ namespace LampOilIsland
             _cfgSmokeWind = cfg.Bind("Smoke", "WindDrift", 0.12f, "How strongly the wind bends the plume (0 = straight up).");
             // Ribbon style (default): a thin, hand-drawn looking zigzag line like the smoke in The Long Dark
             _cfgSmokeStyle = Dev.File.Bind("Smoke", "Style", "Ribbon", "Smoke look: Ribbon (thin zigzag line) or Puff (soft grey clouds).");
-            _cfgRibbonRate = Dev.File.Bind("Smoke", "RibbonPerSecond", 0.3f, "How many ribbons leave a chimney every second (they overlap into a loose scribble).");
+            _cfgRibbonRate = Dev.File.Bind("Smoke", "RibbonCount", 1f, "How many ribbons are alive at once per chimney (1 = a single line).");
             _cfgRibbonLife = Dev.File.Bind("Smoke", "RibbonLifetime", 24f, "Seconds a ribbon lives (with RibbonRise this sets its length).");
             _cfgRibbonRise = Dev.File.Bind("Smoke", "RibbonRise", 1.2f, "Upward speed of the ribbon in m/s (length = speed x lifetime, about 29 m).");
-            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.1f, "Thickness of the ribbon line in metres.");
+            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.4f, "Thickness of the ribbon line in metres.");
             _cfgRibbonZigzag = Dev.File.Bind("Smoke", "RibbonZigzag", 1.0f, "How wild the zigzag is (0 = nearly straight).");
             _cfgRibbonWind = Dev.File.Bind("Smoke", "RibbonWindDrift", 0.2f, "Sideways speed = wind x this (the ribbon leans with the wind).");
         }
@@ -149,17 +149,17 @@ namespace LampOilIsland
             main.duration = 10f;
             main.loop = true;
             main.prewarm = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.9f, life);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.97f, life);
             main.startSpeed = new ParticleSystem.MinMaxCurve(rise * 0.85f, rise);
             main.startSize = Mathf.Max(0.01f, _cfgRibbonWidth.Value);     // the trail width follows the particle size
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.86f, 0.68f, 1f), new Color(1f, 0.80f, 0.62f, 1f));
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            main.maxParticles = 40;
+            main.maxParticles = 6;
             main.gravityModifier = 0f;
 
             var em = ps.emission;
-            em.rateOverTime = Mathf.Max(0.05f, _cfgRibbonRate.Value);
+            em.rateOverTime = Mathf.Max(0.5f, _cfgRibbonRate.Value) / life;   // ~N ribbons alive at once
 
             var sh = ps.shape;
             sh.shapeType = ParticleSystemShapeType.Cone;
