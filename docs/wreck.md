@@ -64,3 +64,5 @@
   vertices under the hull (+1.8 m margin, hidden by the ridge) are pushed to ice-11 m (WreckIce.CutIce, collider updated). Ridge inner edge
   now on the hull's outermost planks (hs 0.05..1.5 m, d -0.05). Open: the hold is now below sea level, the game's sea may show in it.
 - Round 8 (to be tested): the 2 m sink flooded the hold (sea inside, crates in the dark). Now key [Wreck] WaterlineVsIceM -0.75 (hull deeper than the first 0.4 over ice, but the deck stays above the sea). WreckCargo lays a dark plank floor at island-local y 0.25 (just over the sea), 4 warm point lights under the deck, crates only on that floor where they fit under the deck. Ice cut = triangles removed inside the hull outline (+0.3 m), not vertices moved; ridge min width 3.8 m covers the hole edge.
+
+- Round 9: ice cut follows the hull at ice level only (stern hole was too wide); hold lights removed; cargo no longer reparented under shiftingWorld (items spawn at the root like the barrel, so labels work).

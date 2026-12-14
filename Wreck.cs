@@ -565,24 +565,24 @@ namespace LampOilIsland
                     }
                     if (tipB == float.MinValue || tipS == float.MaxValue) { tipB = 0.5f * B.size[alongX ? 0 : 2] * Mathf.Abs(sc.x); tipS = -tipB; notes.Add("ridge: hull tips not found, box used"); }
                     const int M = 33;
-                    var along = new float[M]; var wR = new float[M]; var wL = new float[M];
+                    var along = new float[M]; var wR = new float[M]; var wL = new float[M]; var cR = new float[M]; var cL = new float[M];
                     for (int i = 0; i < M; i++)
                     {
                         float a = Mathf.Lerp(tipS, tipB, i / (float)(M - 1));
                         along[i] = a;
                         if (i == 0 || i == M - 1) continue;      // pointed ends: width 0
-                        foreach (float hh in hs)
+                        for (int hi = 0; hi < hs.Length; hi++)
                         {
-                            Vector3 c0 = new Vector3(x, iceY + hh, z) + fw3 * a;
+                            Vector3 c0 = new Vector3(x, iceY + hs[hi], z) + fw3 * a;
                             float dr = Cast(c0 + rt3 * 20f, -rt3, 40f), dl = Cast(c0 - rt3 * 20f, rt3, 40f);
-                            if (dr >= 0f) wR[i] = Mathf.Max(wR[i], 20f - dr);
-                            if (dl >= 0f) wL[i] = Mathf.Max(wL[i], 20f - dl);
+                            if (dr >= 0f) { wR[i] = Mathf.Max(wR[i], 20f - dr); if (hi < 2) cR[i] = Mathf.Max(cR[i], 20f - dr); }
+                            if (dl >= 0f) { wL[i] = Mathf.Max(wL[i], 20f - dl); if (hi < 2) cL[i] = Mathf.Max(cL[i], 20f - dl); }
                         }
                     }
                     notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, new Vector2(x, z), _cfgHeading.Value, along, wR, wL,
                         _cfgList.Value >= 0f ? -1f : 1f, _cfgRidgeH.Value, _cfgRidgeW.Value, 5));
                     // the ice sheet must not show inside the hull: its top is pushed far down under the hull (+ a margin hidden by the ridge)
-                    notes.Add(WreckIce.CutIce(_root, _wreck.transform, new Vector2(x, z), _cfgHeading.Value, along, wR, wL, 0.3f));
+                    notes.Add(WreckIce.CutIce(_root, _wreck.transform, new Vector2(x, z), _cfgHeading.Value, along, cR, cL, 0.1f));   // cut = the hull at ice level only (not the wider upper works)
                 }
                 catch (Exception re) { notes.Add("ridge ERROR: " + re.Message); }
             }

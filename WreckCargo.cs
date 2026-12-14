@@ -90,19 +90,7 @@ namespace LampOilIsland
             fgo.AddComponent<MeshRenderer>().sharedMaterial = fmat;
             fgo.AddComponent<MeshCollider>().sharedMesh = fm;
 
-            // ---- warm lights along the hold, under the deck
             int nLight = 0;
-            for (int k = 0; k < 4; k++)
-            {
-                float a = Mathf.Lerp(tipS + 6f, tipB - 6f, k / 3f);
-                var lg = new GameObject("wreck hold light " + k);
-                lg.transform.SetParent(root, false);
-                lg.transform.localPosition = new Vector3(x, FloorY + 1.0f, z) + fw * a;
-                var l = lg.AddComponent<Light>();
-                l.type = LightType.Point; l.range = 9f; l.intensity = 1.1f; l.color = new Color(1f, 0.78f, 0.5f);
-                l.shadows = LightShadows.None;
-                nLight++;
-            }
 
             // ---- the cargo
             var placed = new List<Bounds>();
@@ -147,8 +135,7 @@ namespace LampOilIsland
                         }
                     if (bad) { UnityEngine.Object.Destroy(go); continue; }
 
-                    if (shifting != null) go.transform.SetParent(shifting, true);
-                    ShipItem item = go.GetComponent<ShipItem>();
+                            ShipItem item = go.GetComponent<ShipItem>();
                     if (item != null) item.sold = true;
                     SaveablePrefab sp = go.GetComponent<SaveablePrefab>();
                     if (sp != null) sp.RegisterToSave();
