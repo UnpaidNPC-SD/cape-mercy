@@ -148,3 +148,17 @@ whitens the island slightly earlier; spring snowfall delays the thaw a bit. Skip
 - RealisticSkies reads weather sets: only colours of our own copies change (as today).
 - Looking like BetterStorm's Gentle Snow: not a problem (it is blocked in our region).
 - Beginner-friendly test switch: ForceSnowfall key so the user can see snow without waiting for rain.
+
+## SNOWFALL TUNING PLAN (after test 1, 2026-12-14) - PLAN ONLY
+Test result: flakes too small, too few; blizzard (level 3) looked like a light snowfall.
+Compared with BetterStorm Gentle Snow (max 20000 flakes, 150 m radius x 50 m high, 30 s life, size 0.15-0.30, alpha 0.10-0.25):
+ our box is only 34x34 m, so flakes exist only right around the camera and no depth is visible.
+Changes (all via config, defaults below):
+1. Volume: box 34 -> 120 m side (SpawnRadius 60), height 11 -> 35 m, life 12 -> 24 s, fall ~1.4 m/s (so a flake falls the whole column).
+2. Count: MaxFlakes 2500 -> 12000 (clamp 200..20000). Level scale of the rate: light 0.2, heavy 0.5, blizzard 1.0.
+3. Size: 0.07-0.16 -> 0.15-0.32, alpha 0.12-0.30 (soft, haze-like like BetterStorm); distant flakes kept visible (renderer min size).
+4. Look: horizontal noise 0.5 -> 0.8, vertical 0.15, frequency 0.22; wind drift 0.12 x wind (blizzard 0.3 x).
+5. Night: flake colour x0.5 at night (step 1/64) so they do not glow.
+6. Blizzard only: extra layer of big slow flakes (0.4-0.6) + F7 reports flakes/s and max.
+Test: F10 levels 1/2/3, compare to BetterStorm Gentle Snow side by side; check FPS at level 3 (target > 50).
+Fallback if FPS drops: MaxFlakes 8000, box 90 m.

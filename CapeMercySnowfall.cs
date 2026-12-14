@@ -39,7 +39,7 @@ namespace LampOilIsland
                 "For testing: 0 = off, 1 = light, 2 = heavy, 3 = blizzard snowfall around the player (inside the island's region).");
             CfgNatural = cfg.Bind("Snowfall", "NaturalSnowfall", false,
                 "Snow when the game's weather rains (not ready yet: step 4 of the plan).");
-            CfgMax = cfg.Bind("Snowfall", "MaxFlakes", 2500, "Most flakes alive at once (200..6000).");
+            CfgMax = cfg.Bind("Snowfall", "MaxFlakes", 12000, "Most flakes alive at once (200..20000).");
             CfgBlend = cfg.Bind("Snowfall", "BlendSeconds", 6f, "Fade in / out time of the snowfall in seconds (1..60).");
             CfgRainMin = cfg.Bind("Snowfall", "RainDensityMin", 0.05f,
                 "The game's rain density above which we treat it as precipitation.");
@@ -70,15 +70,15 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ the flakes (one pooled particle system that follows the camera)
         private static GameObject _go;
-        private static ParticleSystem _ps;
+        private static ParticleSystem _ps, _big;
         private static float _blend;
         private static bool _failed;
-        private const float LifeS = 12f;
+        private const float LifeS = 24f, BoxSide = 120f, BoxHeight = 35f;
 
         private static float Target()
         {
             int f = CfgForce.Value;
-            if (f > 0) return f == 1 ? 0.25f : f == 2 ? 0.6f : 1f;
+            if (f > 0) return f == 1 ? 0.2f : f == 2 ? 0.5f : 1f;
             if (CfgNatural.Value && Current != Kind.None)
                 return Mathf.Clamp01(Density) * (Current == Kind.Sleet ? 0.4f : 1f);
             return 0f;
@@ -107,21 +107,71 @@ namespace LampOilIsland
             if (_blend <= 0.002f && target <= 0f)
             {
                 if (_ps != null && _ps.isEmitting) _ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                if (_big != null && _big.isEmitting) _big.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 return;
             }
             if (_ps == null && !Build()) return;
             if (cam == null) return;
-            _go.transform.position = cam.position + Vector3.up * 11f;
-            int max = Mathf.Clamp(CfgMax.Value, 200, 6000);
+            _go.transform.position = cam.position + Vector3.up * BoxHeight;
+            int max = Mathf.Clamp(CfgMax.Value, 200, 20000);
             var main = _ps.main; main.maxParticles = max;
             var em = _ps.emission; em.rateOverTime = _blend * max / LifeS;
             Vector3 wind = Wind.currentWind;
-            float drift = CfgForce.Value >= 3 ? 0.35f : 0.18f;
+            float drift = CfgForce.Value >= 3 ? 0.3f : 0.12f;
             var vel = _ps.velocityOverLifetime;
             vel.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -6f, 6f));
-            vel.y = new ParticleSystem.MinMaxCurve(-1.5f - _blend * 0.8f);
+            vel.y = new ParticleSystem.MinMaxCurve(-1.4f);
             vel.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -6f, 6f));
+            float night = NightShade();
+            var m2 = _ps.main; m2.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(night, night, night, 0.12f), new Color(night, night, night, 0.30f));
             if (!_ps.isEmitting) _ps.Play(true);
+            if (_big != null)
+            {
+                bool bl = CfgForce.Value >= 3 || (CfgForce.Value == 0 && Target() >= 0.9f);
+                var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12);
+                var be = _big.emission; be.rateOverTime = bl ? _blend * max / 12f / LifeS : 0f;
+                var bv = _big.velocityOverLifetime;
+                bv.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -6f, 6f));
+                bv.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -6f, 6f));
+                if (!_big.isEmitting) _big.Play(true);
+            }
+        }
+
+        // 1 by day, 0.5 at night (flakes must not glow in the dark); smooth at dawn and dusk.
+        private static float NightShade()
+        {
+            if (Sun.sun == null) return 1f;
+            float h = Sun.sun.localTime;
+            float day = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 7f, h)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(17f, 19f, h)));
+            return Mathf.Lerp(0.5f, 1f, day);
+        }
+
+        // Blizzard only: a thin layer of big, slow flakes (child of the main system object).
+        private static void BuildBig(Material mat)
+        {
+            var go = new GameObject("cape mercy snowfall big");
+            go.transform.SetParent(_go.transform, false);
+            _big = go.AddComponent<ParticleSystem>();
+            _big.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = _big.main;
+            main.loop = true; main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = LifeS; main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.4f, 0.6f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.08f), new Color(1f, 1f, 1f, 0.18f));
+            main.gravityModifier = 0f;
+            var sp = _big.shape;
+            sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, 1f, BoxSide);
+            var vel = _big.velocityOverLifetime;
+            vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-1.0f); vel.z = new ParticleSystem.MinMaxCurve(0f);
+            var noise = _big.noise;
+            noise.enabled = true; noise.strength = 0.8f; noise.frequency = 0.22f; noise.quality = ParticleSystemNoiseQuality.Low;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = mat; r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            r.minParticleSize = 0.003f;
         }
 
         private static bool Build()
@@ -144,25 +194,27 @@ namespace LampOilIsland
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
                 main.startLifetime = LifeS;
                 main.startSpeed = 0f;
-                main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.16f);
-                main.startColor = new Color(1f, 1f, 1f, 0.9f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.32f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.12f), new Color(1f, 1f, 1f, 0.30f));
                 main.gravityModifier = 0f;
                 var sp = _ps.shape;
-                sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(34f, 1f, 34f);
+                sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, 1f, BoxSide);
                 var vel = _ps.velocityOverLifetime;
                 vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
-                vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-1.5f); vel.z = new ParticleSystem.MinMaxCurve(0f);
+                vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-1.4f); vel.z = new ParticleSystem.MinMaxCurve(0f);
                 var noise = _ps.noise;
-                noise.enabled = true; noise.strength = 0.5f; noise.frequency = 0.4f; noise.quality = ParticleSystemNoiseQuality.Low;
+                noise.enabled = true; noise.strength = 0.8f; noise.frequency = 0.22f; noise.quality = ParticleSystemNoiseQuality.Low;
                 var col = _ps.colorOverLifetime;
                 col.enabled = true;
                 var g = new Gradient();
                 g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(1f, 0.85f), new GradientAlphaKey(0f, 1f) });
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(1f, 0.9f), new GradientAlphaKey(0f, 1f) });
                 col.color = new ParticleSystem.MinMaxGradient(g);
                 var r = _go.GetComponent<ParticleSystemRenderer>();
                 r.sharedMaterial = mat;
                 r.renderMode = ParticleSystemRenderMode.Billboard;
+                r.minParticleSize = 0.003f;
+                BuildBig(mat);
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
                 Plugin.Note("Snowfall: flake system built (max " + CfgMax.Value + ", shader " + sh.name + ")");
@@ -178,7 +230,8 @@ namespace LampOilIsland
                    + ", snow cover " + CapeMercySeason.Snow.ToString("0.00")
                    + ", region weather " + (ws != null ? ws.outCurrentWeather + " (lerp " + ws.outCurrentLerp.ToString("0.00") + ")" : "?")
                    + ", player inside " + CapeMercyEnv.PlayerInside()
-                   + ", flakes: level " + CfgForce.Value + ", blend " + _blend.ToString("0.00") + ", alive " + (_ps != null ? _ps.particleCount : 0);
+                   + ", flakes: level " + CfgForce.Value + ", blend " + _blend.ToString("0.00") + ", alive " + (_ps != null ? _ps.particleCount : 0) + "+" + (_big != null ? _big.particleCount : 0)
+                   + ", max " + CfgMax.Value;
         }
     }
 }
