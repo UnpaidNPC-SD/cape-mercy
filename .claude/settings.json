@@ -4,18 +4,43 @@
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
       "Bash(dotnet build:*)",
       "Bash(dotnet run --project tools/BuildingCheck:*)",
       "Bash(dotnet run --project tools\\BuildingCheck:*)",
       "PowerShell(git status:*)",
       "PowerShell(git diff:*)",
       "PowerShell(git log:*)",
-      "PowerShell(git add:*)",
-      "PowerShell(git commit:*)",
       "PowerShell(dotnet build:*)",
       "PowerShell(dotnet run --project tools\\BuildingCheck:*)"
+    ],
+    "ask": [
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git merge:*)",
+      "Bash(git push:*)",
+      "Bash(git worktree remove:*)",
+      "PowerShell(git add:*)",
+      "PowerShell(git commit:*)",
+      "PowerShell(git merge:*)",
+      "PowerShell(git push:*)",
+      "PowerShell(git worktree remove:*)"
+    ],
+    "deny": [
+      "Edit(//g/**)",
+      "Write(//g/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"%CLAUDE_PROJECT_DIR%\\.claude\\hooks\\guard.ps1\""
+          }
+        ]
+      }
     ]
   }
 }

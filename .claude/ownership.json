@@ -1,0 +1,36 @@
+{
+  "_comment": "Single source of truth for file ownership. Used by .claude/hooks/guard.ps1 (area = env CM_AREA). Unset CM_AREA = coordinator (may edit everything). Paths are relative to the repo root; * matches within a folder, ** across folders.",
+  "shared": [
+    "Plugin.cs", "Island.cs", "Dev.cs", "LampOilIsland.csproj", "CLAUDE.md",
+    "docs/roadmap.md", "docs/sailwind-internals.md", "docs/config.md", "docs/code-map.md",
+    ".claude/**", ".gitignore"
+  ],
+  "areas": {
+    "buildings": [
+      "BuildingRules.cs", "BuildingKit.cs", "BuildingModel.cs", "BuildingCheck.cs", "*Plan.cs",
+      "TradeHouse.cs", "TradeHouse.*.cs", "CrabTrapModel.cs", "KingCrabModel.cs", "WhaleBoatModel.cs",
+      "tools/BuildingCheck/**", "tools/Drawings/**",
+      "docs/buildings.md", "docs/fittings.md", "docs/village-boats.md", "docs/props.md", "PROPS_*.md"
+    ],
+    "terrain": [
+      "IslandTerrain.cs", "IslandIce.cs", "FloeLayout.cs", "IceFloes.cs", "IslandRocks.cs", "CapeMercyDock.cs",
+      "CapeMercyEnv.cs", "IceTide.cs", "WaveCalm.cs", "WaveMeter.cs",
+      "tools/CapeMercyGen/**", "tools/FloePreview/**", "docs/terrain-ice.md", "docs/textures.md"
+    ],
+    "effects": [
+      "Lighthouse.cs", "CapeMercySfx.cs", "TradeHouse.Lamps.cs", "TradeHouse.LitWindows.cs", "TradeHouse.Smoke.cs",
+      "docs/effects.md", "docs/lighthouse.md"
+    ],
+    "climate": [
+      "CapeMercySnow.cs", "SnowMap.cs", "SnowSurface.cs", "CapeMercySeason.cs", "TrailPaths.cs", "RockSnow.cs",
+      "RockSnowGeom.cs", "tools/SnowPreview/**", "docs/seasons.md"
+    ],
+    "wreck": [
+      "Wreck.cs", "WreckSails.cs", "WreckIce.cs", "WreckSnow.cs", "docs/wreck.md"
+    ],
+    "economy": [
+      "CapeMercyPort.cs", "ShopSurvey.cs", "docs/economy.md", "docs/shop-items.md"
+    ]
+  },
+  "_overrides": "TradeHouse.Lamps/LitWindows/Smoke belong to effects, not buildings; TradeHouse.Textures.cs stays with buildings (terrain may only read it). Specific entries win over wildcards."
+}

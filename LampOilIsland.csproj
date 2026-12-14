@@ -15,6 +15,9 @@
     <!-- ============================================================ -->
 
     <ManagedDir>$(SailwindDir)\Sailwind_Data\Managed</ManagedDir>
+
+    <!-- true = the build copies the mod into the game folder. Pass -p:DeployToGame=false to only compile (tools\build-check.ps1). -->
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
   </PropertyGroup>
 
   <ItemGroup>
@@ -54,7 +57,7 @@
   </ItemGroup>
 
   <!-- After the build, copies the finished DLL into the BepInEx\plugins folder. -->
-  <Target Name="CopyToGame" AfterTargets="Build" Condition="Exists('$(SailwindDir)\BepInEx\plugins')">
+  <Target Name="CopyToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true' And Exists('$(SailwindDir)\BepInEx\plugins')">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland" />
     <!-- Cape Mercy's fixed map (made by tools\CapeMercyGen). -->
     <Copy SourceFiles="$(MSBuildProjectDirectory)\CapeMercy\cm_ground.bin" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy" />
