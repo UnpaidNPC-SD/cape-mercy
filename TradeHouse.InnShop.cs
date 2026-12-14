@@ -27,9 +27,9 @@ namespace LampOilIsland
         {
             switch (key)
             {
-                case "wine": case "coco wine": return 0.27f;
-                case "water bottle": return 0.18f;
-                case "honey beer": return 0.13f;
+                case "wine": case "coco wine": return 0.24f;
+                case "water bottle": return 0.15f;
+                case "honey beer": return 0.10f;
                 default: return 0f;
             }
         }
