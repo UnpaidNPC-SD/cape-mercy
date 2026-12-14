@@ -42,6 +42,9 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 - Turn placed props only by multiples of 90 deg unless their bounding box does not matter.
 - Refer to game props by KEY from PROPS_list.md.
 - Climate never touches winds/fog/rain globally, never items 820-825.
+- Token saving: never read a .cs file over ~25 KB whole. Find the method with docs/code-map.md or `Grep`, then `Read` with
+  offset/limit. Keep tool output short (`dotnet build -v q -nologo`); one topic per session, `/clear` after a commit.
+- Generated check output (tools\BuildingCheck\last_*_check.txt, rajzok\*_ellenorzes.png) is NOT tracked in git (.gitignore).
 
 ## Topic notes: read ONLY the file the task needs
 | File | Read when working on |
@@ -60,6 +63,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 | docs/shop-items.md | shop items, food, drink, what the player can buy or consume |
 | docs/config.md | cfg file, GUID, Dev.File / Dev.User settings |
 | docs/sailwind-internals.md | how the game works: regions, water, port slots, goods, prices, ShipItem, buttons |
+| docs/code-map.md | which .cs file / method holds what (read before opening any big source file) |
 | docs/roadmap.md | what is open, per thread; read at the start of a new task |
 
 ## Writing notes
