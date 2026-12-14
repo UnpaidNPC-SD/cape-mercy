@@ -73,8 +73,9 @@
     1 m gap beside the kitchen corner wall. Keeper's pocket east of it (x 3.25..4.65), entered through the gap (z -0.4..0.6).
   - Two serving boards on the top are EMPTY sale slots for the Economy thread: FOOD 5 slots (guest side, along z), DRINK 4 slots.
   - Anchors (house frame; InnToIsland() gives island-local): InnFoodSlotLocal(0..4), InnDrinkSlotLocal(0..3), InnKeeperLocal,
-    InnFireLocal (middle of the empty firebox). Suggested goods: InnFoodGoods (bread, bun, crab cakes, north fish (m), cheese),
-    InnDrinkGoods (honey beer x2, wine, water bottle). Rice beer was dropped by the user.
+    InnFireLocal (middle of the empty firebox). Now 7 food slots and 5 drink slots. Goods: InnFoodGoods (bun, crab cakes,
+    cheese, goat cheese, sausage), InnDrinkGoods (honey beer x2, wine, water bottle, coco wine). No bread, no rice beer (user).
+    Smoked fish: not in the game (no such key); fish slots removed until the user picks a fish. Shop still not bought from (open).
   - Game props: stove_small_m behind the bar (back to the corner wall; nothing on top); mug metal ONLY; back-bar cabinet and
     two shelves on the east wall; barrel beer in the keeper's pocket (front end) with mugs; 2 x table m large with 4 chair m large 2 each;
     table m small with 2 chairs; clock m on the guest wall between the doors (z -0.35, y 1.55); lantern m big (unlit) on the leg.

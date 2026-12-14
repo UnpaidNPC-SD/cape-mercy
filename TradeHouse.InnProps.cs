@@ -54,11 +54,12 @@ namespace LampOilIsland
         private const float BoardY = BarTop + 0.02f;
         private const float FoodX0 = 2.52f, FoodX1 = 2.88f, FoodZ0 = 1.8f, FoodZ1 = 4.0f;                   // food board (guest side): 5 slots along z
         private const float DrinkX0 = 2.905f, DrinkX1 = 3.205f, DrinkZ0 = 1.8f, DrinkZ1 = 3.5f;           // drink board (behind it): 4 slots along z
-        private const int FoodSlots = 5, DrinkSlots = 4;
+        private const int FoodSlots = 7, DrinkSlots = 5;
 
-        // suggested goods for the slots (the Economy thread decides; keys of the game's items)
-        internal static readonly string[] InnFoodGoods = { "bread", "bun", "crab cakes", "north fish (m)", "cheese" };
-        internal static readonly string[] InnDrinkGoods = { "honey beer", "honey beer", "wine", "water bottle" };
+        // suggested goods for the slots (the Economy thread decides; keys of the game's items).
+        // No smoked fish exists in the game (checked in CapeMercy_shop_survey.txt): the fish slots are left out until the user picks one.
+        internal static readonly string[] InnFoodGoods = { "bun", "crab cakes", "cheese", "goat cheese", "sausage", "cheese", "bun" };
+        internal static readonly string[] InnDrinkGoods = { "honey beer", "honey beer", "wine", "water bottle", "coco wine" };
 
         internal static Vector3 InnFoodSlotLocal(int i)
         {
