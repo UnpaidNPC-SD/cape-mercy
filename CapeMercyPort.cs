@@ -441,7 +441,7 @@ namespace LampOilIsland
 
         // Exports never run dry: the game's production scales with the stock, so an empty shelf barely restocks.
         // Lamp oil and the export fish are kept at least at ExportFloor units.
-        private const float ExportFloor = 10f;
+        private const float ExportFloor = 2f;
         private static void KeepExportsStocked()
         {
             float[] sup = _market.currentSupply;
