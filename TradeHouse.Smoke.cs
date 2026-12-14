@@ -31,7 +31,7 @@ namespace LampOilIsland
             _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.3f, "Thickness of the scribble line in metres.");
             _cfgRibbonLenCalm = Dev.File.Bind("Smoke", "RibbonLengthCalm", 12f, "Length of the smoke line in metres when there is no wind.");
             _cfgRibbonLenWind = Dev.File.Bind("Smoke", "RibbonLengthWind", 30f, "Extra length in metres in strong wind (length grows with the wind).");
-            _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 1.0f, "How wild the scribble is (0 = nearly straight, 2 = very tangled).");
+            _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 0.5f, "How wild the scribble is (0 = nearly straight, 1 = loopy). Keep it low: tight loops cause graphics bugs.");
             _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.05f, "How fast the scribble slowly changes shape (0 = frozen, 0.05 = very calm).");
             _cfgRibbonMinAlpha = Dev.File.Bind("Smoke", "RibbonMinOpacity", 0.35f, "The line never fades below this opacity (0..1).");
             _cfgRibbonNightDim = Dev.File.Bind("Smoke", "RibbonNightBrightness", 0.3f, "Brightness of the scribble at night from 20:00 to 06:00 (1 = as bright as by day).");
@@ -281,10 +281,10 @@ namespace LampOilIsland
                 {
                     float s = i / (float)(ScribblePoints - 1);
                     // progress along the line is not steady: it surges forward and falls back, so the line crosses itself
-                    float prog = s + 0.055f * Mathf.Sin(s * 25f + _t * 0.6f + seed) * Mathf.Min(1f, s * 6f);
+                    float prog = s + 0.02f * Mathf.Sin(s * 25f + _t * 0.6f + seed) * Mathf.Min(1f, s * 6f);
                     prog = Mathf.Clamp(prog, 0f, 1.02f);
                     float env = Mathf.Min(1f, 0.15f + s * 1.6f);
-                    float x = i * 1.7f + seed;
+                    float x = i * 0.8f + seed;   // smooth neighbours: no tiny loops
                     float o1 = (Mathf.PerlinNoise(x, _t) * 2f - 1f) * amp * env;
                     float o2 = (Mathf.PerlinNoise(x + 53.1f, _t + 9.7f) * 2f - 1f) * amp * env;
                     Vector3 world = axis * (len * prog) + side * o1 + up2 * o2;
