@@ -59,7 +59,7 @@ namespace LampOilIsland
                 else strength += 0.15f * (1f - Mathf.Abs(s));
                 float nz = 0.55f + 0.9f * Mathf.PerlinNoise(Mathf.Cos(th) * 1.7f + seedX, Mathf.Sin(th) * 1.7f + seedZ);
                 float H = maxH * strength * Mathf.Clamp(nz, 0.4f, 1.4f);
-                float W = width * (0.7f + 0.6f * Mathf.PerlinNoise(Mathf.Cos(th) * 2.3f + seedZ, Mathf.Sin(th) * 2.3f + seedX)) * (0.6f + 0.6f * strength);
+                float W = Mathf.Max(3.8f, width * (0.7f + 0.6f * Mathf.PerlinNoise(Mathf.Cos(th) * 2.3f + seedZ, Mathf.Sin(th) * 2.3f + seedX)) * (0.6f + 0.6f * strength));
 
                 for (int k = 0; k < K; k++)
                 {
@@ -119,55 +119,57 @@ namespace LampOilIsland
                 + " m wide, hull outline measured " + (alongPos[M - 1] - alongPos[0]).ToString("F1") + " m long";
         }
 
-        // Pushes the ice sheet's top vertices that lie under the hull (outline + margin, in island-local metres) down to lowY,
-        // so no ice shows inside the hull; the collider follows. Only the island's ice chunks ('ice i_j'), not the wreck's own parts.
-        internal static string CutIce(Transform root, Transform wreck, Vector2 centre, float headingDeg, float[] alongPos, float[] wRight, float[] wLeft,
-                                      float margin, float lowY)
+        // Removes the ice sheet's triangles whose middle lies inside the hull outline (+ margin): no ice shows inside the hull.
+        // (Vertices are NOT moved: that left a sloped open-water gap round the hull.) The ridge (min width 3.8 m) covers the hole's edge.
+        internal static string CutIce(Transform root, Transform wreck, Vector2 centre, float headingDeg, float[] alongPos, float[] wRight, float[] wLeft, float margin)
         {
             float hr = headingDeg * Mathf.Deg2Rad;
             Vector2 fwd = new Vector2(Mathf.Sin(hr), Mathf.Cos(hr)), right = new Vector2(Mathf.Cos(hr), -Mathf.Sin(hr));
             int M = alongPos.Length;
-            float a0 = alongPos[0] - margin, a1 = alongPos[M - 1] + margin, reach = (a1 - a0) * 0.5f + 12f;
+            float a0 = alongPos[0], a1 = alongPos[M - 1], reach = (a1 - a0) * 0.5f + 12f;
             Func<float, float, bool> Under = (x, z) =>
             {
                 Vector2 d = new Vector2(x, z) - centre;
                 float a = Vector2.Dot(d, fwd), c = Vector2.Dot(d, right);
                 if (a < a0 || a > a1) return false;
-                float f = Mathf.Clamp01((a - alongPos[0]) / Mathf.Max(0.01f, alongPos[M - 1] - alongPos[0])) * (M - 1);
+                float f = (a - a0) / Mathf.Max(0.01f, a1 - a0) * (M - 1);
                 int i0 = Mathf.Clamp(Mathf.FloorToInt(f), 0, M - 2);
                 float[] wt = c >= 0f ? wRight : wLeft;
                 float w = Mathf.Lerp(wt[i0], wt[i0 + 1], f - i0);
                 return Mathf.Abs(c) <= w + margin;
             };
-            int chunks = 0, moved = 0;
+            int chunks = 0, removed = 0;
             foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null || !mf.name.StartsWith("ice ") || mf.transform.IsChildOf(wreck)) continue;
-                Transform t = mf.transform;
-                Vector3 lc = root.InverseTransformPoint(t.TransformPoint(mf.sharedMesh.bounds.center));
-                Vector3 ext = mf.sharedMesh.bounds.extents;
-                if (Mathf.Abs(lc.x - centre.x) > ext.x + reach || Mathf.Abs(lc.z - centre.y) > ext.z + reach) continue;
-                if (!mf.sharedMesh.isReadable) continue;
-                Vector3[] v = mf.sharedMesh.vertices;
-                int n = 0;
-                float topCut = lowY + 8f;   // only the top surface (the slab's bottom lies lower)
-                for (int i = 0; i < v.Length; i++)
-                {
-                    Vector3 l = root.InverseTransformPoint(t.TransformPoint(v[i]));
-                    if (l.y < topCut || !Under(l.x, l.z)) continue;
-                    l.y = lowY;
-                    v[i] = t.InverseTransformPoint(root.TransformPoint(l));
-                    n++;
-                }
-                if (n == 0) continue;
                 Mesh m = mf.sharedMesh;
-                m.vertices = v;
-                m.RecalculateBounds();
+                Transform t = mf.transform;
+                Vector3 lc = root.InverseTransformPoint(t.TransformPoint(m.bounds.center));
+                Vector3 ext = m.bounds.extents;
+                if (Mathf.Abs(lc.x - centre.x) > ext.x + reach || Mathf.Abs(lc.z - centre.y) > ext.z + reach) continue;
+                if (!m.isReadable) continue;
+                Vector3[] v = m.vertices;
+                var loc = new Vector3[v.Length];
+                for (int i = 0; i < v.Length; i++) loc[i] = root.InverseTransformPoint(t.TransformPoint(v[i]));
+                int hit = 0;
+                for (int sm = 0; sm < m.subMeshCount; sm++)
+                {
+                    int[] tr = m.GetTriangles(sm);
+                    var keep = new List<int>(tr.Length);
+                    for (int i = 0; i < tr.Length; i += 3)
+                    {
+                        Vector3 c = (loc[tr[i]] + loc[tr[i + 1]] + loc[tr[i + 2]]) / 3f;
+                        if (Under(c.x, c.z)) { hit++; continue; }
+                        keep.Add(tr[i]); keep.Add(tr[i + 1]); keep.Add(tr[i + 2]);
+                    }
+                    if (keep.Count != tr.Length) m.SetTriangles(keep, sm);
+                }
+                if (hit == 0) continue;
                 MeshCollider mc = mf.GetComponent<MeshCollider>();
                 if (mc != null) { mc.sharedMesh = null; mc.sharedMesh = m; }
-                chunks++; moved += n;
+                chunks++; removed += hit;
             }
-            return "ice under the hull: " + moved + " top vertices pushed down in " + chunks + " chunk(s)";
+            return "ice under the hull: " + removed + " triangles removed in " + chunks + " chunk(s)";
         }
 
         // the ice top at an island-local point (anything on the island layer except the wreck itself)

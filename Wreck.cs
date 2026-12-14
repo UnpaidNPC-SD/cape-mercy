@@ -45,7 +45,7 @@ namespace LampOilIsland
             _cfgHeading = cfg.Bind(S, "Heading", 215f, "Bearing the bow points to (degrees, clockwise from north).");
             _cfgList = cfg.Bind(S, "ListDeg", 0f,"How much the ship lists (heels) to one side, degrees (positive = to port, negative = to starboard).");
             _cfgPitch = cfg.Bind(S, "PitchDeg", 0f,"Bow raised by this many degrees (the ice pushed it up).");
-            _cfgLift = cfg.Bind(S, "WaterlineOverIceM", -1.6f, "The ship's waterline is this many metres above the ice top (negative = below: the hull sits deep in the ice; was LiftM 0.4).");
+            _cfgLift = cfg.Bind(S, "WaterlineVsIceM", -0.75f, "The ship's waterline relative to the ice top (metres; negative = the hull sits deeper in the ice). Not much lower than -0.75: the hold must stay above the sea."); 
             _cfgDraft = cfg.Bind(S, "WaterlineM", -1f, "The source boat's waterline above its keel (metres). -1 = automatic (from where the source boat floats).");
             _cfgBoat = cfg.Bind(S, "Boat", "medi medium", "Which of the game's boats the wreck is made from: its scene name after 'BOAT ' (medi medium = the Aestrin brig).");
             _cfgFlipBow = cfg.Bind(S, "FlipBow", false, "true if the wreck's bow and stern came out the wrong way round (the report says how the bow was found).");
@@ -582,7 +582,7 @@ namespace LampOilIsland
                     notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, new Vector2(x, z), _cfgHeading.Value, along, wR, wL,
                         _cfgList.Value >= 0f ? -1f : 1f, _cfgRidgeH.Value, _cfgRidgeW.Value, 5));
                     // the ice sheet must not show inside the hull: its top is pushed far down under the hull (+ a margin hidden by the ridge)
-                    notes.Add(WreckIce.CutIce(_root, _wreck.transform, new Vector2(x, z), _cfgHeading.Value, along, wR, wL, 1.8f, iceY - 11f));
+                    notes.Add(WreckIce.CutIce(_root, _wreck.transform, new Vector2(x, z), _cfgHeading.Value, along, wR, wL, 0.3f));
                 }
                 catch (Exception re) { notes.Add("ridge ERROR: " + re.Message); }
             }
@@ -590,7 +590,7 @@ namespace LampOilIsland
             // --- expedition cargo in the hold (pickable items)
             try
             {
-                if (_cfgCargo.Value) notes.Add(WreckCargo.Build(_wreck.transform, frame.transform, x, z, iceY + _cfgLift.Value, _cfgHeading.Value, _cfgCargoMax.Value));
+                if (_cfgCargo.Value) notes.Add(WreckCargo.Build(_wreck.transform, frame.transform, x, z, _cfgHeading.Value, _cfgCargoMax.Value));
             }
             catch (Exception ce) { notes.Add("cargo ERROR: " + ce.Message); }
 
