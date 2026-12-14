@@ -71,8 +71,8 @@
       <CmSfx Include="$(MSBuildProjectDirectory)\CapeMercy\sfx\**\*.*" />
     </ItemGroup>
     <Copy SourceFiles="@(CmSfx)" DestinationFiles="@(CmSfx->'$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy\sfx\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-    <!-- Marker for the deploy-test skill: which branch is installed in the game (only one at a time). -->
-    <Exec Command="git branch --show-current" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" ContinueOnError="true" StandardOutputImportance="low">
+    <!-- Marker for tools\deploy.ps1 and log-digest.ps1: which commit is installed in the game. -->
+    <Exec Command="git describe --always --dirty" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" ContinueOnError="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="DeployBranch" />
     </Exec>
     <WriteLinesToFile File="$(SailwindDir)\BepInEx\plugins\LampOilIsland\DEPLOYED_BRANCH.txt" Lines="$(DeployBranch) | $([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm')) | $(MSBuildProjectDirectory)" Overwrite="true" ContinueOnError="true" />

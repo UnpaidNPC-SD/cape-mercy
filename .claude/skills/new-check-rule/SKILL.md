@@ -1,6 +1,6 @@
 ---
 name: new-check-rule
-description: Buildings thread. Add a new fault type to the building validator step by step (rule, check, self-test case, doc line).
+description: Buildings. Add a new fault type to the building validator step by step (rule, check, self-test case, doc line).
 disable-model-invocation: true
 allowed-tools: Read, Grep, Edit, Bash(powershell -NoProfile -File tools\build-check.ps1:*)
 ---

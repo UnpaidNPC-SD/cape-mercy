@@ -1,6 +1,5 @@
 # Sailwind internals we learned
 
-SHARED FILE: only the coordinating session edits it. Other threads put a proposal in their reply or in their own topic file.
 Facts only, no history. One fact lives in one place; topic files link here instead of copying.
 
 - Region (lights, fog, weather colours): RegionBlender, switches only when a Region trigger is crossed.

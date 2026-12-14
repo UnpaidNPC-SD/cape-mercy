@@ -24,33 +24,32 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 - Island shape from the user's height map (about 930 x 960 m, peak ~22 m, bay faces north), gentle terrain.
 - The user dislikes a lot of moss and visible repetition; wants the hand-painted look of the game.
 
-## Git and threads
-- Repo in this folder, branch main. Several sessions (threads) share it.
-- Before changing anything check `git status` (commit the last state if needed); after a finished step commit with a short
-  English message naming the thread. `git add <files>` only your own files, never `git add -A` while others have work.
+## How we work (the user only gives tasks and tests in the game)
+- One checkout, branch main, no threads/worktrees. Topics (buildings, terrain, effects, ...) only organise the docs.
+  Parallel work only when the user asks: then use the app's own sessions (worktree), and THIS session merges them back.
+- Do everything yourself, never ask the user to edit a file or run a command. Loop per task:
+  change -> `powershell -NoProfile -File tools\build-check.ps1` (one line, must be BUILD OK / NO FAULTS) -> commit
+  (`git add <files>`, short English message `<Topic>: ...`, no approval needed) -> update the topic doc / docs/roadmap.md
+  -> `powershell -NoProfile -File tools\deploy.ps1` when the user should look at it in the game -> tell them in 2-4 Hungarian
+  lines what to check. deploy.ps1 refuses while Sailwind runs: then ask the user to close the game.
+- Bug reports: the `bug` skill (tools\log-digest.ps1, fix, check, commit, deploy). Never read the logs whole.
+- Ask the user only about design choices or destroying uncommitted/unmerged work. Never write under G:\ directly (deploy.ps1 does).
 - If `git` is not found: $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 - Old ..\backup_* folders: do not read or search them.
-- SHARED files (list: "shared" in .claude/ownership.json, e.g. CLAUDE.md, Plugin.cs, docs/roadmap.md, sailwind-internals.md,
-  config.md, code-map.md): only the coordinating session edits them. Another
-  thread puts a proposal in its reply (new Sailwind fact, roadmap change) and the coordinator writes it in.
-- Each thread edits only its own topic file (table below); roadmap changes go to the coordinator as proposals (roadmap has one section per thread).
-- Parallel threads: only an area that works in parallel gets its own worktree (the rest work here, one at a time),
-  at CapeMercy_Worktrees\<area>, branch thread/<area>, made by
-  `tools\worktree.ps1` after the user approves. Start there with `/thread-start <area>`; end with `/thread-finish`.
-  File ownership = .claude/ownership.json (single source; guard hook uses env CM_AREA); area notes = .claude/rules/.
-- Build without touching the game: `tools\build-check.ps1`. Deploy only with `/deploy-test` (one branch at a time).
-  commit / merge / push / worktree remove always ask the user. The coordinator merges with `/merge-thread <area>`.
-- Size: CLAUDE.md under 120 lines; topic files about 200 lines is a recommendation only, never split a document that belongs together.
+
+## Token saving
+- Never read a .cs file over ~25 KB whole: docs/code-map.md or `Grep` first, then `Read` with offset/limit. Keep code-map current.
+- Use the tools\*.ps1 scripts (short output) instead of agents; `dotnet build -v q -nologo` when building by hand.
+- `build-check.ps1 -CheckArgs <house>,lamps` gives full checker output only when working on that house.
+- Read only the one topic file the task needs. Merges/conflicts: look only at the conflicting hunks.
+- No progress logs anywhere; history = git. CLAUDE.md under 120 lines.
 
 ## Working rules
-- Structure first: BuildingRules.cs holds every threshold; `dotnet run --project tools\BuildingCheck` (`-- selftest`,
-  `-- <house> lamps`) must report NO FAULTS. A new fault type gets a rule, a check, a self-test case and a doc line.
-- All effects (lights, smoke, particles, glow, sound) belong to the Effects thread; others only call the helpers.
+- Structure first: BuildingRules.cs holds every threshold; tools\build-check.ps1 must report NO FAULTS. A new fault type gets a rule, a check, a self-test case and a doc line.
+- All effects (lights, smoke, particles, glow, sound) live in the effects code; other code only calls its helpers.
 - Turn placed props only by multiples of 90 deg unless their bounding box does not matter.
 - Refer to game props by KEY from PROPS_list.md. `Grep` the key there; do not read the whole list.
 - Climate never touches winds/fog/rain globally, never items 820-825.
-- Token saving: never read a .cs file over ~25 KB whole. Find the method with docs/code-map.md or `Grep`, then `Read` with
-  offset/limit. Keep tool output short (`dotnet build -v q -nologo`); one topic per session, `/clear` after a commit.
 - Generated check output (tools\BuildingCheck\last_*_check.txt, rajzok\*_ellenorzes.png) is NOT tracked in git (.gitignore).
 
 ## Topic notes: read ONLY the file the task needs
@@ -71,7 +70,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 | docs/config.md | cfg file, GUID, Dev.File / Dev.User settings |
 | docs/sailwind-internals.md | how the game works: regions, water, port slots, goods, prices, ShipItem, buttons |
 | docs/code-map.md | which .cs file / method holds what (read before opening any big source file) |
-| docs/roadmap.md | what is open, per thread; read at the start of a new task |
+| docs/roadmap.md | what is open, per topic; read at the start of a new task |
 
 ## Writing notes
 - Do NOT add progress logs to this file. Put notes in the matching docs/ file: current state and pitfalls only, a few

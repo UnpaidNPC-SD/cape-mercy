@@ -1,7 +1,6 @@
 # Roadmap
 
-SHARED FILE: only the coordinating session edits it. Each thread has its own section and proposes changes to it.
-Open tasks only, no progress log (history = git commit messages). Details of each task live in the topic file named in brackets.
+One section per topic. Open tasks only, no progress log (history = git commit messages). Details live in the topic file in brackets.
 
 ## Buildings / village (docs/buildings.md, fittings.md, village-boats.md)
 - Game tests done: whale station, market hall, harbour layout, village houses.
