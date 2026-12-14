@@ -63,3 +63,6 @@
   winter values (the old ArcticDesaturation etc.) at snow 1. Re-tints from a snapshot of the game's values taken before the first tint
   (Tinted multiplies in place, so repeats would stack); re-tint when snow moves >= 0.05. Only our own copies are touched; BetterStorm
   is blocked in the region by BetterStormQuarantine.cs.
+- DECIDED (user, 2026-12-14): the sea colour stays the same in summer and winter. Water colours (waterColor, surfaceColor,
+  scatteringColor) come only from ArcticSeaSlate / ArcticWaterAmount, so the season does not change them. Summer sunlight and
+  fog do change how the water looks, and that stays as it is.
