@@ -41,8 +41,8 @@
   "furnish the warehouse too"): shelves 0.5 m deep, FillRow fills BAY BY BAY (between the dividers, board top .. next board),
   spread evenly; CheckRoomFittings: every item "on shelf" must lie inside one bay (else "reaches out of its bay").
   FIREPLACE (TradeHousePlan, rule-based, validated: offline `-- trade` and `-- trade lamps` NO FAULTS): user's F9 = island
-  (-96.7, 124.4) = house (2.3, 2.4) -> brick K.Fireplace (new BuildingKit module = a Stove-kind part) against the partition's
-  east face x 1.6..2.2, z 1.75..3.25, h 1.2; glowing firebox ("dark" = lit-window material), mantel shelf, hearth stone,
+  (-96.7, 124.4) = house (2.3, 2.4) -> brick fireplace against the partition's east face x 1.6..2.2, z 1.75..3.25, h 1.2,
+  HOLLOW firebox (2 jambs + hood, stone floor, iron back plate; no glow since 2026-12-14, the old "dark" material glowed); mantel shelf, hearth stone,
   K.Chimney through the front roof slope + smoke. [TradeHouse] Fireplace true (independent of [Buildings] Chimneys). The
   corner crate moved to the front-EAST corner. WAREHOUSE FITTINGS (WarehouseFittings, same file; it is the port's warehouse
   area, so the middle x -7.3..0.1, z -2.4..2.4 stays FREE for bought goods): 3 barrel water on the west wall between its
@@ -55,8 +55,9 @@
   [Buildings] Furniture). Hall frame of MarketHallPlan (floor top y 0, back wall inner face z -4.8, ends x +-8.8, partitions
   x +-3). Three code-built counters (top 1.0, z -0.9..-0.25, 0.12 overhang to the customers), each with a 1 m SELLER GAP at its
   OUTER end (x -8.8..-7.75, 1.95..2.9, 7.75..8.8) and 3.4 m of seller floor behind it; shelves 0.5 m deep, top 2.3 (the high
-  windows start at 2.5). Stall 0 FISH: ice tray (2.5 x 0.68) on the counter with 3 KingCrabModel crabs facing the aisle (one
-  build, root localScale 0.9..1.0), fish + bucket on the counter, gutting table (3.2 x 0.6) on the back wall with fish and
+  windows start at 2.5). Stall 0 FISH: TWO ice trays (2.1 x 0.68) on the counter: west = 9 KingCrabModel crabs in two layers (decoration only), east =
+  ~40 fish crowded in rows, two layers (placeholders for fish the player can buy later: MarketFishSlotsLocal = hall-frame spot of
+  every fish, for the Economy thread); gutting table (3.2 x 0.6) on the back wall with fish and
   knives, a rail at y 2.15 with ~11 hanging fish (DryFish: north fish + trout), 3 salt barrels, bucket, basket of fish, crate
   salmon + eel in the west corner. Stall 1 TOOLS: oakum, axe, hammer, crate of hooks, rope coil (RopeCoil), bucket, lantern on
   the counter; 2 shelves (3 bays each) of lanterns / candles / oakum / buckets; 3 oars leaning between them; iron crate,
@@ -66,3 +67,23 @@
   TradeHouse.MarketCounterTopLocal(stall) / MarketSellerLocal(stall), stall 0 fish, 1 tools, 2 firewood & oil. Check: the
   hall report's "fittings check" (CheckRoomFittings: inside the walls, no overlaps, shelf goods inside one bay, keep-free
   zones). Compiles; NOT seen in the game yet - if crabs/fish look wrong: [MarketHall] KingCrabScale, [FishHouse] BasketFloor.
+- INN FITTINGS (TradeHouse.InnProps.cs, called from BuildInn after BuildModel; [Inn] Props true; independent of [Buildings] Furniture).
+  Layout, house frame (InnPlan.cs; hall x -4.4..4.65, z -4.3..4.3; kitchen corner x 2.9..4.65, z < -0.4 closed):
+  - BAR at the user's F9 (house 3.4, 1.85): L of panelled counters, top 1.0, on the east wall. Main run x 2.2..4.65,
+    z 1.575..2.225; return leg x 2.2..2.85 back to z 0.6. The keeper's pocket (x 2.85..4.65, z -0.4..1.575) is entered through
+    the 1 m gap between the leg and the corner wall.
+  - Two serving boards on the top are EMPTY sale slots for the Economy thread: FOOD 5 slots (guest side), DRINK 4 slots.
+  - Anchors (house frame; InnToIsland() gives island-local): InnFoodSlotLocal(0..4), InnDrinkSlotLocal(0..3), InnKeeperLocal,
+    InnFireLocal (middle of the empty firebox). Suggested goods: InnFoodGoods (bread, bun, crab cakes, north fish (m), cheese),
+    InnDrinkGoods (honey beer x2, wine, water bottle). Rice beer was dropped by the user.
+  - Game props: stove_small_m behind the bar (back to the corner wall; nothing on top); mug metal ONLY; back-bar cabinet and
+    two shelves on the east wall; barrel beer on the guests' side with mugs; 2 x table m large with 4 chair m large 2 each;
+    table m small with 2 chairs; clock m on the guest wall between the doors (z -0.35, y 1.55); lantern m big (unlit) on the leg.
+  - FIREPLACE on the hall's back wall (house x -1.0, the user's second F9): hollow firebox (stone floor, iron back plate),
+    hood, breast with chimney. [Inn] Fireplace true. The firebox is empty; the fire itself belongs to the Effects thread.
+  - Knobs (all guesses until seen in the game): [Inn] StoveTurn 0 (door side), ChairTurn 90 (user: turn right), ChairFlip
+    false (the chair item lies on its back; ChairUpright reads its mesh), ClockTurn 180 (first look: it showed its back).
+  - PITFALL: material "dark" = the lit-window glow (ModelMat). Never use it for an interior part, or it glows (fixed for both
+    fireplaces, 2026-12-14). Interior fireplace parts use "stone" or "iron".
+  - Report (BepInEx\LampOilIsland_report.txt, inn line): "fittings check", "goods vs slots" (item sizes against the slots) and
+    "NOT FOUND" (missing item keys). Status: compiles; BuildingCheck NO FAULTS; NOT yet checked in the game (use a new save).

@@ -6,10 +6,11 @@ namespace LampOilIsland
 {
     // The market hall's fittings (user: "furnish the market hall; use the king crab model too"). Frame = MarketHallPlan's house
     // frame: floor top y = 0, +z = the front (porch, the customers' aisle), the back wall's inner face z = -4.8, the end walls'
-    // inner faces x = +-8.8, the stalls' low partitions at x -3 and +3 (faces +-0.1), counter line z -0.9..-0.25.
+    // inner faces x = +-8.8, the stalls' low partitions at x -3 and +3 (faces +-0.1), counter line z -1.55..-0.9 (pushed back to the partitions' front end).
     // Three stalls, each with a long counter (top 1.0 m, the top kept mostly free for the trade), a 1 m gap at its OUTER end
     // for the NPC seller to walk through, 3.4 m of seller floor behind the counter and shelves / racks on the back wall:
-    //   0  FISH MARKET (west):     ice tray on the counter with three red king crabs (KingCrabModel), fish on the counter, a
+    //   0  FISH MARKET (west):     two ice trays on the counter: crowded red king crabs (KingCrabModel, decoration) and crowded fish
+    //                              (the goods to buy later, MarketFishSlotsLocal), a
     //                              gutting table at the back wall with a rail of hanging fish over it, salt barrels, a basket of
     //                              fish, crates of salmon + eel in the corner
     //   1  TOOLS & GEAR (middle):  hammer, axe, oakum, hooks, a rope coil and a lantern on the counter; two shelves of lanterns,
@@ -36,7 +37,7 @@ namespace LampOilIsland
 
         // the hall's inner faces (house frame) and the counter line
         private const float MkInX = 8.8f, MkInZ = 4.8f;
-        private const float MkCz = -0.575f, MkCD = 0.65f, MkTop = 1.0f;
+        private const float MkCz = -1.225f, MkCD = 0.65f, MkTop = 1.0f;   // counter centre z: front edge -0.9 (= the partitions' front end)
         private const float MkShD = 0.5f, MkShTop = 2.3f;
         // the three counters (x from .. to); the seller's gap lies at the stall's OUTER end, the other end meets the partition
         private static readonly float[] MkC0 = { -7.75f, -2.9f, 3.1f };
@@ -178,40 +179,12 @@ namespace LampOilIsland
             Quaternion none = Quaternion.identity, turn = Quaternion.Euler(0f, 90f, 0f);
             MarketCounter(MkC0[0], MkC1[0], "fish counter");
 
-            // ---- the ice tray on the counter with three red king crabs, facing the customers
-            const float TrayX = -5.4f, TrayL = 2.5f, TrayD = 0.68f;
-            float tz = MkCz + 0.06f, top = MkTop;
-            if (_mMarketIce == null) _mMarketIce = Lighthouse.Plain("market ice", new Color(0.78f, 0.88f, 0.93f), 0f, 0.6f);
-            Box(_mTimber, new Vector3(TrayX, top + 0.02f, tz), new Vector3(TrayL, 0.04f, TrayD), false, 1f);                                // base
-            foreach (int s in new[] { -1, 1 })
-            {
-                Box(_mTimber, new Vector3(TrayX + s * (TrayL * 0.5f - 0.02f), top + 0.06f, tz), new Vector3(0.04f, 0.1f, TrayD), false, 1f);   // ends
-                Box(_mTimber, new Vector3(TrayX, top + 0.06f, tz + s * (TrayD * 0.5f - 0.02f)), new Vector3(TrayL, 0.1f, 0.04f), false, 1f);   // sides
-            }
-            Box(_mMarketIce, new Vector3(TrayX, top + 0.06f, tz), new Vector3(TrayL - 0.08f, 0.04f, TrayD - 0.08f), false, 1f);            // the ice
-            float iceY = top + 0.08f;
-            if (_cfgMarketCrabs.Value)
-            {
-                SmallModelMaterials();
-                List<BoatTri> crab = KingCrabModel.Build(Mathf.Max(0.2f, _cfgMarketCrabScale.Value));
-                float[] dx = { -0.82f, 0f, 0.82f }, face = { -112f, -82f, -60f }, size = { 0.95f, 1.0f, 0.9f }, dz = { 0.02f, -0.015f, 0.01f };
-                for (int i = 0; i < 3; i++)
-                {
-                    // the crab's +x is where it looks; -90 turns that to +z = towards the customers
-                    GameObject g = TriModel(_root, "market king crab " + (i + 1), crab, new Vector3(TrayX + dx[i], iceY, tz + dz[i]), Quaternion.Euler(0f, face[i], 0f),
-                                            SmallMat, SmallTile, true);
-                    g.transform.localScale = Vector3.one * size[i];
-                    _mkCrabs++;
-                }
-            }
-            // west of the tray: a bucket; east of it: two fish
-            Put("bucket", none, new Vector3(-7.4f, top, MkCz), false, "counter");
+            // ---- two ice trays on the counter: crabs (west, decoration only) and fish (east, the goods to buy later)
             List<Kind> fish = DryFish();
-            for (int i = 0; i < 2 && fish.Count > 0; i++)
-            {
-                Kind f = fish[i % fish.Count];
-                PutItem(_mkDone, f, Quaternion.Euler(0f, 8f - i * 14f, 0f) * LayFlat(f.b), new Vector3(-3.65f, top, i == 0 ? -0.38f : -0.72f), false, true, "counter", ref _mkN, ref _mkMissing, "fish");
-            }
+            IceTray(CrabTrayX, TrayL, "crab ice tray");
+            IceTray(FishTrayX, TrayL, "fish ice tray");
+            CrowdCrabs();
+            CrowdFish(fish);
 
             // ---- the gutting table along the back wall (x -7.5..-4.3), fish and knives on it
             const float TX = -5.9f, TL = 3.2f, TW = 0.6f, TH = 0.86f, TZ = -4.45f;
@@ -279,6 +252,89 @@ namespace LampOilIsland
                     PutItem(_mkDone, f, Quaternion.Euler(0f, -6f + (j == 0 ? 4f : 176f), 0f) * LayFlat(f.b),
                             new Vector3(bb.center.x + off.x, bb.min.y + _cfgFishBasketFloor.Value + j * 0.02f, bb.center.z + off.z), false, true, "basket", ref _mkN, ref _mkMissing, "fish");
                 }
+        }
+
+        // ---- the two ice trays (counter x -7.75..-3.1): crabs west, fish east, a 0.2 m gap between them
+        private const float TrayL = 2.1f, TrayD = 0.68f, CrabTrayX = -6.6f, FishTrayX = -4.2f;
+        private static float TrayZ { get { return MkCz + 0.06f; } }
+        private static float IceTop { get { return MkTop + 0.08f; } }
+
+        // Hall-frame spots of the fish lying on the fish tray's ice (middle of each fish). Placeholders for the goods the player
+        // will buy here later (Economy thread): one spot per fish, in the order they were laid, the top layer last.
+        internal static readonly List<Vector3> MarketFishSlotsLocal = new List<Vector3>();
+
+        private static void IceTray(float x, float len, string name)
+        {
+            float tz = TrayZ, top = MkTop;
+            if (_mMarketIce == null) _mMarketIce = Lighthouse.Plain("market ice", new Color(0.78f, 0.88f, 0.93f), 0f, 0.6f);
+            Box(_mTimber, new Vector3(x, top + 0.02f, tz), new Vector3(len, 0.04f, TrayD), false, 1f);                                      // base
+            foreach (int s in new[] { -1, 1 })
+            {
+                Box(_mTimber, new Vector3(x + s * (len * 0.5f - 0.02f), top + 0.06f, tz), new Vector3(0.04f, 0.1f, TrayD), false, 1f);       // ends
+                Box(_mTimber, new Vector3(x, top + 0.06f, tz + s * (TrayD * 0.5f - 0.02f)), new Vector3(len, 0.1f, 0.04f), false, 1f);       // sides
+            }
+            Box(_mMarketIce, new Vector3(x, top + 0.06f, tz), new Vector3(len - 0.08f, 0.04f, TrayD - 0.08f), false, 1f);                  // the ice
+        }
+
+        // Decoration only: nine red king crabs on the west tray in two staggered lanes (a zigzag, not one line). The size is
+        // capped so that every crab, legs included, stays on the ice: the ice is +-0.30 m across and +-1.01 m along.
+        private static void CrowdCrabs()
+        {
+            if (!_cfgMarketCrabs.Value) return;
+            SmallModelMaterials();
+            List<BoatTri> crab = KingCrabModel.Build(1.0);                 // built at size 1, scaled below
+            float reach = 0f;                                                // the crab's footprint radius at size 1 (legs included)
+            foreach (BoatTri t in crab)
+                foreach (V3 p in new[] { t.A, t.B, t.C })
+                    reach = Mathf.Max(reach, Mathf.Sqrt((float)(p.x * p.x + p.z * p.z)));
+            const float lane = 0.07f;                                        // the two lanes: z = -lane and +lane
+            float halfW = TrayD * 0.5f - 0.04f, halfL = TrayL * 0.5f - 0.04f;
+            float s = Mathf.Min(Mathf.Max(0.2f, _cfgMarketCrabScale.Value), (halfW - lane) / reach);
+            float xr = halfL - reach * s;                                    // the crabs' centres run from -xr to +xr
+            // yaw (-90 = looks at the customers), size (times s): each crab a little different
+            float[] yaw = { -100f, -70f, -115f, -80f, -55f, -95f, -60f, -120f, -90f };
+            float[] size = { 0.92f, 1.00f, 0.95f, 1.00f, 0.90f, 0.85f, 0.88f, 0.86f, 0.82f };
+            for (int i = 0; i < yaw.Length; i++)
+            {
+                float x = -xr + 2f * xr * i / (yaw.Length - 1);
+                float z = (i % 2 == 0) ? -lane : lane;
+                GameObject g = TriModel(_root, "market king crab " + (i + 1), crab, new Vector3(CrabTrayX + x, IceTop, TrayZ + z),
+                                        Quaternion.Euler(0f, yaw[i], 0f), SmallMat, SmallTile, true);
+                g.transform.localScale = Vector3.one * (s * size[i]);
+                _mkCrabs++;
+            }
+        }
+
+        // The fish tray: at most MaxTrayFish fish (user: "too many fish, 10 is enough") in THREE rows across the tray
+        // (user: "put the fish in 3 rows"). Fish go round-robin into the rows, each row with its own length cursor.
+        // Every fish is also a slot in MarketFishSlotsLocal.
+        private const int MaxTrayFish = 10, FishRows = 3;
+        private const float FishRowGap = 0.2f;
+
+        private static void CrowdFish(List<Kind> fish)
+        {
+            MarketFishSlotsLocal.Clear();
+            if (fish.Count == 0) { _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "fish"; return; }
+            float innerL = TrayL - 0.16f;
+            float[] rowX = new float[FishRows];
+            for (int r = 0; r < FishRows; r++) rowX[r] = -innerL * 0.5f;
+            int placed = 0;
+            for (int n = 0; placed < MaxTrayFish && n < MaxTrayFish * 4; n++)
+            {
+                int row = n % FishRows;
+                Kind f = fish[(int)(Hash(n, 71) * 997f) % fish.Count];
+                Quaternion q = Quaternion.Euler(0f, (Hash(n, 73) - 0.5f) * 36f + (Hash(n, 75) < 0.5f ? 0f : 180f), 0f) * LayFlat(f.b);
+                Bounds rb = RotBounds(f, q);
+                float len = Mathf.Max(0.2f, rb.size.x);
+                if (rowX[row] + len > innerL * 0.5f + 0.04f) continue;      // this row is full, try the next fish
+                float px = FishTrayX + rowX[row] + len * 0.5f + (Hash(n, 77) - 0.5f) * 0.04f;
+                float z = TrayZ + (row - (FishRows - 1) * 0.5f) * FishRowGap + (Hash(n, 79) - 0.5f) * 0.03f;
+                float py = IceTop - 0.01f;
+                PutItem(_mkDone, f, q, new Vector3(px, py, z), false, true, "tray", ref _mkN, ref _mkMissing, "fish");
+                MarketFishSlotsLocal.Add(new Vector3(px, py + rb.size.y * 0.5f, z));
+                rowX[row] += len * 0.8f;
+                placed++;
+            }
         }
 
         // ------------------------------------------------------------ 1  tools & gear (middle)
