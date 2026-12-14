@@ -34,6 +34,7 @@ namespace LampOilIsland
         private static GameObject _holder, _go, _ledger;
         private static Port _port;
         private static IslandEconomy _eco;
+        internal static IslandEconomy EconomyOrNull { get { return _eco != null ? _eco : null; } }
         private static IslandMarket _market;
         private static PortDude _dude;
         private static int _idx = -1, _madeFrame, _addedTab = -1, _day;

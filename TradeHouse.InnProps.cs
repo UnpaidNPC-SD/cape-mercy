@@ -242,6 +242,7 @@ namespace LampOilIsland
             else _inMissing += (_inMissing.Length > 0 ? ", " : "") + "clock m";
 
             _b.Flush(_root);
+            note += InnShop();
 
             var keepFree = new[]
             {
