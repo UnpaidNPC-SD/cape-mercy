@@ -44,8 +44,29 @@ namespace LampOilIsland
             return false;
         }
 
-        // returns a note for the build log
+        // the vanilla taverns may not be loaded yet when the inn is built: then try again every 2 s (for 5 minutes)
         private static string InnTavern(Transform island, float x, float z, Quaternion rot, float floor)
+        {
+            string r = InnTavernNow(island, x, z, rot, floor);
+            if (!r.Contains("no vanilla tavern") || Plugin.Instance == null) return r;
+            Plugin.Instance.StartCoroutine(InnTavernLater(island, x, z, rot, floor));
+            return r + ", will retry";
+        }
+
+        private static System.Collections.IEnumerator InnTavernLater(Transform island, float x, float z, Quaternion rot, float floor)
+        {
+            for (int i = 0; i < 150; i++)
+            {
+                yield return new WaitForSeconds(2f);
+                if (island == null) yield break;
+                string r = InnTavernNow(island, x, z, rot, floor);
+                if (!r.Contains("no vanilla tavern")) { Plugin.Note(r + " (after " + (i + 1) * 2 + " s)"); yield break; }
+            }
+            Plugin.Note("inn sign: gave up, no vanilla tavern was loaded in 5 minutes");
+        }
+
+        // returns a note for the build log
+        private static string InnTavernNow(Transform island, float x, float z, Quaternion rot, float floor)
         {
             Tavern src = VanillaTavern();
             if (src == null) return "inn sign: no vanilla tavern loaded (not placed)";

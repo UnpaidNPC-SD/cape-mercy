@@ -43,8 +43,9 @@
   at x 3 / 4.75 / -4.5, z -0.5; trusses every 2.25 m; site lowered to floor - 0.35 over house + porch + 0.5 m.
   REST SIGN (TradeHouse.InnTavern.cs): a copy of the vanilla Tavern's common parent (scroll, price text, GPButtonTavernSleep),
   on the hall side of the guest wall at door 2 (z 1.5, the right-hand door from the hall), 1.45 m high. Price = the vanilla
-  rawPrice, region medi. Works in the game (user test). Pitfall: needs a loaded vanilla Tavern when the inn is built; the
-  build log line "inn sign:" says whether it was placed and where the vanilla parts were. Offline log:
+  rawPrice, region medi. Works in the game (user test). Pitfall: needs a loaded vanilla Tavern; the inn is built before
+  the game's ports exist at some loads, so the copy is retried every 2 s for 5 minutes (InnTavernLater). The log line
+  "inn sign:" says whether and when it was placed and where the vanilla parts were. Offline log:
   NO FAULTS (also with the lamps). APPROVED by the user in the game (after the MESH fix).
   FIREPLACE (2026-12-14, user: "a second F9, a fireplace with a chimney, the firebox empty"): on the hall's back wall at house x -1.0
   (the user's second F9 = island -73.7, 114.0), 1.5 m wide, 0.6 m deep, hood 0.4 m, breast carries the chimney (same
