@@ -9,11 +9,11 @@ namespace LampOilIsland
     // +x = kitchen end, +z = the front (porch). The hall is x -4.4..4.65, z -4.3..4.3; the kitchen corner (x 2.9..4.65,
     // z < -0.4) juts into it and is a closed room.
     //
-    //   - THE BAR at the user's F9 (house 3.4, 1.85): an L of counters (1.0 m high) against the east wall: the main run
-    //     x 2.2..4.65, z 1.575..2.225 (top overhangs 0.12 to the guests) and a return leg x 2.2..2.85 back to z 0.6. The innkeeper's
-    //     side is the pocket x 2.85..4.65, z -0.4..1.575, entered through a 1 m gap between the leg's end and the corner wall.
+    //   - THE BAR at the user's F9 (house 3.4, 1.85): ONE straight counter (1.0 m high) along z, x 2.6..3.25, z 0.6..4.3
+    //     (front wall to a 1 m gap beside the kitchen corner wall; top overhangs 0.12 to the guests). The innkeeper's side is
+    //     the pocket east of it (x 3.25..4.65), entered through the gap z -0.4..0.6.
     //   - THE BAR TOP has two serving boards = the spaces for goods the player can buy (the Economy thread puts the real items
-    //     there; nothing is placed on them here): FOOD board (5 slots, guest side), DRINK board (4 slots, behind it). Mugs
+    //     there; nothing is placed on them here): FOOD board (5 slots along z, guest side), DRINK board (4 slots, behind it). Mugs
     //     (mug metal only) stand at the drink board's east end and on the leg, with an unlit lantern.
     //   - THE STOVE (the game's stove_small_m) in the corner behind the bar, back to the corner wall, side to the east wall.
     //   - back bar: a cabinet + two shelves on the east wall behind the bar: mugs, wine, water and empty bottles.
@@ -48,11 +48,12 @@ namespace LampOilIsland
         }
 
         // ---- the bar (house frame)
-        private const float BarX0 = 2.2f, BarX1 = 4.65f, BarZ0 = 1.575f, BarZ1 = 2.225f, BarTop = 1.0f;    // main run
-        private const float LegX1 = 2.85f, LegZ0 = 0.6f;                                                   // the return leg (x BarX0..LegX1, z LegZ0..BarZ0)
+        // a straight counter along z (user: not an L; between the entrance (front) wall and the kitchen's corner wall, with a gap
+        // next to the kitchen for the innkeeper): x BarX0..BarX1 (guests west, innkeeper east), z BarZ0..BarZ1
+        private const float BarX0 = 2.6f, BarX1 = 3.25f, BarZ0 = 0.6f, BarZ1 = 4.3f, BarTop = 1.0f;
         private const float BoardY = BarTop + 0.02f;
-        private const float FoodX0 = 2.35f, FoodX1 = 4.55f, FoodZ0 = 1.945f, FoodZ1 = 2.305f;               // food board: 5 slots
-        private const float DrinkX0 = 2.35f, DrinkX1 = 4.05f, DrinkZ0 = 1.62f, DrinkZ1 = 1.92f;            // drink board: 4 slots
+        private const float FoodX0 = 2.52f, FoodX1 = 2.88f, FoodZ0 = 1.8f, FoodZ1 = 4.0f;                   // food board (guest side): 5 slots along z
+        private const float DrinkX0 = 2.905f, DrinkX1 = 3.205f, DrinkZ0 = 1.8f, DrinkZ1 = 3.5f;           // drink board (behind it): 4 slots along z
         private const int FoodSlots = 5, DrinkSlots = 4;
 
         // suggested goods for the slots (the Economy thread decides; keys of the game's items)
@@ -62,19 +63,19 @@ namespace LampOilIsland
         internal static Vector3 InnFoodSlotLocal(int i)
         {
             i = Mathf.Clamp(i, 0, FoodSlots - 1);
-            return new Vector3(FoodX0 + (i + 0.5f) * (FoodX1 - FoodX0) / FoodSlots, BoardY, (FoodZ0 + FoodZ1) * 0.5f);
+            return new Vector3((FoodX0 + FoodX1) * 0.5f, BoardY, FoodZ0 + (i + 0.5f) * (FoodZ1 - FoodZ0) / FoodSlots);
         }
 
         internal static Vector3 InnDrinkSlotLocal(int i)
         {
             i = Mathf.Clamp(i, 0, DrinkSlots - 1);
-            return new Vector3(DrinkX0 + (i + 0.5f) * (DrinkX1 - DrinkX0) / DrinkSlots, BoardY, (DrinkZ0 + DrinkZ1) * 0.5f);
+            return new Vector3((DrinkX0 + DrinkX1) * 0.5f, BoardY, DrinkZ0 + (i + 0.5f) * (DrinkZ1 - DrinkZ0) / DrinkSlots);
         }
 
         // the middle of the empty firebox (house frame, bottom of the opening): the Effects thread puts the fire here
         internal static Vector3 InnFireLocal { get { return new Vector3((float)InnPlan.FireX, (float)InnPlan.FireBoxFloor, (float)(-(InnPlan.Wd / 2 - LampOilIsland.BuildingRules.WallT) + InnPlan.FireD * 0.5)); } }
 
-        internal static Vector3 InnKeeperLocal { get { return new Vector3(3.3f, 0f, 0.85f); } }
+        internal static Vector3 InnKeeperLocal { get { return new Vector3(3.7f, 0f, 1.6f); } }
 
         internal static Vector3 InnToIsland(Vector3 local)
         {
@@ -120,37 +121,28 @@ namespace LampOilIsland
             string chairHow = "";
             if (chair != null) { _chairQ = ChairUpright(chair, _cfgInnChairFlip.Value, out chairHow); note += "; chair " + chairHow; }
 
-            // ---------------------------------------------------------------- the bar: an L of panelled counters
-            float cx = (BarX0 + BarX1) * 0.5f, cl = BarX1 - BarX0, mz = (BarZ0 + BarZ1) * 0.5f, md = BarZ1 - BarZ0;
-            float lz = (LegZ0 + BarZ0) * 0.5f, lx = (BarX0 + LegX1) * 0.5f, ld = BarZ0 - LegZ0, lw = LegX1 - BarX0;
-            InBox(_mTimber, new Vector3(cx, 0.525f, mz), new Vector3(cl, 0.85f, md), false);                               // body, main run
-            InBox(_mTimber, new Vector3(lx, 0.525f, lz), new Vector3(lw, 0.85f, ld), false);                               // body, leg
-            InBox(_mTimber, new Vector3(cx - 0.03f, BarTop - 0.025f, mz + 0.06f), new Vector3(cl + 0.06f, 0.05f, md + 0.12f), false);   // top, overhangs the guests' side
-            InBox(_mTimber, new Vector3(lx - 0.03f, BarTop - 0.025f, lz), new Vector3(lw + 0.06f, 0.05f, ld + 0.02f), false);            // leg top
-            InBox(_mTimber, new Vector3(cx, 0.05f, BarZ1 + 0.01f), new Vector3(cl, 0.1f, 0.06f), false);                   // kick boards
-            InBox(_mTimber, new Vector3(BarX0 - 0.01f, 0.05f, lz), new Vector3(0.06f, 0.1f, ld), false);
-            InBox(_mTimber, new Vector3(cx, BarTop - 0.12f, BarZ1 + 0.015f), new Vector3(cl, 0.08f, 0.03f), false);        // rail + posts: the front reads as panelling
-            for (int k = 0; k <= 6; k++)
-                InBox(_mTimber, new Vector3(BarX0 + 0.05f + k * (cl - 0.1f) / 6f, 0.46f, BarZ1 + 0.015f), new Vector3(0.07f, 0.7f, 0.03f), false);
-            for (int k = 0; k <= 2; k++)
-                InBox(_mTimber, new Vector3(BarX0 - 0.015f, 0.46f, LegZ0 + 0.1f + k * (ld - 0.2f) / 2f), new Vector3(0.03f, 0.7f, 0.07f), false);
-            InBox(_mTimber, new Vector3(lx - 0.03f, BarTop - 0.12f, LegZ0 - 0.0f), new Vector3(lw + 0.06f, 0.08f, 0.03f), false);   // the leg's end cap rail
-            Solid(Matrix4x4.identity, new Vector3(cx - 0.03f, BarTop * 0.5f, mz + 0.06f), new Vector3(cl + 0.06f, BarTop, md + 0.12f));
-            Solid(Matrix4x4.identity, new Vector3(lx - 0.03f, BarTop * 0.5f, lz), new Vector3(lw + 0.06f, BarTop, ld + 0.02f));
-            _inDone.Add(new Placed { name = "bar counter", b = new Bounds(new Vector3(cx, BarTop * 0.5f, mz + 0.06f), new Vector3(cl, BarTop, md + 0.12f)), inside = true, on = "" });
-            _inDone.Add(new Placed { name = "bar leg", b = new Bounds(new Vector3(lx, BarTop * 0.5f, lz), new Vector3(lw, BarTop, ld)), inside = true, on = "" });
+            // ---------------------------------------------------------------- the bar: one straight run of panelled counter along z
+            float cx = (BarX0 + BarX1) * 0.5f, cl = BarZ1 - BarZ0, cw = BarX1 - BarX0, mz = (BarZ0 + BarZ1) * 0.5f;
+            InBox(_mTimber, new Vector3(cx, 0.525f, mz), new Vector3(cw, 0.85f, cl), false);                               // body
+            InBox(_mTimber, new Vector3(cx - 0.06f, BarTop - 0.025f, mz), new Vector3(cw + 0.12f, 0.05f, cl), false);      // top, overhangs the guests' side
+            InBox(_mTimber, new Vector3(BarX0 - 0.01f, 0.05f, mz), new Vector3(0.06f, 0.1f, cl), false);                   // kick board
+            InBox(_mTimber, new Vector3(BarX0 - 0.015f, BarTop - 0.12f, mz), new Vector3(0.03f, 0.08f, cl), false);        // rail + posts: the front reads as panelling
+            for (int k = 0; k <= 7; k++)
+                InBox(_mTimber, new Vector3(BarX0 - 0.015f, 0.46f, BarZ0 + 0.05f + k * (cl - 0.1f) / 7f), new Vector3(0.03f, 0.7f, 0.07f), false);
+            InBox(_mTimber, new Vector3(cx, BarTop - 0.12f, BarZ0 - 0.0f), new Vector3(cw + 0.12f, 0.08f, 0.03f), false);  // the end cap rail at the gap
+            Solid(Matrix4x4.identity, new Vector3(cx - 0.06f, BarTop * 0.5f, mz), new Vector3(cw + 0.12f, BarTop, cl));
+            _inDone.Add(new Placed { name = "bar counter", b = new Bounds(new Vector3(cx - 0.06f, BarTop * 0.5f, mz), new Vector3(cw + 0.12f, BarTop, cl)), inside = true, on = "" });
 
             // the two serving boards: where the goods for sale stand (lighter boards, 2 cm; the Economy thread fills them)
             InBox(_mFloor, new Vector3((FoodX0 + FoodX1) * 0.5f, BarTop + 0.01f, (FoodZ0 + FoodZ1) * 0.5f), new Vector3(FoodX1 - FoodX0, 0.02f, FoodZ1 - FoodZ0), false);
             InBox(_mFloor, new Vector3((DrinkX0 + DrinkX1) * 0.5f, BarTop + 0.01f, (DrinkZ0 + DrinkZ1) * 0.5f), new Vector3(DrinkX1 - DrinkX0, 0.02f, DrinkZ1 - DrinkZ0), false);
 
-            // on the bar: mugs at the drink board's east end and on the leg, an unlit lantern on the leg
-            float mugZ = (DrinkZ0 + DrinkZ1) * 0.5f;
-            Put(mug, Quaternion.Euler(0f, 20f, 0f), new Vector3(4.22f, BarTop, mugZ), false, "bar", "mug metal");
-            Put(mug, Quaternion.Euler(0f, -35f, 0f), new Vector3(4.47f, BarTop, mugZ + 0.02f), false, "bar", "mug metal");
-            Put(mug, Quaternion.Euler(0f, 60f, 0f), new Vector3(2.4f, BarTop, 0.85f), false, "bar", "mug metal");
-            Put(mug, Quaternion.Euler(0f, 0f, 0f), new Vector3(2.66f, BarTop, 0.8f), false, "bar", "mug metal");
-            Put(lantern, none, new Vector3(2.52f, BarTop, 1.2f), false, "bar", "lantern m big");
+            // on the bar: mugs at the drink board's far end, an unlit lantern at the gap end
+            float mugX = (DrinkX0 + DrinkX1) * 0.5f;
+            Put(mug, Quaternion.Euler(0f, 20f, 0f), new Vector3(mugX, BarTop, 3.75f), false, "bar", "mug metal");
+            Put(mug, Quaternion.Euler(0f, -35f, 0f), new Vector3(mugX + 0.02f, BarTop, 4.1f), false, "bar", "mug metal");
+            Put(mug, Quaternion.Euler(0f, 60f, 0f), new Vector3(mugX, BarTop, 1.2f), false, "bar", "mug metal");
+            Put(lantern, none, new Vector3(mugX, BarTop, 0.95f), false, "bar", "lantern m big");
 
             // the goods' sizes against the slots (a note only: the real items come from the Economy thread)
             string tooBig = "";
@@ -161,7 +153,7 @@ namespace LampOilIsland
                 Kind g = InKind(key);
                 if (g == null) { tooBig += (tooBig.Length > 0 ? "; " : "") + key + " NOT FOUND in the game"; continue; }
                 Bounds gb = RotBounds(g, none);
-                float sw = food ? (FoodX1 - FoodX0) / FoodSlots : (DrinkX1 - DrinkX0) / DrinkSlots, sd = food ? FoodZ1 - FoodZ0 : DrinkZ1 - DrinkZ0;
+                float sw = food ? (FoodZ1 - FoodZ0) / FoodSlots : (DrinkZ1 - DrinkZ0) / DrinkSlots, sd = food ? FoodX1 - FoodX0 : DrinkX1 - DrinkX0;
                 if (gb.size.x > sw - 0.02f || gb.size.z > sd - 0.02f)
                     tooBig += (tooBig.Length > 0 ? "; " : "") + key + " " + gb.size.x.ToString("F2") + "x" + gb.size.z.ToString("F2") + " > slot " + sw.ToString("F2") + "x" + sd.ToString("F2");
             }
@@ -204,11 +196,11 @@ namespace LampOilIsland
             AlongZ(new[] { wine, water, wine, empty }, new[] { "wine", "water bottle", "wine", "empty bottle" }, WallX - ShD * 0.5f, Sh1 + BoardT * 0.5f, bz0, bz1, "shelf");
             AlongZ(new[] { mug, mug, mug, mug }, new[] { "mug metal", "mug metal", "mug metal", "mug metal" }, WallX - ShD * 0.5f, Sh2 + BoardT * 0.5f, bz0, bz1, "shelf");
 
-            // ---------------------------------------------------------------- the beer barrel against the east wall, guests' side, with mugs on it
+            // ---------------------------------------------------------------- the beer barrel against the east wall, innkeeper's side behind the bar, with mugs on it
             if (beer != null)
             {
                 Bounds bb = RotBounds(beer, none);
-                Bounds bar = Put(beer, none, new Vector3(WallX - bb.size.x * 0.5f - 0.03f, 0f, 3.05f), true, "", "barrel beer");
+                Bounds bar = Put(beer, none, new Vector3(WallX - bb.size.x * 0.5f - 0.03f, 0f, 3.7f), true, "", "barrel beer");
                 for (int i = 0; i < 3; i++)
                     Put(mug, Quaternion.Euler(0f, 70f * i, 0f), new Vector3(bar.center.x - 0.2f + i * 0.2f, bar.max.y, bar.center.z + (i == 1 ? 0.18f : -0.12f)), false, "barrel", "mug metal");
             }
@@ -259,8 +251,7 @@ namespace LampOilIsland
                 new KeyValuePair<string, Bounds>("the fireplace and its hearth", new Bounds(new Vector3((float)InnPlan.FireX, 1f, -3.75f), new Vector3(2.0f, 2f, 1.1f))),
                 new KeyValuePair<string, Bounds>("the kitchen door", new Bounds(new Vector3(2.4f, 1f, -2.25f), new Vector3(1.0f, 2f, 1.4f))),
                 new KeyValuePair<string, Bounds>("the kitchen corner", new Bounds(new Vector3(3.775f, 1f, -2.35f), new Vector3(1.75f, 2f, 3.9f))),
-                new KeyValuePair<string, Bounds>("the innkeeper's passage", new Bounds(new Vector3(3.275f, 1f, 0.58f), new Vector3(0.85f, 2f, 1.975f))),
-                new KeyValuePair<string, Bounds>("the passage's mouth", new Bounds(new Vector3(2.375f, 1f, 0.1f), new Vector3(0.95f, 2f, 1.0f))),
+                new KeyValuePair<string, Bounds>("the gap beside the kitchen", new Bounds(new Vector3(3.0f, 1f, 0.1f), new Vector3(1.6f, 2f, 1.0f))),
             };
             return "; fittings: bar at F9 (" + FoodSlots + " food + " + DrinkSlots + " drink slots, free for the Economy thread), " + stoveNote + ", back bar, beer barrel, 2 long tables + 1 small, " + _inN
                    + " game props" + (_inMissing.Length > 0 ? "; NOT FOUND: " + _inMissing : "") + note

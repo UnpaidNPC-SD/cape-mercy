@@ -22,7 +22,9 @@ namespace LampOilIsland
         public const double PorchHW = 2, PorchD = 1.75, PorchPitch = 35, PorchOver = 0.125;
         public const double WinY0 = 1.0, WinY1 = 2.25, DoorY1 = 2.25, HighY0 = 2.5, HighY1 = 3.25;
         public const double StallX = 3;                  // the stalls' low partitions at x -3 and +3
-        public const double CounterZ1 = -0.25, CounterZ0 = -0.9, PartH = 1.25;   // counter line (fittings); partitions reach it
+        // counter line (fittings): z of its back edge and its front edge. The counters are pushed back so that their front edge
+        // lies at the partitions' front end (user: the counter line behind at least as far as the partitions' start).
+        public const double CounterZ0 = -1.55, CounterZ1 = -0.9, PartH = 1.25;
         public const double StoveX = 4.5, StoveZ = 2.25;
         public const double IceY = 1.15;                 // the dock's ice in front: the ground is never lower
 
@@ -60,7 +62,7 @@ namespace LampOilIsland
             // the stalls' low board walls, from the back wall to the counter line
             foreach (double px in new[] { -StallX, StallX })
                 K.Wall(m, new WallSpec { Name = "stall wall " + (px < 0 ? "west" : "east"), Axis = 'z', Line = px, Out = px < 0 ? -1 : 1,
-                                         U0 = -inner, U1 = CounterZ0, Y0 = 0, Y1 = PartH });
+                                         U0 = -inner, U1 = CounterZ1, Y0 = 0, Y1 = PartH });
 
             K.Roof roof = K.GableRoof(m, L, Wd, E, Pitch, new List<double[]> { new[] { -PorchHW, PorchHW } });
             foreach (double tx in new[] { -6.0, -3.0, 0.0, 3.0, 6.0 }) K.Truss(m, roof, tx, "truss " + tx.ToString("F0"));
