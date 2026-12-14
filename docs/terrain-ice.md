@@ -45,10 +45,17 @@
   region (a copy of "Region Medi", Tamarack method, 8 km), because after a teleport the game keeps the
   old region's colours (e.g. Al'Ankh). The copy keeps the name "Region Medi" (Simple Tides and Tamarack
   look regions up by that name) and portRegion medi.
-- NEW (to be tested): arctic region look (CapeMercyEnv.MakeArctic): our region gets its OWN WeatherSet /
-  VolufogSet copies and sky materials (so Aestrin is untouched), then colours are desaturated and
-  cooled, fog denser, sunlight duller. [Environment] ArcticLook, ArcticDesaturation 0.45,
-  ArcticCoolness 0.6, ArcticFogMultiplier 1.6, ArcticSunlight 0.85. The report logs before/after values.
+- Arctic region look (CapeMercyEnv.MakeArctic / Tinted; NEW 2026-12-14, to be tested). Our region has its OWN WeatherSet /
+  VolufogSet copies and sky materials (Aestrin untouched). CONCEPT (user): steel-blue base, grey-white secondary, warm amber
+  contrast (lamps), pale grey-blue sky, dark SLATE-blue sea (#1F2F42, internal ArcticSeaSlate), cold slightly blue fog, warm
+  low-intensity lights, melancholic; night dark but not black. Day: dawn = pale pink + blue, morning = cold diffused light,
+  afternoon = stronger but low sun, dusk = deep blue + amber, night = dark blue (the game's global night palette).
+  Implementation: the game has ONE dawn palette for sunrise AND sunset (Sun.GetDawnLerp, WeatherSet.GetPalette) and a global
+  night palette blended on top (Weather.UpdateWeather). We keep a morning and an evening copy of each dawn palette and swap them
+  at localTime 12 / 0 (UpdateDawnVariant, invisible: day / night fully rules there). Tones (DayTone / MorningTone / EveningTone)
+  give only the HUE (Hue(): keeps the game's own brightness, so rain/storm stay darker). Not covered yet: summer-night twilight,
+  the temperature (colour grading) values are first guesses. Live: [Environment] ArcticDesaturation (colour strength),
+  ArcticCoolness (grading shift), ArcticFogMultiplier, ArcticSunlight, ArcticWaterAmount. The log prints the sky shader used.
 - NEW (to be tested): stronger wave damping (storm waves still flooded the bay): only during the Crest
   depth capture (PopulateCache is synchronous) a hidden "false sea floor" disc at -2 m inside the ice ring
   (+60 m, fading to -45 m over 450 m) is put on layer 14, then destroyed. [Environment] CalmInsideIce,

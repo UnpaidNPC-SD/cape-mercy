@@ -59,7 +59,8 @@ namespace LampOilIsland
                 "Fog density multiplier (1 = unchanged, 2 = twice as dense).");
             CfgDim = Dev.User.Bind("Environment", "ArcticSunlight", 0.85f,
                 "Strength of sunlight and sky light (1 = unchanged, smaller = duller, overcast light).");
-            CfgWaterColor = cfg.Bind("Environment", "ArcticWaterColor", "#030A1F",
+            // slate blue (concept: "dark slate-blue sea"); internal, the old ArcticWaterColor (#030A1F, near black) is retired
+            CfgWaterColor = Dev.File.Bind("Environment", "ArcticSeaSlate", "#1F2F42",
                 "The deep water colour the sea is pulled towards near the island (#RRGGBB).");
             CfgWaterDark = Dev.User.Bind("Environment", "ArcticWaterAmount", 0.75f,
                 "How strongly the water is pulled towards that colour (0 = the region's own water, 1 = exactly that colour).");
@@ -168,6 +169,7 @@ namespace LampOilIsland
             _nextCheck = Time.time + 2f;
             if (_regionGo == null && !_regionFailed) MakeRegion(root);
             if (_region == null) return;
+            UpdateDawnVariant();
             RegionBlender rb = RegionBlender.instance;
             if (rb == null) return;
             if (_player == null)
@@ -260,11 +262,20 @@ namespace LampOilIsland
 
             float des = Mathf.Clamp01(CfgDesaturate.Value), cool = Mathf.Clamp01(CfgCool.Value);
             float fog = Mathf.Clamp(CfgFog.Value, 0.2f, 5f), dim = Mathf.Clamp(CfgDim.Value, 0.2f, 1.5f);
+            _dawnSets.Clear();
+            _dawnVariant = -1;
             foreach (WeatherSet w in new[] { r.clearWeather, r.cloudyWeather, r.rainWeather, r.stormWeather })
             {
                 if (w == null) continue;
-                w.dayPalette = Arctic(w.dayPalette, des, cool, fog, dim);
-                w.dawnPalette = Arctic(w.dawnPalette, des, cool, fog, dim);
+                // the game has ONE dawn palette for both sunrise and sunset; we keep two (morning / evening) and
+                // swap them at noon / midnight (UpdateDawnVariant), when the day or the night palette fully rules
+                OceanColorPalette morning = w.dawnPalette, evening = w.dawnPalette;
+                if (evening.skyMaterial != null) evening.skyMaterial = UnityEngine.Object.Instantiate(evening.skyMaterial);
+                w.dayPalette = Tinted(w.dayPalette, DayTone, des, cool, fog, dim);
+                morning = Tinted(morning, MorningTone, des, cool, fog, dim);
+                evening = Tinted(evening, EveningTone, des, cool, fog, dim);
+                w.dawnPalette = morning;
+                _dawnSets.Add(new DawnSet { W = w, Morning = morning, Evening = evening });
                 if (w.particles != null)
                     w.particles = new WeatherParticlesSettings
                     {
@@ -315,22 +326,96 @@ namespace LampOilIsland
             return v;
         }
 
-        private static OceanColorPalette Arctic(OceanColorPalette p, float des, float cool, float fog, float dim)
+        // One colour "mood" of the day (concept: docs/terrain-ice.md). Colours give the HUE only; the brightness
+        // comes from the game's own palette (so rain / storm stay darker than clear weather), times the factor.
+        private struct Tone
         {
-            p.fog = Cold(p.fog, des, cool);
-            p.ambientColor = Cold(p.ambientColor, des, cool);
-            p.sunColor = Cold(p.sunColor, des * 0.7f, cool) * dim;
-            // the water: pulled towards a deep, dark blue (not greyed, so it stays blue)
+            public Color fog, ambient, sun, sky;
+            public float fogB, ambB, sunB, seaB, temp, thick;
+        }
+
+        private sealed class DawnSet { public WeatherSet W; public OceanColorPalette Morning, Evening; }
+
+        // morning/afternoon: cold, diffused steel-blue and grey-white light, pale grey-blue sky
+        private static readonly Tone DayTone = new Tone
+        {
+            fog = new Color(0.60f, 0.70f, 0.80f), ambient = new Color(0.40f, 0.52f, 0.66f),
+            sun = new Color(0.82f, 0.86f, 0.92f), sky = new Color(0.50f, 0.60f, 0.72f),
+            fogB = 1f, ambB = 0.95f, sunB = 1f, seaB = 1f, temp = -10f, thick = 0.65f
+        };
+        // dawn: pale pink and blue
+        private static readonly Tone MorningTone = new Tone
+        {
+            fog = new Color(0.68f, 0.70f, 0.84f), ambient = new Color(0.46f, 0.52f, 0.68f),
+            sun = new Color(0.96f, 0.80f, 0.84f), sky = new Color(0.70f, 0.64f, 0.80f),
+            fogB = 0.95f, ambB = 0.9f, sunB = 0.9f, seaB = 1.1f, temp = -5f, thick = 0.75f
+        };
+        // dusk: deep blue and amber (low amber sun)
+        private static readonly Tone EveningTone = new Tone
+        {
+            fog = new Color(0.18f, 0.28f, 0.46f), ambient = new Color(0.20f, 0.29f, 0.46f),
+            sun = new Color(1.00f, 0.60f, 0.24f), sky = new Color(0.20f, 0.30f, 0.52f),
+            fogB = 0.55f, ambB = 0.7f, sunB = 0.8f, seaB = 0.7f, temp = -2f, thick = 0.9f
+        };
+
+        private static readonly List<DawnSet> _dawnSets = new List<DawnSet>();
+        private static int _dawnVariant = -1;   // 0 morning, 1 evening
+        private static bool _skyNoted;
+
+        private static float Lum(Color c) { return 0.299f * c.r + 0.587f * c.g + 0.114f * c.b; }
+
+        // shifts c towards the target's hue (strength k), keeping its own brightness times 'bright'
+        private static Color Hue(Color c, Color target, float k, float bright)
+        {
+            float l = Lum(c), tl = Mathf.Max(Lum(target), 0.01f);
+            float m = l * bright / tl;
+            return new Color(Mathf.Lerp(c.r, target.r * m, k), Mathf.Lerp(c.g, target.g * m, k), Mathf.Lerp(c.b, target.b * m, k), c.a);
+        }
+
+        private static OceanColorPalette Tinted(OceanColorPalette p, Tone t, float des, float cool, float fog, float dim)
+        {
+            float k = Mathf.Clamp01(0.55f + 0.4f * des);
+            p.fog = Hue(p.fog, t.fog, k, t.fogB);
+            p.ambientColor = Hue(p.ambientColor, t.ambient, k, t.ambB);
+            Color sun = Hue(p.sunColor, t.sun, k, t.sunB);
+            p.sunColor = new Color(sun.r * dim, sun.g * dim, sun.b * dim, sun.a);
+            p.temperature = Mathf.Lerp(p.temperature, t.temp, Mathf.Clamp01(cool));
+            // the water: pulled towards a dark slate blue (not greyed, so it stays blue)
             float wd = Mathf.Clamp01(CfgWaterDark.Value);
-            Color deep = ParseColor(CfgWaterColor.Value, new Color(0.01f, 0.04f, 0.12f));
+            Color deep = ParseColor(CfgWaterColor.Value, new Color(0.12f, 0.18f, 0.26f)) * t.seaB;
             p.waterColor = ToWater(p.waterColor, deep, wd);
             p.surfaceColor = ToWater(p.surfaceColor, deep * 1.6f, wd * 0.8f);
             p.scatteringColor = ToWater(p.scatteringColor, deep * 1.3f, wd);
             p.fogDensity *= fog;
             p.skyLightIntensity *= dim;
-            if (p.skyMaterial != null && p.skyMaterial.HasProperty("_SkyTint"))
-                p.skyMaterial.SetColor("_SkyTint", Cold(p.skyMaterial.GetColor("_SkyTint"), des, cool));
+            Material m = p.skyMaterial;
+            if (m != null)
+            {
+                string prop = m.HasProperty("_SkyTint") ? "_SkyTint" : (m.HasProperty("_Tint") ? "_Tint" : null);
+                if (prop != null) m.SetColor(prop, Hue(m.GetColor(prop), t.sky, k, 1f));
+                // a thinner atmosphere makes a procedural sky paler (greyer), not deep blue
+                if (m.HasProperty("_AtmosphereThickness"))
+                    m.SetFloat("_AtmosphereThickness", Mathf.Lerp(m.GetFloat("_AtmosphereThickness"), t.thick, k));
+                if (!_skyNoted)
+                {
+                    _skyNoted = true;
+                    Plugin.Note("Cape Mercy: sky shader '" + m.shader.name + "', tint property: " + (prop ?? "NONE")
+                                + ", _AtmosphereThickness: " + m.HasProperty("_AtmosphereThickness"));
+                }
+            }
             return p;
+        }
+
+        // sunrise and sunset share the game's single dawn palette: morning version before noon, evening after.
+        // Swapped when the day palette (noon) or the night palette (midnight) fully rules, so no visible jump.
+        private static void UpdateDawnVariant()
+        {
+            if (_dawnSets.Count == 0 || Sun.sun == null) return;
+            int v = Sun.sun.localTime < 12f ? 0 : 1;
+            if (v == _dawnVariant) return;
+            _dawnVariant = v;
+            foreach (DawnSet d in _dawnSets)
+                if (d.W != null) d.W.dawnPalette = v == 0 ? d.Morning : d.Evening;
         }
 
         private static Color ToWater(Color c, Color deep, float t)
