@@ -39,6 +39,7 @@ namespace LampOilIsland
         private static bool _started, _restored, _noIndexSaid;
         private static float _retryAt, _writeAt;
         private static float[] _supplyRef;
+        private static int _diagDay = -1;
 
         internal static void BindConfig(ConfigFile cfg)
         {
@@ -96,6 +97,7 @@ namespace LampOilIsland
                 if (!GameState.playing) return;
                 if (!_restored) { Restore(); return; }
                 SetProduction();
+                DiagDay();
                 ListSync();
                 LedgerRetry();
                 if (Time.unscaledTime >= _writeAt) { _writeAt = Time.unscaledTime + 10f; Write(); }
@@ -105,6 +107,35 @@ namespace LampOilIsland
                 Plugin.Note("ERROR in the port: " + e.Message);
                 _retryAt = Time.unscaledTime + 60f;
             }
+        }
+
+        // once per game day: lamp oil stock and the mission office's lists (log only, for the economy work)
+        private static void DiagDay()
+        {
+            if (GameState.day == _diagDay || _market == null || _go == null) return;
+            _diagDay = GameState.day;
+            try
+            {
+                float[] s = _market.currentSupply;
+                float oil = s != null && s.Length > Plugin.BarrelGoodIndex ? s[Plugin.BarrelGoodIndex] : float.NaN;
+                var sb = new StringBuilder();
+                var office = _go.GetComponent<IslandMissionOffice>();
+                if (office == null) sb.Append(" mission office MISSING");
+                else
+                    foreach (FieldInfo f in office.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                    {
+                        if (f.Name.IndexOf("mission", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        object v = f.GetValue(office);
+                        var coll = v as System.Collections.ICollection;
+                        sb.Append(" ").Append(f.Name).Append("=").Append(coll != null ? coll.Count.ToString(CultureInfo.InvariantCulture) : (v == null ? "null" : "set"));
+                    }
+                Array produced = GetField(_port, "producedGoodPrefabs") as Array;
+                Plugin.Note("Cape Mercy day " + GameState.day + ": lamp oil stock " + oil.ToString("F2", CultureInfo.InvariantCulture)
+                            + ", production " + _market.production[Plugin.BarrelGoodIndex].ToString("0.##", CultureInfo.InvariantCulture)
+                            + ", produced goods " + (produced != null ? produced.Length.ToString(CultureInfo.InvariantCulture) : "?")
+                            + "," + (sb.Length > 0 ? sb.ToString() : " mission office: no list fields"));
+            }
+            catch (Exception e) { Plugin.Note("ERROR in the day report: " + e.Message); }
         }
 
         // ------------------------------------------------------------ creation
