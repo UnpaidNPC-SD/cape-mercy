@@ -206,6 +206,7 @@ Model:
 
 Build order (each: build-check, commit, deploy, user test with F7 / F8):
 1. CapeMercyWeather: T model + kind + flags in the F7 report and a log line when the kind / flags change. No visuals. [BUILT]
+2. [BUILT, to be tested] Snowfall kind from the model (Snow < -1 C, Mixed -1..+2 = sleet at 0.45x, Rain above = game rain only), NaturalSnowfall default true, continuous strength = lerp(0.12, 1, rain density) x squall (Perlin, 30 s), game rain renderers hidden while snowing (CapeMercySnowfall.MuteRain; rain audio still plays: step 3).
 2. Snowfall driven by the model (kind, continuous intensity, squalls), NaturalSnowfall on; sleet look; rain mute inside.
 3. Fog situations through our VolufogSet copies (multipliers), whiteout.
 4. Blowing snow (ground layer over land), diamond dust.

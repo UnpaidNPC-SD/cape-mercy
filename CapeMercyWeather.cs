@@ -26,6 +26,7 @@ namespace LampOilIsland
         internal static float SnowFraction { get; private set; } = 1f;
         internal static Precip Falling { get; private set; } = Precip.None;
         internal static Situation Now { get; private set; } = Situation.None;
+        internal static bool Enabled { get { return CfgOn != null && CfgOn.Value; } }
 
         private static float _seasonal, _daily, _front, _wind, _hour, _rain, _clouds;
         private static string _state = "?";
