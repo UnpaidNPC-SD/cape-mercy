@@ -112,12 +112,17 @@ namespace LampOilIsland
             }
             if (_ps == null && !Build()) return;
             if (cam == null) return;
-            _go.transform.position = cam.position + Vector3.up * BoxHeight;
             int max = Mathf.Clamp(CfgMax.Value, 200, 20000);
             var main = _ps.main; main.maxParticles = max;
             var em = _ps.emission; em.rateOverTime = _blend * max / LifeS;
             Vector3 wind = Wind.currentWind;
             float drift = CfgForce.Value >= 3 ? 0.7f : 0.5f; // wind units -> m/s sideways (was 0.12 / 0.3: flakes crawled)
+            // Flakes are born in a thin plane BoxHeight above the camera and drift downwind while they fall. Shift the plane
+            // upwind by exactly that drift, so the snow reaching the camera's height is centred on the camera (without it the
+            // upwind half of the sky was empty and the snow looked like it blew over from one side).
+            float fallT = BoxHeight / FallSpeed;
+            Vector3 shift = new Vector3(Mathf.Clamp(wind.x * drift, -25f, 25f), 0f, Mathf.Clamp(wind.z * drift, -25f, 25f)) * fallT;
+            _go.transform.position = cam.position + Vector3.up * BoxHeight - shift;
             var vel = _ps.velocityOverLifetime;
             vel.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -25f, 25f));
             vel.y = new ParticleSystem.MinMaxCurve(-FallSpeed);
@@ -158,7 +163,7 @@ namespace LampOilIsland
             main.loop = true; main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = LifeS; main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 0.9f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.45f);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.25f), new Color(1f, 1f, 1f, 0.5f));
             main.gravityModifier = 0f;
             var sp = _big.shape;
@@ -212,7 +217,7 @@ namespace LampOilIsland
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
                 main.startLifetime = LifeS;
                 main.startSpeed = 0f;
-                main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.5f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.09f, 0.2f);
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.45f), new Color(1f, 1f, 1f, 0.9f));
                 main.gravityModifier = 0f;
                 var sp = _ps.shape;
