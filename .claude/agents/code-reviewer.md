@@ -8,7 +8,7 @@ hooks:
     - matcher: Bash
       hooks:
         - type: command
-          command: "powershell -NoProfile -ExecutionPolicy Bypass -File \"%CLAUDE_PROJECT_DIR%\\.claude\\hooks\\reviewer-guard.ps1\""
+          command: "powershell -NoProfile -ExecutionPolicy Bypass -Command '& (Join-Path $env:CLAUDE_PROJECT_DIR \".claude/hooks/reviewer-guard.ps1\"); exit $LASTEXITCODE'"
 ---
 Review `git diff main...HEAD` plus uncommitted changes. Check: (1) correctness (C# 7.3, net472, Unity); (2) every changed file is owned by the thread's area
 in .claude/ownership.json; (3) CLAUDE.md working rules (BuildingRules thresholds, effects only via the Effects thread, no global wind/fog/rain, items 820-825);

@@ -8,7 +8,7 @@ hooks:
     - matcher: "Edit|Write"
       hooks:
         - type: command
-          command: "powershell -NoProfile -ExecutionPolicy Bypass -File \"%CLAUDE_PROJECT_DIR%\\.claude\\hooks\\doc-guard.ps1\""
+          command: "powershell -NoProfile -ExecutionPolicy Bypass -Command '& (Join-Path $env:CLAUDE_PROJECT_DIR \".claude/hooks/doc-guard.ps1\"); exit $LASTEXITCODE'"
 ---
 Edit only the one topic file you are given. Current state and pitfalls only, no progress logs (history = git commit messages), English.
 Never edit CLAUDE.md, docs/roadmap.md, docs/sailwind-internals.md, docs/config.md, docs/code-map.md. Reply in 3 lines: file, what changed.
