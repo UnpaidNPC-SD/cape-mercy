@@ -42,3 +42,6 @@
 - GenerateMissions skips a destination unless market.knownPrices[dest.portIndex] is non-null AND approved. A new port knows
   none: CapeMercyPort.SeedReports feeds ReceivePriceReports from every Aestrin market (daily, first time at load).
 - The day log line shows "destination price reports N/M" and the stock: N should be M, stock should grow.
+
+## Island economy table (step 2, to be tuned after play)
+`CapeMercyPort.Economy` holds slot, per day (+made / -used) and new-game start stock. Export: lamp oil (slot 45, config), trout 5, north fish 6 (+4/day, start 25). Import (negative, start -10..-20 = high price): lumber 53, logs 54, iron 56, fruit 13-17, grain 21, rice 22, cheese 18, beer/wine/rum, tea/coffee, salt, leather, wool, tools, nails, medicine. Config `[Port] ExportMultiplier` / `ImportMultiplier` scale the rates. Saves restore the stored stock, so use a NEW save to see the start stock.

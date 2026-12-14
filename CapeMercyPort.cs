@@ -27,7 +27,7 @@ namespace LampOilIsland
         private static readonly Vector3 DockLocal = new Vector3(-112f, 0f, 128f);
 
         internal static ConfigEntry<bool> CfgOn;
-        internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn, CfgLedgerSpread;
+        internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn, CfgLedgerSpread, CfgMadeMult, CfgUsedMult;
         internal static ConfigEntry<bool> CfgGameLedger, CfgMissions;
         internal static ConfigEntry<int> CfgMissionWarehouse;
 
@@ -46,6 +46,8 @@ namespace LampOilIsland
         {
             CfgOn = cfg.Bind("Port", "Enabled", true, "Cape Mercy's port and market (needs the Custom Island API).");
             CfgOilMade = cfg.Bind("Port", "LampOilProduction", 3f, "How many lamp oil barrels the market produces (in game units, like the other ports).");
+            CfgMadeMult = cfg.Bind("Port", "ExportMultiplier", 1f, new ConfigDescription("Multiplier on what the island makes per day (trout, north fish).", new AcceptableValueRange<float>(0f, 5f)));
+            CfgUsedMult = cfg.Bind("Port", "ImportMultiplier", 1f, new ConfigDescription("Multiplier on what the island uses per day (logs, lumber, iron, fruit, ...).", new AcceptableValueRange<float>(0f, 5f)));
             CfgOilStart = cfg.Bind("Port", "LampOilStartingStock", 30f, "Number of barrels in stock in a new game.");
             CfgDockY = cfg.Bind("Port", "DockHeight", 1.15f, "Height of the warehouse area's floor above the water (the top of the ice strip).");
             CfgGameLedger = cfg.Bind("Port", "GameLedger", true,
@@ -360,10 +362,56 @@ namespace LampOilIsland
                         + ", max goods " + GetField(office, "maxGoodsPerMission") + "); destinations: " + names + ".");
         }
 
+        // The island's economy: good slot, made (+) or used (-) per day, stock in a new game. Negative stock = shortage =
+        // high price, so the player sells imports here at a premium; positive stock = cheap exports. First guesses, tune
+        // after play. Slots from the game's goods list (see the "Goods list order" log line); 45 is our lamp oil.
+        private static readonly float[][] Economy =
+        {
+            //          slot, per day, start stock
+            new float[] { 5,  4f,  25f },   // trout (export)
+            new float[] { 6,  4f,  25f },   // north fish (export)
+            new float[] { 53, -1.5f, -20f }, // lumber
+            new float[] { 54, -1.5f, -20f }, // logs
+            new float[] { 56, -1f, -15f },  // iron
+            new float[] { 13, -0.5f, -12f }, // dates
+            new float[] { 14, -0.5f, -12f }, // coconuts
+            new float[] { 15, -0.5f, -12f }, // bananas
+            new float[] { 16, -0.5f, -12f }, // oranges
+            new float[] { 17, -0.5f, -12f }, // apples
+            new float[] { 21, -0.7f, -15f }, // grain
+            new float[] { 22, -0.5f, -10f }, // rice
+            new float[] { 18, -0.5f, -10f }, // cheese
+            new float[] { 8,  -0.4f, -10f }, // beer
+            new float[] { 11, -0.3f, -10f }, // wine
+            new float[] { 12, -0.3f, -10f }, // rum
+            new float[] { 35, -0.3f, -10f }, // tea
+            new float[] { 36, -0.3f, -10f }, // coffee
+            new float[] { 46, -0.4f, -10f }, // salt
+            new float[] { 30, -0.3f, -10f }, // leather
+            new float[] { 32, -0.3f, -10f }, // wool
+            new float[] { 51, -0.4f, -10f }, // tools
+            new float[] { 52, -0.4f, -10f }, // nails
+            new float[] { 42, -0.3f, -10f }, // medicine
+        };
+
         private static void SetProduction()
         {
             if (_market == null || _market.production == null || _market.production.Length <= Plugin.BarrelGoodIndex) return;
             _market.production[Plugin.BarrelGoodIndex] = CfgOilMade.Value;
+            foreach (float[] e in Economy)
+            {
+                int g = (int)e[0];
+                if (g < _market.production.Length) _market.production[g] = e[1] * (e[1] > 0 ? CfgMadeMult.Value : CfgUsedMult.Value);
+            }
+        }
+
+        private static void StartStock(float[] sup)
+        {
+            foreach (float[] e in Economy)
+            {
+                int g = (int)e[0];
+                if (g < sup.Length) sup[g] = e[2];
+            }
         }
 
         // the other markets' price report lists must reach our slot too
@@ -717,6 +765,7 @@ namespace LampOilIsland
             }
             else
             {
+                StartStock(sup);
                 sup[Plugin.BarrelGoodIndex] = CfgOilStart.Value;
                 how = "new start";
             }
