@@ -73,7 +73,7 @@ namespace LampOilIsland
         private static ParticleSystem _ps, _big;
         private static float _blend;
         private static bool _failed;
-        private const float LifeS = 24f, BoxSide = 120f, BoxHeight = 35f;
+        private const float LifeS = 16f, BoxSide = 120f, BoxHeight = 32f, FallSpeed = 2.2f, BigFall = 2.0f;
 
         private static float Target()
         {
@@ -117,14 +117,14 @@ namespace LampOilIsland
             var main = _ps.main; main.maxParticles = max;
             var em = _ps.emission; em.rateOverTime = _blend * max / LifeS;
             Vector3 wind = Wind.currentWind;
-            float drift = CfgForce.Value >= 3 ? 0.3f : 0.12f;
+            float drift = CfgForce.Value >= 3 ? 0.7f : 0.5f; // wind units -> m/s sideways (was 0.12 / 0.3: flakes crawled)
             var vel = _ps.velocityOverLifetime;
-            vel.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -6f, 6f));
-            vel.y = new ParticleSystem.MinMaxCurve(-1.4f);
-            vel.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -6f, 6f));
+            vel.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -25f, 25f));
+            vel.y = new ParticleSystem.MinMaxCurve(-FallSpeed);
+            vel.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -25f, 25f));
             float night = NightShade();
             var m2 = _ps.main; m2.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(night, night, night, 0.12f), new Color(night, night, night, 0.30f));
+                new Color(night, night, night, 0.45f), new Color(night, night, night, 0.9f));
             if (!_ps.isEmitting) _ps.Play(true);
             if (_big != null)
             {
@@ -132,8 +132,8 @@ namespace LampOilIsland
                 var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12);
                 var be = _big.emission; be.rateOverTime = bl ? _blend * max / 12f / LifeS : 0f;
                 var bv = _big.velocityOverLifetime;
-                bv.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -6f, 6f));
-                bv.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -6f, 6f));
+                bv.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -25f, 25f));
+                bv.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -25f, 25f));
                 if (!_big.isEmitting) _big.Play(true);
             }
         }
@@ -158,20 +158,38 @@ namespace LampOilIsland
             main.loop = true; main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = LifeS; main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.4f, 0.6f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.08f), new Color(1f, 1f, 1f, 0.18f));
+            main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 0.9f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.25f), new Color(1f, 1f, 1f, 0.5f));
             main.gravityModifier = 0f;
             var sp = _big.shape;
             sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, 1f, BoxSide);
             var vel = _big.velocityOverLifetime;
             vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-1.0f); vel.z = new ParticleSystem.MinMaxCurve(0f);
+            vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-BigFall); vel.z = new ParticleSystem.MinMaxCurve(0f);
             var noise = _big.noise;
             noise.enabled = true; noise.strength = 0.8f; noise.frequency = 0.22f; noise.quality = ParticleSystemNoiseQuality.Low;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = mat; r.renderMode = ParticleSystemRenderMode.Billboard;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             r.minParticleSize = 0.003f;
+        }
+
+        // Soft-edged solid disc: the lighthouse glow texture is a gaussian, so a flake showed only a faint tiny core.
+        private static Texture2D FlakeTexture()
+        {
+            const int N = 64;
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - d) / 0.4f));
+                    px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "cape mercy flake", wrapMode = TextureWrapMode.Clamp };
+            t.SetPixels32(px); t.Apply(true, false);
+            return t;
         }
 
         private static bool Build()
@@ -182,7 +200,7 @@ namespace LampOilIsland
                 foreach (string n in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "Mobile/Particles/Alpha Blended", "Sprites/Default" })
                 { sh = Shader.Find(n); if (sh != null) break; }
                 if (sh == null) { _failed = true; Plugin.NoteOnce("Snowfall: no particle shader found, no flakes"); return false; }
-                var mat = new Material(sh) { name = "cape mercy snowflake", mainTexture = Lighthouse.GlowTexture() };
+                var mat = new Material(sh) { name = "cape mercy snowflake", mainTexture = FlakeTexture() };
                 if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
                 mat.renderQueue = 3050;
                 _go = new GameObject("cape mercy snowfall");
@@ -194,14 +212,14 @@ namespace LampOilIsland
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
                 main.startLifetime = LifeS;
                 main.startSpeed = 0f;
-                main.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.32f);
-                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.12f), new Color(1f, 1f, 1f, 0.30f));
+                main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.5f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.45f), new Color(1f, 1f, 1f, 0.9f));
                 main.gravityModifier = 0f;
                 var sp = _ps.shape;
                 sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, 1f, BoxSide);
                 var vel = _ps.velocityOverLifetime;
                 vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
-                vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-1.4f); vel.z = new ParticleSystem.MinMaxCurve(0f);
+                vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-FallSpeed); vel.z = new ParticleSystem.MinMaxCurve(0f);
                 var noise = _ps.noise;
                 noise.enabled = true; noise.strength = 0.8f; noise.frequency = 0.22f; noise.quality = ParticleSystemNoiseQuality.Low;
                 var col = _ps.colorOverLifetime;
@@ -231,7 +249,7 @@ namespace LampOilIsland
                    + ", region weather " + (ws != null ? ws.outCurrentWeather + " (lerp " + ws.outCurrentLerp.ToString("0.00") + ")" : "?")
                    + ", player inside " + CapeMercyEnv.PlayerInside()
                    + ", flakes: level " + CfgForce.Value + ", blend " + _blend.ToString("0.00") + ", alive " + (_ps != null ? _ps.particleCount : 0) + "+" + (_big != null ? _big.particleCount : 0)
-                   + ", max " + CfgMax.Value;
+                   + ", max " + CfgMax.Value + ", wind " + Wind.currentWind.magnitude.ToString("0.0") + " (" + Wind.currentWind.x.ToString("0.0") + "," + Wind.currentWind.z.ToString("0.0") + ")";
         }
     }
 }
