@@ -68,7 +68,7 @@ namespace LampOilIsland
                     // grid point + jitter, so they do not stand in rows
                     float x = x0 + (i + 0.15f + 0.7f * Hash(i, j, 1)) * Cell;
                     float z = z0 + (j + 0.15f + 0.7f * Hash(i, j, 2)) * Cell;
-                    if (NearDock(x, z) || Lighthouse.Blocks(x, z) || TradeHouse.BlocksAny(x, z)) continue;
+                    if (NearDock(x, z) || Lighthouse.Blocks(x, z) || Beacon.Blocks(x, z) || TradeHouse.BlocksAny(x, z)) continue;
                     if (TrailPaths.Distance(x, z) < 2.5f) continue;   // Climate thread: no stones on the trodden paths
                     int gi = Mathf.RoundToInt((x - x0) / g), gj = Mathf.RoundToInt((z - z0) / g);
                     if (gi < 0 || gj < 0 || gi >= nx || gj >= nz) continue;

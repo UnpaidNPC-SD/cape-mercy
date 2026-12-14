@@ -559,7 +559,7 @@ namespace LampOilIsland
             }
         }
 
-        private static Mesh QuadMesh()
+        internal static Mesh QuadMesh()
         {
             var mesh = new Mesh { name = "cape mercy lighthouse glow" };
             mesh.SetVertices(new List<Vector3> { new Vector3(-0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(0.5f, -0.5f, 0f) });

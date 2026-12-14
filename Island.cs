@@ -64,6 +64,7 @@ namespace LampOilIsland
             IslandRocks.BindConfig(cfg);
             CapeMercyDock.BindConfig(cfg);
             Lighthouse.BindConfig(cfg);
+            Beacon.BindConfig(cfg);
             TradeHouse.BindConfig(cfg);
             IslandIce.BindConfig(cfg);
             IceFloes.BindConfig(cfg);
@@ -90,6 +91,7 @@ namespace LampOilIsland
                 try { TradeHouse.TickWindows(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lit windows: " + e); }
                 try { TradeHouse.TickLamps(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the oil lamps: " + e); }
             try { Lighthouse.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lighthouse light: " + e); }
+                try { Beacon.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the beacon fires: " + e); }
                 try { CapeMercySfx.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice sounds: " + e); }
                 try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
                 // after the wreck: a wreck built this frame is found with the ice's current move
@@ -615,6 +617,9 @@ namespace LampOilIsland
             {
                 Plugin.Note("ERROR: the ice sheet was not built: " + e);
             }
+            // the channel beacons: after the ice (they stand on its colliders)
+            try { Plugin.Note("Cape Mercy " + Beacon.Build(_root.transform) + "."); }
+            catch (Exception e) { Plugin.Note("ERROR: the beacons were not built: " + e); }
             // the Horror: after the ice (it finds the ice top with a raycast)
             try { Plugin.Note("Cape Mercy " + Wreck.Build(_root.transform) + "."); }
             catch (Exception e) { Plugin.Note("ERROR: the wreck was not built: " + e); }

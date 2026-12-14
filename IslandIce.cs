@@ -159,7 +159,7 @@ namespace LampOilIsland
         }
 
         // half the channel's width: the full width is the set value +- 6 m, changing slowly
-        private static float ChannelHalfWidth(float z)
+        internal static float ChannelHalfWidth(float z)
         {
             return ChannelHalfW + Mathf.Clamp((Fbm(z / 90f, 3.3f) - 0.5f) * 10f, -3f, 3f);
         }
