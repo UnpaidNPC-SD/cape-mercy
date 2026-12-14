@@ -436,6 +436,22 @@ namespace LampOilIsland
                 if (e.Slot < 0 || e.Slot >= _market.production.Length) continue;
                 _market.production[e.Slot] = e.PerDay * (e.PerDay > 0 ? CfgMadeMult.Value : CfgUsedMult.Value);
             }
+            KeepExportsStocked();
+        }
+
+        // Exports never run dry: the game's production scales with the stock, so an empty shelf barely restocks.
+        // Lamp oil and the export fish are kept at least at ExportFloor units.
+        private const float ExportFloor = 10f;
+        private static void KeepExportsStocked()
+        {
+            float[] sup = _market.currentSupply;
+            if (sup == null) return;
+            if (Plugin.BarrelGoodIndex < sup.Length && sup[Plugin.BarrelGoodIndex] < ExportFloor) sup[Plugin.BarrelGoodIndex] = ExportFloor;
+            foreach (EconEntry e in Economy)
+            {
+                if (e.PerDay <= 0f || e.Slot < 0 || e.Slot >= sup.Length) continue;
+                if (sup[e.Slot] < ExportFloor) sup[e.Slot] = ExportFloor;
+            }
         }
 
         private static void StartStock(float[] sup)
