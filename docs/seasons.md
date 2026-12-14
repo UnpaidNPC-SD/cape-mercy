@@ -26,12 +26,12 @@
   the depth, outer edge 3 cm under the ground). RockSnow.cs: IslandRocks calls Reset/Collect/ChunkMade/Finish (4 small hooks);
   when CapeMercySnow.Version changes (new cover written), stones under snow (CoverAt > 0.5) are re-sorted and the changed
   96 m chunks rebuilt one per frame: rock mesh without the buried stones, child "snow" mesh (terrain snow picture, Standard,
-  no shadows, no collider) in the chunk's LODGroup; rock colliders untouched. [Season] RockSnow true, SnowDepthM 0.2,
+  no shadows, no collider) in the chunk's LODGroup; rock colliders untouched. [Season] RockSnow true, depth now dynamic (see DYNAMIC SNOW DEPTH below; was SnowDepthM 0.2),
   RockSnowRing true. Game test (user): the snow on the stones works.
 - NEW (to be tested) Climate step 4, SNOW SURFACE you walk in (user: "the snow stayed a texture, I cannot walk into it"):
   SnowSurface.cs = a second Terrain (same heightmap resolution/size/position, snow layers 2 + 7 of the ground, the game's
   terrain material), NO collider, layer 0 (not 14: Crest depth capture, lighthouse ray), no shadows. Heights = the ground
-  (read fresh each time: houses lower it) + SnowDepthM * cover - 0.25 * (1 - cover) (under the ground below ~45% cover: the
+  (read fresh each time: houses lower it) + Depth() * cover - 0.25 * (1 - cover) (under the ground below ~45% cover: the
   edge thins out). Not over TradeHouse.BlocksAny / Lighthouse.Blocks (cleared yards; no snow through floors; mask cached once).
   Rebuilt (one SetHeights) when CapeMercySnow.Version changes; found lazily via Terrain.activeTerrains. [Season] SnowSurface true.
   Game test (user): works.
@@ -53,7 +53,7 @@
   6 px/m with the house footprints as yards: rajzok\falu_osvenyek.png (one colour per trail) + a text map of the ground codes.
   The preview treats yards as footprint + 0.5 m, the game uses TradeHouse.BlocksAny (a bit wider), so a route can differ a little.
   To change a path: edit its waypoints in TrailPaths.DefaultSpec (the code is the value, Dev.File), rebuild, check falu_osvenyek.png.
-- NEW (to be tested) DYNAMIC SNOW DEPTH + TIMELAPSE (user: winter 60 cm, summer 20 cm, changing in the game): CapeMercySnow.Depth() =
+- DONE, game test OK (user, 2026-12-14) DYNAMIC SNOW DEPTH + TIMELAPSE (user: winter 60 cm, summer 20 cm, changing in the game): CapeMercySnow.Depth() =
   Lerp([Season] SnowDepthSummerM 0.2, SnowDepthWinterM 0.6, snow of the LAST WRITTEN cover); replaces the old fixed SnowDepthM in
   SnowSurface and RockSnow. RockSnow rebuilds the snowy chunks when the depth moved >= 2 cm. TIMELAPSE (Dev.File): [Season] TimelapseKey F8
   starts/stops one year in TimelapseSeconds 120 (a private day offset, the game date is untouched); each game day is logged
