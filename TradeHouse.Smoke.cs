@@ -26,12 +26,29 @@ namespace LampOilIsland
             _cfgSmokeShade = cfg.Bind("Smoke", "Shade", 0.62f, "Grey level of the smoke (0 = black, 1 = white).");
             _cfgSmokeAlpha = cfg.Bind("Smoke", "Opacity", 0.9f, "How thick the smoke looks (0..1).");
             _cfgSmokeWind = cfg.Bind("Smoke", "WindDrift", 0.12f, "How strongly the wind bends the plume (0 = straight up).");
+            // Ribbon style (default): a thin, hand-drawn looking zigzag line like the smoke in The Long Dark
+            _cfgSmokeStyle = Dev.File.Bind("Smoke", "Style", "Ribbon", "Smoke look: Ribbon (thin zigzag line) or Puff (soft grey clouds).");
+            _cfgRibbonRate = Dev.File.Bind("Smoke", "RibbonPerSecond", 0.3f, "How many ribbons leave a chimney every second (they overlap into a loose scribble).");
+            _cfgRibbonLife = Dev.File.Bind("Smoke", "RibbonLifetime", 24f, "Seconds a ribbon lives (with RibbonRise this sets its length).");
+            _cfgRibbonRise = Dev.File.Bind("Smoke", "RibbonRise", 1.2f, "Upward speed of the ribbon in m/s (length = speed x lifetime, about 29 m).");
+            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.1f, "Thickness of the ribbon line in metres.");
+            _cfgRibbonZigzag = Dev.File.Bind("Smoke", "RibbonZigzag", 1.0f, "How wild the zigzag is (0 = nearly straight).");
+            _cfgRibbonWind = Dev.File.Bind("Smoke", "RibbonWindDrift", 0.2f, "Sideways speed = wind x this (the ribbon leans with the wind).");
         }
+
+        private static ConfigEntry<string> _cfgSmokeStyle;
+        private static ConfigEntry<float> _cfgRibbonRate, _cfgRibbonLife, _cfgRibbonRise, _cfgRibbonWidth, _cfgRibbonZigzag, _cfgRibbonWind;
+        private static Material _mRibbon;
 
         // a smoke plume at localPos under parent; null if switched off or no particle shader
         internal static GameObject ChimneySmoke(Transform parent, Vector3 localPos, float size)
         {
             if (_cfgSmokeOn == null || !_cfgSmokeOn.Value) return null;
+            if (_cfgSmokeStyle != null && !string.Equals(_cfgSmokeStyle.Value, "Puff", StringComparison.OrdinalIgnoreCase))
+            {
+                GameObject rb = RibbonSmoke(parent, localPos, size);
+                if (rb != null) return rb;   // no ribbon material: fall back to the puffs
+            }
             Material mat = SmokeMaterial();
             if (mat == null) return null;
             var go = new GameObject("chimney smoke");
@@ -111,6 +128,133 @@ namespace LampOilIsland
             return go;
         }
 
+        // thin zigzag ribbon: a few long-lived invisible particles that each leave a trail (the ribbon);
+        // strong noise + a long minimum vertex distance make the trail an angular, pencil-drawn line
+        private static GameObject RibbonSmoke(Transform parent, Vector3 localPos, float size)
+        {
+            Material mat = RibbonMaterial();
+            if (mat == null) return null;
+            var go = new GameObject("chimney smoke ribbon");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.rotation = Quaternion.identity;
+            go.SetActive(false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            float life = Mathf.Max(4f, _cfgRibbonLife.Value);
+            float rise = Mathf.Max(0.2f, _cfgRibbonRise.Value);
+            float zig = Mathf.Max(0f, _cfgRibbonZigzag.Value);
+
+            var main = ps.main;
+            main.duration = 10f;
+            main.loop = true;
+            main.prewarm = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.9f, life);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(rise * 0.85f, rise);
+            main.startSize = Mathf.Max(0.01f, _cfgRibbonWidth.Value);     // the trail width follows the particle size
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.86f, 0.68f, 1f), new Color(1f, 0.80f, 0.62f, 1f));
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.maxParticles = 40;
+            main.gravityModifier = 0f;
+
+            var em = ps.emission;
+            em.rateOverTime = Mathf.Max(0.05f, _cfgRibbonRate.Value);
+
+            var sh = ps.shape;
+            sh.shapeType = ParticleSystemShapeType.Cone;
+            sh.angle = 3f;
+            sh.radius = Mathf.Max(0.2f, size) * 0.08f;
+            sh.rotation = new Vector3(-90f, 0f, 0f);
+
+            // fade in at the chimney, fade out before the end of life
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var lg = new Gradient();
+            lg.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                       new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.04f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            col.color = new ParticleSystem.MinMaxGradient(lg);
+
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 1.4f * zig;
+            noise.frequency = 0.55f;
+            noise.scrollSpeed = 0.35f;
+            noise.damping = true;
+            noise.octaveCount = 2;
+            noise.quality = ParticleSystemNoiseQuality.Medium;
+
+            // the wind pushes at a steady speed (SmokeWind updates it); world space so it matches the game's wind
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(0f);
+            vel.y = new ParticleSystem.MinMaxCurve(0f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f);
+
+            var tr = ps.trails;
+            tr.enabled = true;
+            tr.mode = ParticleSystemTrailMode.PerParticle;
+            tr.ratio = 1f;
+            tr.lifetime = new ParticleSystem.MinMaxCurve(1f);            // the trail spans the particle's whole life
+            tr.minVertexDistance = 1.0f;                                  // ~1 m straight pieces = the angular look
+            tr.worldSpace = false;
+            tr.dieWithParticles = true;
+            tr.textureMode = ParticleSystemTrailTextureMode.Stretch;
+            tr.sizeAffectsWidth = true;
+            tr.sizeAffectsLifetime = false;
+            tr.inheritParticleColor = true;
+            tr.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0.9f)));
+            var tg = new Gradient();
+            float a = Mathf.Clamp01(_cfgSmokeAlpha.Value);
+            tg.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                       new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(a * 0.85f, 0.12f), new GradientAlphaKey(a, 1f) });
+            tr.colorOverTrail = new ParticleSystem.MinMaxGradient(tg);   // 0 = the head (thin, transparent), 1 = the chimney end
+
+            var pr = go.GetComponent<ParticleSystemRenderer>();
+            pr.renderMode = ParticleSystemRenderMode.None;               // only the trails are drawn
+            pr.sharedMaterial = mat;
+            pr.trailMaterial = mat;
+            pr.shadowCastingMode = ShadowCastingMode.Off;
+            pr.receiveShadows = false;
+            pr.sortingFudge = 10f;
+
+            var sw = go.AddComponent<SmokeWind>();
+            sw.ribbon = true;
+            sw.drift = _cfgRibbonWind.Value;
+            go.SetActive(true);
+            ps.Play(true);
+            return go;
+        }
+
+        private static Material RibbonMaterial()
+        {
+            if (_mRibbon != null) return _mRibbon;
+            Shader sh = Shader.Find("Legacy Shaders/Particles/Alpha Blended") ?? Shader.Find("Particles/Alpha Blended")
+                        ?? Shader.Find("Legacy Shaders/Particles/Alpha Blended Premultiply");
+            if (sh == null) { Plugin.NoteOnce("Cape Mercy smoke: no particle shader found, no smoke"); return null; }
+            _mRibbon = new Material(sh) { name = "cape mercy chimney smoke ribbon", mainTexture = RibbonTexture(), renderQueue = 3050 };
+            if (_mRibbon.HasProperty("_TintColor")) _mRibbon.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+            return _mRibbon;
+        }
+
+        // across the ribbon (v): a firm core with a slightly soft edge; along it (u) the same everywhere (white)
+        private static Texture2D RibbonTexture()
+        {
+            const int W = 4, H = 32;
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            {
+                float v = Mathf.Abs((y + 0.5f) / H * 2f - 1f);
+                float e = Mathf.Clamp01((1f - v) / 0.45f);
+                float al = e * e * (3f - 2f * e);
+                for (int x = 0; x < W; x++) px[y * W + x] = new Color32(255, 255, 255, (byte)(al * 255f));
+            }
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "cape mercy smoke ribbon", wrapMode = TextureWrapMode.Clamp };
+            t.SetPixels32(px); t.Apply(true, false);
+            return t;
+        }
+
         private static Material SmokeMaterial()
         {
             if (_mSmoke != null) return _mSmoke;
@@ -147,6 +291,7 @@ namespace LampOilIsland
         private sealed class SmokeWind : MonoBehaviour
         {
             public float drift = 0.12f;
+            public bool ribbon;
             private static FieldInfo _f; private static PropertyInfo _p; private static bool _looked;
             private ParticleSystem _ps;
             private float _next;
@@ -158,6 +303,14 @@ namespace LampOilIsland
                 if (Time.time < _next || _ps == null) return;
                 _next = Time.time + 0.5f;
                 Vector3 w = ReadWind() * drift;
+                if (ribbon)
+                {
+                    w = Vector3.ClampMagnitude(w, 3f);           // steady sideways speed (a force would run away over a 24 s life)
+                    var v = _ps.velocityOverLifetime;
+                    v.x = new ParticleSystem.MinMaxCurve(w.x);
+                    v.z = new ParticleSystem.MinMaxCurve(w.z);
+                    return;
+                }
                 var f = _ps.forceOverLifetime;
                 f.x = new ParticleSystem.MinMaxCurve(w.x);
                 f.z = new ParticleSystem.MinMaxCurve(w.z);

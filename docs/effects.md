@@ -26,6 +26,15 @@
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key). User screenshot: the dock lanterns hung 9 cm outside the game's hook ring -> PostHook moves the hook 0.09 m towards the post (RingInset in TradeHouse.Lamps.cs).
 
+## Chimney smoke ribbon (TradeHouse.Smoke.cs, 2026-12-14, NEW, to be tested)
+- Default look = RIBBON (like The Long Dark): ChimneySmoke() -> RibbonSmoke(): few invisible particles (renderMode None) with a
+  trail each (trails module, ~1 m min vertex distance + strong noise = angular pencil-line zigzag), warm cream colour, fades in at
+  the chimney / out at the end of life. Wind = velocityOverLifetime (steady sideways speed, SmokeWind.ribbon), not a force.
+- Dev.File keys [Smoke]: Style (Ribbon|Puff; Puff = old grey clouds), RibbonPerSecond 0.3, RibbonLifetime 24, RibbonRise 1.2
+  (length ~29 m), RibbonWidth 0.1, RibbonZigzag 1, RibbonWindDrift 0.2. Opacity (old key) also scales the ribbon.
+- Check in game: ribbon visible (trail with renderMode None), width at distance, no sharp pop when wind changes, looks odd at night
+  (unlit cream colour, no day/night dimming yet).
+
 ## Ice sounds (CapeMercySfx.cs, 2026-12-13, NEW, to be tested)
 - Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). Files in
   CapeMercy\sfx (copied by the build, read with UnityWebRequest; every file of a folder is loaded, ogg/mp3/wav):
