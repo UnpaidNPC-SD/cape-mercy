@@ -363,55 +363,87 @@ namespace LampOilIsland
                         + ", max goods " + GetField(office, "maxGoodsPerMission") + "); destinations: " + names + ".");
         }
 
-        // The island's economy: good slot, made (+) or used (-) per day, stock in a new game. Negative stock = shortage =
-        // high price, so the player sells imports here at a premium; positive stock = cheap exports. First guesses, tune
-        // after play. Slots from the game's goods list (see the "Goods list order" log line); 45 is our lamp oil.
-        private static readonly float[][] Economy =
+        // The island's economy: good name, made (+) or used (-) per day, stock in a new game. Negative stock = shortage
+        // = high price, so the player sells imports here at a premium; positive stock = cheap exports. First guesses,
+        // tune after play. Matched by the game's good NAME, never by a fixed number (the numbers differ from the trade
+        // book's list order). Slot is filled in by ResolveSlots() on first use. 45 is our lamp oil (Plugin.BarrelGoodIndex).
+        private sealed class EconEntry
         {
-            //          slot, per day, start stock
-            new float[] { 5,  4f,  25f },   // trout (export)
-            new float[] { 6,  4f,  25f },   // north fish (export)
-            new float[] { 53, -1.5f, -20f }, // lumber
-            new float[] { 54, -1.5f, -20f }, // logs
-            new float[] { 56, -1f, -15f },  // iron
-            new float[] { 13, -0.5f, -12f }, // dates
-            new float[] { 14, -0.5f, -12f }, // coconuts
-            new float[] { 15, -0.5f, -12f }, // bananas
-            new float[] { 16, -0.5f, -12f }, // oranges
-            new float[] { 17, -0.5f, -12f }, // apples
-            new float[] { 21, -0.7f, -15f }, // grain
-            new float[] { 22, -0.5f, -10f }, // rice
-            new float[] { 18, -0.5f, -10f }, // cheese
-            new float[] { 8,  -0.4f, -10f }, // beer
-            new float[] { 11, -0.3f, -10f }, // wine
-            new float[] { 12, -0.3f, -10f }, // rum
-            new float[] { 35, -0.3f, -10f }, // tea
-            new float[] { 36, -0.3f, -10f }, // coffee
-            new float[] { 46, -0.4f, -10f }, // salt
-            new float[] { 30, -0.3f, -10f }, // leather
-            new float[] { 32, -0.3f, -10f }, // wool
-            new float[] { 51, -0.4f, -10f }, // tools
-            new float[] { 52, -0.4f, -10f }, // nails
-            new float[] { 42, -0.3f, -10f }, // medicine
+            public string Name; public float PerDay; public float Start; public int Slot = -1;
+            public EconEntry(string name, float perDay, float start) { Name = name; PerDay = perDay; Start = start; }
+        }
+
+        private static readonly EconEntry[] Economy =
+        {
+            new EconEntry("trout",       4f,    25f),   // export
+            new EconEntry("north fish",  4f,    25f),   // export
+            new EconEntry("lumber",     -1.5f, -20f),   // import
+            new EconEntry("logs",       -1.5f, -20f),
+            new EconEntry("iron",       -1f,   -15f),
+            new EconEntry("dates",      -0.5f, -12f),
+            new EconEntry("coconuts",   -0.5f, -12f),
+            new EconEntry("bananas",    -0.5f, -12f),
+            new EconEntry("oranges",    -0.5f, -12f),
+            new EconEntry("apples",     -0.5f, -12f),
+            new EconEntry("grain",      -0.7f, -15f),
+            new EconEntry("rice",       -0.5f, -10f),
+            new EconEntry("cheese",     -0.5f, -10f),
+            new EconEntry("beer",       -0.4f, -10f),
+            new EconEntry("wine",       -0.3f, -10f),
+            new EconEntry("rum",        -0.3f, -10f),
+            new EconEntry("tea",        -0.3f, -10f),
+            new EconEntry("coffee",     -0.3f, -10f),
+            new EconEntry("salt",       -0.4f, -10f),
+            new EconEntry("leather",    -0.3f, -10f),
+            new EconEntry("wool",       -0.3f, -10f),
+            new EconEntry("tools",      -0.4f, -10f),
+            new EconEntry("nails",      -0.4f, -10f),
+            new EconEntry("medicine",   -0.3f, -10f),
         };
+
+        private static bool _slotsResolved;
+
+        // Finds each table name among the game's goods: good index g -> PrefabsDirectory.GetGood(g).name. Runs once.
+        private static void ResolveSlots(int count)
+        {
+            if (_slotsResolved) return;
+            var found = new Dictionary<string, int>();
+            for (int g = 0; g < count; g++)
+            {
+                ShipItem it = null;
+                try { it = PrefabsDirectory.instance.GetGood(g); } catch (Exception) { }
+                if (it != null && !found.ContainsKey(it.name)) found[it.name] = g;
+            }
+            var bad = new StringBuilder();
+            foreach (EconEntry e in Economy)
+            {
+                int g;
+                if (found.TryGetValue(e.Name, out g)) e.Slot = g;
+                else bad.Append(" NOT FOUND: ").Append(e.Name).Append(';');
+                Plugin.Note("Economy good '" + e.Name + "' -> good index " + e.Slot);
+            }
+            if (bad.Length > 0) Plugin.Note("Economy ERROR:" + bad);
+            _slotsResolved = true;
+        }
 
         private static void SetProduction()
         {
             if (_market == null || _market.production == null || _market.production.Length <= Plugin.BarrelGoodIndex) return;
+            ResolveSlots(_market.production.Length);
             _market.production[Plugin.BarrelGoodIndex] = CfgOilMade.Value;
-            foreach (float[] e in Economy)
+            foreach (EconEntry e in Economy)
             {
-                int g = (int)e[0];
-                if (g < _market.production.Length) _market.production[g] = e[1] * (e[1] > 0 ? CfgMadeMult.Value : CfgUsedMult.Value);
+                if (e.Slot < 0 || e.Slot >= _market.production.Length) continue;
+                _market.production[e.Slot] = e.PerDay * (e.PerDay > 0 ? CfgMadeMult.Value : CfgUsedMult.Value);
             }
         }
 
         private static void StartStock(float[] sup)
         {
-            foreach (float[] e in Economy)
+            ResolveSlots(sup.Length);
+            foreach (EconEntry e in Economy)
             {
-                int g = (int)e[0];
-                if (g < sup.Length) sup[g] = e[2];
+                if (e.Slot >= 0 && e.Slot < sup.Length) sup[e.Slot] = e.Start;
             }
         }
 
