@@ -590,7 +590,7 @@ namespace LampOilIsland
             // --- expedition cargo in the hold (pickable items)
             try
             {
-                if (_cfgCargo.Value) notes.Add(WreckCargo.Build(_wreck.transform, frame.transform, x, z, _cfgHeading.Value, _cfgCargoMax.Value));
+                if (_cfgCargo.Value) notes.Add(WreckCargo.Build(_wreck.transform, frame.transform, x, z, _cfgHeading.Value, 0));   // 0 items: the crates are off until the save-reload duplication is fixed (the plank floor is still laid)
             }
             catch (Exception ce) { notes.Add("cargo ERROR: " + ce.Message); }
 
