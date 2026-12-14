@@ -69,15 +69,14 @@
   zones). Compiles; NOT seen in the game yet - if crabs/fish look wrong: [MarketHall] KingCrabScale, [FishHouse] BasketFloor.
 - INN FITTINGS (TradeHouse.InnProps.cs, called from BuildInn after BuildModel; [Inn] Props true; independent of [Buildings] Furniture).
   Layout, house frame (InnPlan.cs; hall x -4.4..4.65, z -4.3..4.3; kitchen corner x 2.9..4.65, z < -0.4 closed):
-  - BAR at the user's F9 (house 3.4, 1.85): L of panelled counters, top 1.0, on the east wall. Main run x 2.2..4.65,
-    z 1.575..2.225; return leg x 2.2..2.85 back to z 0.6. The keeper's pocket (x 2.85..4.65, z -0.4..1.575) is entered through
-    the 1 m gap between the leg and the corner wall.
-  - Two serving boards on the top are EMPTY sale slots for the Economy thread: FOOD 5 slots (guest side), DRINK 4 slots.
+  - BAR: ONE straight counter (user: not an L), top 1.0, along z at x 2.6..3.25, z 0.6..4.3 = from the front (entrance) wall to a
+    1 m gap beside the kitchen corner wall. Keeper's pocket east of it (x 3.25..4.65), entered through the gap (z -0.4..0.6).
+  - Two serving boards on the top are EMPTY sale slots for the Economy thread: FOOD 5 slots (guest side, along z), DRINK 4 slots.
   - Anchors (house frame; InnToIsland() gives island-local): InnFoodSlotLocal(0..4), InnDrinkSlotLocal(0..3), InnKeeperLocal,
     InnFireLocal (middle of the empty firebox). Suggested goods: InnFoodGoods (bread, bun, crab cakes, north fish (m), cheese),
     InnDrinkGoods (honey beer x2, wine, water bottle). Rice beer was dropped by the user.
   - Game props: stove_small_m behind the bar (back to the corner wall; nothing on top); mug metal ONLY; back-bar cabinet and
-    two shelves on the east wall; barrel beer on the guests' side with mugs; 2 x table m large with 4 chair m large 2 each;
+    two shelves on the east wall; barrel beer in the keeper's pocket (front end) with mugs; 2 x table m large with 4 chair m large 2 each;
     table m small with 2 chairs; clock m on the guest wall between the doors (z -0.35, y 1.55); lantern m big (unlit) on the leg.
   - FIREPLACE on the hall's back wall (house x -1.0, the user's second F9): hollow firebox (stone floor, iron back plate),
     hood, breast with chimney. [Inn] Fireplace true. The firebox is empty; the fire itself belongs to the Effects thread.
