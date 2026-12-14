@@ -55,6 +55,10 @@ namespace LampOilIsland
         internal static string ClimateSeason { get; private set; } = "";
         internal static int YearLength { get; private set; } = 92;
         internal static string Source { get; private set; } = "own";
+        /// <summary>Continuous day count (game day + test offset + timelapse + time of day / 24).</summary>
+        internal static float AbsDay { get; private set; }
+        /// <summary>Day of the year, 0..YearLength (continuous).</summary>
+        internal static float DayOfYear { get; private set; }
 
         private static bool _climateChecked;
         private static ConfigEntry<int> _climateDays;
@@ -83,6 +87,7 @@ namespace LampOilIsland
                 "For testing: how many real seconds one year takes in the timelapse (10..1200).");
             CapeMercySnow.BindConfig(Dev.File);
             CapeMercySnowfall.BindConfig(Dev.File);
+            CapeMercyWeather.BindConfig(Dev.File);
         }
 
         internal static void Tick()
@@ -92,9 +97,15 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal snow: " + e); }
             try { CapeMercySnowfall.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the snowfall: " + e); }
+            try { CapeMercyWeather.Tick(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the local weather: " + e); }
             if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
             {
-                try { Update(); Plugin.Note("Season (key): " + Describe()); Plugin.Note("Snowfall (key): " + CapeMercySnowfall.Describe()); }
+                try
+                {
+                    Update(); Plugin.Note("Season (key): " + Describe()); Plugin.Note("Snowfall (key): " + CapeMercySnowfall.Describe());
+                    CapeMercyWeather.Update(); Plugin.Note("Weather (key): " + CapeMercyWeather.Describe());
+                }
                 catch (Exception e) { Plugin.NoteOnce("ERROR in the season clock: " + e); }
             }
             if (CfgLapseKey.Value != KeyCode.None && Input.GetKeyDown(CfgLapseKey.Value))
@@ -118,7 +129,7 @@ namespace LampOilIsland
                     if (ld != _lapseLogDay)
                     {
                         _lapseLogDay = ld;
-                        Plugin.Note("TIMELAPSE day +" + ld + ": " + Describe() + ", depth " + (CapeMercySnow.Depth() * 100f).ToString("0") + " cm");
+                        Plugin.Note("TIMELAPSE day +" + ld + ": " + Describe() + ", depth " + (CapeMercySnow.Depth() * 100f).ToString("0") + " cm, " + CapeMercyWeather.Short());
                     }
                     if (_lapseLeft <= 0f) { _lapse = false; _lapseDays = 0f; Plugin.Note("TIMELAPSE finished (back to the game's date)."); }
                 }
@@ -152,7 +163,9 @@ namespace LampOilIsland
         {
             YearLength = ReadYearLength();
             float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
-            float d = Mod((GameState.day + CfgDayOffset.Value) + _lapseDays + Mathf.Clamp(hour, 0f, 24f) / 24f, YearLength);
+            AbsDay = (GameState.day + CfgDayOffset.Value) + _lapseDays + Mathf.Clamp(hour, 0f, 24f) / 24f;
+            float d = Mod(AbsDay, YearLength);
+            DayOfYear = d;
 
             int season; float progress, seasonLen; int seasonDay;
             Locate(d, YearLength, out season, out progress, out seasonLen, out seasonDay);

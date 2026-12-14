@@ -174,5 +174,40 @@ Pitfalls:
 - Night shade is 0.5 at night, 1.0 by day (5-7 h dawn, 17-19 h dusk), applied to start colour each frame.
 - BetterStorm Gentle Snow is blocked inside our region by BetterStormQuarantine; the BetterStorm reference in
   BetterStorm.dll constants: 20000 flakes, 150 m radius, 50 m high, 30 s life, 0.15-0.30 m, FallSpeed 1.25, drift 0.12 x wind.
-Still open (in this order): step 3 (fog/sky/sea tint, mute the game's rain inside the region, wind hush sound),
-step 4 (natural trigger from region weather and season, NaturalSnowfall on), step 5 (flurries, snow-cover bonus).
+Superseded by the LOCAL WEATHER LAYER plan below (steps 3-5 are folded into it).
+
+## LOCAL WEATHER LAYER (plan v2, user approved 2026-12-15; file CapeMercyWeather.cs)
+Why: the old plan knew only the season number (Snow 0..1, one 0.3 threshold), three fixed snow levels, fog by season only,
+and nothing happened without rain. Rule stays: the GAME decides WHEN it rains, we decide WHAT it looks / sounds like,
+only inside RegionRadiusM, visual + audio only (no global wind / fog / rain, no items 820-825, gameplay rain untouched).
+
+Game facts (read by reflection, 2026-12-15):
+- There is NO rain chance table. Precipitation comes from WanderingStorm objects drifting across the world; WeatherStorms
+  picks the nearest storm and its distance (cloudyBorder, rainBorder) gives outCurrentWeather + outCurrentLerp.
+  Region only holds clear/cloudy/rain/storm WeatherSets + VolufogSets, stormRange, stormCount, windChaos.
+  => "Tune our region's rain chance" is NOT possible locally (storms are global objects): dropped.
+- Weather.finalParticles (WeatherParticlesSettings: rainDensity, cloudDensity, cloudColor) = the blended result at the player.
+  Weather has rain / outerRain / rainSplash ParticleSystems (to mute locally later) and debugOverrideSet (possible local
+  cloud look later: only with rainDensity 0, never removing real rain).
+- Wind.currentWind (static Vector3), Wind.instance.outCurrentMagnitude.
+
+Model:
+1. Temperature T (deg C) = seasonal cosine (coldest mid-winter, WinterMeanC -14 .. SummerMeanC +6; crosses 0 C exactly in
+   the thaw / freeze-up halves, so it agrees with the snow cover) + daily swing (min 03 h, max 15 h; +-DailySwingC 4 when
+   clear, x0.25 under rain / storm) + front offset (smooth value noise over days, node every FrontDays 2.5, +-FrontAmpC 6,
+   deterministic from the day number: same weather after a reload, nothing saved).
+2. Precipitation kind from T, smooth: snow below SnowBelowC -1, mixed (wet snow / sleet) up to RainAboveC +2, rain above.
+   SnowFraction 0..1 drives the look; intensity = the game's continuous rain density (not 3 fixed levels) + squall noise.
+3. Situations (flags, each later gets its look): SeaSmoke (T <= -12, wind < 10), ThawFog (|T| < 2, wind < 6, not clear),
+   Whiteout (snowing, storm, wind >= 15), BlowingSnow (cover > 0.5, T < -2, wind >= 15, any weather), DiamondDust
+   (T <= -18, clear, wind < 4, 04-11 h).
+4. Cover feedback: snowfall adds a decaying bonus, rain / thaw subtracts (optional, last).
+5. Audio: hush while snowing, howl with wind in a whiteout; the game's rain loop muted inside the region.
+
+Build order (each: build-check, commit, deploy, user test with F7 / F8):
+1. CapeMercyWeather: T model + kind + flags in the F7 report and a log line when the kind / flags change. No visuals. [BUILT]
+2. Snowfall driven by the model (kind, continuous intensity, squalls), NaturalSnowfall on; sleet look; rain mute inside.
+3. Fog situations through our VolufogSet copies (multipliers), whiteout.
+4. Blowing snow (ground layer over land), diamond dust.
+5. Optional: cover feedback, aurora, local cloud look via debugOverrideSet.
+Test switch: [Weather] ForceTempC (-999 = off) to try every situation without waiting.
