@@ -83,7 +83,7 @@ BlockBetterStorm (Dev.File, true). Log line "BetterStorm quarantine: N patches" 
 Test: fly in near Cape Mercy with BetterStorm storms (BetterStorm debug storm controls) - none may show or act inside 8 km.
 Pitfall: other BetterStorm patches that do not read these two (e.g. magnetic compass, sea material) are not blocked yet; check the log/behaviour.
 
-## SNOWFALL SYSTEM (PLAN ONLY, 2026-12-14, nothing coded)
+## SNOWFALL SYSTEM (plan from 2026-12-14; steps 0-2 built, see STATUS below)
 Principle: the game's own region weather state decides WHEN (clear / cloudy / rain / storm); we only change HOW it looks and
 sounds inside our 8 km region. Gameplay rain (boat water, rain collector) is untouched. Snow = visual + audio only.
 
@@ -149,7 +149,7 @@ whitens the island slightly earlier; spring snowfall delays the thaw a bit. Skip
 - Looking like BetterStorm's Gentle Snow: not a problem (it is blocked in our region).
 - Beginner-friendly test switch: ForceSnowfall key so the user can see snow without waiting for rain.
 
-## SNOWFALL TUNING PLAN (after test 1, 2026-12-14) - PLAN ONLY
+## SNOWFALL TUNING PLAN (after test 1, 2026-12-14; built in 8e3cfb0, 0ac5996, 0a156a2)
 Test result: flakes too small, too few; blizzard (level 3) looked like a light snowfall.
 Compared with BetterStorm Gentle Snow (max 20000 flakes, 150 m radius x 50 m high, 30 s life, size 0.15-0.30, alpha 0.10-0.25):
  our box is only 34x34 m, so flakes exist only right around the camera and no depth is visible.
@@ -162,3 +162,17 @@ Changes (all via config, defaults below):
 6. Blizzard only: extra layer of big slow flakes (0.4-0.6) + F7 reports flakes/s and max.
 Test: F10 levels 1/2/3, compare to BetterStorm Gentle Snow side by side; check FPS at level 3 (target > 50).
 Fallback if FPS drops: MaxFlakes 8000, box 90 m.
+
+## SNOWFALL STATUS (2026-12-15, code: CapeMercySnowfall.cs)
+Built and tested by the user: step 0 (log only), step 2 (flakes, F10 test key, F7 report), tuning plan.
+Working: F7 shows rain, snow cover, region weather, flake counts (12000 cap reached in blizzard), wind (knots?).
+Look, from tests: blizzard flakes now centred on the camera (spawn plane shifted upwind by fall time x drift).
+Flake texture is a solid soft disc (not the lighthouse glow, which made tiny faint dots).
+Pitfalls:
+- Wind.currentWind is static; its unit is not confirmed (game wind of 9 showed as 9.0 in F7).
+- The big-flake layer is a child ParticleSystem, only emits at blizzard level (F10 = 3).
+- Night shade is 0.5 at night, 1.0 by day (5-7 h dawn, 17-19 h dusk), applied to start colour each frame.
+- BetterStorm Gentle Snow is blocked inside our region by BetterStormQuarantine; the BetterStorm reference in
+  BetterStorm.dll constants: 20000 flakes, 150 m radius, 50 m high, 30 s life, 0.15-0.30 m, FallSpeed 1.25, drift 0.12 x wind.
+Still open (in this order): step 3 (fog/sky/sea tint, mute the game's rain inside the region, wind hush sound),
+step 4 (natural trigger from region weather and season, NaturalSnowfall on), step 5 (flurries, snow-cover bonus).
