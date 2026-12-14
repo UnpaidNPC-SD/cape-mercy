@@ -26,14 +26,16 @@
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key). User screenshot: the dock lanterns hung 9 cm outside the game's hook ring -> PostHook moves the hook 0.09 m towards the post (RingInset in TradeHouse.Lamps.cs).
 
-## Chimney smoke ribbon (TradeHouse.Smoke.cs, 2026-12-14, NEW, to be tested)
-- Default look = RIBBON (like The Long Dark): ChimneySmoke() -> RibbonSmoke(): few invisible particles (renderMode None) with a
-  trail each (trails module, ~1 m min vertex distance + strong noise = angular pencil-line zigzag), warm cream colour, fades in at
-  the chimney / out at the end of life. Wind = velocityOverLifetime (steady sideways speed, SmokeWind.ribbon), not a force.
-- Dev.File keys [Smoke]: Style (Ribbon|Puff; Puff = old grey clouds), RibbonCount 1 (ribbons alive at once), RibbonLifetime 24, RibbonRise 1.2
-  (length ~29 m), RibbonWidth 0.4, RibbonZigzag 1, RibbonWindDrift 0.2. Opacity (old key) also scales the ribbon.
-- Check in game: ribbon visible (trail with renderMode None), width at distance, no sharp pop when wind changes, looks odd at night
-  (unlit cream colour, no day/night dimming yet).
+## Chimney smoke scribble (TradeHouse.Smoke.cs, 2026-12-14, NEW, to be tested)
+- Default look = one fixed-length SCRIBBLE per chimney (like The Long Dark): ChimneySmoke() -> RibbonSmoke() = a LineRenderer
+  (36 points, ~1 m apart = angular pencil line, warm cream, fades at both ends) + SmokeScribble, which re-draws the points ~8x/s.
+  Path = chimney -> free end; progress along it surges forward and falls back (sine) + Perlin side offsets, so the line crosses
+  itself. Noise scrolls slowly (RibbonBoil) = the scribble "boils" gently. No lifetime, nothing spawns or dies.
+- Wind (SmokeWind.Current(), cached 0.5 s, smoothed): sets the lean (axis = up + downwind) and the LENGTH:
+  RibbonLengthCalm + RibbonLengthWind * clamp01(|wind| / 12). The /12 is a guess: tune after seeing real wind values.
+- Dev.File keys [Smoke]: Style (Ribbon|Puff; Puff = old grey clouds), RibbonWidth 0.3, RibbonLengthCalm 12, RibbonLengthWind 30,
+  RibbonScribble 1, RibbonBoil 0.3, RibbonWindLean 1. Opacity (old key) also scales it.
+- Check in game: one line per chimney, scribble look, length grows with wind, no jumps when wind changes, night look (unlit cream).
 
 ## Ice sounds (CapeMercySfx.cs, 2026-12-13, NEW, to be tested)
 - Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). Files in

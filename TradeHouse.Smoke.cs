@@ -28,16 +28,16 @@ namespace LampOilIsland
             _cfgSmokeWind = cfg.Bind("Smoke", "WindDrift", 0.12f, "How strongly the wind bends the plume (0 = straight up).");
             // Ribbon style (default): a thin, hand-drawn looking zigzag line like the smoke in The Long Dark
             _cfgSmokeStyle = Dev.File.Bind("Smoke", "Style", "Ribbon", "Smoke look: Ribbon (thin zigzag line) or Puff (soft grey clouds).");
-            _cfgRibbonRate = Dev.File.Bind("Smoke", "RibbonCount", 1f, "How many ribbons are alive at once per chimney (1 = a single line).");
-            _cfgRibbonLife = Dev.File.Bind("Smoke", "RibbonLifetime", 24f, "Seconds a ribbon lives (with RibbonRise this sets its length).");
-            _cfgRibbonRise = Dev.File.Bind("Smoke", "RibbonRise", 1.2f, "Upward speed of the ribbon in m/s (length = speed x lifetime, about 29 m).");
-            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.4f, "Thickness of the ribbon line in metres.");
-            _cfgRibbonZigzag = Dev.File.Bind("Smoke", "RibbonZigzag", 1.0f, "How wild the zigzag is (0 = nearly straight).");
-            _cfgRibbonWind = Dev.File.Bind("Smoke", "RibbonWindDrift", 0.2f, "Sideways speed = wind x this (the ribbon leans with the wind).");
+            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.3f, "Thickness of the scribble line in metres.");
+            _cfgRibbonLenCalm = Dev.File.Bind("Smoke", "RibbonLengthCalm", 12f, "Length of the smoke line in metres when there is no wind.");
+            _cfgRibbonLenWind = Dev.File.Bind("Smoke", "RibbonLengthWind", 30f, "Extra length in metres in strong wind (length grows with the wind).");
+            _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 1.0f, "How wild the scribble is (0 = nearly straight, 2 = very tangled).");
+            _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.3f, "How fast the scribble slowly changes shape (0 = frozen).");
+            _cfgRibbonLean = Dev.File.Bind("Smoke", "RibbonWindLean", 1.0f, "How far the line leans downwind (0 = straight up).");
         }
 
         private static ConfigEntry<string> _cfgSmokeStyle;
-        private static ConfigEntry<float> _cfgRibbonRate, _cfgRibbonLife, _cfgRibbonRise, _cfgRibbonWidth, _cfgRibbonZigzag, _cfgRibbonWind;
+        private static ConfigEntry<float> _cfgRibbonWidth, _cfgRibbonLenCalm, _cfgRibbonLenWind, _cfgRibbonScribble, _cfgRibbonBoil, _cfgRibbonLean;
         private static Material _mRibbon;
 
         // a smoke plume at localPos under parent; null if switched off or no particle shader
@@ -128,102 +128,45 @@ namespace LampOilIsland
             return go;
         }
 
-        // thin zigzag ribbon: a few long-lived invisible particles that each leave a trail (the ribbon);
-        // strong noise + a long minimum vertex distance make the trail an angular, pencil-drawn line
+        private const int ScribblePoints = 36;
+
+        // one fixed-length scribbled line per chimney (like the smoke in The Long Dark): a LineRenderer whose points are
+        // re-drawn a few times a second. It always runs from the chimney to a free end and wanders back and forth in
+        // between, so it crosses itself. The wind sets the lean and the length.
         private static GameObject RibbonSmoke(Transform parent, Vector3 localPos, float size)
         {
             Material mat = RibbonMaterial();
             if (mat == null) return null;
-            var go = new GameObject("chimney smoke ribbon");
+            var go = new GameObject("chimney smoke scribble");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.rotation = Quaternion.identity;
-            go.SetActive(false);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            float life = Mathf.Max(4f, _cfgRibbonLife.Value);
-            float rise = Mathf.Max(0.2f, _cfgRibbonRise.Value);
-            float zig = Mathf.Max(0f, _cfgRibbonZigzag.Value);
-
-            var main = ps.main;
-            main.duration = 10f;
-            main.loop = true;
-            main.prewarm = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.97f, life);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(rise * 0.85f, rise);
-            main.startSize = Mathf.Max(0.01f, _cfgRibbonWidth.Value);     // the trail width follows the particle size
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.86f, 0.68f, 1f), new Color(1f, 0.80f, 0.62f, 1f));
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            main.maxParticles = 6;
-            main.gravityModifier = 0f;
-
-            var em = ps.emission;
-            em.rateOverTime = Mathf.Max(0.5f, _cfgRibbonRate.Value) / life;   // ~N ribbons alive at once
-
-            var sh = ps.shape;
-            sh.shapeType = ParticleSystemShapeType.Cone;
-            sh.angle = 3f;
-            sh.radius = Mathf.Max(0.2f, size) * 0.08f;
-            sh.rotation = new Vector3(-90f, 0f, 0f);
-
-            // fade in at the chimney, fade out before the end of life
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            var lg = new Gradient();
-            lg.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                       new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.04f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
-            col.color = new ParticleSystem.MinMaxGradient(lg);
-
-            var noise = ps.noise;
-            noise.enabled = true;
-            noise.strength = 1.4f * zig;
-            noise.frequency = 0.55f;
-            noise.scrollSpeed = 0.35f;
-            noise.damping = true;
-            noise.octaveCount = 2;
-            noise.quality = ParticleSystemNoiseQuality.Medium;
-
-            // the wind pushes at a steady speed (SmokeWind updates it); world space so it matches the game's wind
-            var vel = ps.velocityOverLifetime;
-            vel.enabled = true;
-            vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(0f);
-            vel.y = new ParticleSystem.MinMaxCurve(0f);
-            vel.z = new ParticleSystem.MinMaxCurve(0f);
-
-            var tr = ps.trails;
-            tr.enabled = true;
-            tr.mode = ParticleSystemTrailMode.PerParticle;
-            tr.ratio = 1f;
-            tr.lifetime = new ParticleSystem.MinMaxCurve(1f);            // the trail spans the particle's whole life
-            tr.minVertexDistance = 1.0f;                                  // ~1 m straight pieces = the angular look
-            tr.worldSpace = false;
-            tr.dieWithParticles = true;
-            tr.textureMode = ParticleSystemTrailTextureMode.Stretch;
-            tr.sizeAffectsWidth = true;
-            tr.sizeAffectsLifetime = false;
-            tr.inheritParticleColor = true;
-            tr.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0.9f)));
-            var tg = new Gradient();
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.positionCount = ScribblePoints;
+            lr.sharedMaterial = mat;
+            lr.widthMultiplier = Mathf.Max(0.02f, _cfgRibbonWidth.Value);
+            lr.widthCurve = new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.85f, 1f), new Keyframe(1f, 0.7f));
+            lr.numCornerVertices = 2;
+            lr.numCapVertices = 0;
+            lr.textureMode = LineTextureMode.Stretch;
+            lr.alignment = LineAlignment.View;
+            lr.shadowCastingMode = ShadowCastingMode.Off;
+            lr.receiveShadows = false;
             float a = Mathf.Clamp01(_cfgSmokeAlpha.Value);
-            tg.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                       new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(a * 0.85f, 0.12f), new GradientAlphaKey(a, 1f) });
-            tr.colorOverTrail = new ParticleSystem.MinMaxGradient(tg);   // 0 = the head (thin, transparent), 1 = the chimney end
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.86f, 0.68f), 0f), new GradientColorKey(new Color(1f, 0.82f, 0.64f), 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(a * 0.8f, 0.06f), new GradientAlphaKey(a, 0.5f), new GradientAlphaKey(0f, 1f) });
+            lr.colorGradient = g;
 
-            var pr = go.GetComponent<ParticleSystemRenderer>();
-            pr.renderMode = ParticleSystemRenderMode.None;               // only the trails are drawn
-            pr.sharedMaterial = mat;
-            pr.trailMaterial = mat;
-            pr.shadowCastingMode = ShadowCastingMode.Off;
-            pr.receiveShadows = false;
-            pr.sortingFudge = 10f;
-
-            var sw = go.AddComponent<SmokeWind>();
-            sw.ribbon = true;
-            sw.drift = _cfgRibbonWind.Value;
-            go.SetActive(true);
-            ps.Play(true);
+            var sc = go.AddComponent<SmokeScribble>();
+            sc.line = lr;
+            sc.seed = localPos.x * 7.13f + localPos.z * 3.31f + UnityEngine.Random.value * 100f;
+            sc.lenCalm = Mathf.Max(2f, _cfgRibbonLenCalm.Value);
+            sc.lenWind = Mathf.Max(0f, _cfgRibbonLenWind.Value);
+            sc.scribble = Mathf.Max(0f, _cfgRibbonScribble.Value);
+            sc.boil = Mathf.Max(0f, _cfgRibbonBoil.Value);
+            sc.lean = Mathf.Max(0f, _cfgRibbonLean.Value);
             return go;
         }
 
@@ -287,11 +230,58 @@ namespace LampOilIsland
             return t;
         }
 
+        // redraws the scribble ~8 times a second: a free end that depends on the wind, and a wandering path to it
+        private sealed class SmokeScribble : MonoBehaviour
+        {
+            public LineRenderer line;
+            public float seed, lenCalm, lenWind, scribble, boil, lean;
+            private Vector3 _w, _dir = Vector3.right;
+            private bool _init;
+            private float _next, _last, _t;
+            private readonly Vector3[] _pts = new Vector3[ScribblePoints];
+
+            private void Update()
+            {
+                if (line == null || Time.time < _next) return;
+                float dt = _init ? Mathf.Min(1f, Time.time - _last) : 1f;
+                _last = Time.time; _next = Time.time + 0.12f;
+                Vector3 target = SmokeWind.Current();
+                _w = _init ? Vector3.Lerp(_w, target, 1f - Mathf.Exp(-dt * 0.4f)) : target;
+                _init = true;
+                _t += dt * boil;
+
+                float mag = _w.magnitude;
+                float k = Mathf.Clamp01(mag / 12f);                       // 0 = calm .. 1 = strong wind
+                if (mag > 0.05f) _dir = Vector3.Lerp(_dir, _w / mag, 0.5f).normalized;   // keep the last direction in a calm
+                float len = lenCalm + lenWind * k;
+                Vector3 axis = (Vector3.up + _dir * (0.15f + 1.1f * k) * lean).normalized;
+                Vector3 side = Vector3.Cross(axis, Vector3.up);
+                if (side.sqrMagnitude < 0.01f) side = Vector3.right;
+                side.Normalize();
+                Vector3 up2 = Vector3.Cross(side, axis).normalized;
+                float amp = (0.9f + 1.6f * k) * scribble;                 // sideways swing in metres, bigger further out
+
+                for (int i = 0; i < ScribblePoints; i++)
+                {
+                    float s = i / (float)(ScribblePoints - 1);
+                    // progress along the line is not steady: it surges forward and falls back, so the line crosses itself
+                    float prog = s + 0.055f * Mathf.Sin(s * 25f + _t * 0.6f + seed) * Mathf.Min(1f, s * 6f);
+                    prog = Mathf.Clamp(prog, 0f, 1.02f);
+                    float env = Mathf.Min(1f, 0.15f + s * 1.6f);
+                    float x = i * 1.7f + seed;
+                    float o1 = (Mathf.PerlinNoise(x, _t) * 2f - 1f) * amp * env;
+                    float o2 = (Mathf.PerlinNoise(x + 53.1f, _t + 9.7f) * 2f - 1f) * amp * env;
+                    Vector3 world = axis * (len * prog) + side * o1 + up2 * o2;
+                    _pts[i] = transform.InverseTransformVector(world);
+                }
+                line.SetPositions(_pts);
+            }
+        }
+
         // bends the plume with the game's wind (Wind.currentWind, read by reflection; no wind found = straight up)
         private sealed class SmokeWind : MonoBehaviour
         {
             public float drift = 0.12f;
-            public bool ribbon;
             private static FieldInfo _f; private static PropertyInfo _p; private static bool _looked;
             private ParticleSystem _ps;
             private float _next;
@@ -303,17 +293,17 @@ namespace LampOilIsland
                 if (Time.time < _next || _ps == null) return;
                 _next = Time.time + 0.5f;
                 Vector3 w = ReadWind() * drift;
-                if (ribbon)
-                {
-                    w = Vector3.ClampMagnitude(w, 3f);           // steady sideways speed (a force would run away over a 24 s life)
-                    var v = _ps.velocityOverLifetime;
-                    v.x = new ParticleSystem.MinMaxCurve(w.x);
-                    v.z = new ParticleSystem.MinMaxCurve(w.z);
-                    return;
-                }
                 var f = _ps.forceOverLifetime;
                 f.x = new ParticleSystem.MinMaxCurve(w.x);
                 f.z = new ParticleSystem.MinMaxCurve(w.z);
+            }
+
+            private static float _cacheT; private static Vector3 _cacheV;
+            // the wind, read at most every half second (shared by all chimneys)
+            public static Vector3 Current()
+            {
+                if (Time.time >= _cacheT) { _cacheT = Time.time + 0.5f; _cacheV = ReadWind(); }
+                return _cacheV;
             }
 
             private static Vector3 ReadWind()
