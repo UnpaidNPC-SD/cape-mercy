@@ -31,6 +31,13 @@ namespace LampOilIsland
             return copyRoot.Find(path);
         }
 
+        private static string PathOf(Transform t)
+        {
+            string s = t.name;
+            for (int i = 0; i < 4 && t.parent != null; i++) { t = t.parent; s = t.name + "/" + s; }
+            return s;
+        }
+
         private static bool IsUnder(Transform t, Transform root)
         {
             for (Transform p = t; p != null; p = p.parent) if (p == root) return true;
@@ -45,25 +52,35 @@ namespace LampOilIsland
 
             // the guest wall is at x = GuestX; door 1 is at z -2.25; the hall is on the +x side of the wall
             Vector3 p = new Vector3(x, 0f, z) + rot * new Vector3((float)InnPlan.GuestX + 0.12f, 0f, -2.25f);
-            GameObject c = UnityEngine.Object.Instantiate(src.gameObject, island, false);
-            c.name = src.gameObject.name + " (Cape Mercy inn)";
-            c.transform.localPosition = new Vector3(p.x, floor + 1.45f, p.z);
+            // the tavern, its scroll (roomUI) and price text are not always under one object: copy their nearest common parent
+            Transform root = src.transform;
+            while (root != null && !(IsUnder(src.roomUI.transform, root) && IsUnder(src.text.transform, root))) root = root.parent;
+            string where = "tavern " + PathOf(src.transform) + ", scroll " + PathOf(src.roomUI.transform) + ", text " + PathOf(src.text.transform);
+            if (root == null) return "inn sign: no common parent (not placed); " + where;
+            int n = root.GetComponentsInChildren<Transform>(true).Length;
+            if (n > 60) return "inn sign: the common parent '" + root.name + "' has " + n + " objects, too big to copy (not placed); " + where;
+
+            GameObject c = UnityEngine.Object.Instantiate(root.gameObject, island, false);
+            c.name = root.name + " (Cape Mercy inn)";
+            c.transform.localScale = root.lossyScale;
             // the sign faces out of the wall, into the hall: the copy's +z points to +x of the plan
             c.transform.localRotation = rot * Quaternion.Euler(0f, 90f, 0f);
-            c.transform.localScale = src.transform.lossyScale;
 
-            Tavern mine = c.GetComponent<Tavern>();
+            Tavern mine = c.GetComponentInChildren<Tavern>(true);
+            Transform ui = SamePlace(root, src.roomUI.transform, c.transform);
+            Transform txt = SamePlace(root, src.text.transform, c.transform);
+            if (mine == null || ui == null || txt == null) { UnityEngine.Object.Destroy(c); return "inn sign: the copy's parts were not found (not placed); " + where; }
             mine.region = PortRegion.medi;
             mine.rawPrice = src.rawPrice;
-            Transform ui = SamePlace(src.transform, src.roomUI.transform, c.transform);
-            Transform txt = SamePlace(src.transform, src.text.transform, c.transform);
-            if (ui == null || txt == null) { UnityEngine.Object.Destroy(c); return "inn sign: the copy's parts were not found (not placed)"; }
             mine.roomUI = ui.gameObject;
             mine.text = txt.GetComponent<TextMesh>();
             foreach (GPButtonTavernSleep b in c.GetComponentsInChildren<GPButtonTavernSleep>(true)) b.tavern = mine;
 
-            // the sign's own roomUI (the scroll) stays hidden until the player stands in the trigger zone (Tavern.Start)
-            return "inn sign: copy of '" + src.name + "' at the guest room door 1";
+            // move the copy so that its scroll is at the door (the scroll hangs at eye height: 1.45 m over the floor)
+            Vector3 want = island.TransformPoint(new Vector3(p.x, floor + 1.45f, p.z));
+            c.transform.position += want - ui.position;
+
+            return "inn sign: copy of '" + root.name + "' at the guest room door 1; " + where;
         }
     }
 }
