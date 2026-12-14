@@ -29,8 +29,8 @@
 ## Ice sounds (CapeMercySfx.cs, 2026-12-13, NEW, to be tested)
 - Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). Files in
   CapeMercy\sfx (copied by the build, read with UnityWebRequest; every file of a folder is loaded, ogg/mp3/wav):
-  wind\ (3 mp3, Wind_01-03), ice_cracks\ (10 short ogg, Ice_Crack_01-10), edge\ (10 ogg, Ice_Ocean_Splashing_01-10),
-  floes\ (10 ogg, Ice_floes_ambient_01-10), floes_hits\ (4 mp3, Floe_Break_01-04), underwater\ (10 Ice_Air_Bubbles + 10 Ice_Ocean_Underwater_splash
+  wind\ (3 ogg, Ice_Wind_01-03), ice_cracks\ (10 short ogg, Ice_Crack_01-10), edge\ (10 ogg, Ice_Ocean_Splashing_01-10),
+  floes\ (10 ogg, Ice_floes_ambient_01-10), floes_hits\ (4 ogg, Ice_Floe_Break_01-04), underwater\ (10 Ice_Air_Bubbles + 10 Ice_Ocean_Underwater_splash
   ogg; Air_Bubbles = the bubbles layer, the code picks it by the Ice_Air_Bubbles prefix, the rest = splash), underwater_whale\ (10 Whale_Ambient ogg).
   Naming rule: Category_NN(.ext); the code loads whole folders, so names are free. Repo = game folder (synced 2026-12-13).
   Sources: Audio\SFX folders of the user (Icefield, Icefield_inner, Icefield_water, Wind). Whole sfx folder ~43 MB.
