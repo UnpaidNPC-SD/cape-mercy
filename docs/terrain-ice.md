@@ -45,9 +45,9 @@
   region (a copy of "Region Medi", Tamarack method, 8 km), because after a teleport the game keeps the
   old region's colours (e.g. Al'Ankh). The copy keeps the name "Region Medi" (Simple Tides and Tamarack
   look regions up by that name) and portRegion medi.
-- Arctic region look (CapeMercyEnv.MakeArctic / Tinted; NEW 2026-12-14, to be tested). Our region has its OWN WeatherSet /
+- Arctic region look (CapeMercyEnv.MakeArctic / Tinted; 2026-12-14, tested OK by the user). Our region has its OWN WeatherSet /
   VolufogSet copies and sky materials (Aestrin untouched). CONCEPT (user): steel-blue base, grey-white secondary, warm amber
-  contrast (lamps), pale grey-blue sky, dark SLATE-blue sea (#1F2F42, internal ArcticSeaSlate), cold slightly blue fog, warm
+  contrast (lamps), pale grey-blue sky, deep petrol-turquoise sea (#0F5E68, internal ArcticSeaSlate; the slate-blue #4A5E76 was tried first and was too grey-blue), cold slightly blue fog, warm
   low-intensity lights, melancholic; night dark but not black. Day: dawn = pale pink + blue, morning = cold diffused light,
   afternoon = stronger but low sun, dusk = deep blue + amber, night = dark blue (the game's global night palette).
   Implementation: the game has ONE dawn palette for sunrise AND sunset (Sun.GetDawnLerp, WeatherSet.GetPalette) and a global
