@@ -21,6 +21,18 @@ namespace LampOilIsland
         // the keeper's trigger: behind the bar on its north side (the innkeeper's pocket, x 3.25..4.65), along the bar's front
         private const float KeeperX0 = 3.3f, KeeperX1 = 4.4f, KeeperZ0 = 0.9f, KeeperZ1 = 3.4f;
         private const float SpawnDrop = 0.06f;   // the item is spawned this high over the board and settles on the counter
+        // Bottles are spawned with their origin at the middle (not the base), so they sank into the drink board.
+        // Extra lift = about half the bottle's height (sizes from the game report: water 0.36 m, wine 0.53 m).
+        private static float DrinkLift(string key)
+        {
+            switch (key)
+            {
+                case "wine": case "coco wine": return 0.27f;
+                case "water bottle": return 0.18f;
+                case "honey beer": return 0.13f;
+                default: return 0f;
+            }
+        }
 
         internal sealed class InnKeeperMarker : MonoBehaviour { }
 
@@ -45,7 +57,7 @@ namespace LampOilIsland
                     var sp = new GameObject("shop slot " + g.Key);
                     sp.SetActive(false);
                     sp.transform.SetParent(_root, false);
-                    sp.transform.localPosition = g.Value + new Vector3(0f, SpawnDrop, 0f);
+                    sp.transform.localPosition = g.Value + new Vector3(0f, SpawnDrop + DrinkLift(g.Key), 0f);
                     sp.transform.localRotation = Quaternion.identity;
                     sp.AddComponent<MeshFilter>();
                     sp.AddComponent<MeshRenderer>().enabled = false;   // the spawner's Start wants a Renderer (it switches it off)
