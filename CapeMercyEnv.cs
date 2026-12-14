@@ -60,7 +60,7 @@ namespace LampOilIsland
             CfgDim = Dev.User.Bind("Environment", "ArcticSunlight", 0.85f,
                 "Strength of sunlight and sky light (1 = unchanged, smaller = duller, overcast light).");
             // slate blue (concept: "dark slate-blue sea"); internal, the old ArcticWaterColor (#030A1F, near black) is retired
-            CfgWaterColor = Dev.File.Bind("Environment", "ArcticSeaSlate", "#1F2F42",
+            CfgWaterColor = Dev.File.Bind("Environment", "ArcticSeaSlate", "#4A5E76",
                 "The deep water colour the sea is pulled towards near the island (#RRGGBB).");
             CfgWaterDark = Dev.User.Bind("Environment", "ArcticWaterAmount", 0.75f,
                 "How strongly the water is pulled towards that colour (0 = the region's own water, 1 = exactly that colour).");
