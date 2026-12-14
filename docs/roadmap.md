@@ -5,7 +5,9 @@ Open tasks only, no progress log (history = git commit messages). Details of eac
 
 ## Buildings / village (docs/buildings.md, fittings.md, village-boats.md)
 - Game tests done: whale station, market hall, harbour layout, village houses.
-- Fittings (furniture and goods inside buildings) are not complete yet: finish them (each validated).
+- Inn: fittings done and validated, ready for an in-game test with a NEW save.
+- Inn fireplace effect belongs to the Effects thread: it hooks onto TradeHouse.InnFireLocal (the firebox is empty, no glow).
+- Fittings (furniture and goods inside buildings) are not complete yet: finish the rest (each validated).
 - Then: furniture / chimneys back where still missing.
 - Later: keeper's house.
 
