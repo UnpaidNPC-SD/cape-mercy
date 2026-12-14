@@ -15,20 +15,19 @@ namespace LampOilIsland
     //  the curve (width), thin along it (thickness), a knobbed head at the foot and a rounded tip.
     //  The goblet: a stem wedged in the little triangular gap between the three ribs at the contact point, a bowl that
     //  sits at the LOWEST height where it clears the ribs by GapMin, three iron clips from the rim to the ribs.
-    //  Materials: bone, iron, rope, ropered, stone, snow, oil.
+    //  Materials: bone, iron, rope, ropered, oil.
     // ==========================================================================================
     internal sealed class BeaconOptions
     {
         public int Seed = 1;                    // every tower gets a slightly different set of bones
-        public double RibLength = 6.4;          // length of the rib's arc (m)
+        public double RibLength = 7.4;          // length of the rib's arc (m)
         public double Lean0 = 28;               // degrees the foot leans inward
         public double Curv = 0.19;              // curvature (1 / radius, per m)
-        public double BowlRadius = 0.46;        // outer radius of the goblet's rim
-        public double BowlDepth = 0.36;
+        public double BowlRadius = 0.62;        // outer radius of the goblet's rim
+        public double BowlDepth = 0.46;
         public double GapMin = 0.05;            // least air between the bowl and a rib
         public string Rope = "rope";            // lashing: "rope" (natural) or "ropered"
-        public bool Snow = true, Stones = true;
-        public double Yaw = 90;                 // azimuth of the first rib (degrees)
+                public double Yaw = 90;                 // azimuth of the first rib (degrees)
     }
 
     internal sealed class BeaconInfo
@@ -214,35 +213,8 @@ namespace LampOilIsland
                 m.Beam("iron", rimPt, c - b.Radial * (ht + 0.015), 0.03, 0.025, V3.Y);
             }
 
-            // ---- the foot: a low cairn of boulders (the bones stand in gaps between them), snow on top
-            if (o.Stones)
-            {
-                int nb = 11;
-                for (int i = 0; i < nb; i++)
-                {
-                    double ang = (i / (double)nb) * 2 * Math.PI + jit(0.2), rad = 0.95 + (i % 3) * 0.35 + jit(0.12);
-                    double bx = Math.Cos(ang) * rad, bz = Math.Sin(ang) * rad;
-                    bool nearFoot = false;
-                    for (int f = 0; f < 3; f++) if (Math.Sqrt((bx - info.FootX[f]) * (bx - info.FootX[f]) + (bz - info.FootZ[f]) * (bz - info.FootZ[f])) < 0.5) nearFoot = true;
-                    if (nearFoot) continue;
-                    double hx = 0.28 + rnd.NextDouble() * 0.25, hy = 0.13 + rnd.NextDouble() * 0.1, hz = 0.22 + rnd.NextDouble() * 0.2;
-                    double yaw = rnd.NextDouble() * Math.PI, tilt = jit(0.25);
-                    V3 ax = new V3(Math.Cos(yaw), 0, Math.Sin(yaw)), az = new V3(-Math.Sin(yaw), 0, Math.Cos(yaw));
-                    V3 ay = (V3.Y + ax * tilt).Norm; ax = V3.Cross(ay, az).Norm; az = V3.Cross(ax, ay).Norm;
-                    double cy = hy * 0.55 - 0.1 + (rad < 1.3 ? 0.05 : 0);
-                    m.Box("stone", new V3(bx, cy, bz), ax, ay, az, hx, hy, hz);
-                    if (o.Snow) m.Box("snow", new V3(bx, cy + hy * 0.95, bz), ax, ay, az, hx * 0.8, 0.035, hz * 0.8);
-                }
-                // three flat stones that wedge each foot
-                for (int f = 0; f < 3; f++)
-                {
-                    V3 fo = new V3(info.FootX[f], 0, info.FootZ[f]);
-                    V3 rad = fo.Norm, sd = V3.Cross(V3.Y, rad);
-                    m.Box("stone", fo + rad * 0.3 + sd * 0.32, rad, V3.Y, sd, 0.14, 0.12, 0.14);
-                    m.Box("stone", fo + rad * 0.3 - sd * 0.32, rad, V3.Y, sd, 0.13, 0.10, 0.15);
-                }
-            }
-            info.BlockRadius = 2.6;
+            // (no stones: the bone feet are set straight into the ice; the placing code sinks them ~0.3 m)
+            info.BlockRadius = 2.0;
             return m.T;
         }
 
