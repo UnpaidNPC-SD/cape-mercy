@@ -14,6 +14,11 @@ namespace LampOilIsland
         private static ConfigEntry<bool> CfgOn;
         private static ConfigEntry<float> CfgSnowMin;
         private static ConfigEntry<float> CfgRainMin;
+        private static ConfigEntry<KeyCode> CfgKey;
+        private static ConfigEntry<int> CfgForce;
+        private static ConfigEntry<bool> CfgNatural;
+        private static ConfigEntry<int> CfgMax;
+        private static ConfigEntry<float> CfgBlend;
         private static Kind _last = Kind.None;
         private static float _next;
         private static FieldInfo _fParticles;
@@ -28,13 +33,27 @@ namespace LampOilIsland
             CfgOn = cfg.Bind("Snowfall", "Enabled", true, "Snowfall system (step 0: only logs what would fall).");
             CfgSnowMin = cfg.Bind("Snowfall", "SnowMin", 0.3f,
                 "Snow cover (0..1) from which the precipitation is snow; below it is sleet.");
+            CfgKey = cfg.Bind("Snowfall", "TestKey", KeyCode.F10,
+                "For testing: this key cycles the snowfall test level off / light / heavy / blizzard (None = off).");
+            CfgForce = cfg.Bind("Snowfall", "ForceSnowfall", 0,
+                "For testing: 0 = off, 1 = light, 2 = heavy, 3 = blizzard snowfall around the player (inside the island's region).");
+            CfgNatural = cfg.Bind("Snowfall", "NaturalSnowfall", false,
+                "Snow when the game's weather rains (not ready yet: step 4 of the plan).");
+            CfgMax = cfg.Bind("Snowfall", "MaxFlakes", 2500, "Most flakes alive at once (200..6000).");
+            CfgBlend = cfg.Bind("Snowfall", "BlendSeconds", 6f, "Fade in / out time of the snowfall in seconds (1..60).");
             CfgRainMin = cfg.Bind("Snowfall", "RainDensityMin", 0.05f,
                 "The game's rain density above which we treat it as precipitation.");
         }
 
         internal static void Tick()
         {
-            if (CfgOn == null || !CfgOn.Value || !GameState.playing) return;
+            if (CfgOn == null || !CfgOn.Value || !GameState.playing) { Visual(false); return; }
+            if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
+            {
+                CfgForce.Value = CfgForce.Value >= 3 ? 0 : Mathf.Max(0, CfgForce.Value) + 1;
+                Plugin.Note("Snowfall (key): test level " + CfgForce.Value + " (0 off, 1 light, 2 heavy, 3 blizzard)");
+            }
+            Visual(true);
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
             Weather w = Weather.instance;
@@ -49,13 +68,117 @@ namespace LampOilIsland
             if (k != _last) { _last = k; Plugin.Note("Snowfall: " + Describe()); }
         }
 
+        // ------------------------------------------------------------ the flakes (one pooled particle system that follows the camera)
+        private static GameObject _go;
+        private static ParticleSystem _ps;
+        private static float _blend;
+        private static bool _failed;
+        private const float LifeS = 12f;
+
+        private static float Target()
+        {
+            int f = CfgForce.Value;
+            if (f > 0) return f == 1 ? 0.25f : f == 2 ? 0.6f : 1f;
+            if (CfgNatural.Value && Current != Kind.None)
+                return Mathf.Clamp01(Density) * (Current == Kind.Sleet ? 0.4f : 1f);
+            return 0f;
+        }
+
+        private static void Visual(bool allowed)
+        {
+            if (_failed) return;
+            float target = 0f;
+            Transform cam = null;
+            if (allowed)
+            {
+                Camera c = Camera.main;
+                if (c != null) cam = c.transform;
+                Vector3 centre; float radius;
+                if (cam != null && CapeMercyEnv.RegionCircle(out centre, out radius))
+                {
+                    Vector3 d = cam.position - centre; d.y = 0f;
+                    float dist = d.magnitude;
+                    if (dist < radius)
+                        target = Target() * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(radius - 1000f, radius, dist)));
+                }
+            }
+            float step = Time.unscaledDeltaTime / Mathf.Clamp(CfgBlend.Value, 1f, 60f);
+            _blend = Mathf.MoveTowards(_blend, target, step);
+            if (_blend <= 0.002f && target <= 0f)
+            {
+                if (_ps != null && _ps.isEmitting) _ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                return;
+            }
+            if (_ps == null && !Build()) return;
+            if (cam == null) return;
+            _go.transform.position = cam.position + Vector3.up * 11f;
+            int max = Mathf.Clamp(CfgMax.Value, 200, 6000);
+            var main = _ps.main; main.maxParticles = max;
+            var em = _ps.emission; em.rateOverTime = _blend * max / LifeS;
+            Vector3 wind = Wind.currentWind;
+            float drift = CfgForce.Value >= 3 ? 0.35f : 0.18f;
+            var vel = _ps.velocityOverLifetime;
+            vel.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -6f, 6f));
+            vel.y = new ParticleSystem.MinMaxCurve(-1.5f - _blend * 0.8f);
+            vel.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -6f, 6f));
+            if (!_ps.isEmitting) _ps.Play(true);
+        }
+
+        private static bool Build()
+        {
+            try
+            {
+                Shader sh = null;
+                foreach (string n in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "Mobile/Particles/Alpha Blended", "Sprites/Default" })
+                { sh = Shader.Find(n); if (sh != null) break; }
+                if (sh == null) { _failed = true; Plugin.NoteOnce("Snowfall: no particle shader found, no flakes"); return false; }
+                var mat = new Material(sh) { name = "cape mercy snowflake", mainTexture = Lighthouse.GlowTexture() };
+                if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+                mat.renderQueue = 3050;
+                _go = new GameObject("cape mercy snowfall");
+                UnityEngine.Object.DontDestroyOnLoad(_go);
+                _ps = _go.AddComponent<ParticleSystem>();
+                _ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = _ps.main;
+                main.loop = true; main.playOnAwake = false;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startLifetime = LifeS;
+                main.startSpeed = 0f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.16f);
+                main.startColor = new Color(1f, 1f, 1f, 0.9f);
+                main.gravityModifier = 0f;
+                var sp = _ps.shape;
+                sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(34f, 1f, 34f);
+                var vel = _ps.velocityOverLifetime;
+                vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+                vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-1.5f); vel.z = new ParticleSystem.MinMaxCurve(0f);
+                var noise = _ps.noise;
+                noise.enabled = true; noise.strength = 0.5f; noise.frequency = 0.4f; noise.quality = ParticleSystemNoiseQuality.Low;
+                var col = _ps.colorOverLifetime;
+                col.enabled = true;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(1f, 0.85f), new GradientAlphaKey(0f, 1f) });
+                col.color = new ParticleSystem.MinMaxGradient(g);
+                var r = _go.GetComponent<ParticleSystemRenderer>();
+                r.sharedMaterial = mat;
+                r.renderMode = ParticleSystemRenderMode.Billboard;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                Plugin.Note("Snowfall: flake system built (max " + CfgMax.Value + ", shader " + sh.name + ")");
+                return true;
+            }
+            catch (Exception e) { _failed = true; Plugin.NoteOnce("ERROR building the flakes: " + e); return false; }
+        }
+
         internal static string Describe()
         {
             WeatherStorms ws = WeatherStorms.instance;
             return "would fall: " + Current + ", rain density " + Density.ToString("0.00")
                    + ", snow cover " + CapeMercySeason.Snow.ToString("0.00")
                    + ", region weather " + (ws != null ? ws.outCurrentWeather + " (lerp " + ws.outCurrentLerp.ToString("0.00") + ")" : "?")
-                   + ", player inside " + CapeMercyEnv.PlayerInside();
+                   + ", player inside " + CapeMercyEnv.PlayerInside()
+                   + ", flakes: level " + CfgForce.Value + ", blend " + _blend.ToString("0.00") + ", alive " + (_ps != null ? _ps.particleCount : 0);
         }
     }
 }
