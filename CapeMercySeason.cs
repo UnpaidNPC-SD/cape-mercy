@@ -82,6 +82,7 @@ namespace LampOilIsland
             CfgLapseSec = Dev.File.Bind("Season", "TimelapseSeconds", 120f,
                 "For testing: how many real seconds one year takes in the timelapse (10..1200).");
             CapeMercySnow.BindConfig(Dev.File);
+            CapeMercySnowfall.BindConfig(Dev.File);
         }
 
         internal static void Tick()
@@ -89,9 +90,11 @@ namespace LampOilIsland
             if (CfgOn == null) return;
             try { CapeMercySnow.Tick(); RockSnow.Tick(); SnowSurface.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal snow: " + e); }
+            try { CapeMercySnowfall.Tick(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the snowfall: " + e); }
             if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
             {
-                try { Update(); Plugin.Note("Season (key): " + Describe()); }
+                try { Update(); Plugin.Note("Season (key): " + Describe()); Plugin.Note("Snowfall (key): " + CapeMercySnowfall.Describe()); }
                 catch (Exception e) { Plugin.NoteOnce("ERROR in the season clock: " + e); }
             }
             if (CfgLapseKey.Value != KeyCode.None && Input.GetKeyDown(CfgLapseKey.Value))

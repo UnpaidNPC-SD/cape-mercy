@@ -82,3 +82,69 @@ whose centre is inside the radius is pushed back to the border in ModStormContro
 BlockBetterStorm (Dev.File, true). Log line "BetterStorm quarantine: N patches" (expect 5: 2 ShouldBeActive, AllowedHere, 2 TryGetCurrent... + CustomUpdate).
 Test: fly in near Cape Mercy with BetterStorm storms (BetterStorm debug storm controls) - none may show or act inside 8 km.
 Pitfall: other BetterStorm patches that do not read these two (e.g. magnetic compass, sea material) are not blocked yet; check the log/behaviour.
+
+## SNOWFALL SYSTEM (PLAN ONLY, 2026-12-14, nothing coded)
+Principle: the game's own region weather state decides WHEN (clear / cloudy / rain / storm); we only change HOW it looks and
+sounds inside our 8 km region. Gameplay rain (boat water, rain collector) is untouched. Snow = visual + audio only.
+
+### A. When it snows
+1. Precipitation = the region's current state is rain or storm (the game's own chance table, we do not change it).
+2. Kind by temperature, from s = CapeMercySeason.Snow (0 summer .. 1 winter):
+   - DECIDED (user, 2026-12-14): s >= 0.3 -> snow; s < 0.3 -> sleet (no separate 0.6 step). [Snowfall] SnowMin 0.3.
+   - Optional jitter: a per-day random offset on the thresholds (+-0.1) so the first / last snow day is not the same every year.
+3. Intensity: rain -> light/medium snow, storm -> heavy snow (blizzard: low visibility, strong fog, wind sound louder).
+4. Gentle transitions: blend over ~20 s (particle emission rate + fog density + audio volume), not a switch.
+5. Winter extra: in deep winter (s = 1) a clear / cloudy state may produce rare light snow flurries
+   ([Snowfall] FlurryChance 0.05 per game hour, only cloudy), purely cosmetic. Off by default if it looks wrong.
+
+### B. What the player sees
+1. Local particle system parented to the camera (followed, ~40 x 25 x 40 m box above the player), only while the player is
+   inside RegionRadiusM; emission fades with distance from the border (last 1 km), so no hard edge. One system, pooled, never
+   re-created. Flakes: soft round sprite, slow fall, wind drift = the game's wind vector (read only), slight turbulence.
+2. Our own rain particles (the game's) are muted inside the region while snow is shown (rainDensity 0 on OUR WeatherSet copies,
+   the originals stay; no global change). Drops on the camera/lens: off while snowing.
+3. Fog / sky: rain WeatherSet / VolufogSet copies already exist (arctic tint). Add snow variants: whiter, denser low fog
+   (x1.3), brighter grey sky (snow light is brighter than rain), re-tinted with the same Tinted() path (no new Instantiate).
+4. Sea: no change (user decision: sea colour stays).
+5. Ground: while snowing in winter the cover is already 1; in autumn/spring falling snow does NOT instantly whiten the ground
+   (see D).
+
+### C. What the player hears
+1. Rain audio muted inside the region while snowing (the game's rain loop volume x0 on our region only), replaced by a soft
+   wind/hush loop (own clip or the game's wind clip at low pitch), volume by intensity. Blizzard: wind howl louder.
+2. Fade in/out together with the particles (same blend).
+
+### D. Optional cover feedback (last, after A-C are tested)
+Snowfall nudges the snow cover up a little: +SnowfallCoverPerHour (0.02) on a "weather bonus" added to CapeMercySeason.Snow
+(clamped 0..1), decaying back to the date value over ~1 game day. Needs a CapeMercySnow API (Bonus). Autumn first snow then
+whitens the island slightly earlier; spring snowfall delays the thaw a bit. Skip if the cover re-write cost is visible.
+
+### E. Code layout (new file CapeMercySnowfall.cs, hooks: Tick + 1-2 lines in CapeMercyEnv)
+- Snowfall.Tick(): every frame cheap (read state cached from the 2 s CapeMercyEnv.Tick; blend factor lerped per frame).
+- Reads: region weather state (to find: Weather / region blender field), CapeMercySeason.Snow, PlayerInside(), wind vector.
+- Config [Snowfall] (Dev.File): Enabled true, MinSnow 0.6, SleetMin 0.3, FlakeCount 1200 max, BoxSize, BlendSeconds 20,
+  FlurryChance 0.05, Volume 0.6, CoverBonus false, ForceSnowfall -1/0/1/2 (test: off / light / heavy / blizzard).
+- Report line (F7): state, kind (rain/sleet/snow), intensity, blend, particle count, audio volume.
+- Safety: every hook in try/catch + log once; if a needed game field is missing -> feature turns itself off, no exceptions.
+
+### F. Open facts to read BEFORE coding (decompile Assembly-CSharp, no guessing)
+1. How the game exposes the region's current weather state and its blend (Weather / RegionBlender / WeatherSet in use).
+2. Where the rain particle system and rain audio live (to mute only inside our region, not globally).
+3. Does WeatherParticlesSettings have a snow-capable emitter, or do we need our own ParticleSystem + material (sprite shader
+   available in the game build? else Particles/Standard Unlit from Resources; check the game's shader list).
+4. Wind vector source (Wind.currentWind?) for flake drift.
+5. Whether the existing BetterStorm quarantine also blocks BetterStorm "Gentle Snow" (yes by design) - so ours is the only snow.
+
+### G. Build order (each: build-check, commit, deploy, user tests with a new save near the island)
+1. Step 0: read facts F1-F4, log region state + kind decision in the F7 report only (no visuals). Test with F8 timelapse.
+2. Particles (B1-B2) with ForceSnowfall to test the look and the performance (FPS on the user's machine).
+3. Fog/sky snow variants (B3) + audio (C).
+4. Natural trigger from the region state + season thresholds (A), blend, border fade.
+5. Optional: flurries (A5), cover bonus (D).
+
+### H. Risks
+- Rain state may switch the game's own rain audio/particles from elsewhere (global objects): mute by distance only, restore on exit.
+- Particle cost near the lighthouse/village: cap count, no collisions, no shadows, no per-frame allocation.
+- RealisticSkies reads weather sets: only colours of our own copies change (as today).
+- Looking like BetterStorm's Gentle Snow: not a problem (it is blocked in our region).
+- Beginner-friendly test switch: ForceSnowfall key so the user can see snow without waiting for rain.
