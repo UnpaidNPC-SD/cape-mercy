@@ -42,8 +42,8 @@ namespace LampOilIsland
             _cfgX = cfg.Bind(S, "X", 865.2f, "Place of the wreck's middle: island-local x (metres east of the island's centre; F9 prints it).");
             _cfgZ = cfg.Bind(S, "Z", -588.6f, "Place of the wreck's middle: island-local z (metres north of the island's centre).");
             _cfgHeading = cfg.Bind(S, "Heading", 215f, "Bearing the bow points to (degrees, clockwise from north).");
-            _cfgList = cfg.Bind(S, "ListDeg", 13f, "How much the ship lists (heels) to one side, degrees (positive = to port, negative = to starboard).");
-            _cfgPitch = cfg.Bind(S, "PitchDeg", 3f, "Bow raised by this many degrees (the ice pushed it up).");
+            _cfgList = cfg.Bind(S, "ListDeg", 0f,"How much the ship lists (heels) to one side, degrees (positive = to port, negative = to starboard).");
+            _cfgPitch = cfg.Bind(S, "PitchDeg", 0f,"Bow raised by this many degrees (the ice pushed it up).");
             _cfgLift = cfg.Bind(S, "LiftM", 0.4f, "The ship's waterline is this many metres ABOVE the ice top (the ice squeezed the hull up).");
             _cfgDraft = cfg.Bind(S, "WaterlineM", -1f, "The source boat's waterline above its keel (metres). -1 = automatic (from where the source boat floats).");
             _cfgBoat = cfg.Bind(S, "Boat", "medi medium", "Which of the game's boats the wreck is made from: its scene name after 'BOAT ' (medi medium = the Aestrin brig).");

@@ -10,7 +10,7 @@
   -> Wreck.Tick retries every 15 s for 10 min. Copies the LOD0 MeshRenderers of the scene boat "BOAT <[Wreck] Boat>" (not
   NPC/WALK; SkipParts regex: sails, water masks, triggers...), materials copied + weathered ([Wreck] Weathering 0.35), all on
   layer 14, MeshColliders except NoColliderParts (ropes, yards...). Bow found by rudder/bowsprit ([Wreck] FlipBow). Pose:
-  Heading 215, ListDeg 13 (port), PitchDeg 3 (bow up), waterline LiftM 0.4 above the ice top (waterline from the source's
+  Heading 215, ListDeg 0 (upright; was 13 port), PitchDeg 0 (was 3, bow up). A live cfg file keeps old values: set them there too (game closed), waterline LiftM 0.4 above the ice top (waterline from the source's
   float height, or WaterlineM). Third mast: the main mast's lower mesh cut into a stump (StumpHeight 2.6 over the deck found by a
   ray onto the wreck, StumpSplinters 0.45, StumpAft 0.7 x fore-main distance aft of the main), the broken-off top lies across the
   low side down onto the ice (FallenMast); non-readable mesh -> a code-made spar. Survey of the source boat's parts ->
