@@ -341,7 +341,7 @@ namespace LampOilIsland
         private static readonly Tone DayTone = new Tone
         {
             fog = new Color(0.60f, 0.70f, 0.80f), ambient = new Color(0.40f, 0.52f, 0.66f),
-            sun = new Color(0.82f, 0.86f, 0.92f), sky = new Color(0.50f, 0.60f, 0.72f), skyTint = new Color(0.60f, 0.53f, 0.35f),
+            sun = new Color(0.82f, 0.86f, 0.92f), sky = new Color(0.50f, 0.60f, 0.72f), skyTint = new Color(0.56f, 0.56f, 0.58f),
             fogB = 1f, ambB = 0.95f, sunB = 1f, seaB = 1f, temp = -10f, thick = 0.65f, kMin = 0f, lightB = 1f, exposure = 1f
         };
         // dawn: pale pink and blue
@@ -355,7 +355,7 @@ namespace LampOilIsland
         private static readonly Tone EveningTone = new Tone
         {
             fog = new Color(0.18f, 0.28f, 0.46f), ambient = new Color(0.20f, 0.29f, 0.46f),
-            sun = new Color(1.00f, 0.60f, 0.24f), sky = new Color(0.20f, 0.30f, 0.52f), skyTint = new Color(0.50f, 0.52f, 0.56f),
+            sun = new Color(1.00f, 0.60f, 0.24f), sky = new Color(0.20f, 0.30f, 0.52f), skyTint = new Color(0.40f, 0.48f, 0.64f),
             fogB = 0.7f, ambB = 1.0f, sunB = 0.8f, seaB = 0.7f, temp = -2f, thick = 0.9f, kMin = 0.92f, lightB = 1.3f, exposure = 0.9f
         };
 
