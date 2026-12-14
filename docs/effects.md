@@ -31,7 +31,7 @@
   trail each (trails module, ~1 m min vertex distance + strong noise = angular pencil-line zigzag), warm cream colour, fades in at
   the chimney / out at the end of life. Wind = velocityOverLifetime (steady sideways speed, SmokeWind.ribbon), not a force.
 - Dev.File keys [Smoke]: Style (Ribbon|Puff; Puff = old grey clouds), RibbonCount 1 (ribbons alive at once), RibbonLifetime 24, RibbonRise 1.2
-  (length ~29 m), RibbonWidth 0.1, RibbonZigzag 1, RibbonWindDrift 0.2. Opacity (old key) also scales the ribbon.
+  (length ~29 m), RibbonWidth 0.4, RibbonZigzag 1, RibbonWindDrift 0.2. Opacity (old key) also scales the ribbon.
 - Check in game: ribbon visible (trail with renderMode None), width at distance, no sharp pop when wind changes, looks odd at night
   (unlit cream colour, no day/night dimming yet).
 
