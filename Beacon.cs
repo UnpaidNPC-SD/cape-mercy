@@ -18,7 +18,7 @@ namespace LampOilIsland
     {
         private static ConfigEntry<bool> _cfgOn, _cfgAlways;
         private static ConfigEntry<float> _cfgOffset, _cfgBack, _cfgRange, _cfgBright, _cfgFire, _cfgGlare, _cfgGlareMax, _cfgGlareBright, _cfgOnHour, _cfgOffHour, _cfgRib;
-        private static ConfigEntry<Color> _cfgLeft, _cfgRight;
+        private static ConfigEntry<Color> _cfgRight;
 
         private sealed class Tower
         {
@@ -44,7 +44,6 @@ namespace LampOilIsland
             _cfgGlare = cfg.Bind("Beacon", "GlareSize", 0.5f, "Apparent size of the far glow (degrees; 0 = off).");
             _cfgGlareMax = cfg.Bind("Beacon", "GlareMaxDistance", 2500f, "The far glow is seen up to this distance (metres), then fades out.");
             _cfgGlareBright = cfg.Bind("Beacon", "GlareBrightness", 1f, "Brightness of the far glow (1 = default).");
-            _cfgLeft = cfg.Bind("Beacon", "LeftColor", new Color(1f, 0.42f, 0.16f, 1f), "Fire colour of the west (left, port) beacon: deeper red-orange.");
             _cfgRight = cfg.Bind("Beacon", "RightColor", new Color(1f, 0.78f, 0.38f, 1f), "Fire colour of the east (right, starboard) beacon: paler yellow.");
         }
 
@@ -95,17 +94,14 @@ namespace LampOilIsland
             Material bone = Lighthouse.Plain("beacon bone", new Color(0.80f, 0.76f, 0.66f), 0f, 0.2f);
             Material iron = Lighthouse.Plain("beacon iron", new Color(0.10f, 0.10f, 0.105f), 0.4f, 0.35f);
             Material rope = Lighthouse.Plain("beacon rope", new Color(0.74f, 0.66f, 0.50f), 0f, 0.05f);
-            Material ropeRed = Lighthouse.Plain("beacon red rope", new Color(0.62f, 0.15f, 0.12f), 0f, 0.05f);
             Material oil = Lighthouse.Plain("beacon oil", new Color(0.04f, 0.03f, 0.02f), 0f, 0.6f);
-            Func<string, Material> mat = k => k == "bone" ? bone : k == "iron" ? iron : k == "ropered" ? ropeRed : k == "oil" ? oil : rope;
+            Func<string, Material> mat = k => k == "bone" ? bone : k == "iron" ? iron : k == "oil" ? oil : rope;
 
             string rep = "";
-            var ends = new Vector3[2];
-            var have = new bool[2];
             for (int side = 0; side < 2; side++)
             {
                 Vector2 p = side == 0 ? w : e;
-                var o = new BeaconOptions { Seed = 11 + side * 5, Rope = side == 0 ? "ropered" : "rope", Yaw = 90 + side * 40, RibLength = _cfgRib.Value };
+                var o = new BeaconOptions { Seed = 11 + side * 5, Rope = "rope", Yaw = 90 + side * 40, RibLength = _cfgRib.Value };
                 BeaconInfo info;
                 List<BoatTri> tris = BeaconModel.Build(o, out info);
                 foreach (string f in info.Faults) Plugin.Note("Cape Mercy beacon FAULT: " + f);
@@ -119,8 +115,6 @@ namespace LampOilIsland
                 }
                 if (hits == 0) { rep += (rep.Length > 0 ? "; " : "") + (side == 0 ? "west" : "east") + " beacon: no ice under it at x " + p.x.ToString("F0") + ", z " + p.y.ToString("F0") + ", skipped"; continue; }
                 float baseY = low - 0.3f;
-                ends[side] = new Vector3(p.x, baseY + (float)info.ContactY, p.y);
-                have[side] = true;
 
                 var go = TradeHouse.TriModel(parent, side == 0 ? "Cape Mercy beacon west" : "Cape Mercy beacon east", tris, Vector3.zero, Quaternion.identity, mat, k => 2f, true);
                 go.transform.position = root.TransformPoint(new Vector3(p.x, baseY, p.y));
@@ -138,22 +132,11 @@ namespace LampOilIsland
                 mesh.SetVertices(vs); mesh.SetTriangles(ix, 0);
                 col.AddComponent<MeshCollider>().sharedMesh = mesh;
 
-                var tw = new Tower { t = go.transform, color = side == 0 ? _cfgLeft.Value : _cfgRight.Value, seed = UnityEngine.Random.value * 100f, fireY = (float)info.OilY };
+                var tw = new Tower { t = go.transform, color = _cfgRight.Value, seed = UnityEngine.Random.value * 100f, fireY = (float)info.OilY };
                 BuildFire(tw);
                 _towers.Add(tw);
                 rep += (rep.Length > 0 ? "; " : "") + (side == 0 ? "west" : "east") + " at x " + p.x.ToString("F0") + ", z " + p.y.ToString("F0") + ", ice " + low.ToString("F2")
                        + " m, fire " + (baseY + info.OilY).ToString("F1") + " m (" + info.Report().Substring(8) + ")";
-            }
-            if (have[0] && have[1])
-            {
-                // a rope tied across the channel between the two lashings
-                Vector3 mid = (ends[0] + ends[1]) * 0.5f;
-                Vector3 r0 = ends[0] - mid, r1 = ends[1] - mid;
-                List<BoatTri> ropeTris = BeaconModel.Rope(new V3(r0.x, r0.y, r0.z), new V3(r1.x, r1.y, r1.z), 1.5, 24);
-                var rg = TradeHouse.TriModel(parent, "Cape Mercy beacon rope", ropeTris, Vector3.zero, Quaternion.identity, mat, k => 2f, true);
-                rg.transform.position = root.TransformPoint(mid);
-                rg.transform.rotation = root.rotation;
-                rep += "; rope between the beacons";
             }
             return "beacons: channel entrance at z " + zc.ToString("F0") + "; " + rep;
         }

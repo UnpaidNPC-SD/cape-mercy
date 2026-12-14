@@ -249,22 +249,6 @@ namespace LampOilIsland
         }
 
         // a solid of revolution round the y axis from a profile of (radius, y); the outward side is the (dy, -dr) normal
-        // a rope strung between two lashings, sagging in the middle (a, b: metres from the pivot)
-        public static List<BoatTri> Rope(V3 a, V3 b, double sag, int segs)
-        {
-            var m = new WhaleBoatModel.Mesh();
-            V3 prev = a;
-            for (int i = 1; i <= segs; i++)
-            {
-                double t = (double)i / segs;
-                V3 p = a + (b - a) * t;
-                p = new V3(p.x, p.y - sag * 4 * t * (1 - t), p.z);
-                m.Rod("rope", prev, p, 0.04, 0.04, 6);
-                prev = p;
-            }
-            return m.T;
-        }
-
         static void Lathe(WhaleBoatModel.Mesh m, string mat, List<double[]> p, int sides, bool disc = false)
         {
             for (int i = 0; i < p.Count - 1; i++)
