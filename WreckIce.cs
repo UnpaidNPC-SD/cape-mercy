@@ -63,7 +63,7 @@ namespace LampOilIsland
 
                 for (int k = 0; k < K; k++)
                 {
-                    float d = -0.3f + (W + 0.3f) * profU[k];   // starts a little UNDER the hull: no gap to the water
+                    float d = -0.05f + (W + 0.05f) * profU[k];   // starts on the hull's outermost planks: no gap, no snow inside
                     Vector2 p2 = outline[i] + nOut * d;              // (along, across)
                     Vector2 wp = new Vector2(cx, cz) + fwd * p2.x + right * p2.y;
                     float h = H * profH[k];
@@ -119,6 +119,57 @@ namespace LampOilIsland
                 + " m wide, hull outline measured " + (alongPos[M - 1] - alongPos[0]).ToString("F1") + " m long";
         }
 
+        // Pushes the ice sheet's top vertices that lie under the hull (outline + margin, in island-local metres) down to lowY,
+        // so no ice shows inside the hull; the collider follows. Only the island's ice chunks ('ice i_j'), not the wreck's own parts.
+        internal static string CutIce(Transform root, Transform wreck, Vector2 centre, float headingDeg, float[] alongPos, float[] wRight, float[] wLeft,
+                                      float margin, float lowY)
+        {
+            float hr = headingDeg * Mathf.Deg2Rad;
+            Vector2 fwd = new Vector2(Mathf.Sin(hr), Mathf.Cos(hr)), right = new Vector2(Mathf.Cos(hr), -Mathf.Sin(hr));
+            int M = alongPos.Length;
+            float a0 = alongPos[0] - margin, a1 = alongPos[M - 1] + margin, reach = (a1 - a0) * 0.5f + 12f;
+            Func<float, float, bool> Under = (x, z) =>
+            {
+                Vector2 d = new Vector2(x, z) - centre;
+                float a = Vector2.Dot(d, fwd), c = Vector2.Dot(d, right);
+                if (a < a0 || a > a1) return false;
+                float f = Mathf.Clamp01((a - alongPos[0]) / Mathf.Max(0.01f, alongPos[M - 1] - alongPos[0])) * (M - 1);
+                int i0 = Mathf.Clamp(Mathf.FloorToInt(f), 0, M - 2);
+                float[] wt = c >= 0f ? wRight : wLeft;
+                float w = Mathf.Lerp(wt[i0], wt[i0 + 1], f - i0);
+                return Mathf.Abs(c) <= w + margin;
+            };
+            int chunks = 0, moved = 0;
+            foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null || !mf.name.StartsWith("ice ") || mf.transform.IsChildOf(wreck)) continue;
+                Transform t = mf.transform;
+                Vector3 lc = root.InverseTransformPoint(t.TransformPoint(mf.sharedMesh.bounds.center));
+                Vector3 ext = mf.sharedMesh.bounds.extents;
+                if (Mathf.Abs(lc.x - centre.x) > ext.x + reach || Mathf.Abs(lc.z - centre.y) > ext.z + reach) continue;
+                if (!mf.sharedMesh.isReadable) continue;
+                Vector3[] v = mf.sharedMesh.vertices;
+                int n = 0;
+                float topCut = lowY + 8f;   // only the top surface (the slab's bottom lies lower)
+                for (int i = 0; i < v.Length; i++)
+                {
+                    Vector3 l = root.InverseTransformPoint(t.TransformPoint(v[i]));
+                    if (l.y < topCut || !Under(l.x, l.z)) continue;
+                    l.y = lowY;
+                    v[i] = t.InverseTransformPoint(root.TransformPoint(l));
+                    n++;
+                }
+                if (n == 0) continue;
+                Mesh m = mf.sharedMesh;
+                m.vertices = v;
+                m.RecalculateBounds();
+                MeshCollider mc = mf.GetComponent<MeshCollider>();
+                if (mc != null) { mc.sharedMesh = null; mc.sharedMesh = m; }
+                chunks++; moved += n;
+            }
+            return "ice under the hull: " + moved + " top vertices pushed down in " + chunks + " chunk(s)";
+        }
+
         // the ice top at an island-local point (anything on the island layer except the wreck itself)
         private static float IceAt(Transform root, Transform ignore, float x, float z)
         {
@@ -133,94 +184,4 @@ namespace LampOilIsland
         }
     }
 
-    // The white band round the wreck's hull (Wreck thread), like the white wale stripe of a navy ship model.
-    // A thin ribbon on each side that follows the hull outline at one height. The outline is measured with rays
-    // from outside (like the ice ridge does), so the band hugs the hull's shape and is lifted a few cm off it.
-    // (Kept in this file: WreckStripe.cs is not yet in the wreck area of .claude/ownership.json.)
-    internal static class WreckStripe
-    {
-        internal const float HeightAboveWaterline = 1.8f;   // band centre, metres above the waterline
-        internal const float HalfHeight = 0.25f;            // half the band's height, metres
-        internal const float Outset = 0.04f;                // lifted off the hull, metres
-
-        // parent: the wreck (same local space as the ridge code). frame: the hull's own transform (the only colliders hit).
-        // Returns a note for the log.
-        internal static string Build(Transform parent, Transform frame, float x, float z, float bandY, float headingDeg)
-        {
-            float hr = headingDeg * Mathf.Deg2Rad;
-            Vector3 fw = new Vector3(Mathf.Sin(hr), 0f, Mathf.Cos(hr)), rt = new Vector3(Mathf.Cos(hr), 0f, -Mathf.Sin(hr));
-            Transform root = parent;
-            Func<Vector3, Vector3, float, float> Cast = (o, d, maxD) =>
-            {
-                float bd = -1f;
-                foreach (RaycastHit h in Physics.RaycastAll(root.TransformPoint(o), root.TransformDirection(d), maxD, 1 << 14, QueryTriggerInteraction.Ignore))
-                    if (h.collider.transform.IsChildOf(frame) && (bd < 0f || h.distance < bd)) bd = h.distance;
-                return bd;
-            };
-
-            // the hull's outline at the band height: lateral rays (sides) + lengthwise rays (bow and stern), joined into one closed loop
-            Vector3 c0 = new Vector3(x, bandY, z);
-            var pts = new List<Vector3>();
-            const int Sides = 61, Ends = 15;
-            float tipB = float.MinValue, tipS = float.MaxValue;
-            float db = Cast(c0 + fw * 40f, -fw, 80f), ds = Cast(c0 - fw * 40f, fw, 80f);
-            if (db >= 0f) tipB = 40f - db;
-            if (ds >= 0f) tipS = ds - 40f;
-            if (tipB == float.MinValue || tipS == float.MaxValue) return "stripe: hull tips not found at the band height, no stripe";
-            for (int i = 0; i < Sides; i++)
-            {
-                Vector3 c = c0 + fw * Mathf.Lerp(tipS, tipB, i / (float)(Sides - 1));
-                float dr = Cast(c + rt * 20f, -rt, 40f), dl = Cast(c - rt * 20f, rt, 40f);
-                if (dr >= 0f) pts.Add(c + rt * (20f - dr + Outset));
-                if (dl >= 0f) pts.Add(c - rt * (20f - dl + Outset));
-            }
-            for (int i = 0; i < Ends; i++)
-            {
-                float u = Mathf.Lerp(-4.5f, 4.5f, i / (float)(Ends - 1));
-                Vector3 c = c0 + rt * u;
-                float d1 = Cast(c + fw * 40f, -fw, 80f), d2 = Cast(c - fw * 40f, fw, 80f);
-                if (d1 >= 0f) pts.Add(c + fw * (40f - d1 + Outset));
-                if (d2 >= 0f) pts.Add(c - fw * (40f - d2 + Outset));
-            }
-            if (pts.Count < 8) return "stripe: the outline was not found, no stripe";
-            // closed loop: sort by the angle round the centre (the hull is star-shaped seen from its middle)
-            pts.Sort((p, q) => Mathf.Atan2(Vector3.Dot(p - c0, rt), Vector3.Dot(p - c0, fw)).CompareTo(Mathf.Atan2(Vector3.Dot(q - c0, rt), Vector3.Dot(q - c0, fw))));
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            AddRing(verts, tris, pts, c0);
-
-            var mesh = new Mesh { name = "wreck white stripe" };
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-
-            var mat = new Material(Shader.Find("Standard")) { name = "wreck white stripe" };
-            mat.color = new Color(0.92f, 0.92f, 0.9f, 1f);
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.25f);
-
-            var go = new GameObject("wreck white stripe");
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            return "stripe: closed loop of " + pts.Count + " points, band at " + bandY.ToString("F2");
-        }
-
-        // a closed vertical strip of quads round 'pts'; each quad's front face looks away from the centre
-        private static void AddRing(List<Vector3> verts, List<int> tris, List<Vector3> pts, Vector3 centre)
-        {
-            int b = verts.Count, n = pts.Count;
-            Vector3 up = Vector3.up * HalfHeight;
-            for (int i = 0; i < n; i++) { verts.Add(pts[i] - up); verts.Add(pts[i] + up); }
-            for (int i = 0; i < n; i++)
-            {
-                int j = (i + 1) % n;
-                int bl = b + 2 * i, tl = bl + 1, br = b + 2 * j, tr = br + 1;
-                Vector3 mid = (verts[bl] + verts[br]) * 0.5f - centre; mid.y = 0f;
-                Vector3 nrm = Vector3.Cross(verts[tl] - verts[bl], verts[br] - verts[bl]);
-                if (Vector3.Dot(nrm, mid) >= 0f) { tris.Add(bl); tris.Add(tl); tris.Add(br); tris.Add(tl); tris.Add(tr); tris.Add(br); }
-                else { tris.Add(bl); tris.Add(br); tris.Add(tl); tris.Add(tl); tris.Add(br); tris.Add(tr); }
-            }
-        }
-    }
 }

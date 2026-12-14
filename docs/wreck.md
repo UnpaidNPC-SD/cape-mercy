@@ -59,4 +59,7 @@
 ## Round 6 (to be tested): hold cargo, tighter ice, bigger stripe
 - WreckCargo.cs: real pickable items (crates/barrels of food, drink, firewood, medicine) on the hold floor; floor = ray down from waterline+0.8 on the hull colliders, roof check, box overlap; sold + RegisterToSave, skipped if a ShipItem already stands there. [Wreck] HoldCargo, HoldCargoMax. Pitfall: a save reload respawns crates that were taken away.
 - Ridge now starts 0.3 m UNDER the hull and is measured at the ice contact line (heights 0.05/0.3/0.8), inner height 0.6 (cap 0.9): no water gap.
-- White stripe: closed loop (side rays + bow/stern rays sorted by angle), 0.5 m high, centre 1.8 m over the waterline.
+- White stripe: REMOVED (user, round 7).
+- Round 7: hull 2 m deeper: new key [Wreck] WaterlineOverIceM -1.6 (old LiftM 0.4 stays orphaned in the live cfg). The ice sheet's top
+  vertices under the hull (+1.8 m margin, hidden by the ridge) are pushed to ice-11 m (WreckIce.CutIce, collider updated). Ridge inner edge
+  now on the hull's outermost planks (hs 0.05..1.5 m, d -0.05). Open: the hold is now below sea level, the game's sea may show in it.
