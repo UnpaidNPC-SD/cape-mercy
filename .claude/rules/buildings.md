@@ -1,6 +1,12 @@
 ---
 paths:
   - "**/TradeHouse*.cs"
+  - "**/Building*.cs"
+  - "**/*Plan.cs"
+  - "**/*Model.cs"
+  - "tools/BuildingCheck/**"
+  - "tools/Drawings/**"
+  - "PROPS_*.md"
 ---
 # Area: buildings (branch thread/buildings)
 - Owns: the `buildings` list in .claude/ownership.json (single source). Topic notes: docs/buildings.md, fittings.md, village-boats.md, props.md. Roadmap section: Buildings / village.

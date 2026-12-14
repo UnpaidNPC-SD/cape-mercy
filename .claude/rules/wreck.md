@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/Wreck*.cs"
+  - "Wreck*.cs"
 ---
 # Area: wreck (branch thread/wreck)
 - Owns: the `wreck` list in .claude/ownership.json (single source). Topic notes: docs/wreck.md. Roadmap section: Wreck.

@@ -1,5 +1,5 @@
 # Compiles the mod WITHOUT copying anything into the game folder, then runs the building validator.
-# Usage (from the repo or worktree root):  powershell -File tools\build-check.ps1 [-Args 'selftest']
+# Usage (from the repo or worktree root):  powershell -File tools\build-check.ps1 [-CheckArgs selftest]
 param([string[]]$CheckArgs = @())
 
 $ErrorActionPreference = 'Stop'

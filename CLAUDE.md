@@ -30,7 +30,8 @@ lanterns from it. Design: CAPE_MERCY_design.md.
   English message naming the thread. `git add <files>` only your own files, never `git add -A` while others have work.
 - If `git` is not found: $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 - Old ..\backup_* folders: do not read or search them.
-- SHARED files (CLAUDE.md, docs/roadmap.md, docs/sailwind-internals.md): only the coordinating session edits them. Another
+- SHARED files (list: "shared" in .claude/ownership.json, e.g. CLAUDE.md, Plugin.cs, docs/roadmap.md, sailwind-internals.md,
+  config.md, code-map.md): only the coordinating session edits them. Another
   thread puts a proposal in its reply (new Sailwind fact, roadmap change) and the coordinator writes it in.
 - Each thread edits only its own topic file (table below); roadmap changes go to the coordinator as proposals (roadmap has one section per thread).
 - Parallel threads: only an area that works in parallel gets its own worktree (the rest work here, one at a time),
@@ -46,7 +47,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
   `-- <house> lamps`) must report NO FAULTS. A new fault type gets a rule, a check, a self-test case and a doc line.
 - All effects (lights, smoke, particles, glow, sound) belong to the Effects thread; others only call the helpers.
 - Turn placed props only by multiples of 90 deg unless their bounding box does not matter.
-- Refer to game props by KEY from PROPS_list.md.
+- Refer to game props by KEY from PROPS_list.md. `Grep` the key there; do not read the whole list.
 - Climate never touches winds/fog/rain globally, never items 820-825.
 - Token saving: never read a .cs file over ~25 KB whole. Find the method with docs/code-map.md or `Grep`, then `Read` with
   offset/limit. Keep tool output short (`dotnet build -v q -nologo`); one topic per session, `/clear` after a commit.
@@ -75,4 +76,4 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 ## Writing notes
 - Do NOT add progress logs to this file. Put notes in the matching docs/ file: current state and pitfalls only, a few
   lines; history belongs in git commit messages. Keep this file under 120 lines.
-- docs/archive_CLAUDE_2026-12-12.md is the old full file: do not read it unless something is missing.
+- The old full CLAUDE.md (before 2026-12-12) is only in git history (`git show af71359^:CLAUDE.md`); look there only if something is missing.

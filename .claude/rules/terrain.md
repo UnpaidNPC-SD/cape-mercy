@@ -1,6 +1,16 @@
 ---
 paths:
-  - "**/Island*.cs"
+  - "IslandTerrain.cs"
+  - "IslandIce.cs"
+  - "IslandRocks.cs"
+  - "FloeLayout.cs"
+  - "IceFloes.cs"
+  - "IceTide.cs"
+  - "CapeMercyDock.cs"
+  - "CapeMercyEnv.cs"
+  - "Wave*.cs"
+  - "tools/CapeMercyGen/**"
+  - "tools/FloePreview/**"
 ---
 # Area: terrain (branch thread/terrain)
 - Owns: the `terrain` list in .claude/ownership.json (single source). Topic notes: docs/terrain-ice.md, textures.md. Roadmap section: Terrain / ice / textures.

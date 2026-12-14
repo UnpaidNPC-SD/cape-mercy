@@ -1,6 +1,7 @@
 ---
 paths:
-  - "**/CapeMercyPort.cs"
+  - "CapeMercyPort.cs"
+  - "ShopSurvey.cs"
 ---
 # Area: economy (branch thread/economy)
 - Owns: the `economy` list in .claude/ownership.json (single source). Topic notes: docs/economy.md, shop-items.md. Roadmap section: Economy.

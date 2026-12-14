@@ -1,6 +1,12 @@
 ---
 paths:
-  - "**/Snow*.cs"
+  - "CapeMercySnow.cs"
+  - "SnowMap.cs"
+  - "SnowSurface.cs"
+  - "CapeMercySeason.cs"
+  - "TrailPaths.cs"
+  - "RockSnow*.cs"
+  - "tools/SnowPreview/**"
 ---
 # Area: climate (branch thread/climate)
 - Owns: the `climate` list in .claude/ownership.json (single source). Topic notes: docs/seasons.md. Roadmap section: Climate / seasons.
