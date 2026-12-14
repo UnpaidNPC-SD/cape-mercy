@@ -29,7 +29,7 @@
       "Wreck.cs", "WreckSails.cs", "WreckIce.cs", "WreckSnow.cs", "docs/wreck.md"
     ],
     "economy": [
-      "CapeMercyPort.cs", "ShopSurvey.cs", "docs/economy.md", "docs/shop-items.md"
+      "CapeMercyPort.cs", "ShopSurvey.cs", "LanternRefill.cs", "docs/economy.md", "docs/shop-items.md"
     ]
   },
   "_overrides": "TradeHouse.Lamps/LitWindows/Smoke belong to effects, not buildings; TradeHouse.Textures.cs stays with buildings (terrain may only read it). Specific entries win over wildcards."
