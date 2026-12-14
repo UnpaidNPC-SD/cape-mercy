@@ -34,11 +34,12 @@ namespace LampOilIsland
             _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 1.0f, "How wild the scribble is (0 = nearly straight, 2 = very tangled).");
             _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.05f, "How fast the scribble slowly changes shape (0 = frozen, 0.05 = very calm).");
             _cfgRibbonMinAlpha = Dev.File.Bind("Smoke", "RibbonMinOpacity", 0.35f, "The line never fades below this opacity (0..1).");
+            _cfgRibbonNightDim = Dev.File.Bind("Smoke", "RibbonNightBrightness", 0.3f, "Brightness of the scribble at night from 20:00 to 06:00 (1 = as bright as by day).");
             _cfgRibbonLean = Dev.File.Bind("Smoke", "RibbonWindLean", 1.0f, "How far the line leans downwind (0 = straight up).");
         }
 
         private static ConfigEntry<string> _cfgSmokeStyle;
-        private static ConfigEntry<float> _cfgRibbonWidth, _cfgRibbonLenCalm, _cfgRibbonLenWind, _cfgRibbonScribble, _cfgRibbonBoil, _cfgRibbonLean, _cfgRibbonMinAlpha;
+        private static ConfigEntry<float> _cfgRibbonWidth, _cfgRibbonLenCalm, _cfgRibbonLenWind, _cfgRibbonScribble, _cfgRibbonBoil, _cfgRibbonLean, _cfgRibbonMinAlpha, _cfgRibbonNightDim;
         private static Material _mRibbon;
 
         // a smoke plume at localPos under parent; null if switched off or no particle shader
@@ -168,6 +169,7 @@ namespace LampOilIsland
             sc.scribble = Mathf.Max(0f, _cfgRibbonScribble.Value);
             sc.boil = Mathf.Max(0f, _cfgRibbonBoil.Value);
             sc.lean = Mathf.Max(0f, _cfgRibbonLean.Value);
+            sc.nightDim = Mathf.Clamp01(_cfgRibbonNightDim.Value);
             return go;
         }
 
@@ -235,7 +237,19 @@ namespace LampOilIsland
         private sealed class SmokeScribble : MonoBehaviour
         {
             public LineRenderer line;
-            public float seed, lenCalm, lenWind, scribble, boil, lean;
+            public float seed, lenCalm, lenWind, scribble, boil, lean, nightDim;
+            private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
+            private static readonly Color BaseTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
+            private float _tint = -1f;
+
+            // 1 by day, nightDim at night (20:00-06:00, 1 h ramps); the game clock is Sun.sun.localTime (hours)
+            private float Brightness()
+            {
+                if (Sun.sun == null) return 1f;
+                float h = Sun.sun.localTime;
+                float night = Mathf.Max(Mathf.Clamp01(h - 19f), Mathf.Clamp01(7f - h));
+                return Mathf.Lerp(1f, nightDim, night);
+            }
             private Vector3 _w, _dir = Vector3.right;
             private bool _init;
             private float _next, _last, _t;
@@ -278,6 +292,13 @@ namespace LampOilIsland
                 }
                 for (int i = 0; i < ScribblePoints; i++) _cur[i] = Vector3.Lerp(_cur[i], _pts[i], 0.2f);   // ease towards the new shape
                 line.SetPositions(_cur);
+                float b = Brightness();
+                if (Mathf.Abs(b - _tint) > 0.01f)
+                {
+                    _tint = b;
+                    _mpb.SetColor("_TintColor", BaseTint * b);
+                    line.SetPropertyBlock(_mpb);
+                }
             }
         }
 
