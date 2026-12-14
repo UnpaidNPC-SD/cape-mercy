@@ -29,6 +29,7 @@ namespace LampOilIsland
         internal static ConfigEntry<bool> CfgOn;
         internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn, CfgLedgerSpread;
         internal static ConfigEntry<bool> CfgGameLedger, CfgMissions;
+        internal static ConfigEntry<int> CfgMissionWarehouse;
 
         private static GameObject _holder, _go, _ledger;
         private static Port _port;
@@ -52,6 +53,9 @@ namespace LampOilIsland
                 + "false = a plain book that opens the trade ledger.");
             CfgMissions = cfg.Bind("Port", "Missions", true,
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
+            CfgMissionWarehouse = cfg.Bind("Port", "MissionWarehouse", 12,
+                "Size of the mission office's warehouse. The office buys goods from the market into it (half of the slots, one each): "
+                + "the game's ports have 160, which would swallow Cape Mercy's small stock.");
             CfgLedgerSpread = cfg.Bind("Port", "LedgerSpread", 2.2f,
                 "How far apart the book and the scrolls lie along the counter (1 = as in the game's own port, about 0.8 m; 2.2 = about 1.7 m).");
             CfgLedgerTurn = cfg.Bind("Port", "LedgerTurn", 0f,
@@ -109,13 +113,41 @@ namespace LampOilIsland
             }
         }
 
-        // once per game day: lamp oil stock and the mission office's lists (log only, for the economy work)
+        // Missions need our market's approved price reports of the destination ports (IslandMissionOffice.GenerateMissions
+        // skips a destination without one). A new port knows none, so we take the other Aestrin markets' reports (the
+        // game's own ReceivePriceReports keeps the newest). Returns how many destinations have an approved report.
+        private static int SeedReports(out int total)
+        {
+            total = 0;
+            if (_market == null || _market.knownPrices == null || _port == null) return 0;
+            foreach (Port p in Port.ports)
+            {
+                IslandMarket m = p != null && (object)p != _port && p.region == PortRegion.medi ? p.GetComponent<IslandMarket>() : null;
+                if (m == null || m.knownPrices == null) continue;
+                try { _market.ReceivePriceReports(m.knownPrices); } catch (Exception) { }
+            }
+            int ok = 0;
+            Port[] dest = _port.GetDestinationPorts();
+            if (dest != null)
+                foreach (Port d in dest)
+                {
+                    if (d == null) continue;
+                    total++;
+                    PriceReport r = d.portIndex >= 0 && d.portIndex < _market.knownPrices.Length ? _market.knownPrices[d.portIndex] : null;
+                    if (r != null && r.approved) ok++;
+                }
+            return ok;
+        }
+
+        // once per game day: seed the price reports, log the lamp oil stock and the mission office's lists
         private static void DiagDay()
         {
             if (GameState.day == _diagDay || _market == null || _go == null) return;
             _diagDay = GameState.day;
             try
             {
+                int destTotal;
+                int destOk = SeedReports(out destTotal);
                 float[] s = _market.currentSupply;
                 float oil = s != null && s.Length > Plugin.BarrelGoodIndex ? s[Plugin.BarrelGoodIndex] : float.NaN;
                 var sb = new StringBuilder();
@@ -133,6 +165,7 @@ namespace LampOilIsland
                 Plugin.Note("Cape Mercy day " + GameState.day + ": lamp oil stock " + oil.ToString("F2", CultureInfo.InvariantCulture)
                             + ", production " + _market.production[Plugin.BarrelGoodIndex].ToString("0.##", CultureInfo.InvariantCulture)
                             + ", produced goods " + (produced != null ? produced.Length.ToString(CultureInfo.InvariantCulture) : "?")
+                            + ", destination price reports " + destOk + "/" + destTotal
                             + "," + (sb.Length > 0 ? sb.ToString() : " mission office: no list fields"));
             }
             catch (Exception e) { Plugin.Note("ERROR in the day report: " + e.Message); }
@@ -318,6 +351,9 @@ namespace LampOilIsland
                 object v = GetField(likeOffice, n);
                 if (v != null) SetField(office, n, v);
             }
+            // The office BUYS goods from the market into its warehouse (MarketCycle: half of the slots, one barrel each),
+            // so the copied 160 slots swallowed all our lamp oil. A small warehouse leaves the stock to the player.
+            SetField(office, "warehouseCapacity", Mathf.Max(4, CfgMissionWarehouse.Value));
             var names = new StringBuilder();
             foreach (Port p in dest) names.Append(names.Length > 0 ? ", " : "").Append(p.GetPortName());
             Plugin.Note("Cape Mercy mission office: copied from " + like.GetPortName() + " (warehouse " + GetField(office, "warehouseCapacity")

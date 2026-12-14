@@ -35,3 +35,10 @@
 - Harmony (PatchAll picks them up): ShipItem.OnItemClick prefix (barrel + held oil bottle -> move oil, pour sound),
   ShipItemLanternFuel.AllowOnItemClick postfix (bottle may click the barrel), ShipItem.UpdateLookText postfix ("NN % oil").
 - BottlesPerBarrel = 40 is a guess: tune in the game. To check: does a half-empty barrel sell cheaper / weigh less (price, mass)?
+
+## Why lamp oil vanished and the mission board was empty (IL read 2026-12-14, fixed, to be tested)
+- IslandMissionOffice.MarketCycle BUYS goods from its market into goodsInWarehouse (slots below capacity/2, one unit each,
+  needs HasGood = stock >= 1). Copied capacity 160 -> the office swallowed all lamp oil. Now [Port] MissionWarehouse = 12.
+- GenerateMissions skips a destination unless market.knownPrices[dest.portIndex] is non-null AND approved. A new port knows
+  none: CapeMercyPort.SeedReports feeds ReceivePriceReports from every Aestrin market (daily, first time at load).
+- The day log line shows "destination price reports N/M" and the stock: N should be M, stock should grow.
