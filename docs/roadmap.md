@@ -13,6 +13,10 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 ## Terrain / ice / textures (docs/terrain-ice.md, textures.md)
 - Done (terrain, dock, lighthouse).
 
+## Beacons (docs/beacon.md)
+- Built and deployed (two whale-rib beacons at the channel entrance). Needs a NEW-save game test: placement on the ice wall, fire look, glow range, tide.
+- Open: smoke above the fire.
+
 ## Wreck (docs/wreck.md)
 - In progress: horror wreck details.
 - Open, not yet game-tested (last deploy b92995e, needs a NEW save):
