@@ -26,8 +26,7 @@ namespace LampOilIsland
     // InnDrinkSlotLocal(0..3) (a point on the board where the item's bottom goes), InnKeeperLocal (where the innkeeper stands).
     internal static partial class TradeHouse
     {
-        private static ConfigEntry<bool> _cfgInnProps, _cfgInnFireplace, _cfgInnChairFlip, _cfgInnKeeperNpc;
-        private static ConfigEntry<float> _cfgInnKeeperTurn;
+        private static ConfigEntry<bool> _cfgInnProps, _cfgInnFireplace, _cfgInnChairFlip;
         private static ConfigEntry<float> _cfgInnStoveTurn, _cfgInnChairTurn, _cfgInnClockTurn;
         private static Quaternion _chairQ = Quaternion.identity;
         private static float _innFloorY;
@@ -44,10 +43,6 @@ namespace LampOilIsland
                 "Only if the chairs stand upside down: the chair model is stood up from its mesh; true turns it over the other way.");
             _cfgInnClockTurn = cfg.Bind("Inn", "ClockTurn", 180f,
                 "Extra turn of the wall clock in degrees (multiples of 90) on top of 'its depth axis towards the room'. 180 = after the first look in the game (it showed its back); try 0 if the dial is hidden now.");
-            _cfgInnKeeperNpc = cfg.Bind("Inn", "KeeperNpc", true,
-                "The innkeeper figure (a copy of the game's shopkeeper model) standing behind the bar.");
-            _cfgInnKeeperTurn = cfg.Bind("Inn", "KeeperTurn", 270f,
-                "Turn of the innkeeper in degrees (multiples of 90). 270 = faces the guests (west side of the bar). Try 90 / 0 / 180 if he looks away.");
             _cfgInnChairTurn = cfg.Bind("Inn", "ChairTurn", 90f,
                 "Extra turn of the chairs in degrees (multiples of 90), added to the turn that faces them to their table. Try 180 if they sit with their backs to the table.");
         }

@@ -75,42 +75,12 @@ namespace LampOilIsland
                 krb.isKinematic = true; krb.useGravity = false;
                 keeper.AddComponent<InnShopLink>().area = shopArea;
 
-                string figure = InnKeeperFigure();
-                return figure + "; shop: " + n + " goods on the bar boards" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
+                return "; shop: " + n + " goods on the bar boards" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
             }
             catch (System.Exception e)
             {
                 Plugin.Note("ERROR: the inn shop was not created: " + e);
                 return "; shop: FAILED (" + e.Message + ")";
-            }
-        }
-
-        // the innkeeper figure: a copy of the game's own shopkeeper model, standing behind the bar in the keeper zone, turned to the guests.
-        // It is a plain look (no trigger, not solid). The model is taken from a shopkeeper the game has loaded; if none is in memory, nothing is placed.
-        private static string InnKeeperFigure()
-        {
-            if (_cfgInnKeeperNpc == null || !_cfgInnKeeperNpc.Value) return "; innkeeper: off";
-            try
-            {
-                GameObject src = null;
-                foreach (Shopkeeper sk in Resources.FindObjectsOfTypeAll<Shopkeeper>())
-                {
-                    if (sk == null || sk.gameObject.GetComponent<InnKeeperMarker>() != null) continue;
-                    if (Looks(sk.gameObject).Count > 0) { src = sk.gameObject; break; }
-                }
-                if (src == null) return "; innkeeper: no shopkeeper model in memory";
-                Bounds b;
-                if (!VisualBounds(src, out b)) return "; innkeeper: model has no bounds";
-                var kind = new Kind { src = src, b = b, name = src.name };
-                Vector3 pos = new Vector3((KeeperX0 + KeeperX1) * 0.5f + 0.25f, 0f, (KeeperZ0 + KeeperZ1) * 0.5f);
-                Quaternion rot = Quaternion.Euler(0f, _cfgInnKeeperTurn.Value, 0f);
-                PropAt(kind, rot, pos, false, false);
-                return "; innkeeper: copied '" + src.name + "' behind the bar";
-            }
-            catch (System.Exception e)
-            {
-                Plugin.Note("ERROR: the innkeeper was not placed: " + e);
-                return "; innkeeper: FAILED (" + e.Message + ")";
             }
         }
 
