@@ -45,7 +45,7 @@
   on the hall side of the guest wall at door 2 (z 1.5, the right-hand door from the hall), 1.45 m high. Price = the vanilla
   rawPrice, region medi. Confirmed in the game (2026-12-15): the sign shows on door 2 and works. Pitfall: vanilla taverns exist only
   while their island scene is loaded (~1.8 km; nearest is 40+ km away). So WatchForTavern keeps a hidden template copy from the
-  starting islands the main menu loads (log "inn sign: template saved"; to be tested); without it: retry every 2 s for 5 minutes. The log line
+  starting islands the main menu loads (log "inn sign: template saved"). Confirmed in the game (2026-12-15): works. Without it: retry every 2 s for 5 minutes. The log line
   "inn sign:" says whether and when it was placed and where the vanilla parts were. Offline log:
   NO FAULTS (also with the lamps). APPROVED by the user in the game (after the MESH fix).
   FIREPLACE (2026-12-14, user: "a second F9, a fireplace with a chimney, the firebox empty"): on the hall's back wall at house x -1.0
