@@ -48,3 +48,18 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 
 ### Whale skeleton (bálna csontváz)
 - Not started.
+
+### Igloos (igluk)
+- Not started.
+
+### Point Randy
+- Not started.
+
+### Tricycle (tricikli)
+- Not started.
+
+### Alien
+- Not started.
+
+### Obelisk (obelisk)
+- Not started.
