@@ -73,6 +73,7 @@
 - WHALE (sfx\underwater_whale, one song at a time, WhaleVolume x WhaleGain 2.5 in code): on the sea near the floes (above or
   under water) and under water below the ice sheet, never on the ice. 3D 80-250 m, follows the listener. Wait 1-3 min
   (Dev.File WhaleMin/MaxMinutes, countdown only in the zone), first song after a quarter wait, fades in/out over 2.5 s.
+  TEMPORARY: the above-water playing near the floes is ONLY for testing (user); after the test keep the whale under water only.
   sfx\underwater_whale = 10 Whale_Ambient_01-10 ogg (~850-900 KB each), copied from Audio\SFX\Icefield_underwater (2026-12-13).
 - Pitfalls: the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown). Missing folder = log note "sound folder missing". Adding or
   removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Not yet heard in the game: test with a new save.
