@@ -254,7 +254,7 @@ Open question: summer keeps a 20 cm snow cover (older snow system). Intentional?
 Test: [Weather] ForceTempC -14 + a calm clear morning = sea smoke (F7 shows situations); ForceTempC 0 + cloudy / calm = thaw fog;
 F10 snow then rain sound must be gone.
 
-## PLAN: remaining snow effects (2026-12-15, not built, waiting for the user's go)
+## PLAN: remaining snow effects (2026-12-15; 1-3 BUILT in CapeMercyGroundDrift.cs, to be tested; 4 and 5 LATER, user decision)
 Testing: F6 steps through fixed scenes (CapeMercyWeather.Scenes). Every effect below gets its own scene there.
 ForceTempC is in Dev.File (memory only, never written to a cfg), so a user cannot set it: never ask them to.
 Shared rules: one pooled ParticleSystem per effect, following the camera, SimSpace() = shiftingWorld, RainMaterialCopy() with its

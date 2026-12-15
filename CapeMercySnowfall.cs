@@ -292,7 +292,7 @@ namespace LampOilIsland
         }
 
         // Flake brightness: 1 by day, 0.5 at night (flakes must not glow in the dark), a little darker under heavy cloud.
-        private static float Shade()
+        internal static float Shade()
         {
             float day = 1f;
             if (Sun.sun != null)
@@ -307,7 +307,7 @@ namespace LampOilIsland
         // something within 4 m. A thin boom or sail overhead hits only one ray, so on deck the snow stays.
         private static float _nextShelter;
         private static bool _sheltered;
-        private static void Shelter(Transform cam)
+        internal static bool Sheltered(Transform cam)
         {
             if (Time.unscaledTime >= _nextShelter)
             {
@@ -321,6 +321,12 @@ namespace LampOilIsland
                     if (!Physics.Raycast(p, d, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { hit = false; break; }
                 _sheltered = hit;
             }
+            return _sheltered;
+        }
+
+        private static void Shelter(Transform cam)
+        {
+            Sheltered(cam);
             var r = _go.GetComponent<ParticleSystemRenderer>();
             if (r.enabled == _sheltered) r.enabled = !_sheltered;
             if (_big != null)
@@ -371,7 +377,7 @@ namespace LampOilIsland
         }
 
         // Soft-edged solid disc: the lighthouse glow texture is a gaussian, so a flake showed only a faint tiny core.
-        private static Texture2D FlakeTexture()
+        internal static Texture2D FlakeTexture()
         {
             const int N = 64;
             var px = new Color32[N * N];
@@ -389,6 +395,25 @@ namespace LampOilIsland
             return t;
         }
 
+        /// <summary>Particle material with our texture (see Build); null when no shader is found. Also used by CapeMercyGroundDrift.</summary>
+        internal static Material ParticleMaterial(string name, Texture2D tex)
+        {
+            Material mat = CfgMat.Value != "legacy" ? RainMaterialCopy() : null;
+            if (mat == null)
+            {
+                Shader sh = null;
+                foreach (string n in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "Mobile/Particles/Alpha Blended", "Sprites/Default" })
+                { sh = Shader.Find(n); if (sh != null) break; }
+                if (sh == null) return null;
+                mat = new Material(sh);
+                if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+                mat.renderQueue = 3050;
+            }
+            mat.name = name;
+            mat.mainTexture = tex;
+            return mat;
+        }
+
         private static bool Build()
         {
             try
@@ -398,20 +423,8 @@ namespace LampOilIsland
                 // Material: by default a copy of the game's OWN rain material (its shader treats fog / light like the rest of the
                 // game's weather), with our flake texture. Our first flakes used the legacy particle shader and took a warm,
                 // brownish tint with distance. Fallback: the legacy shader.
-                Material mat = null;
-                if (CfgMat.Value != "legacy") mat = RainMaterialCopy();
-                if (mat == null)
-                {
-                    Shader sh = null;
-                    foreach (string n in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "Mobile/Particles/Alpha Blended", "Sprites/Default" })
-                    { sh = Shader.Find(n); if (sh != null) break; }
-                    if (sh == null) { _failed = true; Plugin.NoteOnce("Snowfall: no particle shader found, no flakes"); return false; }
-                    mat = new Material(sh);
-                    if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
-                    mat.renderQueue = 3050;
-                }
-                mat.name = "cape mercy snowflake";
-                mat.mainTexture = FlakeTexture();
+                Material mat = ParticleMaterial("cape mercy snowflake", FlakeTexture());
+                if (mat == null) { _failed = true; Plugin.NoteOnce("Snowfall: no particle shader found, no flakes"); return false; }
                 _go = new GameObject("cape mercy snowfall");
                 UnityEngine.Object.DontDestroyOnLoad(_go);
                 _ps = _go.AddComponent<ParticleSystem>();

@@ -46,11 +46,11 @@ namespace LampOilIsland
             CfgFrontDays = cfg.Bind("Weather", "FrontDays", 2.5f, "Typical length of one front in game days (0.5..20).");
             CfgSnowBelow = cfg.Bind("Weather", "SnowBelowC", -1f, "Below this it snows (pure snow).");
             CfgRainAbove = cfg.Bind("Weather", "RainAboveC", 2f, "Above this it rains; between the two: wet snow / sleet.");
-            CfgSmoke = cfg.Bind("Weather", "SeaSmokeFog", 2.0f, "Extra fog multiplier in sea smoke (very cold, calm). 1 = none.");
+            CfgSmoke = cfg.Bind("Weather", "SeaSmokeFog", 1.4f, "Extra fog multiplier in sea smoke (very cold, calm). 1 = none.");
             CfgThaw = cfg.Bind("Weather", "ThawFogFog", 2.4f, "Extra fog multiplier in thaw fog (around 0 C, light wind, not clear). 1 = none.");
             CfgWhite = cfg.Bind("Weather", "WhiteoutFog", 1.6f, "Extra fog multiplier on top of the snow haze in a snow storm with strong wind. 1 = none.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
-            CfgTestKey = cfg.Bind("Weather", "TestKey", KeyCode.F6, "For testing: steps through fixed weather scenes (sea smoke, thaw fog, wet snow, sleet, whiteout, off).");
+            CfgTestKey = cfg.Bind("Weather", "TestKey", KeyCode.F6, "For testing: steps through fixed weather scenes (sea smoke, thaw fog, wet snow, sleet, whiteout, blowing snow, diamond dust, off).");
         }
 
         // ------------------------------------------------------------ in-game test key (F6): one step = one fixed weather scene
@@ -67,12 +67,17 @@ namespace LampOilIsland
             new Scene("wet snow, 0 C", 0f, 2, Situation.None),
             new Scene("sleet, +1.5 C", 1.5f, 2, Situation.None),
             new Scene("whiteout, -10 C", -10f, 3, Situation.Whiteout),
+            new Scene("blowing snow, -10 C", -10f, 0, Situation.BlowingSnow),
+            new Scene("diamond dust, -20 C", -20f, 0, Situation.DiamondDust),
         };
         private static ConfigEntry<KeyCode> CfgTestKey;
         private static int _test;
 
         /// <summary>Snowfall level (0..3) asked for by the F6 test scene; 0 = none.</summary>
         internal static int TestSnow { get { return Scenes[_test].Snow; } }
+
+        /// <summary>True while an F6 test scene is on.</summary>
+        internal static bool Testing { get { return _test > 0; } }
 
         private static void TestKeyTick()
         {
