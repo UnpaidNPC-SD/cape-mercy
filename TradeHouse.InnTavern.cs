@@ -91,6 +91,9 @@ namespace LampOilIsland
             Transform ui = SamePlace(root, src.roomUI.transform, c.transform);
             Transform txt = SamePlace(root, src.text.transform, c.transform);
             if (mine == null || ui == null || txt == null) { UnityEngine.Object.Destroy(c); return "inn sign: the copy's parts were not found (not placed); " + where; }
+            // the vanilla inn's trigger is also a shop (ShopArea): the copy reached over our bar and sold part of its goods.
+            // Only the component goes, the collider stays (the Tavern needs it). At once, before the next physics step.
+            foreach (ShopArea sa in c.GetComponentsInChildren<ShopArea>(true)) UnityEngine.Object.DestroyImmediate(sa);
             mine.region = PortRegion.medi;
             mine.rawPrice = src.rawPrice;
             mine.roomUI = ui.gameObject;

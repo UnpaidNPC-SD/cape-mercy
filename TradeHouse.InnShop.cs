@@ -80,6 +80,8 @@ namespace LampOilIsland
                 ab.size = new Vector3(ShopAreaX1 - ShopAreaX0, ShopAreaY1 - ShopAreaY0, ShopAreaZ1 - ShopAreaZ0);
                 area.AddComponent<Rigidbody>().isKinematic = true;   // ShopArea.Awake wants it
                 var shopArea = area.AddComponent<ShopArea>();
+                // null on a component added by code: without it AddToShop throws and no item ever gets its shopArea
+                if (shopArea.itemsForSale == null) shopArea.itemsForSale = new List<ShipItem>();
                 shopArea.openAtNight = true;                          // no keeper figure to hide at night
 
                 var keeper = new GameObject("inn keeper");

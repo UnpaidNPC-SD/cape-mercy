@@ -82,6 +82,8 @@
     (user: lower by 3 cm). Final values were tuned in the game by the user; change them only after a new test.
     Buying (IL read): hold an UNSOLD item + right-click = ShipItem.OnAltActivate -> shopArea.keeper.TryToSellItem (needs item.shopArea,
     set by AddToShop; InnShopLink now registers the items by code every 2 s). The log shows "Inn shop: buy attempt" per click;
+    Pitfalls: a ShopArea added by code needs itemsForSale = new List (else AddToShop throws, the item has no shopArea, looking at
+    it throws every frame: mouse icons without text); the copied vanilla inn (InnTavern) carries its own ShopArea, removed there.
     "Not enough money" = no Medi coins. Old goods bread 0.69 and north fish 0.48 were wider than the 0.44 slots (overlap).
     Check "goods vs slots" in LampOilIsland_report.txt after the next run (sizes of the new goods are not known offline).
   - Game props: stove_small_m behind the bar (back to the corner wall; nothing on top); mug metal ONLY; back-bar cabinet and
