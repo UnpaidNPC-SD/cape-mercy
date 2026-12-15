@@ -272,3 +272,37 @@ own soft texture, hidden by Shelter(), only inside the region, off at strength 0
    rewrite cost!). Not saved. The summer 20 cm stays.
 5. Wind sound: check by IL whether WindSound rewrites volumeMult / pitchMult; if so, an own looped source: hush in snow, howl in a whiteout.
 Order: 1, 2 (same emitter), 3, 5, 4 (4 last: it touches the working seasonal snow).
+
+## PLAN v3: real distance fog + stronger effects (2026-12-15, WAITING for the user's approval, not built)
+User test of d51e7b1: effects pretty but far too weak, fog not seen, sea smoke cut by the water line. Causes found:
+- The game has TWO fogs. VolufogSet = light scattering (sun glow) only. The fog that hides distance is RenderSettings.fogDensity
+  (Exp2), written by OceanColorBlender.ApplyPalette from OceanColorPalette.fogDensity. SetWeatherFog changes only the first, so "haze
+  fog x4.46" in the log had no visible effect. The season multiplier (ArcticFogMultiplier) does reach both (Tinted()).
+- Visibility (5 % contrast) = 1.73 / density: clear winter noon 0.00178 = ~970 m.
+- Snowfall: flakes live ~18 s and drift up to 25 m/s per axis in a 90 m box: strong wind thins them to ~1/4 near the player.
+- Sea smoke: 281 puffs in a 90 m radius, 28 % of each puff below the water. Streaks: 190-250 in 55 m, alpha 0.1-0.24.
+- Skybox is not fogged by RenderSettings; the game's HorizonFog mesh grows with fogDensity (hides the low sky by itself).
+
+A. Distance fog (first). Harmony postfix on OceanColorBlender.ApplyPalette: inside our region only, fogDensity = max(the game's,
+   1.73 / target visibility), eased ~15 s. The game writes its own value each time, so outside the region / when off nothing remains.
+   Verify first: how often ApplyPalette runs, and that no other mod writes fogDensity after it. Fog colour pulled to grey-white by
+   day (kept dark at night). F7 prints the REAL RenderSettings.fogDensity and the visibility in metres, not our multiplier.
+   | Situation | Visibility | When |
+   |---|---|---|
+   | Winter, clear | as now (~1 km) | base |
+   | Sea smoke | ~400 m, low | winter / freeze-up, T < -12, calm |
+   | Light / heavy snowfall | ~600 / ~300 m | follows the snowfall strength |
+   | Whiteout | 60-80 m | snow storm + strong wind |
+   | Thaw fog | ~200 m (150-250, in banks) | spring thaw, T around 0 |
+   | Freeze-up mist | ~500 m, mornings | autumn, T around 0 |
+   | Summer sea fog | ~400 m, some mornings, gone by ~10 h | summer, light wind |
+   | Summer, clear | farther than winter | base |
+   Banks: slow noise (2-5 min) moves the visibility inside its range. Daily curve: thickest at dawn, thinner at noon.
+   ThawFog flag today needs wind < 6 and a not-clear sky: hardly ever true with the game's wind. New: wind < 10 (off 13), clear sky
+   allowed from night to ~10 h. New flags FreezeMist and SummerFog, each with ON / OFF thresholds and an F6 scene.
+   The light-scattering part stays, weaker (max x1.5), so the sun still glows in the fog.
+B. Whiteout: flake life shortened with wind so the box stays full (same count); wide soft snow veils racing past 5-25 m from the
+   eye; sky: veil towards grey-white in strong fog (try the game's storm palette of our region first).
+C. Sea smoke: 4-5x puffs, higher alpha, bottom of the texture faded and the puff fully above the water (no cut line).
+D. Blowing snow: 3-4x streaks, longer snakes, a thin continuous ground veil. E. Diamond dust: 2x count, brighter.
+Order: A (one test by the user), then B-E together. FPS was 60 in the test; must stay near that.
