@@ -110,7 +110,7 @@
     two shelves on the east wall; barrel beer in the keeper's pocket (front end) with mugs; 2 x table m large with 4 chair m large 2 each;
     table m small with 2 chairs; clock m on the guest wall between the doors (z -0.35, y 1.55); lantern m big (unlit) on the leg.
   - FIREPLACE on the hall's back wall (house x -1.0, the user's second F9): hollow firebox (stone floor, iron back plate),
-    hood, breast with chimney. [Inn] Fireplace true. The firebox is empty; the fire itself belongs to the Effects thread.
+    hood, breast with chimney. [Inn] Fireplace true. The fire: TradeHouse.Fire.cs (docs/effects.md).
   - Knobs (all guesses until seen in the game): ChairTurn 90 (user: turn right), ChairFlip
     false (the chair item lies on its back; ChairUpright reads its mesh), ClockTurn 180 (first look: it showed its back).
   - PITFALL: material "dark" = the lit-window glow (ModelMat). Never use it for an interior part, or it glows (fixed for both

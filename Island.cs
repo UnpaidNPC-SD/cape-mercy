@@ -90,6 +90,7 @@ namespace LampOilIsland
                 CapeMercyEnv.Tick(_root.transform); CapeMercyPort.Tick(_root.transform);
                 try { TradeHouse.TickWindows(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lit windows: " + e); }
                 try { TradeHouse.TickLamps(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the oil lamps: " + e); }
+                try { TradeHouse.TickFires(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the fireplace fires: " + e); }
             try { Lighthouse.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lighthouse light: " + e); }
                 try { Beacon.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the beacon fires: " + e); }
                 try { CapeMercySfx.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice sounds: " + e); }
@@ -474,7 +475,7 @@ namespace LampOilIsland
                     catch (Exception be) { Plugin.Note("ERROR: the boathouse was not built: " + be); }
                     try { Plugin.Note("Cape Mercy " + TradeHouse.BuildVillage(_root.transform) + "."); }
                     catch (Exception ve) { Plugin.Note("ERROR: the village things were not built: " + ve); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildLampPosts(_root.transform) + "; " + TradeHouse.LampReport() + "."); }
+                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildLampPosts(_root.transform) + "; " + TradeHouse.LampReport() + "; " + TradeHouse.FireReport() + "."); }
                     catch (Exception lpe) { Plugin.Note("ERROR: the lamp posts were not built: " + lpe); }
                     BuildIce();
                     return;

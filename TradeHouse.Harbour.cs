@@ -42,6 +42,7 @@ namespace LampOilIsland
             _cfgFurniture = cfg.Bind("Buildings", "Furniture", false, "Furniture, fittings and the game's barrels/crates/fish inside and round the buildings (off while the structure is being fixed).");
             _cfgChimneys = cfg.Bind("Buildings", "Chimneys", false, "The chimneys of the trading house and the fish house.");
             BindLampsConfig(cfg);   // the oil lamps: [Lamps] (the old [Buildings] Lamps key is no longer read)
+            BindFireConfig(cfg);    // the fireplaces: [Fireplaces]
             BindValidatorConfig(cfg);
             BindLitWindowsConfig(cfg);
             BindWhalePropsConfig(cfg);

@@ -100,6 +100,7 @@ namespace LampOilIsland
             foreach (SmokeSpec sm in m.Smokes) ChimneySmoke(_root, U(sm.P), (float)sm.Size);
 
             BuildLamps(m);   // the oil lamps (TradeHouse.Lamps.cs, Effects thread)
+            BuildFires(m);   // the fires of the open fireplaces (TradeHouse.Fire.cs)
             return tris;
         }
 

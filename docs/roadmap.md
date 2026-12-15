@@ -6,10 +6,10 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 - Game tests done: whale station, market hall, harbour layout, village houses.
 - Market hall: furnished (2026-12-15, commit 3f1208d); goods on the counters and in the aisle need fine-tuning (docs/fittings.md, TO TUNE).
 - Inn: COMPLETE (user 2026-12-15). The game stove behind the bar was removed. Bar buying works in the game (user test 2026-12-15, commit dfdd1cd: every bar item picks up and buys; the copied inn's own shop removed). Fittings done and validated; rest-until-morning sign on guest door 2 works in the game (2026-12-15), also without a nearby vanilla tavern (template saved in the main menu, commit 73ee1b0). Open: the sign's price is the vanilla one (no config).
-- Inn fireplace effect belongs to the Effects thread: it hooks onto TradeHouse.InnFireLocal (the firebox is empty, no glow).
 
 ## Effects (docs/effects.md)
 - Done. Only new requests from other threads.
+- Open: fireplace fires (inn, market hall, trading house) need a game test: flame size, logs, light, sound (docs/effects.md).
 - Open (fine-tuning, waiting for in-game feedback): chimney smoke scribble (docs/effects.md). Check: motion speed (RibbonBoil), free-end thickness (2x), night brightness (RibbonNightBrightness), tight loops (RibbonScribble), wind length (/12 guess).
 
 ## Terrain / ice / textures (docs/terrain-ice.md, textures.md)
