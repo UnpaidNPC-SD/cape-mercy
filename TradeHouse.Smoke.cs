@@ -28,7 +28,11 @@ namespace LampOilIsland
             _cfgSmokeWind = cfg.Bind("Smoke", "WindDrift", 0.12f, "How strongly the wind bends the plume (0 = straight up).");
             // Ribbon style (default): a thin, hand-drawn looking zigzag line like the smoke in The Long Dark
             _cfgSmokeStyle = Dev.File.Bind("Smoke", "Style", "Ribbon", "Smoke look: Ribbon (thin zigzag line) or Puff (soft grey clouds).");
-            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.3f, "Thickness of the scribble line in metres.");
+            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.4f, "Thickness of the scribble line at the chimney in metres.");
+            _cfgRibbonWidthEnd = Dev.File.Bind("Smoke", "RibbonWidthEnd", 1.0f, "Thickness of the scribble line at its free end in metres.");
+            _cfgRibbonFunnelStart = Dev.File.Bind("Smoke", "RibbonFunnelStart", 0.3f, "Diameter of the scribble at the chimney in metres.");
+            _cfgRibbonFunnelCalm = Dev.File.Bind("Smoke", "RibbonFunnelEndCalm", 4f, "Diameter of the scribble at its free end with no wind, in metres.");
+            _cfgRibbonFunnelWind = Dev.File.Bind("Smoke", "RibbonFunnelEndWind", 2f, "Diameter at the free end in strong wind (the stretched line is narrower).");
             _cfgRibbonLenCalm = Dev.File.Bind("Smoke", "RibbonLengthCalm", 12f, "Length of the smoke line in metres when there is no wind.");
             _cfgRibbonLenWind = Dev.File.Bind("Smoke", "RibbonLengthWind", 30f, "Extra length in metres in strong wind (length grows with the wind).");
             _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 0.5f, "How wild the scribble is (0 = nearly straight, 1 = loopy). Keep it low: tight loops cause graphics bugs.");
@@ -40,6 +44,7 @@ namespace LampOilIsland
 
         private static ConfigEntry<string> _cfgSmokeStyle;
         private static ConfigEntry<float> _cfgRibbonWidth, _cfgRibbonLenCalm, _cfgRibbonLenWind, _cfgRibbonScribble, _cfgRibbonBoil, _cfgRibbonLean, _cfgRibbonMinAlpha, _cfgRibbonNightDim;
+        private static ConfigEntry<float> _cfgRibbonWidthEnd, _cfgRibbonFunnelStart, _cfgRibbonFunnelCalm, _cfgRibbonFunnelWind;
         private static Material _mRibbon;
 
         // a smoke plume at localPos under parent; null if switched off or no particle shader
@@ -147,8 +152,8 @@ namespace LampOilIsland
             lr.useWorldSpace = false;
             lr.positionCount = ScribblePoints;
             lr.sharedMaterial = mat;
-            lr.widthMultiplier = Mathf.Max(0.02f, _cfgRibbonWidth.Value);
-            lr.widthCurve = new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.5f, 1.4f), new Keyframe(1f, 2f));   // the free end is twice as thick
+            lr.widthMultiplier = 1f;   // the curve is in metres
+            lr.widthCurve = AnimationCurve.Linear(0f, Mathf.Max(0.02f, _cfgRibbonWidth.Value), 1f, Mathf.Max(0.02f, _cfgRibbonWidthEnd.Value));
             lr.numCornerVertices = 2;
             lr.numCapVertices = 0;
             lr.textureMode = LineTextureMode.Stretch;
@@ -167,6 +172,9 @@ namespace LampOilIsland
             sc.lenCalm = Mathf.Max(2f, _cfgRibbonLenCalm.Value);
             sc.lenWind = Mathf.Max(0f, _cfgRibbonLenWind.Value);
             sc.scribble = Mathf.Max(0f, _cfgRibbonScribble.Value);
+            sc.funnelStart = Mathf.Max(0f, _cfgRibbonFunnelStart.Value);
+            sc.funnelCalm = Mathf.Max(0f, _cfgRibbonFunnelCalm.Value);
+            sc.funnelWind = Mathf.Max(0f, _cfgRibbonFunnelWind.Value);
             sc.boil = Mathf.Max(0f, _cfgRibbonBoil.Value);
             sc.lean = Mathf.Max(0f, _cfgRibbonLean.Value);
             sc.nightDim = Mathf.Clamp01(_cfgRibbonNightDim.Value);
@@ -237,7 +245,7 @@ namespace LampOilIsland
         private sealed class SmokeScribble : MonoBehaviour
         {
             public LineRenderer line;
-            public float seed, lenCalm, lenWind, scribble, boil, lean, nightDim;
+            public float seed, lenCalm, lenWind, scribble, boil, lean, nightDim, funnelStart, funnelCalm, funnelWind;
             private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
             private static readonly Color BaseTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
             private float _tint = -1f;
@@ -275,7 +283,9 @@ namespace LampOilIsland
                 if (side.sqrMagnitude < 0.01f) side = Vector3.right;
                 side.Normalize();
                 Vector3 up2 = Vector3.Cross(side, axis).normalized;
-                float amp = (0.9f + 1.6f * k) * scribble;                 // sideways swing in metres, bigger further out
+                // funnel: the sideways swing (radius) grows evenly towards the free end; wind stretches the line and narrows it
+                float r0 = 0.5f * funnelStart, r1 = 0.5f * Mathf.Lerp(funnelCalm, funnelWind, k);
+                float wild = 2f * scribble;                               // RibbonScribble 0.5 = the set diameters
 
                 for (int i = 0; i < ScribblePoints; i++)
                 {
@@ -283,10 +293,10 @@ namespace LampOilIsland
                     // progress along the line is not steady: it surges forward and falls back, so the line crosses itself
                     float prog = s + 0.02f * Mathf.Sin(s * 25f + _t * 0.6f + seed) * Mathf.Min(1f, s * 6f);
                     prog = Mathf.Clamp(prog, 0f, 1.02f);
-                    float env = Mathf.Min(1f, 0.15f + s * 1.6f);
+                    float amp = Mathf.Lerp(r0, r1, s) * wild;
                     float x = i * 0.8f + seed;   // smooth neighbours: no tiny loops
-                    float o1 = (Mathf.PerlinNoise(x, _t) * 2f - 1f) * amp * env;
-                    float o2 = (Mathf.PerlinNoise(x + 53.1f, _t + 9.7f) * 2f - 1f) * amp * env;
+                    float o1 = (Mathf.PerlinNoise(x, _t) * 2f - 1f) * amp;
+                    float o2 = (Mathf.PerlinNoise(x + 53.1f, _t + 9.7f) * 2f - 1f) * amp;
                     Vector3 world = axis * (len * prog) + side * o1 + up2 * o2;
                     _pts[i] = transform.InverseTransformVector(world);
                 }
