@@ -212,3 +212,13 @@ Build order (each: build-check, commit, deploy, user test with F7 / F8):
 4. Blowing snow (ground layer over land), diamond dust.
 5. Optional: cover feedback, aurora, local cloud look via debugOverrideSet.
 Test switch: [Weather] ForceTempC (-999 = off) to try every situation without waiting.
+
+### Snowfall effect review (2026-12-15, CapeMercySnowfall.Visual)
+- Wetness = 1 - CapeMercyWeather.SnowFraction: 0 dry powder (fall 1.4-2.6 m/s, 0.09-0.2 m), 0.5 big wet flakes around 0 C
+  (2.2-3.4 m/s, 0.16-0.34 m, less tumbling), >= 0.5 sleet (Stretch billboard, 5-7 m/s, 0.025-0.05 m, grey-blue, lower alpha,
+  no big-flake layer). F10 shows dry snow unless [Weather] ForceTempC is set. Fall speed is random per flake (TwoConstants on
+  all 3 velocity axes: Unity requires one curve mode).
+- Emit plane shifted ahead by the camera's own motion (boat speed x fall time), so a sailing boat does not outrun the snow.
+- Simulation space = Custom (Refs.shiftingWorld): flakes follow floating-origin shifts instead of jumping.
+- Under a roof (3 rays up within 4 m all hit) the flake renderers are hidden; a single boom / sail overhead does not count.
+- Big flakes now get the night shade too; flakes are a little darker under heavy rain density.

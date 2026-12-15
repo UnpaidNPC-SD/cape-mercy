@@ -83,7 +83,7 @@ namespace LampOilIsland
         private static ParticleSystem _ps, _big;
         private static float _blend;
         private static bool _failed;
-        private const float LifeS = 16f, BoxSide = 120f, BoxHeight = 32f, FallSpeed = 2.2f, BigFall = 2.0f;
+        private const float LifeS = 16f, BoxSide = 120f, BoxHeight = 32f, BigFall = 2.0f;
 
         private static float Target()
         {
@@ -94,7 +94,7 @@ namespace LampOilIsland
                 // Continuous strength from the game's rain density, plus slow squalls (gusts of heavier snow, then a lull).
                 float squall = Mathf.Lerp(0.65f, 1.2f, Mathf.PerlinNoise(Time.time / 30f, 0.37f));
                 float s = Mathf.Lerp(0.12f, 1f, Mathf.Clamp01(Density)) * squall;
-                return Mathf.Clamp01(s * (Current == Kind.Sleet ? 0.45f : 1f));
+                return Mathf.Clamp01(s * Mathf.Lerp(1f, 0.45f, Wetness()));
             }
             return 0f;
         }
@@ -114,6 +114,7 @@ namespace LampOilIsland
                 BindingFlags bf = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
                 _fRain = new FieldInfo[] { typeof(Weather).GetField("rain", bf), typeof(Weather).GetField("outerRain", bf), typeof(Weather).GetField("rainSplash", bf) };
             }
+            if (_rainR != null && Array.TrueForAll(_rainR, r => r == null)) _rainR = null; // destroyed (new scene): find again
             if (_rainR == null)
             {
                 _rainR = new ParticleSystemRenderer[_fRain.Length];
@@ -158,44 +159,133 @@ namespace LampOilIsland
             }
             if (_ps == null && !Build()) return;
             if (cam == null) return;
+            Transform space = Refs.shiftingWorld;
+
+            // Wetness 0 = dry powder snow, 0.5 = big wet flakes (around 0 C), 1 = sleet (fast, small, streaky drops).
+            float wet = Wetness();
+            bool sleet = wet >= 0.5f;
+            float w2 = Mathf.Clamp01(wet * 2f);                               // 0..1 inside the snow half
+            float fallMin = sleet ? 5f : Mathf.Lerp(1.4f, 2.2f, w2);
+            float fallMax = sleet ? 7f : Mathf.Lerp(2.6f, 3.4f, w2);
+            float life = BoxHeight / fallMin + 1f;
+
             int max = Mathf.Clamp(CfgMax.Value, 200, 20000);
-            var main = _ps.main; main.maxParticles = max;
-            var em = _ps.emission; em.rateOverTime = _blend * max / LifeS;
+            var main = _ps.main; main.maxParticles = max; main.startLifetime = life;
+            if (sleet != _sleetLook || Mathf.Abs(w2 - _lastW2) > 0.05f)
+            {
+                _sleetLook = sleet; _lastW2 = w2;
+                main.startSize = sleet ? new ParticleSystem.MinMaxCurve(0.025f, 0.05f)
+                                       : new ParticleSystem.MinMaxCurve(Mathf.Lerp(0.09f, 0.16f, w2), Mathf.Lerp(0.2f, 0.34f, w2));
+                var r = _go.GetComponent<ParticleSystemRenderer>();
+                r.renderMode = sleet ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
+                r.velocityScale = sleet ? 0.05f : 0f; r.lengthScale = 1f;
+                var nz = _ps.noise; nz.strength = sleet ? 0.15f : Mathf.Lerp(0.8f, 0.5f, w2); // wet flakes tumble less
+            }
+            var em = _ps.emission; em.rateOverTime = _blend * max / life;
+
+            // Wind drift (wind units -> m/s sideways), and the camera's own motion (a sailing boat): flakes are born in a thin
+            // plane BoxHeight above the camera and need fallT seconds to reach eye height, so the plane is shifted upwind by the
+            // drift AND ahead by the camera's motion; otherwise the space in front of a moving boat stayed empty.
             Vector3 wind = Wind.currentWind;
-            float drift = CfgForce.Value >= 3 ? 0.7f : 0.5f; // wind units -> m/s sideways (was 0.12 / 0.3: flakes crawled)
-            // Flakes are born in a thin plane BoxHeight above the camera and drift downwind while they fall. Shift the plane
-            // upwind by exactly that drift, so the snow reaching the camera's height is centred on the camera (without it the
-            // upwind half of the sky was empty and the snow looked like it blew over from one side).
-            float fallT = BoxHeight / FallSpeed;
-            Vector3 shift = new Vector3(Mathf.Clamp(wind.x * drift, -25f, 25f), 0f, Mathf.Clamp(wind.z * drift, -25f, 25f)) * fallT;
-            _go.transform.position = cam.position + Vector3.up * BoxHeight - shift;
-            var vel = _ps.velocityOverLifetime;
-            vel.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -25f, 25f));
-            vel.y = new ParticleSystem.MinMaxCurve(-FallSpeed);
-            vel.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -25f, 25f));
-            float night = NightShade();
+            float drift = sleet ? 0.9f : CfgForce.Value >= 3 ? 0.7f : 0.5f;
+            float dx = Mathf.Clamp(wind.x * drift, -25f, 25f), dz = Mathf.Clamp(wind.z * drift, -25f, 25f);
+            float fallT = BoxHeight / ((fallMin + fallMax) * 0.5f);
+            Vector3 camLocal = space != null ? space.InverseTransformPoint(cam.position) : cam.position;
+            float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+            Vector3 v = (camLocal - _lastCam) / dt; v.y = 0f;
+            if (v.magnitude < 40f) _camVel = Vector3.Lerp(_camVel, v, Mathf.Clamp01(dt * 1.5f)); // jumps (teleport, load) ignored
+            _lastCam = camLocal;
+            Vector3 shift = new Vector3(dx, 0f, dz) * fallT - _camVel * fallT;
+            Vector3 posLocal = camLocal + Vector3.up * BoxHeight - shift;
+            _go.transform.position = space != null ? space.TransformPoint(posLocal) : posLocal;
+            var vel = _ps.velocityOverLifetime;   // all three axes in the same curve mode (TwoConstants), Unity requires it
+            vel.x = new ParticleSystem.MinMaxCurve(dx * 0.85f, dx * 1.15f);
+            vel.y = new ParticleSystem.MinMaxCurve(-fallMax, -fallMin);
+            vel.z = new ParticleSystem.MinMaxCurve(dz * 0.85f, dz * 1.15f);
+
+            float shade = Shade();
+            Color tint = sleet ? new Color(0.82f, 0.87f, 0.93f) : Color.white;
             var m2 = _ps.main; m2.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(night, night, night, 0.45f), new Color(night, night, night, 0.9f));
+                new Color(tint.r * shade, tint.g * shade, tint.b * shade, sleet ? 0.3f : 0.45f),
+                new Color(tint.r * shade, tint.g * shade, tint.b * shade, sleet ? 0.55f : 0.9f));
             if (!_ps.isEmitting) _ps.Play(true);
             if (_big != null)
             {
-                bool bl = CfgForce.Value >= 3 || (CfgForce.Value == 0 && Target() >= 0.9f);
-                var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12);
-                var be = _big.emission; be.rateOverTime = bl ? _blend * max / 12f / LifeS : 0f;
+                bool bl = !sleet && (CfgForce.Value >= 3 || (CfgForce.Value == 0 && Target() >= 0.9f));
+                float bigLife = BoxHeight / BigFall + 1f;
+                var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12); bm.startLifetime = bigLife;
+                bm.startColor = new ParticleSystem.MinMaxGradient(new Color(shade, shade, shade, 0.25f), new Color(shade, shade, shade, 0.5f));
+                var be = _big.emission; be.rateOverTime = bl ? _blend * max / 12f / bigLife : 0f;
                 var bv = _big.velocityOverLifetime;
-                bv.x = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.x * drift, -25f, 25f));
-                bv.z = new ParticleSystem.MinMaxCurve(Mathf.Clamp(wind.z * drift, -25f, 25f));
+                bv.x = new ParticleSystem.MinMaxCurve(dx * 0.85f, dx * 1.15f);
+                bv.y = new ParticleSystem.MinMaxCurve(-BigFall * 1.2f, -BigFall * 0.8f);
+                bv.z = new ParticleSystem.MinMaxCurve(dz * 0.85f, dz * 1.15f);
                 if (!_big.isEmitting) _big.Play(true);
+            }
+            Shelter(cam);
+        }
+
+        private static bool _sleetLook;
+        private static float _lastW2 = -1f;
+        private static Vector3 _lastCam, _camVel;
+
+        // 0 = dry snow .. 1 = rain, from the local temperature. The F10 test shows dry snow unless [Weather] ForceTempC is set.
+        private static float Wetness()
+        {
+            if (!CapeMercyWeather.Enabled) return Current == Kind.Sleet ? 0.75f : 0f;
+            if (CfgForce.Value > 0 && !CapeMercyWeather.TempForced) return 0f;
+            return Mathf.Clamp01(1f - CapeMercyWeather.SnowFraction);
+        }
+
+        // Flake brightness: 1 by day, 0.5 at night (flakes must not glow in the dark), a little darker under heavy cloud.
+        private static float Shade()
+        {
+            float day = 1f;
+            if (Sun.sun != null)
+            {
+                float h = Sun.sun.localTime;
+                day = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 7f, h)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(17f, 19f, h)));
+            }
+            return Mathf.Lerp(0.5f, 1f, day) * Mathf.Lerp(1f, 0.82f, Mathf.Clamp01(Density));
+        }
+
+        // Under a roof (house, ship cabin) the flakes are hidden: 3 short rays up (straight, tilted fore / aft) must all hit
+        // something within 4 m. A thin boom or sail overhead hits only one ray, so on deck the snow stays.
+        private static float _nextShelter;
+        private static bool _sheltered;
+        private static void Shelter(Transform cam)
+        {
+            if (Time.unscaledTime >= _nextShelter)
+            {
+                _nextShelter = Time.unscaledTime + 0.25f;
+                Vector3 p = cam.position, f = cam.forward; f.y = 0f;
+                if (f.sqrMagnitude < 0.01f) f = Vector3.forward;
+                f.Normalize();
+                bool hit = true;
+                Vector3[] dirs = { Vector3.up, (Vector3.up + f * 0.5f).normalized, (Vector3.up - f * 0.5f).normalized };
+                foreach (Vector3 d in dirs)
+                    if (!Physics.Raycast(p, d, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { hit = false; break; }
+                _sheltered = hit;
+            }
+            var r = _go.GetComponent<ParticleSystemRenderer>();
+            if (r.enabled == _sheltered) r.enabled = !_sheltered;
+            if (_big != null)
+            {
+                var rb = _big.GetComponent<ParticleSystemRenderer>();
+                if (rb.enabled == _sheltered) rb.enabled = !_sheltered;
             }
         }
 
-        // 1 by day, 0.5 at night (flakes must not glow in the dark); smooth at dawn and dusk.
-        private static float NightShade()
+        // Flakes live in the shifting world's space: when the floating origin moves the world, the falling flakes move with
+        // it (in plain world space the whole snowfall jumped sideways at every origin shift).
+        private static void SimSpace(ParticleSystem.MainModule main)
         {
-            if (Sun.sun == null) return 1f;
-            float h = Sun.sun.localTime;
-            float day = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 7f, h)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(17f, 19f, h)));
-            return Mathf.Lerp(0.5f, 1f, day);
+            if (Refs.shiftingWorld != null)
+            {
+                main.simulationSpace = ParticleSystemSimulationSpace.Custom;
+                main.customSimulationSpace = Refs.shiftingWorld;
+            }
+            else main.simulationSpace = ParticleSystemSimulationSpace.World;
         }
 
         // Blizzard only: a thin layer of big, slow flakes (child of the main system object).
@@ -207,7 +297,7 @@ namespace LampOilIsland
             _big.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = _big.main;
             main.loop = true; main.playOnAwake = false;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            SimSpace(main);
             main.startLifetime = LifeS; main.startSpeed = 0f;
             main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.45f);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.25f), new Color(1f, 1f, 1f, 0.5f));
@@ -260,7 +350,7 @@ namespace LampOilIsland
                 _ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 var main = _ps.main;
                 main.loop = true; main.playOnAwake = false;
-                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                SimSpace(main);
                 main.startLifetime = LifeS;
                 main.startSpeed = 0f;
                 main.startSize = new ParticleSystem.MinMaxCurve(0.09f, 0.2f);
@@ -270,7 +360,7 @@ namespace LampOilIsland
                 sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, 1f, BoxSide);
                 var vel = _ps.velocityOverLifetime;
                 vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
-                vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-FallSpeed); vel.z = new ParticleSystem.MinMaxCurve(0f);
+                vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-2f); vel.z = new ParticleSystem.MinMaxCurve(0f);
                 var noise = _ps.noise;
                 noise.enabled = true; noise.strength = 0.8f; noise.frequency = 0.22f; noise.quality = ParticleSystemNoiseQuality.Low;
                 var col = _ps.colorOverLifetime;

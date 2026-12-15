@@ -27,6 +27,7 @@ namespace LampOilIsland
         internal static Precip Falling { get; private set; } = Precip.None;
         internal static Situation Now { get; private set; } = Situation.None;
         internal static bool Enabled { get { return CfgOn != null && CfgOn.Value; } }
+        internal static bool TempForced { get { return CfgForceT != null && CfgForceT.Value > -100f; } }
 
         private static float _seasonal, _daily, _front, _wind, _hour, _rain, _clouds;
         private static string _state = "?";
