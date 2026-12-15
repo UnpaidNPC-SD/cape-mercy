@@ -96,4 +96,4 @@
   - PITFALL: material "dark" = the lit-window glow (ModelMat). Never use it for an interior part, or it glows (fixed for both
     fireplaces, 2026-12-14). Interior fireplace parts use "stone" or "iron".
   - Report (BepInEx\LampOilIsland_report.txt, inn line): "fittings check", "goods vs slots" (item sizes against the slots) and
-    "NOT FOUND" (missing item keys). Status: compiles; BuildingCheck NO FAULTS; NOT yet checked in the game (use a new save).
+    "NOT FOUND" (missing item keys). Status: DONE (user test 2026-12-15): BuildingCheck NO FAULTS; the game stove (stove_small_m) was removed at the user's request; the bar, goods, props and fireplace are accepted as they are.
