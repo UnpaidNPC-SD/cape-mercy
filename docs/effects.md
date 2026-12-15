@@ -42,7 +42,7 @@
   itself. Noise scrolls slowly (RibbonBoil) = the scribble "boils" gently. No lifetime, nothing spawns or dies.
 - Wind (SmokeWind.Current(), cached 0.5 s, smoothed): sets the lean (axis = up + downwind) and the LENGTH:
   RibbonLengthCalm + RibbonLengthWind * clamp01(|wind| / 12). The /12 is a guess: tune after seeing real wind values.
-- Dev.File keys [Smoke]: Style (Ribbon|Puff; Puff = old grey clouds), RibbonWidth 0.2 (at the chimney) -> RibbonWidthEnd 1.0 (metres, linear), funnel: diameter RibbonFunnelStart 0.3 -> FunnelEndCalm 4 / FunnelEndWind 2 (by |wind|; scaled by RibbonScribble/0.5), RibbonSpiralTurns 5 + RibbonSpiralScribble 0.5 (spring shape distorted by noise, travels up one turn / 4 s), RibbonLengthCalm 12, RibbonLengthWind 30,
+- Dev.File keys [Smoke]: Style (Ribbon|Puff; Puff = old grey clouds), RibbonWidth 0.2 (at the chimney) -> RibbonWidthEnd 1.0 (metres, linear), funnel: diameter RibbonFunnelStart 0.3 -> FunnelEndCalm 8 / FunnelEndWind 4 (by |wind|; scaled by RibbonScribble/0.5), RibbonSpiralTurns 5 + RibbonSpiralScribble 0.5 (spring shape distorted by noise, travels up one turn / 4 s), RibbonLengthCalm 12, RibbonLengthWind 30,
   RibbonScribble 0.5 (low on purpose: tight loops cause graphics bugs), RibbonBoil 0.1 (eased toward the new shape at 20 Hz), RibbonMinOpacity 0.35 (floor), RibbonWindLean 1. Opacity (old key) also scales it.
   Night: RibbonNightBrightness 0.3 (tint via MaterialPropertyBlock, hours 20:00-06:00 from Sun.sun.localTime, 1 h ramps).
 - Check in game: one line per chimney, scribble look, length grows with wind, no jumps when wind changes, night look (unlit cream).

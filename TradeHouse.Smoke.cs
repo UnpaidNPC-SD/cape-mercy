@@ -31,8 +31,8 @@ namespace LampOilIsland
             _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.2f, "Thickness of the scribble line at the chimney in metres.");
             _cfgRibbonWidthEnd = Dev.File.Bind("Smoke", "RibbonWidthEnd", 1.0f, "Thickness of the scribble line at its free end in metres.");
             _cfgRibbonFunnelStart = Dev.File.Bind("Smoke", "RibbonFunnelStart", 0.3f, "Diameter of the scribble at the chimney in metres.");
-            _cfgRibbonFunnelCalm = Dev.File.Bind("Smoke", "RibbonFunnelEndCalm", 4f, "Diameter of the scribble at its free end with no wind, in metres.");
-            _cfgRibbonFunnelWind = Dev.File.Bind("Smoke", "RibbonFunnelEndWind", 2f, "Diameter at the free end in strong wind (the stretched line is narrower).");
+            _cfgRibbonFunnelCalm = Dev.File.Bind("Smoke", "RibbonFunnelEndCalm", 8f, "Diameter of the scribble at its free end with no wind, in metres.");
+            _cfgRibbonFunnelWind = Dev.File.Bind("Smoke", "RibbonFunnelEndWind", 4f, "Diameter at the free end in strong wind (the stretched line is narrower).");
             _cfgRibbonLenCalm = Dev.File.Bind("Smoke", "RibbonLengthCalm", 12f, "Length of the smoke line in metres when there is no wind.");
             _cfgRibbonLenWind = Dev.File.Bind("Smoke", "RibbonLengthWind", 30f, "Extra length in metres in strong wind (length grows with the wind).");
             _cfgRibbonTurns = Dev.File.Bind("Smoke", "RibbonSpiralTurns", 5f, "Turns of the spiral; wind stretches them apart.");
