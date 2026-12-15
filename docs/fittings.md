@@ -75,7 +75,11 @@
   - Anchors (house frame; InnToIsland() gives island-local): InnFoodSlotLocal(0..4), InnDrinkSlotLocal(0..3), InnKeeperLocal,
     InnFireLocal (middle of the empty firebox). Now 7 food slots and 5 drink slots. Goods: InnFoodGoods (bun, crab cakes,
     cheese, goat cheese, sausage), InnDrinkGoods (honey beer x2, wine, water bottle, coco wine). No bread, no rice beer (user).
-    Smoked fish: not in the game (no such key); fish slots removed until the user picks a fish.
+    Food board order: identical goods side by side (bun x2, crab cakes, cheese, goat cheese, sausage x2).
+    Smoked fish: not in the game (no such key); the user chose the game's sausage instead of it (twice on the food board).
+    Spawn height (InnShop.cs ItemLift): items spawn at SpawnDrop 0.06 + ItemLift(key). Bottles are spawned by their middle,
+    so they were sunk into the drink board: honey beer +0.10, water bottle +0.12, wine/coco wine +0.21; crab cakes -0.03
+    (user: lower by 3 cm). Final values were tuned in the game by the user; change them only after a new test.
     Buying (IL read): hold an UNSOLD item + right-click = ShipItem.OnAltActivate -> shopArea.keeper.TryToSellItem (needs item.shopArea,
     set by AddToShop; InnShopLink now registers the items by code every 2 s). The log shows "Inn shop: buy attempt" per click;
     "Not enough money" = no Medi coins. Old goods bread 0.69 and north fish 0.48 were wider than the 0.44 slots (overlap).
