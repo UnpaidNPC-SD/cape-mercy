@@ -29,7 +29,7 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 ## Climate / seasons (docs/seasons.md)
 - Village paths done (8 paths, game-tested).
 - Done: snow depth follows the season (20 cm summer, 60 cm winter), F8 timelapse test. Open: offline depth table in SnowPreview.
-- Later: own map. Weather: docs/weather-report.md (snowfall + fog done; blowing snow, sea smoke, diamond dust to be tested; LATER, maybe: wind sound, fresh snow feedback).
+- Later: own map. Weather: docs/weather-report.md (snowfall + distance fog + whiteout v3 + blowing snow, sea smoke, diamond dust done; whiteout teleport bug fixed 1725d4b, test again; LATER, maybe: wind sound, fresh snow feedback).
 
 ## Economy (docs/economy.md)
 - Done (in-game test pending, new save): lantern refilling from the lamp oil barrel; new barrels show 100 % oil (health = used part).
