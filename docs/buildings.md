@@ -33,7 +33,7 @@
   SwingOut = limit in degrees per side) -> Model.Swings -> TradeHouse.Doors.cs (own angle maths, no HingeJoint: the player is a
   CharacterController). The leaf gives way PushDistance before the capsule, waits CloseDelay, falls shut as a damped spring,
   never moves into the player or a loose item; a carried item (GoPointer.GetHeldItem; its colliders are triggers while held, so its box is read) pushes the leaf away from the player's side, the player's own push wins. Keep 0.9 m free on BOTH sides.
-  Confirmed in the game at the trading house front door (user). All 10 walk-in doors swing now, 13 leaves (trading house 4,
+  Confirmed in the game at the trading house front door, walking and carried items (user, 2026-12-15). All 10 walk-in doors swing now, 13 leaves (trading house 4,
   market 3, inn front, boathouse 2); the other 9 not seen in the game yet. Shut doors stay as they are.
 - In the game (TradeHouse.Rules.cs): BuildModel = parts -> meshes (MB.Poly, one mesh per material, uvs like MB.Box) + ONE
   collider mesh (solid parts + step slopes, layer 14) + lights; CheckModel runs the validator on the real terrain ->
