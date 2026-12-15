@@ -11,7 +11,7 @@ namespace LampOilIsland
     // with room behind it for the NPC seller; the fish stall shows king crabs on ice).
     internal static partial class TradeHouse
     {
-        private static ConfigEntry<bool> _cfgMarketOn, _cfgMarketStove;
+        private static ConfigEntry<bool> _cfgMarketOn, _cfgMarketFire;
         private static ConfigEntry<float> _cfgMarketX, _cfgMarketZ, _cfgMarketBearing, _cfgMarketFloor;
 
         private static void BindMarketConfig(ConfigFile cfg)
@@ -21,7 +21,7 @@ namespace LampOilIsland
             _cfgMarketZ = cfg.Bind("MarketHall", "Z2", 106f, "Middle of the market hall (without the porch): metres north of the island's centre.");
             _cfgMarketBearing = cfg.Bind("MarketHall", "FrontBearing2", 0f, "The front with the porch and the double door faces this direction (0 = north: across the market square to the bay).");
             _cfgMarketFloor = cfg.Bind("MarketHall", "FloorHeight2", 2.8f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
-            _cfgMarketStove = cfg.Bind("MarketHall", "Stove", true, "An iron stove in the aisle with a chimney (and smoke); independent of [Buildings] Chimneys.");
+            _cfgMarketFire = cfg.Bind("MarketHall", "Fireplace", true, "A brick fireplace with a chimney (and smoke) on the front wall between the two east windows (the user's F9); independent of [Buildings] Chimneys.");
             BindMarketPropsConfig(cfg);
         }
 
@@ -47,7 +47,7 @@ namespace LampOilIsland
                                                  floor - (float)BuildingRules.SiteDrop, (float)BuildingRules.SiteBlend) : "no terrain";
             Func<double, double, double> terrain = GroundSampler(ter, island);
             Func<double, double, double> ground = (gx, gz) => Math.Max(terrain(gx, gz), MarketHallPlan.IceY);
-            Model m = MarketHallPlan.Build(x, z, yaw, floor, ground, Lamps, _cfgMarketStove.Value);
+            Model m = MarketHallPlan.Build(x, z, yaw, floor, ground, Lamps, _cfgMarketFire.Value);
             Begin(island, "Cape Mercy market hall", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
             string fit = MarketFittings();

@@ -142,7 +142,8 @@
   APPROVED by the user ("Igen, építsd"). BUILT (structure only, to be tested): MarketHallPlan.cs (rule-based; offline
   `dotnet run --project tools\BuildingCheck -- market` (+ `lamps`) -> rajzok\vasarcsarnok_ellenorzes.png: NO FAULTS; high
   back windows y 2.5..3.25 = on the panel grid), game: TradeHouse.Market.cs BuildMarketHall (Island.cs, after the inn),
-  [MarketHall] Enabled, X -80.5, Z 118.5, FrontBearing 15, FloorHeight 2.0, Stove true (independent of [Buildings] Chimneys);
+  [MarketHall] Enabled, X -80.5, Z 118.5, FrontBearing 15, FloorHeight 2.0, Fireplace true (independent of [Buildings] Chimneys; since 2026-12-15 a brick
+  fireplace on the front wall at x 5.6, the user's F9, replaces the iron stove; empty firebox);
   ground = max(terrain, ice 1.15), site lowered to floor - 0.35; rocks skip it (MarketBlocks in BlocksAny). Trading house
   moved: [TradeHouse] X2 -104 (renamed key; offline `-- trade` now at -104: NO FAULTS), woodshed [Village] Woodsheds4
   "-48.1,130.7,315; -97.5,114.4,0; -126.5,113.4,0". Stall fittings DONE 2026-12-13 (docs/fittings.md, MARKET HALL FITTINGS; anchors
