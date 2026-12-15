@@ -253,3 +253,22 @@ Open question: summer keeps a 20 cm snow cover (older snow system). Intentional?
 - NOT done: wind hush / howl (the game's WindSound has volumeMult / pitchMult, unknown whether it rewrites them every frame).
 Test: [Weather] ForceTempC -14 + a calm clear morning = sea smoke (F7 shows situations); ForceTempC 0 + cloudy / calm = thaw fog;
 F10 snow then rain sound must be gone.
+
+## PLAN: remaining snow effects (2026-12-15, not built, waiting for the user's go)
+Testing: F6 steps through fixed scenes (CapeMercyWeather.Scenes). Every effect below gets its own scene there.
+ForceTempC is in Dev.File (memory only, never written to a cfg), so a user cannot set it: never ask them to.
+Shared rules: one pooled ParticleSystem per effect, following the camera, SimSpace() = shiftingWorld, RainMaterialCopy() with its
+own soft texture, hidden by Shelter(), only inside the region, off at strength 0. New file CapeMercyGroundDrift.cs for 1 and 2.
+1. Blowing snow (flag BlowingSnow). Emit by script (~150 /s, cap ~1500) at random points 5..60 m around the camera; y = terrain
+   SampleHeight (ice sheet height on the ice; open water = no particle). Wide, flat, faint streaks (1.5-4 m, alpha ~0.15), 0.1-0.6 m
+   above ground, moving with Wind.currentWind, life 1.5-3 s, in gusts (Perlin 5-10 s). Strength = wind 12..25 x snow cover x
+   CapeMercySnow.CoverAt (no drift from bare ground). In a whiteout: x2 and up to 2 m high. Risk: overdraw; check the FPS.
+2. Sea smoke wisps (flag SeaSmoke; today only denser fog). Same emitter, opposite mask: open water only. Big soft puffs (4-8 m,
+   alpha ~0.08), rising 0.3-0.8 m/s, life 6-10 s, gone above ~4 m. Then lower SeaSmokeFog to ~1.4.
+3. Diamond dust (flag DiamondDust). ~300 tiny flakes within 15 m, fall 0.2 m/s, flicker through random colour over life, bright
+   only towards the sun; no haze. Clear days only.
+4. Cover feedback. Fresh snow 0..1 grows while snow falls (full after ~6 game hours of heavy snow), fades in 1 day, faster above
+   0 C; adds up to +0.1 cover and +10 cm depth, in steps of 0.05 so the terrain is not rewritten all the time (CapeMercySnow
+   rewrite cost!). Not saved. The summer 20 cm stays.
+5. Wind sound: check by IL whether WindSound rewrites volumeMult / pitchMult; if so, an own looped source: hush in snow, howl in a whiteout.
+Order: 1, 2 (same emitter), 3, 5, 4 (4 last: it touches the working seasonal snow).

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace LampOilIsland
 {
     // LOCAL WEATHER LAYER, step 1 (docs/weather-plan.md, "LOCAL WEATHER LAYER"): a temperature model for Cape Mercy and the
-    // precipitation kind / weather situations it implies. REPORT ONLY: nothing visible changes yet. The game still decides
+    // precipitation kind / weather situations it implies (snowfall kind, extra fog). F6 = test scenes. The game still decides
     // WHEN it rains (its wandering storms); this only decides what that would look like at the island.
     // Deterministic from the day number (same weather after a reload), nothing is saved, nothing global is touched.
     internal static class CapeMercyWeather
@@ -27,7 +27,7 @@ namespace LampOilIsland
         internal static Precip Falling { get; private set; } = Precip.None;
         internal static Situation Now { get; private set; } = Situation.None;
         internal static bool Enabled { get { return CfgOn != null && CfgOn.Value; } }
-        internal static bool TempForced { get { return CfgForceT != null && CfgForceT.Value > -100f; } }
+        internal static bool TempForced { get { return _test > 0 || (CfgForceT != null && CfgForceT.Value > -100f); } }
 
         private static float _seasonal, _daily, _front, _wind, _hour, _rain, _clouds;
         private static string _state = "?";
@@ -50,11 +50,46 @@ namespace LampOilIsland
             CfgThaw = cfg.Bind("Weather", "ThawFogFog", 2.4f, "Extra fog multiplier in thaw fog (around 0 C, light wind, not clear). 1 = none.");
             CfgWhite = cfg.Bind("Weather", "WhiteoutFog", 1.6f, "Extra fog multiplier on top of the snow haze in a snow storm with strong wind. 1 = none.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
+            CfgTestKey = cfg.Bind("Weather", "TestKey", KeyCode.F6, "For testing: steps through fixed weather scenes (sea smoke, thaw fog, wet snow, sleet, whiteout, off).");
+        }
+
+        // ------------------------------------------------------------ in-game test key (F6): one step = one fixed weather scene
+        private struct Scene
+        {
+            internal string Name; internal float T; internal int Snow; internal Situation S;
+            internal Scene(string name, float t, int snow, Situation s) { Name = name; T = t; Snow = snow; S = s; }
+        }
+        private static readonly Scene[] Scenes =
+        {
+            new Scene("off (real weather)", 0f, 0, Situation.None),
+            new Scene("sea smoke, -14 C", -14f, 0, Situation.SeaSmoke),
+            new Scene("thaw fog, 0 C", 0f, 0, Situation.ThawFog),
+            new Scene("wet snow, 0 C", 0f, 2, Situation.None),
+            new Scene("sleet, +1.5 C", 1.5f, 2, Situation.None),
+            new Scene("whiteout, -10 C", -10f, 3, Situation.Whiteout),
+        };
+        private static ConfigEntry<KeyCode> CfgTestKey;
+        private static int _test;
+
+        /// <summary>Snowfall level (0..3) asked for by the F6 test scene; 0 = none.</summary>
+        internal static int TestSnow { get { return Scenes[_test].Snow; } }
+
+        private static void TestKeyTick()
+        {
+            if (CfgTestKey.Value == KeyCode.None || !Input.GetKeyDown(CfgTestKey.Value)) return;
+            if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) return; // Ctrl+F6 belongs to another mod
+            _test = (_test + 1) % Scenes.Length;
+            Update();
+            string msg = "Weather test " + _test + "/" + (Scenes.Length - 1) + ": " + Scenes[_test].Name;
+            if (_test > 0 && !CapeMercyEnv.PlayerInside()) msg += "\n(too far: go to Cape Mercy)";
+            if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(msg, 5f);
+            Plugin.Note("Weather test (key): scene " + _test + " " + Scenes[_test].Name + "; " + Describe());
         }
 
         internal static void Tick()
         {
             if (CfgOn == null || !CfgOn.Value) return;
+            if (GameState.playing) TestKeyTick(); else _test = 0;
             try { FogTick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the weather fog: " + e); }
             if (!GameState.playing) return;
             if (Time.unscaledTime < _next) return;
@@ -92,6 +127,7 @@ namespace LampOilIsland
 
             float t = _seasonal + _daily + _front;
             if (CfgForceT.Value > -100f) t = CfgForceT.Value;
+            if (_test > 0) t = Scenes[_test].T;
             TempC = t;
 
             float lo = CfgSnowBelow.Value, hi = Mathf.Max(lo + 0.1f, CfgRainAbove.Value);
@@ -108,7 +144,7 @@ namespace LampOilIsland
             if (Falling == Precip.Snow && storm && _wind >= (old.HasFlag(Situation.Whiteout) ? 12f : 15f)) s |= Situation.Whiteout;
             if (CapeMercySeason.Snow > 0.5f && t < (old.HasFlag(Situation.BlowingSnow) ? -1f : -2f) && _wind >= (old.HasFlag(Situation.BlowingSnow) ? 12f : 15f)) s |= Situation.BlowingSnow;
             if (t <= (old.HasFlag(Situation.DiamondDust) ? -15f : -18f) && clear && _wind < 4f && _hour >= 4f && _hour < 11f) s |= Situation.DiamondDust;
-            Now = s;
+            Now = _test > 0 ? Scenes[_test].S : s;
         }
 
         // ------------------------------------------------------------ fog of the situations (every frame, smooth)
@@ -169,7 +205,7 @@ namespace LampOilIsland
         internal static string Describe()
         {
             return Short() + ", daily " + C(_daily) + " at " + C(_hour) + " h"
-                + (CfgForceT.Value > -100f ? " (FORCED by [Weather] ForceTempC)" : "")
+                + (_test > 0 ? " (TEST scene " + Scenes[_test].Name + ")" : CfgForceT.Value > -100f ? " (FORCED by [Weather] ForceTempC)" : "")
                 + ", game weather " + _state + ", rain density " + _rain.ToString("0.00", CultureInfo.InvariantCulture)
                 + ", clouds " + _clouds.ToString("0.00", CultureInfo.InvariantCulture) + ", wind " + C(_wind)
                 + ", falling " + Falling + ", situations " + Now

@@ -90,9 +90,12 @@ namespace LampOilIsland
         private static bool _failed;
         private const float LifeS = 16f, BoxSide = 90f, BoxHeight = 36f, BigFall = 2.0f;
 
+        // Test level: the F10 key, or the snow of the F6 weather scene (CapeMercyWeather).
+        private static int Force { get { return Mathf.Max(CfgForce.Value, CapeMercyWeather.TestSnow); } }
+
         private static float Target()
         {
-            int f = CfgForce.Value;
+            int f = Force;
             if (f > 0) return f == 1 ? 0.2f : f == 2 ? 0.5f : 1f;
             if (CfgNatural.Value && Current != Kind.None)
             {
@@ -188,7 +191,7 @@ namespace LampOilIsland
             }
             float step = Time.unscaledDeltaTime / Mathf.Clamp(CfgBlend.Value, 1f, 60f);
             _blend = Mathf.MoveTowards(_blend, target, step);
-            try { MuteRain(_blend > 0.08f && (Current != Kind.None || CfgForce.Value > 0)); }
+            try { MuteRain(_blend > 0.08f && (Current != Kind.None || Force > 0)); }
             catch (Exception e) { _rainMuted = true; Plugin.NoteOnce("ERROR muting the rain drops: " + e); }
             // Snow haze: falling snow hides the distance. Our region's own fog copies get denser with the snowfall (light x1.3,
             // blizzard x2.8; sleet half of it). This also hides the edge of the flake volume (no visible "swarm" of dots).
@@ -199,7 +202,7 @@ namespace LampOilIsland
                 try { CapeMercyEnv.SetWeatherFog(HazeMult); }
                 catch (Exception e) { Plugin.NoteOnce("ERROR in the snow haze: " + e); }
             }
-            try { MuteRainAudio(_blend > (_audioMuted ? 0.2f : 0.35f) && (Current != Kind.None || CfgForce.Value > 0)); }
+            try { MuteRainAudio(_blend > (_audioMuted ? 0.2f : 0.35f) && (Current != Kind.None || Force > 0)); }
             catch (Exception e) { _audioMuted = true; Plugin.NoteOnce("ERROR muting the rain sound: " + e); }
             if (_blend <= 0.002f && target <= 0f)
             {
@@ -238,7 +241,7 @@ namespace LampOilIsland
             // downwind and the camera moves (a sailing boat), so the volume is shifted upwind by half the drift and ahead by
             // half the camera's travel: on average the flakes stay centred on the camera.
             Vector3 wind = Wind.currentWind;
-            float drift = sleet ? 0.9f : CfgForce.Value >= 3 ? 0.7f : 0.5f;
+            float drift = sleet ? 0.9f : Force >= 3 ? 0.7f : 0.5f;
             float dx = Mathf.Clamp(wind.x * drift, -25f, 25f), dz = Mathf.Clamp(wind.z * drift, -25f, 25f);
             float fallT = life * 0.5f;
             Vector3 camLocal = space != null ? space.InverseTransformPoint(cam.position) : cam.position;
@@ -262,7 +265,7 @@ namespace LampOilIsland
             if (!_ps.isEmitting) _ps.Play(true);
             if (_big != null)
             {
-                bool bl = !sleet && (CfgForce.Value >= 3 || (CfgForce.Value == 0 && Target() >= 0.9f));
+                bool bl = !sleet && (Force >= 3 || (Force == 0 && Target() >= 0.9f));
                 float bigLife = BoxHeight / BigFall;
                 var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12); bm.startLifetime = bigLife;
                 bm.startColor = new ParticleSystem.MinMaxGradient(new Color(shade, shade, shade, 0.25f), new Color(shade, shade, shade, 0.5f));
@@ -284,7 +287,7 @@ namespace LampOilIsland
         private static float Wetness()
         {
             if (!CapeMercyWeather.Enabled) return Current == Kind.Sleet ? 0.75f : 0f;
-            if (CfgForce.Value > 0 && !CapeMercyWeather.TempForced) return 0f;
+            if (Force > 0 && !CapeMercyWeather.TempForced) return 0f;
             return Mathf.Clamp01(1f - CapeMercyWeather.SnowFraction);
         }
 
@@ -486,7 +489,7 @@ namespace LampOilIsland
                    + ", snow cover " + CapeMercySeason.Snow.ToString("0.00")
                    + ", region weather " + (ws != null ? ws.outCurrentWeather + " (lerp " + ws.outCurrentLerp.ToString("0.00") + ")" : "?")
                    + ", player inside " + CapeMercyEnv.PlayerInside()
-                   + ", flakes: level " + CfgForce.Value + ", blend " + _blend.ToString("0.00") + ", alive " + (_ps != null ? _ps.particleCount : 0) + "+" + (_big != null ? _big.particleCount : 0)
+                   + ", flakes: level " + Force + ", blend " + _blend.ToString("0.00") + ", alive " + (_ps != null ? _ps.particleCount : 0) + "+" + (_big != null ? _big.particleCount : 0)
                    + ", max " + CfgMax.Value + ", haze fog x" + CapeMercyEnv.WeatherFog.ToString("0.00") + ", wind " + Wind.currentWind.magnitude.ToString("0.0") + " (" + Wind.currentWind.x.ToString("0.0") + "," + Wind.currentWind.z.ToString("0.0") + ")";
         }
     }
