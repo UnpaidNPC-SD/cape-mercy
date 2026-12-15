@@ -3,7 +3,7 @@
 One section per topic. Open tasks only, no progress log (history = git commit messages). Details live in the topic file in brackets.
 
 ## Buildings / village (docs/buildings.md, fittings.md, village-boats.md)
-- Swing doors: TRIAL on the trading house's front door, walking through confirmed in the game, carried items pushing it wait for a test; then the other 9 walk-in doors (docs/buildings.md).
+- Swing doors: all 10 walk-in doors (13 leaves); the trading house front door confirmed in the game, the others wait for a test (docs/buildings.md).
 - Game tests done: whale station, market hall, harbour layout, village houses.
 - Market hall: furnished (2026-12-15, commit 3f1208d); goods on the counters and in the aisle need fine-tuning (docs/fittings.md, TO TUNE).
 - Inn: COMPLETE (user 2026-12-15). The game stove behind the bar was removed. Bar buying works in the game (user test 2026-12-15, commit dfdd1cd: every bar item picks up and buys; the copied inn's own shop removed). Fittings done and validated; rest-until-morning sign on guest door 2 works in the game (2026-12-15), also without a nearby vanilla tavern (template saved in the main menu, commit 73ee1b0). Open: the sign's price is the vanilla one (no config).

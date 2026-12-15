@@ -10,7 +10,7 @@ namespace LampOilIsland
     //  (18 x 9 m, eaves 4.5 / ridge 7.2 from the ground, a porch along the long front facing the dock), snapped
     //  to the 0.25 m grid. Built in the FINAL orientation (the old version was drawn and then mirrored): seen from
     //  the dock (+z) the trading room (7.25 m) is on the LEFT = east (+x), the warehouse (10.25 m) on the right = west.
-    //  Both rooms can be walked into (all panes glass, doors open, the barn door's leaves folded inside); each room
+    //  Both rooms can be walked into (all panes glass, swing doors); each room
     //  is open to its roof (trusses, inner gable over the partition). The lean-to porch runs the full length.
     //  The barn door has wide steps (the old cart ramp comes back later as a validated module).
     //  Pure C#: the game (TradeHouse.cs) and tools\BuildingCheck build it the same way.
@@ -40,7 +40,7 @@ namespace LampOilIsland
             var front = new List<Opening>
             {
                 K.Window(-8.25, -7.25, WinY0, WinY1, false, "window 1"),           // warehouse
-                K.Door(-5.5, -3.0, BarnY1, DoorState.OpenDouble, "barn door"),
+                K.Door(-5.5, -3.0, BarnY1, DoorState.SwingDouble, "barn door"),
                 K.Window(-1.0, 0.0, WinY0, WinY1, false, "window 2"),
                 K.Window(2.25, 3.25, WinY0, WinY1, false, "window 3"),             // trading room
                 K.Door(4.25, 5.25, DoorY1, DoorState.Swing, "door"),
@@ -49,7 +49,7 @@ namespace LampOilIsland
             var back = new List<Opening>
             {
                 K.Window(-8.0, -7.0, WinY0, WinY1, false, "window 1"),
-                K.Door(-6.0, -5.0, DoorY1, DoorState.Open, "back door"),
+                K.Door(-6.0, -5.0, DoorY1, DoorState.Swing, "back door"),
                 K.Window(-3.75, -2.75, WinY0, WinY1, false, "window 2"),
                 K.Window(-0.25, 0.75, WinY0, WinY1, false, "window 3"),
                 K.Window(5.25, 6.25, WinY0, WinY1, false, "window 4"),
@@ -58,9 +58,9 @@ namespace LampOilIsland
             var west = new List<Opening> { K.Window(-2.75, -1.75, WinY0, WinY1, false, "window 1"), K.Window(1.75, 2.75, WinY0, WinY1, false, "window 2") };
             K.Shell(m, L, Wd, E, front, back, east, west);
 
-            // the partition between the warehouse and the trading room, with an open door (the leaf folds into the warehouse)
+            // the partition between the warehouse and the trading room, with a swing door
             K.Wall(m, new WallSpec { Name = "partition", Axis = 'z', Line = PartX, Out = 1, U0 = -inner, U1 = inner, Y0 = 0, Y1 = E,
-                                     Openings = { K.Door(0.0, 1.0, DoorY1, DoorState.Open, "door") } });
+                                     Openings = { K.Door(0.0, 1.0, DoorY1, DoorState.Swing, "door") } });
 
             K.Roof roof = K.GableRoof(m, L, Wd, E, Pitch, null);
             K.InnerGable(m, roof, PartX, "inner gable");

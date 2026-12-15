@@ -12,7 +12,7 @@ namespace LampOilIsland
     //  Back part (x -6 .. -3.5): the workshop on a stone plinth (land). From x -3.5 a slipway runs down at 10 deg
     //  across the boat bay, out through the gate into the water (stone base on land, piles in the water). On both
     //  sides of the bay a walkway (stone strip on land, beams on piles over the water) carries the long walls.
-    //  The gate is an open gateway (no leaves); side and back doors open. Walkable everywhere.
+    //  The gate is an open gateway (no leaves); side and back doors swing. Walkable everywhere.
     //  The ground line under it (map, 12-12): land back to x ~2, water from x ~2.5 (sea floor -2 m at the gate).
     //  Pure C#: the game (TradeHouse.Boathouse.cs) and tools\BuildingCheck build it the same way.
     // ==========================================================================================
@@ -83,13 +83,13 @@ namespace LampOilIsland
 
             // ---- walls: the long walls the full length, the back wall and the gate wall between them
             K.Wall(m, new WallSpec { Name = "north wall", Axis = 'x', Line = hz - t / 2, Out = 1, U0 = -hx, U1 = hx, Y0 = y0, Y1 = E, Exterior = true,
-                Openings = { K.Door(-4.75, -3.75, DoorY1, DoorState.Open, "side door"),
+                Openings = { K.Door(-4.75, -3.75, DoorY1, DoorState.Swing, "side door"),
                              K.Window(-1.5, -0.5, WinY0, WinY1, false, "window 1"), K.Window(2.5, 3.5, WinY0, WinY1, false, "window 2") } });
             K.Wall(m, new WallSpec { Name = "south wall", Axis = 'x', Line = -hz + t / 2, Out = -1, U0 = -hx, U1 = hx, Y0 = y0, Y1 = E, Exterior = true,
                 Openings = { K.Window(-5.0, -4.0, WinY0, WinY1, false, "window 1"), K.Window(-1.5, -0.5, WinY0, WinY1, false, "window 2"),
                              K.Window(2.5, 3.5, WinY0, WinY1, false, "window 3") } });
             K.Wall(m, new WallSpec { Name = "back wall", Axis = 'z', Line = -hx + t / 2, Out = -1, U0 = -hz + t, U1 = hz - t, Y0 = y0, Y1 = E, Exterior = true,
-                Openings = { K.Window(-2.25, -1.25, WinY0, WinY1, false, "window"), K.Door(0.75, 1.75, DoorY1, DoorState.Open, "back door") } });
+                Openings = { K.Window(-2.25, -1.25, WinY0, WinY1, false, "window"), K.Door(0.75, 1.75, DoorY1, DoorState.Swing, "back door") } });
             K.Wall(m, new WallSpec { Name = "gate wall", Axis = 'z', Line = hx - t / 2, Out = 1, U0 = -hz + t, U1 = hz - t, Y0 = y0, Y1 = E, Exterior = true,
                 Openings = { K.Door(-2.25, 2.25, GateY1, DoorState.NoLeaf, "gate") } });
             double cb = R.CornerBoard, ct = R.CornerBoardT;

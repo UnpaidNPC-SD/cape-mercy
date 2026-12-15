@@ -46,7 +46,7 @@ namespace LampOilIsland
             {
                 K.Window(-7.5, -6.5, WinY0, WinY1, false, "window 1"),
                 K.Window(-4.75, -3.75, WinY0, WinY1, false, "window 2"),
-                K.Door(-1.0, 1.0, DoorY1, DoorState.OpenDouble, "door"),
+                K.Door(-1.0, 1.0, DoorY1, DoorState.SwingDouble, "door"),
                 K.Window(3.75, 4.75, WinY0, WinY1, false, "window 3"),
                 K.Window(6.5, 7.5, WinY0, WinY1, false, "window 4"),
             };
@@ -57,8 +57,8 @@ namespace LampOilIsland
                 K.Window(5.5, 6.5, HighY0, HighY1, false, "high window 3"),     // over the firewood & oil stall
             };
             // the ends: u = z; a door into the aisle, a window behind the stall
-            var east = new List<Opening> { K.Window(-2.75, -1.75, WinY0, WinY1, false, "window"), K.Door(2.0, 3.0, DoorY1, DoorState.Open, "end door") };
-            var west = new List<Opening> { K.Window(-2.75, -1.75, WinY0, WinY1, false, "window"), K.Door(2.0, 3.0, DoorY1, DoorState.Open, "end door") };
+            var east = new List<Opening> { K.Window(-2.75, -1.75, WinY0, WinY1, false, "window"), K.Door(2.0, 3.0, DoorY1, DoorState.Swing, "end door") };
+            var west = new List<Opening> { K.Window(-2.75, -1.75, WinY0, WinY1, false, "window"), K.Door(2.0, 3.0, DoorY1, DoorState.Swing, "end door") };
             K.Shell(m, L, Wd, E, front, back, east, west);
 
             // the stalls' low board walls, from the back wall to the counter line

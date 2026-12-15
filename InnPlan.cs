@@ -43,7 +43,7 @@ namespace LampOilIsland
             {
                 K.Window(-7.25, -6.25, WinY0, WinY1, true, "window 1"),     // guest room
                 K.Window(-3.75, -2.75, WinY0, WinY1, false, "window 2"),    // hall
-                K.Door(-0.75, 0.75, DoorY1, DoorState.OpenDouble, "door"),
+                K.Door(-0.75, 0.75, DoorY1, DoorState.SwingDouble, "door"),
                 K.Window(3.0, 4.0, WinY0, WinY1, false, "window 3"),        // hall
                 K.Window(6.25, 7.25, WinY0, WinY1, true, "window 4"),       // kitchen
             };

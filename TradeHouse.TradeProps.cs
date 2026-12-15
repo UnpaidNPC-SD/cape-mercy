@@ -422,8 +422,8 @@ namespace LampOilIsland
         // warehouse area: the game puts bought goods on its floor, so the MIDDLE stays free; goods of the house stand along
         // the walls between the openings: barrels on the west wall between its windows, low crates in the west corners (under
         // the window sills), a barrel + a big grain crate + salt barrels on the back wall between its windows, crates and salt
-        // barrels on the front wall beside the barn door's open leaves. Kept free: the barn door's way in, the back door, the
-        // partition door with its open leaf, the floor in the middle.
+        // barrels on the front wall beside the barn door. Kept free: the barn door's way in, the back door, the
+        // partition door's swing, the floor in the middle.
         private const float WhX0 = -8.8f, WhX1 = 1.4f;
 
         private static string WarehouseFittings()
@@ -447,7 +447,7 @@ namespace LampOilIsland
             // the two west corners: one low crate each (under the sills of the front / back windows)
             Corner(done, fish, none, WhX0, zb, +1, +1, "crate salmon (e)", ref n, ref missing);
             Corner(done, tea, none, WhX0, zf, +1, -1, "crate tea (good)", ref n, ref missing);
-            // back wall: between the back door (x -6..-5; its leaf opens to x -7..-6) and window 2 (x -3.75..-2.75, frame
+            // back wall: between the back door (x -6..-5) and window 2 (x -3.75..-2.75, frame
             // from -3.83) a barrel; between windows 2 and 3 a big grain crate and a salt barrel; east of
             // window 3 by the partition two salt barrels stacked
             if (barrel != null) { Bounds bb = RotBounds(barrel, none); PutItem(done, barrel, none, new Vector3(-4.4f, 0f, zb + bb.size.z * 0.5f + 0.04f), true, true, "", ref n, ref missing, "barrel water"); }
@@ -459,8 +459,8 @@ namespace LampOilIsland
                 PutItem(done, salt, none, new Vector3(-0.98f, 0f, zb + sb.size.z * 0.5f + 0.05f), true, true, "", ref n, ref missing, "salt barrel");
                 Bounds s1 = PutItem(done, salt, none, new Vector3(1.1f, 0f, zb + sb.size.z * 0.5f + 0.05f), true, true, "", ref n, ref missing, "salt barrel");
                 PutItem(done, salt, turn, new Vector3(1.1f, s1.max.y, s1.center.z), false, true, "salt barrel", ref n, ref missing, "salt barrel");
-                // front wall: one in the gap between window 1 (frame to -7.17) and the barn door's west leaf (from -6.75),
-                // one between the east leaf (to -1.75) and window 2 (frame from -1.08)
+                // front wall: one in the gap between window 1 (frame to -7.17) and the barn door (from -5.5),
+                // one between the barn door (to -3.0) and window 2 (frame from -1.08)
                 PutItem(done, salt, none, new Vector3(-6.96f, 0f, zf - sb.size.z * 0.5f - 0.05f), true, true, "", ref n, ref missing, "salt barrel");
                 PutItem(done, salt, none, new Vector3(-1.42f, 0f, zf - sb.size.z * 0.5f - 0.05f), true, true, "", ref n, ref missing, "salt barrel");
             }
@@ -473,16 +473,15 @@ namespace LampOilIsland
                 PutItem(done, fire, Quaternion.Euler(0f, 4f, 0f), new Vector3(g.center.x, g.max.y, g.center.z), false, true, "crate", ref n, ref missing, "crate of firewood");
             }
             else missing += (missing.Length > 0 ? ", " : "") + "crate generic goods";
-            // along the partition, south of its door's open leaf (z -1..0): an iron crate turned along the wall
+            // along the partition, south of its door: an iron crate turned along the wall
             if (iron != null) { Bounds ib = RotBounds(iron, turn); PutItem(done, iron, turn, new Vector3(WhX1 - ib.size.x * 0.5f - 0.04f, 0f, -2.85f), true, true, "", ref n, ref missing, "crate iron"); }
             else missing += (missing.Length > 0 ? ", " : "") + "crate iron";
 
             var keepFree = new[]
             {
                 new KeyValuePair<string, Bounds>("the barn door's way in", new Bounds(new Vector3(-4.25f, 1f, zf - 1.0f), new Vector3(2.7f, 2f, 2.0f))),
-                new KeyValuePair<string, Bounds>("the barn door's open leaves", new Bounds(new Vector3(-4.25f, 1f, zf - 0.1f), new Vector3(5.0f, 2f, 0.2f))),
-                new KeyValuePair<string, Bounds>("the back door and its open leaf", new Bounds(new Vector3(-6.0f, 1f, zb + 0.6f), new Vector3(2.2f, 2f, 1.2f))),
-                new KeyValuePair<string, Bounds>("the partition door and its open leaf", new Bounds(new Vector3(WhX1 - 0.6f, 1f, 0.0f), new Vector3(1.2f, 2f, 2.2f))),
+                new KeyValuePair<string, Bounds>("the back door's swing", new Bounds(new Vector3(-6.0f, 1f, zb + 0.6f), new Vector3(2.2f, 2f, 1.2f))),
+                new KeyValuePair<string, Bounds>("the partition door's swing", new Bounds(new Vector3(WhX1 - 0.6f, 1f, 0.0f), new Vector3(1.2f, 2f, 2.2f))),
                 new KeyValuePair<string, Bounds>("the free floor for the port's goods", new Bounds(new Vector3(-3.6f, 1f, 0f), new Vector3(7.4f, 2f, 4.8f))),
             };
             return "; warehouse fittings: " + n + " game props" + (missing.Length > 0 ? "; NOT FOUND: " + missing : "")
