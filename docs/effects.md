@@ -48,7 +48,7 @@
 - Check in game: one line per chimney, scribble look, length grows with wind, no jumps when wind changes, night look (unlit cream).
 
 ## Ice sounds (CapeMercySfx.cs, 2026-12-13, NEW, to be tested)
-- Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). Files in
+- Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). The bay's shore-fast ice (IslandIce.IsFast) counts as land. Files in
   CapeMercy\sfx (copied by the build, read with UnityWebRequest; every file of a folder is loaded, ogg/mp3/wav):
   wind\ (3 ogg, Ice_Wind_01-03), ice_cracks\ (10 short ogg, Ice_Crack_01-10), edge\ (10 ogg, Ice_Ocean_Splashing_01-10),
   floes\ (10 ogg, Ice_floes_ambient_01-10), floes_hits\ (4 ogg, Ice_Floe_Break_01-04), underwater\ (10 Ice_Air_Bubbles + 10 Ice_Ocean_Underwater_splash

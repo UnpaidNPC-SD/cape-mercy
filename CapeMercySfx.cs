@@ -163,11 +163,13 @@ namespace LampOilIsland
             Vector3 l = root.InverseTransformPoint(cam.transform.position);
             float x = l.x, z = l.z;
 
-            // land: silent (smooth over the shore)
+            // land: silent (smooth over the shore); the bay's shore-fast ice counts as land too (below)
             float hl = IslandIce.LandAt != null ? IslandIce.LandAt(x, z) : -10f;
             float land = Smooth(-1.0f, 0.8f, hl);
 
             bool open = IslandIce.OpenAt(x, z) >= 0.5f;
+            // the shore-fast ice in the bay (south of the tidal crack) counts as land in every way
+            if (!open && IslandIce.IsFast(x, z)) land = 1f;
             // distance to where the state changes (ice <-> water): rings of 8 directions
             float width = Mathf.Max(10f, _cfgEdgeWidth.Value);
             float t = width;
