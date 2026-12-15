@@ -88,7 +88,7 @@ namespace LampOilIsland
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
             _litNow = -1f;
-            SetLit(LitFactor());
+            SetLit(LitFactor() * (1f - 0.8f * CapeMercyWeather.WhiteK));
         }
 
         // 0 = dark, 1 = lit (half-hour fade at both ends; the evening span may run past midnight)
@@ -115,7 +115,7 @@ namespace LampOilIsland
         // every frame (Island.Tick)
         internal static void TickWindows()
         {
-            if (_mLitPane != null || _mWinGlow != null) SetLit(LitFactor());
+            if (_mLitPane != null || _mWinGlow != null) SetLit(LitFactor() * (1f - 0.8f * CapeMercyWeather.WhiteK));
         }
     }
 }

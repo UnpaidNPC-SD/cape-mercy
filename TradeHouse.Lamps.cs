@@ -426,7 +426,7 @@ namespace LampOilIsland
             }
             if (_mLampGlow != null && _mLampGlow.HasProperty("_TintColor"))
             {
-                float a = Mathf.Clamp01(0.5f * _cfgLampGlow.Value * f * (1f + fl * (Mathf.PerlinNoise(t * 2.3f, 3.1f) - 0.5f)));
+                float a = (1f - 0.8f * CapeMercyWeather.WhiteK) * Mathf.Clamp01(0.5f * _cfgLampGlow.Value * f * (1f + fl * (Mathf.PerlinNoise(t * 2.3f, 3.1f) - 0.5f)));
                 _mLampGlow.SetColor("_TintColor", new Color(0.5f, 0.38f, 0.22f, a));
             }
         }

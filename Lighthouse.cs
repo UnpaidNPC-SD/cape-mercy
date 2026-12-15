@@ -658,7 +658,7 @@ namespace LampOilIsland
             if (_beamPivot != null)
             {
                 _beamPivot.gameObject.SetActive(on);
-                SetStrength(_beamMat, 0.3f * Mathf.Max(0f, _cfgBeamBright.Value) * n);
+                SetStrength(_beamMat, 0.3f * Mathf.Max(0f, _cfgBeamBright.Value) * n * (1f - CapeMercyWeather.WhiteK));
             }
             _lensMat.SetColor("_EmissionColor", Color.Lerp(new Color(0.05f, 0.045f, 0.03f), new Color(3f, 2.1f, 1f), n));
         }
@@ -697,7 +697,7 @@ namespace LampOilIsland
             // far limit: fully visible up to GlareMaxDistance, fading to nothing at 1.4x that (so not seen from other islands)
             float maxD = Mathf.Max(500f, _cfgGlareMax.Value);
             float far = 1f - Mathf.Clamp01((dist - maxD) / (0.4f * maxD));
-            float vis = night * near * _occl * far;
+            float vis = night * near * _occl * far * CapeMercyWeather.GlowLeft(dist);
             if (vis <= 0.005f) { if (_glare.gameObject.activeSelf) _glare.gameObject.SetActive(false); return; }
             if (!_glare.gameObject.activeSelf) _glare.gameObject.SetActive(true);
 

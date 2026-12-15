@@ -203,55 +203,129 @@ namespace LampOilIsland
             if (target <= 0f && _fogD < 0.00005f) _fogD = 0f;
             // the light scattering only a little stronger (the sun glows in the fog)
             _scatter = 1f + 0.5f * Mathf.InverseLerp(0.002f, 0.02f, _fogD);
+            _scatter = Mathf.Lerp(_scatter, 0.1f, WhiteK);          // no sun in a whiteout (the glow is drawn over everything, veil too)
             CapeMercyEnv.SetWeatherFog(_scatter);
             VeilTick(Enabled && GameState.playing && CapeMercyEnv.PlayerInside() && Now.HasFlag(Situation.Whiteout) ? 1f : 0f);
         }
 
         // ------------------------------------------------------------ whiteout sky veil
         // Distance fog does not touch the sky, so in a whiteout the horizon and the lighthouse stayed visible against a bright sky.
-        // A huge unlit sphere around the camera, in the fog colour, drawn before the particles (queue < flakes): it covers the sky
-        // and everything beyond its radius (all fogged to the same colour anyway); nearer solid things are drawn over it.
+        // An inward facing sphere round the camera in the fog colour covers it. It sits BEFORE all transparent things (queue < 3000),
+        // so look-at texts, lamps and flakes stay visible; whatever of the sky is drawn after it is faded out instead:
+        // the two cloud particle systems (property block on their renderers, the game's material is untouched) and far glows (GlowLeft).
+        // The light scattering is added over the finished picture, so it is turned down too (FogTick).
         internal static float WhiteK;                              // 0..1, eased (~6 s): shrinks the flake volume and raises the veil
         private static GameObject _veil;
         private static Material _veilMat;
-        private static bool _veilFailed;
+        private static bool _veilFailed, _cloudsFaded, _skyLogged;
+        private static ParticleSystemRenderer[] _cloudRends;
+        private static MaterialPropertyBlock _mpb;
+
+        /// <summary>How much of a lamp glow at this distance is left in a whiteout (1 = all, no whiteout).</summary>
+        internal static float GlowLeft(float dist) { float x = dist / 25f; return Mathf.Lerp(1f, Mathf.Exp(-x * x), WhiteK); }
 
         private static void VeilTick(float target)
         {
             WhiteK = Mathf.MoveTowards(WhiteK, target, Mathf.Min(Time.unscaledDeltaTime, 0.1f) / 6f);
             if (_veilFailed) return;
             Camera cam = Camera.main;
-            if (WhiteK < 0.02f || cam == null || SwimEffects.isUnderwater)
-            {
-                if (_veil != null && _veil.activeSelf) _veil.SetActive(false);
-                return;
-            }
+            bool show = WhiteK > 0.01f && cam != null && !SwimEffects.isUnderwater;
             try
             {
-                if (_veil == null)
-                {
-                    _veilMat = CapeMercySnowfall.ParticleMaterial("cape mercy whiteout veil", Texture2D.whiteTexture);
-                    if (_veilMat == null) { _veilFailed = true; Plugin.NoteOnce("Whiteout veil: no particle shader found"); return; }
-                    _veilMat.renderQueue = 2990;
-                    _veil = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    _veil.name = "cape mercy whiteout veil";
-                    UnityEngine.Object.Destroy(_veil.GetComponent<Collider>());
-                    UnityEngine.Object.DontDestroyOnLoad(_veil);
-                    var mr = _veil.GetComponent<MeshRenderer>();
-                    mr.sharedMaterial = _veilMat;
-                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
-                    Plugin.Note("Whiteout veil: built (shader " + _veilMat.shader.name + ")");
-                }
+                FadeClouds(show ? Mathf.SmoothStep(0f, 1f, WhiteK) : 0f);
+                if (!show) { if (_veil != null && _veil.activeSelf) _veil.SetActive(false); return; }
+                if (_veil == null && !BuildVeil()) return;
                 if (!_veil.activeSelf) _veil.SetActive(true);
-                float r = Mathf.Min(cam.farClipPlane * 0.7f, 1500f);
                 _veil.transform.position = cam.transform.position;
-                _veil.transform.localScale = Vector3.one * (r * 2f);
-                Color fc = RenderSettings.fogColor;
-                float a = Mathf.SmoothStep(0f, 1f, WhiteK) * 0.97f;
-                // particle shaders double the tint, so the tint is half of what we want to see
-                if (_veilMat.HasProperty("_TintColor")) _veilMat.SetColor("_TintColor", new Color(fc.r * 0.5f, fc.g * 0.5f, fc.b * 0.5f, a * 0.5f));
+                _veil.transform.localScale = Vector3.one * (Mathf.Min(cam.farClipPlane * 0.7f, 1500f) * 2f);
+                if (WhiteK >= 1f && !_skyLogged) { _skyLogged = true; CheckSky(); }
             }
-            catch (Exception e) { _veilFailed = true; Plugin.NoteOnce("ERROR in the whiteout veil: " + e); }
+            catch (Exception e)
+            {
+                _veilFailed = true; Plugin.NoteOnce("ERROR in the whiteout veil: " + e);
+                if (_veil != null) _veil.SetActive(false);
+                try { FadeClouds(0f); } catch (Exception) { }
+            }
+        }
+
+        private static bool BuildVeil()
+        {
+            Shader sh = Shader.Find("Sprites/Default");             // unlit, no fog, two-sided, alpha exactly as given
+            if (sh == null) { _veilFailed = true; Plugin.NoteOnce("ERROR whiteout veil: shader Sprites/Default not found"); return false; }
+            _veilMat = new Material(sh) { name = "cape mercy whiteout veil", renderQueue = 2950, color = Color.clear };
+            _veil = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            _veil.name = "cape mercy whiteout veil";
+            UnityEngine.Object.Destroy(_veil.GetComponent<Collider>());
+            UnityEngine.Object.DontDestroyOnLoad(_veil);
+            Mesh m = _veil.GetComponent<MeshFilter>().mesh;         // own copy: turned inside out, white vertices
+            int[] tri = m.triangles;
+            for (int i = 0; i < tri.Length; i += 3) { int t = tri[i]; tri[i] = tri[i + 1]; tri[i + 1] = t; }
+            m.triangles = tri;
+            var col = new Color[m.vertexCount];
+            for (int i = 0; i < col.Length; i++) col[i] = Color.white;
+            m.colors = col;
+            var mr = _veil.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = _veilMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+            Plugin.Note("Whiteout veil: built (shader " + sh.name + ")");
+            return true;
+        }
+
+        /// <summary>Right after the final fog colour of this frame is known: sky = exactly the colour of the fogged land.</summary>
+        internal static void VeilColour()
+        {
+            if (_veil == null || !_veil.activeSelf) return;
+            Color c = RenderSettings.fogColor;
+            c.a = Mathf.SmoothStep(0f, 1f, WhiteK);
+            _veilMat.color = c;
+        }
+
+        private static void FadeClouds(float k)
+        {
+            if (k <= 0f && !_cloudsFaded) return;
+            if (_cloudRends == null || _cloudRends.Length == 0 || _cloudRends[0] == null)
+            {
+                var list = new System.Collections.Generic.List<ParticleSystemRenderer>();
+                foreach (string n in new[] { "upperClouds", "lowerClouds" })
+                {
+                    FieldInfo f = typeof(Weather).GetField(n, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                    ParticleSystem ps = f != null && Weather.instance != null ? f.GetValue(Weather.instance) as ParticleSystem : null;
+                    if (ps != null) list.AddRange(ps.GetComponentsInChildren<ParticleSystemRenderer>(true));
+                }
+                _cloudRends = list.ToArray();
+            }
+            if (_mpb == null) _mpb = new MaterialPropertyBlock();
+            foreach (ParticleSystemRenderer r in _cloudRends)
+            {
+                if (r == null || r.sharedMaterial == null) continue;
+                string p = r.sharedMaterial.HasProperty("_TintColor") ? "_TintColor" : r.sharedMaterial.HasProperty("_Color") ? "_Color" : null;
+                if (k <= 0f || p == null) r.SetPropertyBlock(null);
+                else
+                {
+                    Color c = r.sharedMaterial.GetColor(p); c.a *= 1f - k;
+                    _mpb.Clear(); _mpb.SetColor(p, c); r.SetPropertyBlock(_mpb);
+                }
+                r.enabled = k < 0.99f;                              // fully covered: not drawn at all
+            }
+            _cloudsFaded = k > 0f;
+        }
+
+        // Once, at the first full whiteout: which huge things are drawn when. A sky mesh drawn later than the veil moves the veil up.
+        private static void CheckSky()
+        {
+            string s = ""; int q = 2950, n = 0;
+            foreach (Renderer r in UnityEngine.Object.FindObjectsOfType<Renderer>())
+            {
+                if (r == null || r.gameObject == _veil || r.sharedMaterial == null || r is ParticleSystemRenderer) continue;
+                int rq = r.sharedMaterial.renderQueue;
+                if (rq < 2501 || r.bounds.extents.magnitude < 500f) continue;
+                if (rq >= q && rq < 2999) q = rq + 1;
+                if (n++ < 20) s += "; " + r.name + " q" + rq + " " + r.sharedMaterial.shader.name + " size " + r.bounds.extents.magnitude.ToString("0");
+            }
+            foreach (ParticleSystemRenderer r in _cloudRends)
+                if (r != null && r.sharedMaterial != null) s += "; clouds " + r.name + " q" + r.sharedMaterial.renderQueue + " " + r.sharedMaterial.shader.name + " drawn " + r.enabled;
+            _veilMat.renderQueue = q;
+            Plugin.Note("Whiteout veil: queue " + q + ", radius " + (_veil.transform.localScale.x * 0.5f).ToString("0") + ", colour " + _veilMat.color + ", fog colour " + RenderSettings.fogColor + s);
         }
 
         /// <summary>After the game's own Weather.Update (which writes its fog every frame, so nothing of ours can stay behind):
@@ -325,7 +399,7 @@ namespace LampOilIsland
         [HarmonyPostfix, HarmonyPriority(Priority.Last)]
         private static void Postfix()
         {
-            try { CapeMercyWeather.ApplyFog(); }
+            try { CapeMercyWeather.ApplyFog(); CapeMercyWeather.VeilColour(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the distance fog: " + e); }
         }
     }

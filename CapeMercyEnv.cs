@@ -394,7 +394,7 @@ namespace LampOilIsland
         /// (1 = none). Cheap: only the densities are rewritten, and only when the value moved by 3 %.</summary>
         internal static void SetWeatherFog(float mult)
         {
-            mult = Mathf.Clamp(mult, 1f, 6f);
+            mult = Mathf.Clamp(mult, 0.1f, 6f);
             if (Mathf.Abs(mult - _weatherFog) < 0.03f && !(mult == 1f && _weatherFog != 1f)) return;
             _weatherFog = mult;
             foreach (FogBase f in _fogSets)

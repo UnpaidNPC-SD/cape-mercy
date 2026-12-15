@@ -318,3 +318,10 @@ Order: A (one test by the user), then B-E together. FPS was 60 in the test; must
 - Sky veil: unlit sphere around the camera in the fog colour (queue 2990, before the flakes), alpha eased with WhiteK (~6 s); hides the horizon, hills and the lighthouse against the sky. Tint may need tuning (particle shaders double the tint: we set half).
 - Flake volume shrinks 90x36x90 -> 32x20x32 m in a whiteout (about 14x denser, same count).
 - F7 prints "whiteout veil 0..1". Natural frequency unchanged: storm + snow + wind >= 15 (rare). Open: F8 statistics of how often each situation occurs.
+
+### Whiteout v3 (v2 failed in the game: veil at 1.00 but sky, clouds and sun visible)
+- v2 causes: the veil (queue 2990) was drawn BEFORE the clouds, with a particle shader whose tint / culling is unknown; and the light
+  scattering (image effect, over the finished picture) was raised to x1.5 in a whiteout.
+- v3: inside-out sphere, Sprites/Default (exact alpha), queue 2950, coloured right after the final fog colour; the two cloud systems
+  fade by property block (renderer off at full); scattering x0.1; lighthouse / beacon glare, beam, lamp and window glows fade (GlowLeft).
+- First full whiteout logs "Whiteout veil: queue ..." with every huge transparent renderer: read this first if the sky still shows.

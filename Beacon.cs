@@ -275,7 +275,7 @@ namespace LampOilIsland
             float near = Mathf.Clamp01((dist - 25f) / 60f);
             float maxD = Mathf.Max(300f, _cfgGlareMax.Value);
             float far = 1f - Mathf.Clamp01((dist - maxD) / (0.4f * maxD));
-            float vis = night * near * tw.occl * far;
+            float vis = night * near * tw.occl * far * CapeMercyWeather.GlowLeft(dist);
             if (vis <= 0.005f) { if (tw.glare.gameObject.activeSelf) tw.glare.gameObject.SetActive(false); return; }
             if (!tw.glare.gameObject.activeSelf) tw.glare.gameObject.SetActive(true);
             float size = Mathf.Max(2.5f, 2f * dist * Mathf.Tan(_cfgGlare.Value * Mathf.Deg2Rad * 0.5f));
