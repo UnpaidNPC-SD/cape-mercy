@@ -21,6 +21,7 @@ Where things live, so a task needs one Grep, not a full read. Big files (over ~2
   BuildingKit.cs: roofs, walls, stairs helpers. Checker program: tools\BuildingCheck\Program.cs.
 - Plans (data only): TradeHousePlan, DwellingPlan, FishHousePlan, InnPlan, MarketHallPlan, WhaleStationPlan, BoathousePlan.
 - TradeHouse.* (one static partial class, build in game):
+  - TradeHouse.Doors.cs: swing doors (`BuildSwingDoors`, `SwingDoor`: push, fall shut, items in the way).
   - TradeHouse.cs: core. `Build`, `Begin`, textures (`DrawPlanks`, `DrawShingles`), `BuildShell/Porch/Roof/Interior`, `PlaceProps`, `Prop`, `CopyVisual`.
   - .Rules / .Village / .Harbour: placement, village and harbour layout. .Dwelling / .Inn / .Market / .Boathouse: one building each.
   - *Props (Trade, Inn, Market, Fish, Whale, Boat): furniture and goods of that building. .Props: shared props. .SmallModels, .WhaleBoat, .Textures.

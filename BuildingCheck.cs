@@ -22,6 +22,7 @@ namespace LampOilIsland
     //   STEPS     every step reaches the ground; risers at most StepRiseMax and even
     //   PILE      piles reach PileEmbedMin into the ground
     //   LAMP      a lamp hangs on a hook / bracket that is fixed to a wall, post or beam
+    //   SWING     a swing door's leaf hits a part on its way (furniture is not in the model: the fittings checks look at it)
     //  Pure C#: the game and tools\BuildingCheck run the same code.
     // ==========================================================================================
     internal sealed class BuildingIssue
@@ -42,6 +43,7 @@ namespace LampOilIsland
             var issues = new List<BuildingIssue>();
             Grid(m, issues);
             Openings(m, issues);
+            Swings(m, issues);
             double[,] dist = Distances(m);
             Pairs(m, dist, issues);
             Floating(m, dist, issues);
@@ -140,6 +142,31 @@ namespace LampOilIsland
                             (gap < 0 ? "overlaps" : "only " + Cm(gap) + " from") + " '" + ops[i - 1].Name + "' (rule " + Cm(R.MinPier) + ")");
                 }
             }
+        }
+
+        // ---------------------------------------------------------------- SWING
+
+        private static void Swings(Model m, List<BuildingIssue> l)
+        {
+            foreach (SwingSpec s in m.Swings)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    double max = side > 0 ? s.MaxOut : s.MaxIn;
+                    var hit = new HashSet<Part>();
+                    for (double deg = 5; deg <= max + 1e-6; deg += 5)
+                    {
+                        Part leaf = s.At(side * deg);
+                        foreach (Part p in m.Parts)
+                        {
+                            if (p == s.Leaf || hit.Contains(p) || BoxGap(leaf, p) > 0) continue;
+                            double d = Distance(leaf, p);
+                            if (d >= -R.SwingTol) continue;
+                            hit.Add(p);
+                            Add(m, l, "SWING", s.Leaf.Name, Between(leaf, p), "opening " + (side > 0 ? "outwards" : "inwards") + " it hits '" + p.Name + "' at "
+                                + deg.ToString("F0") + " deg (" + Cm(-d) + " deep, rule " + Cm(R.SwingTol) + ")");
+                        }
+                    }
+                }
         }
 
         // ---------------------------------------------------------------- distances between parts (separating axis test)

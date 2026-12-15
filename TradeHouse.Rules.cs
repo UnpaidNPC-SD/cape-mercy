@@ -64,8 +64,11 @@ namespace LampOilIsland
         // the parts -> meshes under _root (Begin() first), one collider mesh, the lights; returns the triangle count
         private static int BuildModel(Model m)
         {
+            var moving = new HashSet<Part>();   // swing door leaves: drawn and solid on their own (TradeHouse.Doors.cs)
+            foreach (SwingSpec s in m.Swings) moving.Add(s.Leaf);
             foreach (Part p in m.Parts)
             {
+                if (moving.Contains(p)) continue;
                 if (p.Mat == "lantern") continue;   // the game's lantern model is put there (BuildLamps)
                 Material mat = ModelMat(p.Mat);
                 MB mb = _b.Get(mat);
@@ -78,7 +81,7 @@ namespace LampOilIsland
             var cv = new List<Vector3>();
             var ct = new List<int>();
             var solids = new List<Part>();
-            foreach (Part p in m.Parts) if (p.Solid) solids.Add(p);
+            foreach (Part p in m.Parts) if (p.Solid && !moving.Contains(p)) solids.Add(p);
             solids.AddRange(m.Ramps);
             foreach (Part p in solids)
                 foreach (V3[] f in p.Faces)
@@ -96,6 +99,7 @@ namespace LampOilIsland
             cgo.transform.SetParent(_cols, false);
             cgo.AddComponent<MeshCollider>().sharedMesh = cm;
 
+            tris += BuildSwingDoors(m);
             AddWindowGlows(m);
             foreach (SmokeSpec sm in m.Smokes) ChimneySmoke(_root, U(sm.P), (float)sm.Size);
 

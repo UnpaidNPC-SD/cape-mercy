@@ -79,7 +79,6 @@ namespace LampOilIsland
             var keepFree = new[]
             {
                 new KeyValuePair<string, Bounds>("the front door's way in", new Bounds(new Vector3(4.75f, 1f, TrZ - 0.75f), new Vector3(1.5f, 2f, 1.5f))),
-                new KeyValuePair<string, Bounds>("the front door's open leaf", new Bounds(new Vector3(3.75f, 1f, TrZ - 0.1f), new Vector3(1.1f, 2f, 0.2f))),
                 new KeyValuePair<string, Bounds>("the partition door", new Bounds(new Vector3(TrX0 + 0.5f, 1f, 0.5f), new Vector3(1.0f, 2f, 1.4f))),
                 new KeyValuePair<string, Bounds>("the fireplace and its hearth", new Bounds(new Vector3(TrX0 + 0.6f, 1f, (float)TradeHousePlan.FireZ), new Vector3(1.2f, 2f, (float)TradeHousePlan.FireW + 0.3f))),
                 new KeyValuePair<string, Bounds>("the passage behind the counter", new Bounds(new Vector3((CtX1 + TrX1) * 0.5f + 0.03f, 1f, CtZ + 0.45f), new Vector3(TrX1 - CtX1 - 0.1f, 2f, CtD + 1.1f))),

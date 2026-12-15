@@ -38,6 +38,7 @@ namespace LampOilIsland
             _cfgZ = cfg.Bind("TradeHouse", "Z2", 118f, "Middle of the building (without the porch): metres north of the island's centre.");
             _cfgBearing = cfg.Bind("TradeHouse", "FrontBearing2", 90f, "The long front side with the porch faces this direction (0 = north; 90 = east, onto the market square: the warehouse end is at the dock, the gable to the water).");
             _cfgFloor = cfg.Bind("TradeHouse", "FloorHeight", 2.0f, "Height of the floor above the sea (the dock's ice is at about 1.15 m).");
+            BindDoorsConfig();
             BindTradePropsConfig(cfg);
             BindMarketConfig(cfg);
             BindDwellingConfig(cfg);

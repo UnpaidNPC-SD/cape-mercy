@@ -248,13 +248,15 @@ namespace LampOilIsland
     }
 
     internal enum OpeningKind { Window, Door }
-    internal enum DoorState { Shut, Open, OpenDouble, NoLeaf }   // NoLeaf: an open gateway (frame only), e.g. a boathouse gate
+    internal enum DoorState { Shut, Open, OpenDouble, NoLeaf, Swing, SwingDouble }   // NoLeaf: an open gateway (frame only), e.g. a boathouse gate;
+                                                                                     // Swing: pushed open by walking into it, falls shut (TradeHouse.Doors.cs)
 
     internal sealed class Opening
     {
         public OpeningKind Kind;
         public double U0, U1, Y0, Y1;      // edges along the wall (house coordinate along the wall's axis) and heights above the floor
         public DoorState State;
+        public double SwingIn = 90, SwingOut = 90;   // Swing doors: how far (degrees) a leaf goes inwards / outwards (0 = not that way)
         public bool Dark;                  // dark panes (closed rooms behind)
         public string Name;
     }
@@ -273,6 +275,25 @@ namespace LampOilIsland
         public V3 P(double u, double y, double w)
         {
             return Axis == 'x' ? new V3(u, y, Line + w * Out) : new V3(Line + w * Out, y, u);
+        }
+    }
+
+    // one leaf of a swing door; its Part is the closed leaf (checked like any part), the game draws and moves it apart from the house
+    internal sealed class SwingSpec
+    {
+        public Part Leaf;
+        public V3 Hinge;                 // the turning axis at the floor, in the middle of the wall's thickness
+        public V3 Along, Out;            // unit: from the hinge to the free edge (closed); towards the wall's outside
+        public double Back, Reach;       // the leaf runs from Hinge - Back to Hinge + Reach (Along)
+        public double Y0, Y1, T;
+        public double MaxIn, MaxOut;     // degrees
+
+        // the leaf turned by deg (> 0: outwards)
+        public Part At(double deg)
+        {
+            double a = deg * Math.PI / 180.0;
+            V3 d = Along * Math.Cos(a) + Out * Math.Sin(a), n = Out * Math.Cos(a) - Along * Math.Sin(a);
+            return Part.FrameBox(Leaf.Name, PartKind.Door, Leaf.Mat, true, Hinge, d, V3.Y, n, -Back, Reach, Y0, Y1, -T / 2, T / 2);
         }
     }
 
@@ -304,6 +325,7 @@ namespace LampOilIsland
         public List<Part> Parts = new List<Part>();
         public List<Part> Ramps = new List<Part>();   // invisible walking slopes (colliders only, not checked)
         public List<WallSpec> Walls = new List<WallSpec>();
+        public List<SwingSpec> Swings = new List<SwingSpec>();
         public List<StairSpec> Stairs = new List<StairSpec>();
         public List<LightSpec> Lights = new List<LightSpec>();
         public List<GlowSpec> Glows = new List<GlowSpec>();

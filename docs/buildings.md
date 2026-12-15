@@ -26,8 +26,15 @@
   Cross(b - a, c - a) points to). Round 1 in the game (user: "rengeteg a hiba"): the game side REVERSED the order, so
   every part was inside out (no step tops, see-through plinth, dark seams between wall panels) - the validator only
   checked shapes, and the offline picture hid faces by their normal. Fixed; the picture now hides by corner order too.
+  SWING (a swing door's leaf hits a part on its way, tolerance SwingTol 1 cm; furniture: the fittings checks' keepFree boxes).
   Rule: every NEW fault type gets a rule in BuildingRules.cs, a check
   in BuildingCheck.cs, a case in the self test, and a line here.
+- Swing doors (user: pushed open with the body, no click, both ways, solid): DoorState.Swing / SwingDouble in a plan (SwingIn /
+  SwingOut = limit in degrees per side) -> Model.Swings -> TradeHouse.Doors.cs (own angle maths, no HingeJoint: the player is a
+  CharacterController). The leaf gives way PushDistance before the capsule, waits CloseDelay, falls shut as a damped spring,
+  never moves into the player or a loose item; an item in the player's hand is ignored. Keep 0.9 m free on BOTH sides.
+  TRIAL, not seen in the game yet: only the trading house's front door. When the user likes it: the other walk-in doors
+  (trading house barn / back / partition, market 3, inn front, boathouse 2) and their "open leaf" keepFree boxes.
 - In the game (TradeHouse.Rules.cs): BuildModel = parts -> meshes (MB.Poly, one mesh per material, uvs like MB.Box) + ONE
   collider mesh (solid parts + step slopes, layer 14) + lights; CheckModel runs the validator on the real terrain ->
   BepInEx\CapeMercy_building_check.txt, a summary line in the report, red balls at the faults ([Validator] Enabled,

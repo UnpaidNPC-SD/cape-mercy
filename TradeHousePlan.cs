@@ -43,7 +43,7 @@ namespace LampOilIsland
                 K.Door(-5.5, -3.0, BarnY1, DoorState.OpenDouble, "barn door"),
                 K.Window(-1.0, 0.0, WinY0, WinY1, false, "window 2"),
                 K.Window(2.25, 3.25, WinY0, WinY1, false, "window 3"),             // trading room
-                K.Door(4.25, 5.25, DoorY1, DoorState.Open, "door"),
+                K.Door(4.25, 5.25, DoorY1, DoorState.Swing, "door"),
                 K.Window(6.75, 7.75, WinY0, WinY1, false, "window 4"),
             };
             var back = new List<Opening>

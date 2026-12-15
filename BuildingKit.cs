@@ -96,6 +96,14 @@ namespace LampOilIsland
                 m.Add(WBox(w, n + " leaf", PartKind.Door, "timber", true, a, b, o.Y0, top, -lt / 2, lt / 2));
                 return;
             }
+            if (o.State == DoorState.Swing) { SwingLeaf(m, w, o, n + " leaf", a, b, 1); return; }
+            if (o.State == DoorState.SwingDouble)
+            {
+                double c = (a + b) / 2;
+                SwingLeaf(m, w, o, n + " leaf L", a, c, 1);
+                SwingLeaf(m, w, o, n + " leaf R", c, b, -1);
+                return;
+            }
             // open inwards, folded flat against the inside of the wall beside the opening
             if (o.State == DoorState.Open)
                 m.Add(WBox(w, n + " leaf", PartKind.Door, "timber", true, o.U0 - (b - a), o.U0, o.Y0, top, -t - lt, -t));
@@ -106,6 +114,22 @@ namespace LampOilIsland
                 m.Add(WBox(w, n + " leaf L", PartKind.Door, "timber", true, o.U0 - h, o.U0, o.Y0, top, -t - lt, -t));
                 m.Add(WBox(w, n + " leaf R", PartKind.Door, "timber", true, o.U1, o.U1 + h, o.Y0, top, -t - lt, -t));
             }
+        }
+
+        // a swing door's leaf between u0 and u1, in the middle of the wall; dir +1: hinged at u0, -1: at u1
+        private static void SwingLeaf(Model m, WallSpec w, Opening o, string name, double u0, double u1, int dir)
+        {
+            double lt = R.LeafT, g = R.SwingGap, top = o.Y1 - R.FrameW;
+            Part leaf = m.Add(WBox(w, name, PartKind.Door, "timber", true, u0, u1, o.Y0, top, -lt / 2, lt / 2));
+            V3 o0 = w.P(0, 0, 0);
+            m.Swings.Add(new SwingSpec
+            {
+                Leaf = leaf,
+                Hinge = w.P(dir > 0 ? u0 + lt / 2 : u1 - lt / 2, 0, 0),
+                Along = (w.P(1, 0, 0) - o0) * dir, Out = w.P(0, 0, 1) - o0,
+                Back = lt / 2 - g, Reach = u1 - u0 - lt / 2 - g,
+                Y0 = o.Y0 + g, Y1 = top - g, T = lt, MaxIn = o.SwingIn, MaxOut = o.SwingOut
+            });
         }
 
         // ---------------------------------------------------------------- box shell: plinth, floor, four walls, corner boards

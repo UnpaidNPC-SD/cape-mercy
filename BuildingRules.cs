@@ -47,6 +47,8 @@ namespace LampOilIsland
         public const double FrameW = 0.08;            // window / door frame width
         public const double SillOut = 0.06;           // a window sill sticks out of the wall this much
         public const double LeafT = 0.05;             // door leaf thickness
+        public const double SwingGap = 0.01;          // a swing door's leaf is this much smaller than its opening, on every side
+        public const double SwingTol = 0.01;          // SWING: a swinging leaf may brush a part by at most this much
         public const double CornerBoard = 0.2;        // corner boards: width ...
         public const double CornerBoardT = 0.025;     // ... and thickness
         public const double RoofT = 0.16;             // roof slab thickness

@@ -639,6 +639,11 @@ namespace LampOilIsland
                 Case("OPENING", "corner window", m => K.Wall(m, new WallSpec { Name = "test wall", Axis = 'z', Line = 0, U0 = -1.8, U1 = 1.8, Y0 = 0, Y1 = 2.5, Openings = { K.Window(-1.6, -0.6, 1, 2, false, "corner window") } })),
                 Case("OPENING", "off-grid window", m => K.Wall(m, new WallSpec { Name = "test wall", Axis = 'z', Line = 0, U0 = -1.8, U1 = 1.8, Y0 = 0, Y1 = 2.5, Openings = { K.Window(-0.4, 0.43, 1, 2, false, "off-grid window") } })),
                 Case("OPENING", "test wall b", m => K.Wall(m, new WallSpec { Name = "test wall", Axis = 'z', Line = 0, U0 = -1.8, U1 = 1.8, Y0 = 0, Y1 = 2.5, Openings = { K.Window(-1, 0, 1, 2, false, "a"), K.Window(0.25, 1, 1, 2.5, false, "b") } })),
+                Case("SWING", "post in the arc", m =>
+                {
+                    K.Wall(m, new WallSpec { Name = "test wall", Axis = 'z', Line = 0, U0 = -1.8, U1 = 1.8, Y0 = 0, Y1 = 2.5, Openings = { K.Door(0, 1, 2, DoorState.Swing, "swing door") } });
+                    m.Add(Part.Box("post in the arc", PartKind.Post, "timber", false, 0.4, 0.5, 0, 1, 0.4, 0.5));
+                }),
                 Case("GRID", "odd length", m => m.OnGrid("odd length", 6.1)),
                 Case("GROUND", "shallow plinth", m => m.Add(Part.Box("shallow plinth", PartKind.Plinth, "stone", true, 4, 5, -0.4, -0.1, 0, 1))),
                 Case("STEPS", "short step", m => m.Add(Part.Box("short step", PartKind.Step, "stone", false, 4, 5, -0.3, -0.1, 3, 3.3))),
