@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
+using HarmonyLib;
 using UnityEngine;
 
 namespace LampOilIsland
@@ -14,12 +15,13 @@ namespace LampOilIsland
     //                              fish, crates of salmon + eel in the corner. Against the front wall opposite (user's F9): crates
     //                              of north fish and trout and a table with salt barrels. The fish on the tray, these
     //                              crates and the table's salt barrels are REAL items for sale (Sell / MarketShop, InnShop.cs).
-    //   1  TOOLS & GEAR (middle):  hammer, axe, oakum, hooks, a rope coil and a lantern on the counter; two shelves of lanterns,
-    //                              candles, oakum and buckets; three oars leaning between them; an iron crate, a gear basket
-    //   2  FIREWOOD & OIL (east):  lamp oil bottles in rows on the counter, a shelf of oil / candles, a lamp oil barrel, stacks of
-    //                              firewood crates and a chopping block with an axe
+    //   1  TOOLS & NAVIGATION (middle): oakum, buckets, knife, hammer, axe, a spyglass, compasses, a quadrant, a chronometer
+    //   2  LIGHT & OIL (east):     lamp oil bottles, small and big oil lanterns, two crates of candles, lamp hangers
+    // THE RULE (user, 2026-12-15): what stands BEHIND the counters is decoration only; what lies ON the counters (but the crabs) and
+    // the crates and barrels in the customers' aisle are real items for sale. No lights but oil lanterns, not even as decoration;
+    // candles only by the crate, on the oil counter.
     // Shelves stop at 2.3 m (the high back windows start at 2.5). Kept free: the three seller gaps, the seller strips behind the
-    // counters, and the whole customers' aisle (nothing in front of the counters except the counters' own overhang).
+    // counters, the middle of the customers' aisle, the doors and the fireplace's front (the aisle's goods stand along the walls).
     // For the Economy thread (NPC sellers, anchors in the hall frame; MarketToIsland turns them into island-local points):
     // MarketCounterTopLocal(stall), MarketSellerLocal(stall), stall 0 fish / 1 tools / 2 firewood & oil.
     internal static partial class TradeHouse
@@ -43,7 +45,8 @@ namespace LampOilIsland
         // the three counters (x from .. to); the seller's gap lies at the stall's OUTER end, the other end meets the partition
         private static readonly float[] MkC0 = { -7.75f, -2.9f, 3.1f };
         private static readonly float[] MkC1 = { -3.1f, 1.95f, 7.75f };
-        private static readonly float[] MkLevels = { 0.12f, 0.67f, 1.22f, 1.77f };
+        // the top level is the high one: the oil lanterns (0.51 and 0.56 m) stand there
+        private static readonly float[] MkLevels = { 0.12f, 0.62f, 1.12f, 1.64f };
 
         internal static Vector3 MarketCounterTopLocal(int stall)
         {
@@ -95,6 +98,7 @@ namespace LampOilIsland
             FishAisle();
             ToolStall();
             OilStall();
+            AisleGoods();
             _b.Flush(_root);
             string shop = MarketShop();
 
@@ -109,6 +113,10 @@ namespace LampOilIsland
                 keepFree.Add(new KeyValuePair<string, Bounds>("the seller's floor behind the " + names[s] + " counter",
                     new Bounds(new Vector3((MkC0[s] + MkC1[s]) * 0.5f, 1f, MkCz - MkCD * 0.5f - 0.35f), new Vector3(MkC1[s] - MkC0[s] - 0.1f, 2f, 0.6f))));
             }
+            keepFree.Add(new KeyValuePair<string, Bounds>("the front door's way", new Bounds(new Vector3(0f, 1f, 3.9f), new Vector3(2f, 2f, 1.8f))));
+            foreach (int sx in new[] { -1, 1 })
+                keepFree.Add(new KeyValuePair<string, Bounds>(sx < 0 ? "the west door's way" : "the east door's way", new Bounds(new Vector3(sx * 7.9f, 1f, 2.5f), new Vector3(1.8f, 2f, 1f))));
+            keepFree.Add(new KeyValuePair<string, Bounds>("the fireplace and its hearth", new Bounds(new Vector3((float)MarketHallPlan.FireX, 1f, 3.9f), new Vector3((float)MarketHallPlan.FireW + 0.3f, 2f, 1.8f))));
             string missing = _mkMissing.Length > 0 ? "; NOT FOUND: " + _mkMissing : "";
             return "; fittings: 3 stall counters (sellers' gaps at the outer ends), 3 shelves, " + _mkN + " game props, " + _mkCrabs + " king crab(s)" + shop + missing
                    + "; fittings check: " + CheckRoomFittings(_mkDone, -MkInX, MkInX, MkInZ, keepFree.ToArray(), _mkBays);
@@ -297,14 +305,88 @@ namespace LampOilIsland
         private const string NorthKey = "north fish (m)", TroutKey = "trout (m)";
         private static readonly List<ShopItemSpawner> _mkSale = new List<ShopItemSpawner>();
 
-        // The game prices bulk goods from the port's market by good index (item index, minus 170 above 200). A bulk item without such a
-        // slot would throw on every look at it (the trade "salt" is item 233; the small salt barrel is 385).
+        // The game prices bulk goods (and books everything with a Good component) in the port's market by good index: the item index, minus
+        // 170 above 200. Real goods are the items 1..30 and 201..234; a bulk item without such a slot would throw on every look at it.
         private static bool SafeToSell(Kind k)
         {
             var it = k.src.GetComponent<ShipItem>();
             var sp = k.src.GetComponent<SaveablePrefab>();
             if (it == null || sp == null) return false;
-            return sp.prefabIndex < 300 || !(it.IsBulk() || k.src.GetComponent<Good>() != null);
+            int i = sp.prefabIndex;
+            return (i >= 1 && i <= 30) || (i >= 201 && i <= 234) || !(it.IsBulk() || k.src.GetComponent<Good>() != null);
+        }
+
+        // Goods on a counter x0..x1, in columns from x0 on. A column = rows from the seller's side to the customers' side, a row = item
+        // keys side by side. Real sizes decide: the spare length goes between the columns (at most MaxGap), a column that no longer
+        // fits is left out and noted. OnCounter says how a thing lies.
+        private static void CounterGoods(float x0, float x1, params string[][][] cols)
+        {
+            const float Gap = 0.04f, MinGap = 0.05f, MaxGap = 0.3f, Edge = 0.03f, Depth = 0.74f;
+            float zc = MkCz + 0.06f, room = x1 - x0 - 2f * Edge, used = 0f;
+            var w = new List<float>(); var d = new List<float>(); var take = new List<string[][]>();
+            foreach (string[][] col in cols)
+            {
+                float cw = 0f, cd = -Gap;
+                foreach (string[] row in col)
+                {
+                    float rw = -Gap, rd = 0f;
+                    foreach (string key in row)
+                    {
+                        Kind k = MkKind(key);
+                        if (k == null) { MkMiss(key); continue; }
+                        Vector3 size = RotBounds(k, OnCounter(key, k)).size;
+                        rw += size.x + Gap; rd = Mathf.Max(rd, size.z);
+                    }
+                    cw = Mathf.Max(cw, rw); cd += rd + Gap;
+                }
+                if (cw <= 0f) continue;
+                if (cd > Depth || used + cw + take.Count * MinGap > room)
+                {
+                    Plugin.Note("Market shop: no room on the counter for '" + string.Join(", ", col[0]) + "' (" + cw.ToString("F2") + " x " + cd.ToString("F2") + " m).");
+                    continue;
+                }
+                take.Add(col); w.Add(cw); d.Add(cd); used += cw;
+            }
+            if (take.Count == 0) return;
+            float gap = take.Count > 1 ? Mathf.Min(MaxGap, (room - used) / (take.Count - 1)) : 0f;
+            float x = (x0 + x1) * 0.5f - (used + gap * (take.Count - 1)) * 0.5f;
+            for (int c = 0; c < take.Count; c++)
+            {
+                float z = zc - d[c] * 0.5f;
+                foreach (string[] row in take[c])
+                {
+                    var kinds = new List<Kind>(); var rots = new List<Quaternion>(); var sizes = new List<Vector3>();
+                    float rw = 0f, rd = 0f;
+                    foreach (string key in row)
+                    {
+                        Kind k = MkKind(key);
+                        if (k == null) continue;
+                        Quaternion q = OnCounter(key, k);
+                        Vector3 size = RotBounds(k, q).size;
+                        kinds.Add(k); rots.Add(q); sizes.Add(size); rw += size.x; rd = Mathf.Max(rd, size.z);
+                    }
+                    float air = (w[c] - rw) / (kinds.Count + 1), ix = x;
+                    if (kinds.Count > 1 && air < Gap) air = (w[c] - rw) / (kinds.Count - 1); else ix += air;
+                    for (int i = 0; i < kinds.Count; i++)
+                    {
+                        Sell(kinds[i], rots[i], new Vector3(ix + sizes[i].x * 0.5f, MkTop, z + rd * 0.5f), false, "counter");
+                        ix += sizes[i].x + air;
+                    }
+                    z += rd + Gap;
+                }
+                x += w[c] + gap;
+            }
+        }
+
+        // how an item lies on a counter
+        private static Quaternion OnCounter(string key, Kind k)
+        {
+            switch (key)
+            {
+                case "axe": case "hammer": case "slicing knife m": case "spyglass tiny": case "lamp hanger generic": return LayFlat(k.b);
+                case "quadrant": return Quaternion.Euler(0f, 90f, 0f) * LayFlat(k.b);   // its short side along the counter
+                default: return Quaternion.identity;
+            }
         }
 
         // a real item for sale: its bottom (or its top, when hanging) at pos.y, its middle at pos.x/z
@@ -314,7 +396,7 @@ namespace LampOilIsland
             Vector3 at = pos - new Vector3(rb.center.x, hang ? rb.max.y : rb.min.y, rb.center.z);
             if (!SafeToSell(k))
             {
-                Plugin.Note("Market shop: '" + k.name + "' is bulk goods without a market slot, it stays decoration.");
+                Plugin.Note("Market shop: '" + k.name + "' has no price in the port's market, it stays decoration.");
                 PropAt(k, q, pos, hang, on.Length == 0);
             }
             else _mkSale.Add(SaleSlot(k, PropKey(k.name), at, q));
@@ -388,16 +470,59 @@ namespace LampOilIsland
             if (!_mkMissing.Contains(key)) _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + key;
         }
 
-        // the shop: the area = the fish stall and the aisle in front of it; the keeper = the seller's strip behind the fish counter
+        // The aisle's other goods (user's plan, 2026-12-15), along the walls. The open door leaves lie flat against the walls (the front
+        // door's x +-1..1.95, the end doors' z 1.05..2): the goods stand clear of them or a hand in front of them.
+        private static void AisleGoods()
+        {
+            Quaternion none = Quaternion.identity, lean = Quaternion.Euler(9f, 0f, 0f);   // the top towards the front wall (+z)
+            const float Off = 0.09f;
+            AisleOne("barrel rum", none, -1.97f, MkInZ, Off);
+            // the end walls, between the seller's gap and the open leaf: water by the fish, the island's lamp oil by the oil counter
+            foreach (int sx in new[] { -1, 1 })
+            {
+                string key = sx < 0 ? "barrel water" : "(45) lamp oil barrel";
+                Kind k = MkKind(key);
+                if (k == null) { MkMiss(key); continue; }
+                Sell(k, none, new Vector3(sx * (MkInX - RotBounds(k, none).size.x * 0.5f - 0.03f), 0f, 0.47f), false, "");
+            }
+            // between the front door and the fireplace
+            AisleOne("oar", lean, 1.42f, MkInZ, Off);
+            AisleOne("oar", lean, 1.78f, MkInZ, Off);
+            AisleOne("chip log e", lean, 2.2f, MkInZ, 0.02f);
+            AisleOne("barrel beer", none, 2.93f, MkInZ, 0.04f);
+            AisleStack("crate of fishing hooks", 4.07f);
+            // beside the fireplace, under window 4
+            AisleStack("crate of firewood", 7.09f);
+            AisleStack("crate of firewood", 8.2f);
+        }
+
+        private static void AisleOne(string key, Quaternion q, float x, float wall, float off)
+        {
+            Kind k = MkKind(key);
+            if (k == null) { MkMiss(key); return; }
+            Sell(k, q, new Vector3(x, 0f, wall - RotBounds(k, q).size.z * 0.5f - off), false, "");
+        }
+
+        // two crates on each other against the front wall
+        private static void AisleStack(string key, float x)
+        {
+            Kind k = MkKind(key);
+            if (k == null) { MkMiss(key); return; }
+            Vector3 size = RotBounds(k, Quaternion.identity).size;
+            for (int h = 0; h < 2; h++)
+                Sell(k, Quaternion.identity, new Vector3(x, h * size.y, MkInZ - size.z * 0.5f - 0.05f), false, h == 0 ? "" : "crate");
+        }
+
+        // the shop: the area = the whole hall (an unsold item carried out of it flies back); the keeper = the sellers' strip behind the counters
         private static string MarketShop()
         {
             if (_mkSale.Count == 0) return "";
             try
             {
-                var area = new Bounds(); area.SetMinMax(new Vector3(-MkInX, 0f, -MkInZ), new Vector3(-1.2f, 2.4f, MkInZ));
-                var keeper = new Bounds(); keeper.SetMinMax(new Vector3(MkC0[0], 0.9f, -2.6f), new Vector3(MkC1[0], 2f, MkCz - MkCD * 0.5f));
+                var area = new Bounds(); area.SetMinMax(new Vector3(-MkInX, 0f, -MkInZ), new Vector3(MkInX, 2.4f, MkInZ));
+                var keeper = new Bounds(); keeper.SetMinMax(new Vector3(MkC0[0], 0.9f, -2.6f), new Vector3(MkC1[2], 2f, MkCz - MkCD * 0.5f));
                 ShopCounter("market hall", "Market shop", area, keeper, _mkSale);
-                return "; shop: " + _mkSale.Count + " fish, crates and salt barrels for sale";
+                return "; shop: " + _mkSale.Count + " items for sale";
             }
             catch (System.Exception e)
             {
@@ -412,32 +537,26 @@ namespace LampOilIsland
         {
             Quaternion none = Quaternion.identity;
             MarketCounter(MkC0[1], MkC1[1], "tools counter");
-            float top = MkTop;
+            // ---- on the counter, for sale: tools, then navigation (the chronometer last: it goes first when there is no room)
+            CounterGoods(MkC0[1], MkC1[1],
+                new[] { new[] { "oakum" } }, new[] { new[] { "oakum" } },
+                new[] { new[] { "bucket" }, new[] { "bucket" } },
+                new[] { new[] { "axe" }, new[] { "hammer" }, new[] { "slicing knife m" } },
+                new[] { new[] { "spyglass tiny" }, new[] { "compass a", "compass e", "compass m", "sun compass a" } },
+                new[] { new[] { "quadrant" } },
+                new[] { new[] { "chronometer m" } });
 
-            // ---- on the counter, left to right: oakum, axe, hammer, a crate of hooks, a rope coil, a bucket, a lantern
-            Put("oakum", Quaternion.Euler(0f, 20f, 0f), new Vector3(-2.45f, top, MkCz), false, "counter");
-            Kind axe = MkKind("axe"), hammer = MkKind("hammer");
-            if (axe != null) Put("axe", Quaternion.Euler(0f, -20f, 0f) * LayFlat(axe.b), new Vector3(-1.95f, top, MkCz + 0.02f), false, "counter");
-            else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "axe";
-            if (hammer != null) Put("hammer", Quaternion.Euler(0f, 15f, 0f) * LayFlat(hammer.b), new Vector3(-1.5f, top, MkCz - 0.02f), false, "counter");
-            else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "hammer";
-            Put("crate of fishing hooks", none, new Vector3(-0.5f, top, MkCz), false, "counter");
-            Material rope = _mRope ?? Lighthouse.Plain("rope", new Color(0.42f, 0.36f, 0.26f), 0f, 0.05f);
-            RopeCoil(rope, new Vector3(0.75f, top, MkCz), 0.28f, 0.1f, 2);
-            Put("bucket", Quaternion.Euler(0f, 40f, 0f), new Vector3(1.4f, top, MkCz), false, "counter");
-            Put("lantern e yellow", none, new Vector3(1.78f, top, MkCz), false, "counter");
-
-            // ---- two shelves on the back wall either side of the high window (x -0.5..0.5), oars leaning between them
+            // ---- two shelves on the back wall either side of the high window (x -0.5..0.5), oars leaning between them (decoration)
             List<Bounds>[] a = MarketShelf(-2.8f, -0.7f, 3);
             List<Bounds>[] b = MarketShelf(0.7f, 2.8f, 3);
             Row(a[0], "oakum", "bucket");
-            Row(a[1], "lantern candle crate", "empty bottle");
-            Row(a[2], "lantern e yellow", "lantern e red", "lantern e green");
-            Row(a[3], "lantern candle", "lantern oil bottle");
+            Row(a[1], "empty bottle", "lantern oil bottle");
+            Row(a[2], "bucket", "oakum");
+            Row(a[3], SmallLantern(), "lantern m big");
             Row(b[0], "bucket", "oakum");
-            Row(b[1], "lantern candle crate", "water bottle");
-            Row(b[2], "lantern e red", "lantern e yellow");
-            Row(b[3], "lantern candle", "lantern e green");
+            Row(b[1], "oakum", "water bottle");
+            Row(b[2], "lantern oil bottle", "empty bottle");
+            Row(b[3], "lantern m big", SmallLantern());
             Kind oar = MkKind("oar");
             if (oar != null)
             {
@@ -449,35 +568,43 @@ namespace LampOilIsland
             else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "oar";
 
             // ---- the floor: an iron crate against the west partition, a gear basket by the east one
-            Put("crate iron", Quaternion.Euler(0f, 90f, 0f), new Vector3(-2.3f, 0f, -3.6f), true, "");
+            Bounds iron = Put("crate iron", Quaternion.Euler(0f, 90f, 0f), new Vector3(-2.3f, 0f, -3.6f), true, "");
+            if (MkKind("crate iron") != null)
+                RopeCoil(_mRope ?? Lighthouse.Plain("rope", new Color(0.42f, 0.36f, 0.26f), 0f, 0.05f), new Vector3(iron.center.x, iron.max.y, iron.center.z), 0.22f, 0.1f, 2);
             Put("basket A", Quaternion.Euler(0f, 5f, 0f), new Vector3(2.2f, 0f, -3.4f), true, "");
         }
 
         // ------------------------------------------------------------ 2  firewood & oil (east)
 
+        // the small oil lantern; the big one should the game's small one burn candles (user: oil lanterns only)
+        private static string SmallLantern()
+        {
+            Kind k = MkKind("lantern m");
+            ShipItemLight l = k != null ? k.src.GetComponent<ShipItemLight>() : null;
+            if (l != null && (bool)AccessTools.Field(typeof(ShipItemLight), "usesOil").GetValue(l)) return "lantern m";
+            Plugin.NoteOnce("Market shop: 'lantern m' does not burn oil, only the big oil lantern is used.");
+            return "lantern m big";
+        }
+
         private static void OilStall()
         {
             Quaternion none = Quaternion.identity;
             MarketCounter(MkC0[2], MkC1[2], "oil counter");
-            float top = MkTop;
+            // ---- on the counter, for sale
+            string small = SmallLantern(); const string Big = "lantern m big", Oil = "lantern oil bottle", Hook = "lamp hanger generic", Candles = "lantern candle crate";
+            CounterGoods(MkC0[2], MkC1[2],
+                new[] { new[] { Oil, Oil }, new[] { Oil, Oil } },
+                new[] { new[] { small, small }, new[] { small, small } },
+                new[] { new[] { Big, Big }, new[] { Big, Big } },
+                new[] { new[] { Hook, Hook, Hook }, new[] { Hook, Hook, Hook } },
+                new[] { new[] { Candles } }, new[] { new[] { Candles } });
 
-            // ---- on the counter: two rows of lamp oil bottles, lanterns, a candle crate
-            for (int i = 0; i < 6; i++)
-            {
-                Put("lantern oil bottle", none, new Vector3(3.5f + i * 0.3f, top, MkCz + 0.2f), false, "counter");
-                Put("lantern oil bottle", Quaternion.Euler(0f, 20f, 0f), new Vector3(3.5f + i * 0.3f, top, MkCz - 0.15f), false, "counter");
-            }
-            Put("lantern e yellow", none, new Vector3(5.55f, top, MkCz), false, "counter");
-            Put("lantern e red", none, new Vector3(5.9f, top, MkCz), false, "counter");
-            Put("lantern candle crate", Quaternion.Euler(0f, 6f, 0f), new Vector3(6.45f, top, MkCz), false, "counter");
-            Put("lantern m", none, new Vector3(7.05f, top, MkCz), false, "counter");
-
-            // ---- the shelf of oil, candles and lanterns, the lamp oil barrel under the high window
+            // ---- the shelf of oil and lanterns, the lamp oil barrel under the high window (decoration)
             List<Bounds>[] s = MarketShelf(3.2f, 5.3f, 3);
-            Row(s[0], "lantern oil bottle", "lantern candle crate");
-            Row(s[1], "lantern oil bottle");
-            Row(s[2], "lantern oil bottle", "lantern candle");
-            Row(s[3], "lantern e yellow", "lantern candle");
+            Row(s[0], "bucket", Oil);
+            Row(s[1], Oil);
+            Row(s[2], Oil, "empty bottle");
+            Row(s[3], small, Big);
             Kind barrel = MkKind("barrel water");     // the lamp oil barrel's model
             if (barrel != null)
             {
