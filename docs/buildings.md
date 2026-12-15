@@ -32,8 +32,8 @@
 - Swing doors (user: pushed open with the body, no click, both ways, solid): DoorState.Swing / SwingDouble in a plan (SwingIn /
   SwingOut = limit in degrees per side) -> Model.Swings -> TradeHouse.Doors.cs (own angle maths, no HingeJoint: the player is a
   CharacterController). The leaf gives way PushDistance before the capsule, waits CloseDelay, falls shut as a damped spring,
-  never moves into the player or a loose item; an item in the player's hand is ignored. Keep 0.9 m free on BOTH sides.
-  TRIAL, not seen in the game yet: only the trading house's front door. When the user likes it: the other walk-in doors
+  never moves into the player or a loose item; a carried item (GoPointer.GetHeldItem; its colliders are triggers while held, so its box is read) pushes the leaf away from the player's side, the player's own push wins. Keep 0.9 m free on BOTH sides.
+  TRIAL: the player's push confirmed in the game, the carried-item push not yet; only the trading house's front door. When the user likes it: the other walk-in doors
   (trading house barn / back / partition, market 3, inn front, boathouse 2) and their "open leaf" keepFree boxes.
 - In the game (TradeHouse.Rules.cs): BuildModel = parts -> meshes (MB.Poly, one mesh per material, uvs like MB.Box) + ONE
   collider mesh (solid parts + step slopes, layer 14) + lights; CheckModel runs the validator on the real terrain ->
