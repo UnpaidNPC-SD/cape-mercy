@@ -86,12 +86,12 @@
     it throws every frame: mouse icons without text); the copied vanilla inn (InnTavern) carries its own ShopArea, removed there.
     "Not enough money" = no Medi coins. Old goods bread 0.69 and north fish 0.48 were wider than the 0.44 slots (overlap).
     Check "goods vs slots" in LampOilIsland_report.txt after the next run (sizes of the new goods are not known offline).
-  - Game props: stove_small_m behind the bar (back to the corner wall; nothing on top); mug metal ONLY; back-bar cabinet and
+  - Game props: mug metal ONLY; back-bar cabinet and
     two shelves on the east wall; barrel beer in the keeper's pocket (front end) with mugs; 2 x table m large with 4 chair m large 2 each;
     table m small with 2 chairs; clock m on the guest wall between the doors (z -0.35, y 1.55); lantern m big (unlit) on the leg.
   - FIREPLACE on the hall's back wall (house x -1.0, the user's second F9): hollow firebox (stone floor, iron back plate),
     hood, breast with chimney. [Inn] Fireplace true. The firebox is empty; the fire itself belongs to the Effects thread.
-  - Knobs (all guesses until seen in the game): [Inn] StoveTurn 0 (door side), ChairTurn 90 (user: turn right), ChairFlip
+  - Knobs (all guesses until seen in the game): ChairTurn 90 (user: turn right), ChairFlip
     false (the chair item lies on its back; ChairUpright reads its mesh), ClockTurn 180 (first look: it showed its back).
   - PITFALL: material "dark" = the lit-window glow (ModelMat). Never use it for an interior part, or it glows (fixed for both
     fireplaces, 2026-12-14). Interior fireplace parts use "stone" or "iron".

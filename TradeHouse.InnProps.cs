@@ -15,28 +15,25 @@ namespace LampOilIsland
     //   - THE BAR TOP has two serving boards = the spaces for goods the player can buy (the Economy thread puts the real items
     //     there; nothing is placed on them here): FOOD board (5 slots along z, guest side), DRINK board (4 slots, behind it). Mugs
     //     (mug metal only) stand at the drink board's east end and on the leg, with an unlit lantern.
-    //   - THE STOVE (the game's stove_small_m) in the corner behind the bar, back to the corner wall, side to the east wall.
     //   - back bar: a cabinet + two shelves on the east wall behind the bar: mugs, wine, water and empty bottles.
     //   - a beer barrel (barrel beer) with mugs on it, against the east wall on the guests' side.
     //   - the dining room: two long tables with chairs (one under each hanging lamp's line: x -2.25 and the back wall), a small
     //     corner table with two chairs, a clock between the guest doors.
     // Kept free: the front door's way in, the guest rooms' doors, the kitchen door, the innkeeper's passage, the kitchen corner.
-    // The stove's door and the chairs' fronts are GUESSES (the models' front side is unknown): [Inn] StoveTurn / ChairTurn.
+    // The chairs' fronts are a GUESS (the model's front side is unknown): [Inn] ChairTurn.
     // For the Economy thread (house frame, InnToIsland turns them into island-local points): InnFoodSlotLocal(0..4),
     // InnDrinkSlotLocal(0..3) (a point on the board where the item's bottom goes), InnKeeperLocal (where the innkeeper stands).
     internal static partial class TradeHouse
     {
         private static ConfigEntry<bool> _cfgInnProps, _cfgInnFireplace, _cfgInnChairFlip;
-        private static ConfigEntry<float> _cfgInnStoveTurn, _cfgInnChairTurn, _cfgInnClockTurn;
+        private static ConfigEntry<float> _cfgInnChairTurn, _cfgInnClockTurn;
         private static Quaternion _chairQ = Quaternion.identity;
         private static float _innFloorY;
 
         private static void BindInnPropsConfig(ConfigFile cfg)
         {
             _cfgInnProps = cfg.Bind("Inn", "Props", true,
-                "The guest hall's fittings: the bar at the user's F9 with room on it for goods to buy, the stove behind it, shelves, tables and chairs (independent of [Buildings] Furniture).");
-            _cfgInnStoveTurn = cfg.Bind("Inn", "StoveTurn", 0f,
-                "Turn of the game's stove in degrees (multiples of 90). 0 = its door faces the front (+z, the guests). Try 180 / 90 / 270 if the door is on the wrong side.");
+                "The guest hall's fittings: the bar at the user's F9 with room on it for goods to buy, shelves, tables and chairs (independent of [Buildings] Furniture).");
             _cfgInnFireplace = cfg.Bind("Inn", "Fireplace", true,
                 "A brick fireplace with a chimney on the guest hall's back wall (the user's second F9); the firebox is empty (the fire effect belongs to the Effects thread).");
             _cfgInnChairFlip = cfg.Bind("Inn", "ChairFlip", false,
@@ -115,7 +112,7 @@ namespace LampOilIsland
             string note = "";
             _chairQ = Quaternion.identity;
             Quaternion none = Quaternion.identity;
-            Kind mug = InKind("mug metal"), lantern = InKind("lantern m big"), stove = InKind("stove_small_m"), beer = InKind("barrel beer"),
+            Kind mug = InKind("mug metal"), lantern = InKind("lantern m big"), beer = InKind("barrel beer"),
                  wine = InKind("wine"), water = InKind("water bottle"), empty = InKind("empty bottle"), chair = InKind("chair m large 2"),
                  table = InKind("table m large"), tableS = InKind("table m small"), clock = InKind("clock m");
 
@@ -159,17 +156,6 @@ namespace LampOilIsland
                     tooBig += (tooBig.Length > 0 ? "; " : "") + key + " " + gb.size.x.ToString("F2") + "x" + gb.size.z.ToString("F2") + " > slot " + sw.ToString("F2") + "x" + sd.ToString("F2");
             }
             note += "; goods vs slots: " + (tooBig.Length > 0 ? tooBig : "all fit");
-
-            // ---------------------------------------------------------------- the stove behind the bar (back to the corner wall, side to the east wall)
-            string stoveNote = "stove not found";
-            if (stove != null)
-            {
-                Quaternion sq = Quaternion.Euler(0f, _cfgInnStoveTurn.Value, 0f);
-                Bounds sb = RotBounds(stove, sq);
-                Bounds placed = Put(stove, sq, new Vector3(4.65f - 0.005f - sb.size.x * 0.5f, 0f, -0.4f + 0.02f + sb.size.z * 0.5f), true, "", "stove_small_m");
-                stoveNote = "stove " + sb.size.x.ToString("F2") + "x" + sb.size.z.ToString("F2") + "x" + sb.size.y.ToString("F2") + " m at x " + placed.center.x.ToString("F2") + ", z " + placed.center.z.ToString("F2");
-            }
-            else _inMissing += (_inMissing.Length > 0 ? ", " : "") + "stove_small_m";
 
             // ---------------------------------------------------------------- the back bar on the east wall: cabinet + two shelves
             const float WallX = 4.65f, ShZ0 = 0.55f, ShZ1 = 1.5f, ShD = 0.3f, Side = 0.04f;
@@ -255,7 +241,7 @@ namespace LampOilIsland
                 new KeyValuePair<string, Bounds>("the kitchen corner", new Bounds(new Vector3(3.775f, 1f, -2.35f), new Vector3(1.75f, 2f, 3.9f))),
                 new KeyValuePair<string, Bounds>("the gap beside the kitchen", new Bounds(new Vector3(3.0f, 1f, 0.1f), new Vector3(1.6f, 2f, 1.0f))),
             };
-            return "; fittings: bar at F9 (" + FoodSlots + " food + " + DrinkSlots + " drink slots, free for the Economy thread), " + stoveNote + ", back bar, beer barrel, 2 long tables + 1 small, " + _inN
+            return "; fittings: bar at F9 (" + FoodSlots + " food + " + DrinkSlots + " drink slots, free for the Economy thread), " + ", back bar, beer barrel, 2 long tables + 1 small, " + _inN
                    + " game props" + (_inMissing.Length > 0 ? "; NOT FOUND: " + _inMissing : "") + note
                    + "; fittings check: " + CheckRoomFittings(_inDone, -4.4f, 4.65f, 4.3f, keepFree, bays);
         }
