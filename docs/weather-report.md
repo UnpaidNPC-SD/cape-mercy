@@ -16,7 +16,8 @@ Never touched: global wind / fog / rain, gameplay rain (boat water, rain collect
 | Situations | CapeMercyWeather.cs | SeaSmoke, ThawFog, Whiteout, BlowingSnow, DiamondDust flags with ON / OFF thresholds (no flicker) |
 | Snowfall | CapeMercySnowfall.cs | Flakes follow the model: continuous strength from the game's rain density + squalls (Perlin, 30 s); dry snow / big wet flakes / sleet streaks; volume emission around the camera, boat-speed lead, floating-origin safe, hidden under roofs; F10 test levels |
 | Rain hiding | CapeMercySnowfall.cs | Game rain drop renderers hidden and rain AudioSources muted inside the region while it snows |
-| Fog | CapeMercyWeather.FogTick + CapeMercyEnv.SetWeatherFog | Our volufog copies x (snow haze up to 2.8) x (situation fog: SeaSmoke 1.4, ThawFog 2.4, Whiteout 1.6), eased ~15 s, only while the player is inside |
+| Distance fog (NOT yet tested) | CapeMercyWeather.cs: TargetDensity, FogTick, ApplyFog, WeatherFogPatch | Situations ask for a visibility in metres (density = 1.73 / m): snow 300-900, sea smoke 400, thaw fog 200, freeze-up mist 500, summer morning fog 400, whiteout 70. Postfix on Weather.Update (the game rewrites RenderSettings.fogDensity every frame, so nothing stays behind): only ever MORE fog than the game, only in our region. F7 prints the real visibility |
+| Light scattering | CapeMercyEnv.SetWeatherFog | Our volufog copies, at most x1.5. This is NOT the fog that hides distance (that mistake made all fogs invisible until d51e7b1) |
 | Ground effects (NOT yet tested) | CapeMercyGroundDrift.cs | Blowing snow (streaks + grains over snowy ground / ice, BlowingSnow + Whiteout), sea smoke puffs (open water only), diamond dust. Script-emitted at points found by a ray from above; children of the island root in local space. The visible snow has no collider: add CapeMercySnow.Depth() x CoverAt to the hit. F7 prints strengths, usable rays, alive counts |
 | BetterStorm quarantine | BetterStormQuarantine.cs | No BetterStorm storm acts inside the region |
 
@@ -31,11 +32,12 @@ Never touched: global wind / fog / rain, gameplay rain (boat water, rain collect
 - Total fog while snowing is about 4.5x the game's fog (arctic 1.6 x haze 2.8): reduce [Snowfall] SnowHaze if too dense.
 
 ## Open
-- Test in game: blowing snow, sea smoke wisps, diamond dust (F6 scenes 6, 1, 7).
+- NEXT (approved): docs/weather-plan.md PLAN v3 B-E: much stronger whiteout (grey sky, flakes not thinned by wind), sea smoke, blowing snow, diamond dust.
+- Test in game: blowing snow, sea smoke wisps, diamond dust (F6 scenes 8, 1, 9).
 Possible later improvements (user: not now; details at the end of docs/weather-plan.md):
 - Wind hush / howl sound; fresh snow feedback on the cover; aurora; local cloud look via Weather.debugOverrideSet.
 
 ## Config ([Weather], [Snowfall], Dev.File)
-Weather: Enabled, WinterMeanC, SummerMeanC, DailySwingC, FrontAmpC, FrontDays, SnowBelowC, RainAboveC, SeaSmokeFog, ThawFogFog,
-WhiteoutFog, ForceTempC. Snowfall: Enabled, NaturalSnowfall, MaxFlakes, BlendSeconds, SnowHaze, FlakeMaterial (rain / legacy), TestKey F10.
+Weather: Enabled, WinterMeanC, SummerMeanC, DailySwingC, FrontAmpC, FrontDays, SnowBelowC, RainAboveC, SeaSmokeVisibilityM, ThawFogVisibilityM, FreezeMistVisibilityM,
+SummerFogVisibilityM, HeavySnowVisibilityM, WhiteoutVisibilityM, ForceTempC. Snowfall: Enabled, NaturalSnowfall, MaxFlakes, BlendSeconds, SnowHaze, FlakeMaterial (rain / legacy), TestKey F10.
 Report key F7 (season, snowfall, weather line), timelapse F8, weather test scenes F6. Dev.File is memory only: ForceTempC cannot be set by the user, use F6.

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Reflection;
 using BepInEx.Configuration;
+using HarmonyLib;
 using UnityEngine;
 
 namespace LampOilIsland
@@ -15,7 +16,7 @@ namespace LampOilIsland
         internal enum Precip { None, Snow, Mixed, Rain }
 
         [Flags]
-        internal enum Situation { None = 0, SeaSmoke = 1, ThawFog = 2, Whiteout = 4, BlowingSnow = 8, DiamondDust = 16 }
+        internal enum Situation { None = 0, SeaSmoke = 1, ThawFog = 2, Whiteout = 4, BlowingSnow = 8, DiamondDust = 16, FreezeMist = 32, SummerFog = 64 }
 
         private static ConfigEntry<bool> CfgOn;
         private static ConfigEntry<float> CfgWinter, CfgSummer, CfgSwing, CfgFrontAmp, CfgFrontDays, CfgSnowBelow, CfgRainAbove, CfgForceT;
@@ -46,11 +47,14 @@ namespace LampOilIsland
             CfgFrontDays = cfg.Bind("Weather", "FrontDays", 2.5f, "Typical length of one front in game days (0.5..20).");
             CfgSnowBelow = cfg.Bind("Weather", "SnowBelowC", -1f, "Below this it snows (pure snow).");
             CfgRainAbove = cfg.Bind("Weather", "RainAboveC", 2f, "Above this it rains; between the two: wet snow / sleet.");
-            CfgSmoke = cfg.Bind("Weather", "SeaSmokeFog", 1.4f, "Extra fog multiplier in sea smoke (very cold, calm). 1 = none.");
-            CfgThaw = cfg.Bind("Weather", "ThawFogFog", 2.4f, "Extra fog multiplier in thaw fog (around 0 C, light wind, not clear). 1 = none.");
-            CfgWhite = cfg.Bind("Weather", "WhiteoutFog", 1.6f, "Extra fog multiplier on top of the snow haze in a snow storm with strong wind. 1 = none.");
+            CfgSmoke = cfg.Bind("Weather", "SeaSmokeVisibilityM", 400f, "Visibility in sea smoke (very cold, calm), metres.");
+            CfgThaw = cfg.Bind("Weather", "ThawFogVisibilityM", 200f, "Visibility in thaw fog (spring, around 0 C, light wind), metres.");
+            CfgMist = cfg.Bind("Weather", "FreezeMistVisibilityM", 500f, "Visibility in the morning mist of the freeze-up (autumn, around 0 C), metres.");
+            CfgSummerFog = cfg.Bind("Weather", "SummerFogVisibilityM", 400f, "Visibility in the sea fog of some summer mornings, metres.");
+            CfgSnowVis = cfg.Bind("Weather", "HeavySnowVisibilityM", 300f, "Visibility in the heaviest ordinary snowfall, metres (light snow: about twice as far).");
+            CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 70f, "Visibility in a whiteout (snow storm with strong wind), metres.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
-            CfgTestKey = cfg.Bind("Weather", "TestKey", KeyCode.F6, "For testing: steps through fixed weather scenes (sea smoke, thaw fog, wet snow, sleet, whiteout, blowing snow, diamond dust, off).");
+            CfgTestKey = cfg.Bind("Weather", "TestKey", KeyCode.F6, "For testing: steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, off).");
         }
 
         // ------------------------------------------------------------ in-game test key (F6): one step = one fixed weather scene
@@ -64,6 +68,8 @@ namespace LampOilIsland
             new Scene("off (real weather)", 0f, 0, Situation.None),
             new Scene("sea smoke, -14 C", -14f, 0, Situation.SeaSmoke),
             new Scene("thaw fog, 0 C", 0f, 0, Situation.ThawFog),
+            new Scene("freeze-up mist, -1 C", -1f, 0, Situation.FreezeMist),
+            new Scene("summer sea fog, +6 C", 6f, 0, Situation.SummerFog),
             new Scene("wet snow, 0 C", 0f, 2, Situation.None),
             new Scene("sleet, +1.5 C", 1.5f, 2, Situation.None),
             new Scene("whiteout, -10 C", -10f, 3, Situation.Whiteout),
@@ -145,34 +151,80 @@ namespace LampOilIsland
             // Each situation has an ON and a (looser) OFF condition, so it does not flicker around a threshold.
             Situation old = Now, s = Situation.None;
             if (old.HasFlag(Situation.SeaSmoke) ? (t <= -9f && _wind < 13f) : (t <= -12f && _wind < 10f)) s |= Situation.SeaSmoke;
-            if (old.HasFlag(Situation.ThawFog) ? (Mathf.Abs(t) < 3f && _wind < 8f && !clear) : (Mathf.Abs(t) < 2f && _wind < 6f && !clear)) s |= Situation.ThawFog;
+            // Fogs around 0 C: in spring the thaw fog (cloudy days, or night / morning), in autumn the freeze-up mist (mornings).
+            bool morning = _hour >= 3f && _hour < 10.5f;
+            CapeMercySeason.Phase ph = CapeMercySeason.Current;
+            bool autumn = CapeMercySeason.DayOfYear >= year * 0.75f;
+            bool o = old.HasFlag(Situation.ThawFog);
+            if (!autumn && Mathf.Abs(t) < (o ? 3f : 2f) && _wind < (o ? 13f : 10f) && (!clear || morning || _hour >= 21f || _hour < 3f)) s |= Situation.ThawFog;
+            o = old.HasFlag(Situation.FreezeMist);
+            if (autumn && Mathf.Abs(t) < (o ? 4f : 3f) && _wind < (o ? 13f : 10f) && morning) s |= Situation.FreezeMist;
+            o = old.HasFlag(Situation.SummerFog);
+            if (ph == CapeMercySeason.Phase.Summer && t > 2f && _wind < (o ? 13f : 10f) && morning
+                && Noise(Mathf.FloorToInt(CapeMercySeason.AbsDay) * 7 + 13) > 0f) s |= Situation.SummerFog;   // about every 2nd morning
             if (Falling == Precip.Snow && storm && _wind >= (old.HasFlag(Situation.Whiteout) ? 12f : 15f)) s |= Situation.Whiteout;
             if (CapeMercySeason.Snow > 0.5f && t < (old.HasFlag(Situation.BlowingSnow) ? -1f : -2f) && _wind >= (old.HasFlag(Situation.BlowingSnow) ? 12f : 15f)) s |= Situation.BlowingSnow;
             if (t <= (old.HasFlag(Situation.DiamondDust) ? -15f : -18f) && clear && _wind < 4f && _hour >= 4f && _hour < 11f) s |= Situation.DiamondDust;
             Now = _test > 0 ? Scenes[_test].S : s;
         }
 
-        // ------------------------------------------------------------ fog of the situations (every frame, smooth)
-        private static ConfigEntry<float> CfgSmoke, CfgThaw, CfgWhite;
-        private static float _fogCur = 1f;
+        // ------------------------------------------------------------ distance fog (every frame, smooth)
+        // The game has two fogs: VolufogSet = light scattering (sun glow), and RenderSettings.fogDensity (Exp2) = the one that
+        // hides distant things. Situations ask for a VISIBILITY in metres (5 % contrast left): density = 1.73 / visibility.
+        private static ConfigEntry<float> CfgSmoke, CfgThaw, CfgWhite, CfgMist, CfgSummerFog, CfgSnowVis;
+        private static float _fogD;                                 // our eased distance-fog density (0 = none)
+        private static float _scatter = 1f;
+        private static float _gameD;                                // what the game wanted this frame (for the report)
 
-        private static float SituationFog()
+        private static float Dens(float metres) { return 1.73f / Mathf.Clamp(metres, 20f, 20000f); }
+
+        private static float TargetDensity()
         {
-            float m = 1f;
-            if (Now.HasFlag(Situation.SeaSmoke)) m = Mathf.Max(m, CfgSmoke.Value);
-            if (Now.HasFlag(Situation.ThawFog)) m = Mathf.Max(m, CfgThaw.Value);
-            if (Now.HasFlag(Situation.Whiteout)) m = Mathf.Max(m, CfgWhite.Value);
-            return m;
+            if (!Enabled || !GameState.playing || !CapeMercyEnv.PlayerInside()) return 0f;
+            float d = 0f;
+            float b = CapeMercySnowfall.Strength;
+            if (b > 0.02f) d = Mathf.Max(d, Mathf.Lerp(Dens(CfgSnowVis.Value * 3f), Dens(CfgSnowVis.Value), b) * Mathf.Clamp01(b / 0.15f));
+            // banks: the visibility wanders slowly (minutes); thicker at night / dawn than at noon
+            float bank = Mathf.Lerp(0.75f, 1.3f, Mathf.PerlinNoise(Time.time / 150f, 9.1f));
+            float noon = _test > 0 ? 1f : Mathf.Lerp(1f, 1.5f, Mathf.InverseLerp(8f, 12f, _hour) * Mathf.InverseLerp(20f, 16f, _hour));
+            float lift = _test > 0 ? 1f : 1f + 3f * Mathf.InverseLerp(7.5f, 10.5f, _hour);   // morning fogs dissolve
+            if (Now.HasFlag(Situation.SeaSmoke)) d = Mathf.Max(d, Dens(CfgSmoke.Value * bank));
+            if (Now.HasFlag(Situation.ThawFog)) d = Mathf.Max(d, Dens(CfgThaw.Value * bank * noon));
+            if (Now.HasFlag(Situation.FreezeMist)) d = Mathf.Max(d, Dens(CfgMist.Value * bank * lift));
+            if (Now.HasFlag(Situation.SummerFog)) d = Mathf.Max(d, Dens(CfgSummerFog.Value * bank * lift));
+            if (Now.HasFlag(Situation.Whiteout)) d = Mathf.Max(d, Dens(CfgWhite.Value * Mathf.Lerp(0.85f, 1.2f, Mathf.PerlinNoise(Time.time / 8f, 2.3f))));
+            return d;
         }
 
-        // Final extra fog on OUR volufog copies = snowfall haze x situation fog, eased in / out (~15 s for x2).
         private static void FogTick()
         {
-            float target = 1f;
-            if (Enabled && GameState.playing && CapeMercyEnv.PlayerInside())
-                target = Mathf.Max(1f, CapeMercySnowfall.HazeMult) * SituationFog();
-            _fogCur = Mathf.MoveTowards(_fogCur, target, Time.unscaledDeltaTime * 0.15f * Mathf.Max(1f, target - 1f + 1f));
-            CapeMercyEnv.SetWeatherFog(_fogCur);
+            float target = TargetDensity();
+            _fogD = Mathf.Lerp(_fogD, target, 1f - Mathf.Exp(-Mathf.Min(Time.unscaledDeltaTime, 0.1f) / 5f)); // ~95 % after 15 s
+            if (target <= 0f && _fogD < 0.00005f) _fogD = 0f;
+            // the light scattering only a little stronger (the sun glows in the fog)
+            _scatter = 1f + 0.5f * Mathf.InverseLerp(0.002f, 0.02f, _fogD);
+            CapeMercyEnv.SetWeatherFog(_scatter);
+        }
+
+        /// <summary>After the game's own Weather.Update (which writes its fog every frame, so nothing of ours can stay behind):
+        /// never less fog than the game wants, only more, and greyer.</summary>
+        internal static void ApplyFog()
+        {
+            _gameD = RenderSettings.fogDensity;
+            if (_fogD <= _gameD || SwimEffects.isUnderwater) return;
+            RenderSettings.fogDensity = _fogD;
+            Color c = RenderSettings.fogColor;
+            float lum = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;     // same brightness (dark at night), less blue
+            float k = 0.65f * Mathf.InverseLerp(_gameD, 0.015f, _fogD);
+            RenderSettings.fogColor = new Color(Mathf.Lerp(c.r, lum * 0.98f, k), Mathf.Lerp(c.g, lum, k), Mathf.Lerp(c.b, lum * 1.03f, k), c.a);
+        }
+
+        private static string FogText()
+        {
+            float now = RenderSettings.fogDensity;
+            return "REAL fog density " + now.ToString("0.00000", CultureInfo.InvariantCulture) + " = visibility " + (1.73f / Mathf.Max(now, 0.00001f)).ToString("0")
+                + " m (game alone " + (1.73f / Mathf.Max(_gameD, 0.00001f)).ToString("0") + " m, our target " + (TargetDensity() > 0f ? (1.73f / TargetDensity()).ToString("0") + " m" : "none")
+                + "), fog on " + RenderSettings.fog + ", scattering x" + C(_scatter) + ", phase " + CapeMercySeason.Current;
         }
 
         private static void ReadGame()
@@ -214,7 +266,19 @@ namespace LampOilIsland
                 + ", game weather " + _state + ", rain density " + _rain.ToString("0.00", CultureInfo.InvariantCulture)
                 + ", clouds " + _clouds.ToString("0.00", CultureInfo.InvariantCulture) + ", wind " + C(_wind)
                 + ", falling " + Falling + ", situations " + Now
-                + ", player inside " + CapeMercyEnv.PlayerInside();
+                + ", player inside " + CapeMercyEnv.PlayerInside() + "; " + FogText();
+        }
+    }
+
+    // Last of all postfixes: after the game (and any other mod patching the same method) has written its fog for this frame.
+    [HarmonyPatch(typeof(Weather), "Update")]
+    internal static class WeatherFogPatch
+    {
+        [HarmonyPostfix, HarmonyPriority(Priority.Last)]
+        private static void Postfix()
+        {
+            try { CapeMercyWeather.ApplyFog(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the distance fog: " + e); }
         }
     }
 }

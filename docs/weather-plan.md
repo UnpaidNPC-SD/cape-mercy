@@ -273,7 +273,7 @@ own soft texture, hidden by Shelter(), only inside the region, off at strength 0
 5. Wind sound: check by IL whether WindSound rewrites volumeMult / pitchMult; if so, an own looped source: hush in snow, howl in a whiteout.
 Order: 1, 2 (same emitter), 3, 5, 4 (4 last: it touches the working seasonal snow).
 
-## PLAN v3: real distance fog + stronger effects (2026-12-15, WAITING for the user's approval, not built)
+## PLAN v3: real distance fog + stronger effects (2026-12-15, approved; A BUILT, to be tested; B-E after that test)
 User test of d51e7b1: effects pretty but far too weak, fog not seen, sea smoke cut by the water line. Causes found:
 - The game has TWO fogs. VolufogSet = light scattering (sun glow) only. The fog that hides distance is RenderSettings.fogDensity
   (Exp2), written by OceanColorBlender.ApplyPalette from OceanColorPalette.fogDensity. SetWeatherFog changes only the first, so "haze

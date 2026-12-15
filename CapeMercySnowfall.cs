@@ -137,6 +137,8 @@ namespace LampOilIsland
             _rainMuted = mute;
         }
 
+        /// <summary>Strength of the snowfall now, 0..1 (eased): the distance fog follows it (CapeMercyWeather).</summary>
+        internal static float Strength { get { return _blend; } }
         /// <summary>Fog multiplier of the falling snow itself (1 = none); CapeMercyWeather combines it with the fog situations.</summary>
         internal static float HazeMult { get; private set; } = 1f;
 
