@@ -56,7 +56,7 @@
   Night: RibbonNightBrightness 0.3 (tint via MaterialPropertyBlock, hours 20:00-06:00 from Sun.sun.localTime, 1 h ramps).
 - Check in game: one line per chimney, scribble look, length grows with wind, no jumps when wind changes, night look (unlit cream).
 
-## Ice sounds (CapeMercySfx.cs, 2026-12-13, NEW, to be tested)
+## Ice sounds (CapeMercySfx.cs, 2026-12-13; user tested 2026-12-16: whale OK, under water only)
 - Only on the ice and the sea, NEVER on land / inside houses (IslandIce.LandAt = land height, smooth over the shore). The bay's shore-fast ice (IslandIce.IsFast) counts as land. Files in
   CapeMercy\sfx (copied by the build, read with UnityWebRequest; every file of a folder is loaded, ogg/mp3/wav):
   wind\ (3 ogg, Ice_Wind_01-03), ice_cracks\ (10 short ogg, Ice_Crack_01-10), edge\ (10 ogg, Ice_Ocean_Splashing_01-10),
@@ -84,4 +84,4 @@
   (Dev.File WhaleMin/MaxMinutes 0.5/1, countdown only in the zone), first song 5-15 s, fades in/out over 2.5 s.
   sfx\underwater_whale = 10 Whale_Ambient_01-10 ogg (~850-900 KB each), copied from Audio\SFX\Icefield_underwater (2026-12-13).
 - Pitfalls: the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown). Missing folder = log note "sound folder missing". Adding or
-  removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Not yet heard in the game: test with a new save.
+  removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Whale tested in the game 2026-12-16 (new save). Other ice sounds: only the whale is confirmed so far.
