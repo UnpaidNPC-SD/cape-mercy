@@ -227,3 +227,19 @@ Test switch: [Weather] ForceTempC (-999 = off) to try every situation without wa
   emission (90 x 36 x 90 m, from 6 m below the camera), shift by half the life, minParticleSize 0, grow / shrink over life,
   softer gaussian flake, material = copy of the game's rain drop material ([Snowfall] FlakeMaterial rain / legacy; log
   prints its shader), snow haze: CapeMercyEnv.SetWeatherFog(1 + SnowHaze 1.8 x blend) on OUR volufog copies only.
+
+## STATUS (2026-12-15, user tested: snowfall look OK)
+Done and in the game (commits b9dec76 .. 0005cc7):
+- Season clock: F8 timelapse verified for a full year (winter 60 cm, thaw from day ~34, summer bare, freeze-up, winter).
+- CapeMercyWeather: temperature model (seasonal cosine + day/night swing + fronts), precipitation kind, situation flags.
+  F7 prints it; Weather log line on change. Test switch: [Weather] ForceTempC.
+- Natural snowfall (NaturalSnowfall on): snow / wet snow / sleet from the model, squalls, game rain drops hidden while it snows.
+- Flakes v3: volume emission, game rain material copy (FlakeMaterial rain / legacy), grow / shrink, snow haze (island fog x up to 2.8).
+Open, in this order:
+1. Fog situations via CapeMercyEnv.SetWeatherFog: sea smoke (T <= -12, calm), thaw fog, whiteout. Add hysteresis to the flags:
+   SeaSmoke flickered on / off around -12 C in the F7 log.
+2. Audio: mute the game's rain loop inside the region while it snows; wind hush, howl in a whiteout.
+3. Blowing snow (ground layer) and diamond dust.
+4. Cover feedback, aurora, optional local cloud look (debugOverrideSet).
+Not yet checked: sleet look (ForceTempC = +1), snow in a storm (the game's own storm state), indoors / on deck shelter.
+Open question: summer keeps a 20 cm snow cover (older snow system). Intentional? Ask the user before changing.

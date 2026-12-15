@@ -29,7 +29,7 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 ## Climate / seasons (docs/seasons.md)
 - Village paths done (8 paths, game-tested).
 - Done: snow depth follows the season (20 cm summer, 60 cm winter), F8 timelapse test. Open: offline depth table in SnowPreview.
-- Later: weather and own map, seasons.
+- Later: own map. Weather: docs/weather-plan.md (local weather layer; snowfall look done, fog / audio open).
 
 ## Economy (docs/economy.md)
 - Done (in-game test pending, new save): lantern refilling from the lamp oil barrel; new barrels show 100 % oil (health = used part).
