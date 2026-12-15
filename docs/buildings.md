@@ -43,8 +43,9 @@
   at x 3 / 4.75 / -4.5, z -0.5; trusses every 2.25 m; site lowered to floor - 0.35 over house + porch + 0.5 m.
   REST SIGN (TradeHouse.InnTavern.cs): a copy of the vanilla Tavern's common parent (scroll, price text, GPButtonTavernSleep),
   on the hall side of the guest wall at door 2 (z 1.5, the right-hand door from the hall), 1.45 m high. Price = the vanilla
-  rawPrice, region medi. Confirmed in the game (2026-12-15): the sign shows on door 2 and works. Pitfall: needs a loaded vanilla Tavern; the inn is built before
-  the game's ports exist at some loads, so the copy is retried every 2 s for 5 minutes (InnTavernLater). The log line
+  rawPrice, region medi. Confirmed in the game (2026-12-15): the sign shows on door 2 and works. Pitfall: vanilla taverns exist only
+  while their island scene is loaded (~1.8 km; nearest is 40+ km away). So WatchForTavern keeps a hidden template copy from the
+  starting islands the main menu loads (log "inn sign: template saved"; to be tested); without it: retry every 2 s for 5 minutes. The log line
   "inn sign:" says whether and when it was placed and where the vanilla parts were. Offline log:
   NO FAULTS (also with the lamps). APPROVED by the user in the game (after the MESH fix).
   FIREPLACE (2026-12-14, user: "a second F9, a fireplace with a chimney, the firebox empty"): on the hall's back wall at house x -1.0

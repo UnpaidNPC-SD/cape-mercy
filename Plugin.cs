@@ -94,6 +94,7 @@ namespace LampOilIsland
                 Note("ERROR in the Harmony patches: " + e);
             }
 
+            TradeHouse.WatchForTavern();   // the inn's rest sign is copied from a tavern of the main menu's islands
             Note("Lamp oil barrel plugin loaded.");
             StartCoroutine(EconomyRoutine());
         }
