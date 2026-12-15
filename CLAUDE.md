@@ -60,6 +60,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 | docs/village-boats.md | racks, woodsheds, crab pots, boats |
 | docs/terrain-ice.md | ground, ice sheet, floes, rocks, dock, region look |
 | docs/seasons.md | snow, seasons, trodden paths |
+| docs/weather-report.md | weather: current state (temperature, snowfall, fog); plan and history in docs/weather-plan.md |
 | docs/textures.md | textures, painterly style |
 | docs/effects.md | lights, lamps, smoke, lit windows |
 | docs/lighthouse.md | lighthouse |
