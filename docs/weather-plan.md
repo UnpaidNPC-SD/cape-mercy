@@ -306,3 +306,9 @@ B. Whiteout: flake life shortened with wind so the box stays full (same count); 
 C. Sea smoke: 4-5x puffs, higher alpha, bottom of the texture faded and the puff fully above the water (no cut line).
 D. Blowing snow: 3-4x streaks, longer snakes, a thin continuous ground veil. E. Diamond dust: 2x count, brighter.
 Order: A (one test by the user), then B-E together. FPS was 60 in the test; must stay near that.
+
+### PLAN v3 step B-E, first pass (user test of the distance fog: "much better")
+- Whiteout visibility default 70 -> 10 m (user request). Sea smoke was too transparent.
+- Sea smoke: 4x emission, alpha 0.26-0.5, puffs 4-10 m, base sits on the water (no cut line), cap 2600.
+- Blowing snow: 3x emission, alpha 0.18-0.4, wider radius, bigger streaks; diamond dust 2.4x, bigger crystals.
+- Snowfall: horizontal flake drift capped at BoxSide/life (strong wind no longer empties the volume).

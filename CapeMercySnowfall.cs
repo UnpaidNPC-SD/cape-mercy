@@ -244,7 +244,10 @@ namespace LampOilIsland
             // half the camera's travel: on average the flakes stay centred on the camera.
             Vector3 wind = Wind.currentWind;
             float drift = sleet ? 0.9f : Force >= 3 ? 0.7f : 0.5f;
-            float dx = Mathf.Clamp(wind.x * drift, -25f, 25f), dz = Mathf.Clamp(wind.z * drift, -25f, 25f);
+            // A flake may drift at most ~1x the box side during its life, otherwise in a strong wind most flakes pass the
+            // camera only briefly and the storm looks empty: the slant is already extreme (5+ m/s sideways vs 2 m/s falling).
+            float maxDrift = BoxSide * 1.0f / life;
+            float dx = Mathf.Clamp(wind.x * drift, -maxDrift, maxDrift), dz = Mathf.Clamp(wind.z * drift, -maxDrift, maxDrift);
             float fallT = life * 0.5f;
             Vector3 camLocal = space != null ? space.InverseTransformPoint(cam.position) : cam.position;
             float dt = Mathf.Max(Time.deltaTime, 0.0001f);

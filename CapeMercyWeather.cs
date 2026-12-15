@@ -52,7 +52,7 @@ namespace LampOilIsland
             CfgMist = cfg.Bind("Weather", "FreezeMistVisibilityM", 500f, "Visibility in the morning mist of the freeze-up (autumn, around 0 C), metres.");
             CfgSummerFog = cfg.Bind("Weather", "SummerFogVisibilityM", 400f, "Visibility in the sea fog of some summer mornings, metres.");
             CfgSnowVis = cfg.Bind("Weather", "HeavySnowVisibilityM", 300f, "Visibility in the heaviest ordinary snowfall, metres (light snow: about twice as far).");
-            CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 70f, "Visibility in a whiteout (snow storm with strong wind), metres.");
+            CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 10f, "Visibility in a whiteout (snow storm with strong wind), metres.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
             CfgTestKey = cfg.Bind("Weather", "TestKey", KeyCode.F6, "For testing: steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, off).");
         }

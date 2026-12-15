@@ -70,13 +70,13 @@ namespace LampOilIsland
             float speed = Mathf.Clamp(w.magnitude * 0.55f, 7f, 16f);
             // gusts: lulls and bursts of a few seconds
             float gust = Mathf.Lerp(0.25f, 1.25f, Mathf.SmoothStep(0f, 1f, Mathf.PerlinNoise(Time.time / 6f, 3.7f)));
-            _aDrift += dt * 170f * _sDrift * gust * (white ? 1.6f : 1f);
+            _aDrift += dt * 520f * _sDrift * gust * (white ? 1.8f : 1f);
             float sea = Sea(root);
             for (; _aDrift >= 1f; _aDrift -= 1f)
             {
                 float life = UnityEngine.Random.Range(0.9f, 1.7f);
                 Vector3 travel = dir * speed * life;
-                Vector3 p = Around(cam.position, 3f, 55f) - travel * 0.5f;   // centred on the camera over its life
+                Vector3 p = Around(cam.position, 3f, 65f) - travel * 0.5f;   // centred on the camera over its life
                 Vector3 a, b;
                 if (!Snowy(root, p, sea, test, out a)) continue;
                 // The end point must be free too: same height follows the slope; a house or a rock in the way = no streak.
@@ -93,8 +93,8 @@ namespace LampOilIsland
                 e.position = root.InverseTransformPoint(a + Vector3.up * h);
                 e.velocity = vel;
                 e.startLifetime = life;
-                e.startSize = UnityEngine.Random.Range(0.35f, 0.8f) * (white ? 1.5f : 1f);
-                e.startColor = new Color(shade, shade, shade, UnityEngine.Random.Range(0.1f, 0.24f));
+                e.startSize = UnityEngine.Random.Range(0.5f, 1.1f) * (white ? 1.6f : 1f);
+                e.startColor = new Color(shade, shade, shade, UnityEngine.Random.Range(0.18f, 0.4f));
                 _streak.Emit(e, 1);
                 for (int i = 0; i < 3; i++)
                 {
@@ -113,7 +113,7 @@ namespace LampOilIsland
         {
             Vector3 w = Wind.currentWind; w.y = 0f;
             Vector3 drift = Vector3.ClampMagnitude(w * 0.15f, 1.8f);
-            _aSmoke += dt * 55f * _sSmoke;
+            _aSmoke += dt * 230f * _sSmoke;
             float sea = Sea(root);
             float s = shade * shade;                                // big soft puffs must not glow at night
             for (; _aSmoke >= 1f; _aSmoke -= 1f)
@@ -122,17 +122,17 @@ namespace LampOilIsland
                 // patchy: banks of smoke with clear lanes between them
                 Vector3 lp = root.InverseTransformPoint(p);
                 float patch = Mathf.PerlinNoise(lp.x / 28f + 500f, lp.z / 28f + 500f + Time.time * 0.01f);
-                if (patch < 0.38f || !OpenWater(p, sea)) continue;
+                if (patch < 0.3f || !OpenWater(p, sea)) continue;
                 float life = UnityEngine.Random.Range(6f, 10f);
-                float size = UnityEngine.Random.Range(2.5f, 6f);
+                float size = UnityEngine.Random.Range(4f, 10f);
                 var e = new ParticleSystem.EmitParams();
-                e.position = root.InverseTransformPoint(new Vector3(p.x, sea + size * 0.22f, p.z));
+                e.position = root.InverseTransformPoint(new Vector3(p.x, sea + size * 0.4f, p.z));
                 e.velocity = root.InverseTransformVector(drift + Vector3.up * UnityEngine.Random.Range(0.12f, 0.4f));
                 e.startLifetime = life;
                 e.startSize = size;
                 e.rotation = UnityEngine.Random.Range(0f, 360f);
                 e.angularVelocity = UnityEngine.Random.Range(-8f, 8f);
-                e.startColor = new Color(0.93f * s, 0.96f * s, s, UnityEngine.Random.Range(0.1f, 0.2f) * Mathf.InverseLerp(0.3f, 0.7f, patch));
+                e.startColor = new Color(0.93f * s, 0.96f * s, s, UnityEngine.Random.Range(0.26f, 0.5f) * Mathf.InverseLerp(0.25f, 0.6f, patch));
                 _smoke.Emit(e, 1);
             }
         }
@@ -141,7 +141,7 @@ namespace LampOilIsland
         private static void Dust(Transform root, Transform cam, float dt, float shade)
         {
             ReadSun();
-            _aDust += dt * 110f * _sDust;
+            _aDust += dt * 260f * _sDust;
             Vector3 w = Wind.currentWind; w.y = 0f;
             Vector3 drift = Vector3.ClampMagnitude(w * 0.05f, 0.3f);
             for (; _aDust >= 1f; _aDust -= 1f)
@@ -154,7 +154,7 @@ namespace LampOilIsland
                 e.position = root.InverseTransformPoint(p);
                 e.velocity = root.InverseTransformVector(drift + new Vector3(UnityEngine.Random.Range(-0.08f, 0.08f), -UnityEngine.Random.Range(0.1f, 0.3f), UnityEngine.Random.Range(-0.08f, 0.08f)));
                 e.startLifetime = UnityEngine.Random.Range(2f, 4.5f);
-                e.startSize = UnityEngine.Random.Range(0.012f, 0.03f);
+                e.startSize = UnityEngine.Random.Range(0.02f, 0.05f);
                 e.startColor = new Color(shade, shade, 0.95f * shade, Mathf.Lerp(0.2f, 1f, sun));
                 _dust.Emit(e, 1);
             }
@@ -230,11 +230,11 @@ namespace LampOilIsland
                 _go = new GameObject("cape mercy ground drift");
                 _go.transform.SetParent(root, false);
                 _hidden = false;
-                _streak = Make("streaks", _wispMat, 700, true, new Keyframe(0f, 0.3f), new Keyframe(0.3f, 1f), new Keyframe(1f, 1.2f));
+                _streak = Make("streaks", _wispMat, 2600, true, new Keyframe(0f, 0.3f), new Keyframe(0.3f, 1f), new Keyframe(1f, 1.2f));
                 _grain = Make("grains", _dotMat, 2000, true, new Keyframe(0f, 1f), new Keyframe(1f, 1f));
-                _smoke = Make("sea smoke", _wispMat, 700, false, new Keyframe(0f, 0.45f), new Keyframe(1f, 1.35f));
+                _smoke = Make("sea smoke", _wispMat, 2600, false, new Keyframe(0f, 0.45f), new Keyframe(1f, 1.35f));
                 // several short flashes = the glitter of a tumbling crystal
-                _dust = Make("diamond dust", _dotMat, 700, false, new Keyframe(0f, 0f), new Keyframe(0.12f, 0.25f), new Keyframe(0.18f, 1f), new Keyframe(0.24f, 0.2f),
+                _dust = Make("diamond dust", _dotMat, 1800, false, new Keyframe(0f, 0f), new Keyframe(0.12f, 0.25f), new Keyframe(0.18f, 1f), new Keyframe(0.24f, 0.2f),
                              new Keyframe(0.45f, 0.3f), new Keyframe(0.5f, 1.2f), new Keyframe(0.56f, 0.2f), new Keyframe(0.76f, 0.25f), new Keyframe(0.81f, 1f), new Keyframe(0.87f, 0.2f), new Keyframe(1f, 0f));
                 var n = _smoke.noise;
                 n.enabled = true; n.strength = 0.25f; n.frequency = 0.12f; n.quality = ParticleSystemNoiseQuality.Low;
