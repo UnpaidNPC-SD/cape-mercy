@@ -61,5 +61,5 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 ### Alien
 - Not started.
 
-### Obelisk (obelisk)
+### Monolith (monolit)
 - Not started.
