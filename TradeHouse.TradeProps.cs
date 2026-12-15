@@ -13,7 +13,7 @@ namespace LampOilIsland
     //    a 1.2 m passage at its east end (by the east wall) to get behind it,
     //  - behind it 1.1 m of free floor for the trader (CounterTopLocal / TraderLocal tell the Economy thread where),
     //  - two tall shop shelves on the back wall, either side of its window: decoration only, small kegs and crates without labels,
-    //  - crowded customers' side: stacks of crates, barrels and kegs along the walls, an island of goods, hanging lanterns.
+    //  - crowded customers' side: stacks of crates, barrels and kegs along the walls, an island of goods.
     // Kept free: the front door's way in, the partition door, the passage, the trader's floor, the stove's place.
     internal static partial class TradeHouse
     {
@@ -174,7 +174,7 @@ namespace LampOilIsland
         private static void CustomerSide(List<Placed> done, Kind keg, Kind box, ref int n, ref string missing)
         {
             Kind barrel = ItemKind("barrel water"), goods = ItemKind("crate generic goods"), hooks = ItemKind("crate of fishing hooks"), fire = ItemKind("crate of firewood"),
-                 basket = ItemKind("basket a"), bucket = ItemKind("bucket"), map = ItemKind("map ocean"), lanM = ItemKind("lantern m"), lanA = ItemKind("lantern a");
+                 basket = ItemKind("basket a"), bucket = ItemKind("bucket"), map = ItemKind("map ocean");
             Quaternion none = Quaternion.identity, turn = Quaternion.Euler(0f, 90f, 0f);
 
             // west: two flat crates on each other along the partition, kegs on and beside them, a sea map on the wall above
@@ -222,14 +222,6 @@ namespace LampOilIsland
             PutItem(done, keg, none, new Vector3(5.75f, 0f, 0.87f), true, true, "", ref n, ref missing, "salt barrel");
             PutItem(done, keg, turn, new Vector3(6.22f, 0f, 0.87f), true, true, "", ref n, ref missing, "salt barrel");
 
-            // unlit lanterns on ropes from the two trusses' tie beams (their undersides), over head height
-            float tie = (float)(TradeHousePlan.E + BuildingRules.WallT * System.Math.Tan(TradeHousePlan.Pitch * System.Math.PI / 180) - BuildingRules.BeamH);
-            HangLantern(done, lanM, 3.75f, -0.5f, 2.85f, tie, "lantern m", ref n, ref missing);
-            HangLantern(done, lanA, 3.75f, 1.3f, 2.7f, tie, "lantern a", ref n, ref missing);
-            HangLantern(done, lanA, 6.25f, -0.5f, 2.75f, tie, "lantern a", ref n, ref missing);
-            HangLantern(done, lanM, 6.25f, 0.6f, 2.9f, tie, "lantern m", ref n, ref missing);
-            HangLantern(done, lanA, 6.25f, 1.7f, 2.7f, tie, "lantern a", ref n, ref missing);
-            _b.Flush(_root);   // the ropes
         }
 
         // on the floor against the partition (side -1) or the east wall (+1), its middle at z
@@ -251,15 +243,6 @@ namespace LampOilIsland
         {
             if (under.size == Vector3.zero) return under;
             return PutItem(done, k, q, new Vector3(under.center.x + dx, under.max.y, under.center.z + dz), true, true, "stack", ref n, ref missing, key);
-        }
-
-        private static void HangLantern(List<Placed> done, Kind k, float x, float z, float top, float beam, string key, ref int n, ref string missing)
-        {
-            if (k == null) { if (!missing.Contains(key)) missing += (missing.Length > 0 ? ", " : "") + key; return; }
-            if (PropAt(k, Quaternion.identity, new Vector3(x, top, z), true, false)) n++;
-            Vector3 s = k.b.size;
-            done.Add(new Placed { name = key, b = new Bounds(new Vector3(x, top - s.y * 0.5f, z), s), inside = true, on = "beam" });
-            Box(_mTimber, new Vector3(x, (top + beam) * 0.5f, z), new Vector3(0.015f, beam - top + 0.02f, 0.015f), false, 1f);
         }
 
         // ------------------------------------------------------------ the goods for sale on the counter
@@ -290,6 +273,45 @@ namespace LampOilIsland
             }
         }
 
+        // Turns an item about the vertical so that its paper label looks to +z (the customers' side of the counter). The label's
+        // side is read from the mesh: the middle of the submesh that uses the "label" material, seen from the item's middle.
+        private static Quaternion FaceCustomers(Kind k, out string how)
+        {
+            how = "label side not found, not turned";
+            try
+            {
+                Matrix4x4 inv = k.src.transform.worldToLocalMatrix;
+                foreach (MeshRenderer r in Looks(k.src))
+                {
+                    Material[] mats = r.sharedMaterials;
+                    Mesh mesh = r.GetComponent<MeshFilter>().sharedMesh;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        if (mats[i] == null || !mats[i].name.ToLowerInvariant().Contains("label")) continue;
+                        Bounds sb = mesh.bounds;
+                        if (i < mesh.subMeshCount && mats.Length > 1)
+                        {
+                            Vector3[] vs = mesh.vertices;
+                            int[] ix = mesh.GetIndices(i);
+                            if (ix.Length > 0)
+                            {
+                                sb = new Bounds(vs[ix[0]], Vector3.zero);
+                                foreach (int vi in ix) sb.Encapsulate(vs[vi]);
+                            }
+                        }
+                        Vector3 d = (inv * r.transform.localToWorldMatrix).MultiplyPoint3x4(sb.center) - k.b.center;
+                        d.y = 0f;
+                        if (d.magnitude < 0.03f) { how = "label on the top or too central, not turned"; return Quaternion.identity; }
+                        Vector3 dir = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? new Vector3(Mathf.Sign(d.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(d.z));
+                        how = "label on its " + (dir.x > 0 ? "+x" : dir.x < 0 ? "-x" : dir.z > 0 ? "+z" : "-z") + " side, turned to the customers";
+                        return Quaternion.FromToRotation(dir, Vector3.forward);
+                    }
+                }
+            }
+            catch (System.Exception e) { how = "label side failed (" + e.Message + ")"; }
+            return Quaternion.identity;
+        }
+
         // the keys side by side between x0 and x1, in 'rows' rows from the customers' edge to the trader's; what does not fit is noted
         private static void SaleRows(List<Placed> done, string[] keys, int rows, float x0, float x1, ref string missing, ref string notes)
         {
@@ -299,7 +321,9 @@ namespace LampOilIsland
             {
                 Kind k = ItemKind(keys[i]);
                 if (k == null) { if (!missing.Contains(keys[i])) missing += (missing.Length > 0 ? ", " : "") + keys[i]; continue; }
-                Quaternion q = Quaternion.identity;
+                string how;
+                Quaternion q = FaceCustomers(k, out how);
+                notes += " (" + keys[i] + ": " + how + ")";
                 Bounds rb = RotBounds(k, q);
                 int fit = Mathf.Min(rows, Mathf.FloorToInt((Depth + Gap) / (rb.size.z + Gap)));
                 if (rb.size.x > cell || fit < 1) { notes += " (" + keys[i] + " does not fit: " + rb.size.ToString("F2") + ")"; continue; }

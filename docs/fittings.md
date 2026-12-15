@@ -32,12 +32,12 @@
   floor behind it, a 1.2 m passage at its east end. CounterTopLocal / TraderLocal (house frame) -> TradeHouse.ToIsland: the
   ledger + scrolls follow the counter by themselves and need its middle free (LedgerX0..X1 = 3.6..6.0).
   - FOR SALE on the counter (TradeShop, parts of InnShop.cs, log label "Trading house shop", area = the whole room): tea box
-    black, 6 boxes (two rows of three), on the west end; 2 coffee boxes on the east end. What does not fit is in the report line.
+    black, 6 boxes (two rows of three), on the west end; 2 coffee boxes on the east end. What does not fit is in the report line. Boxes are turned (FaceCustomers) so their label side looks to the customers; the report line says which side it found.
   - Shelves behind the counter (x 1.7..5.05, 6.45..8.7): decoration only (user: unmarked crates or tiny kegs, not goods):
     salt barrel kegs + coffee box crates with Kind.plain (PropAt drops the "box_label" material). ShelfDecoration: one word
     per bay (K keg, L lying keg, C crate, S two crates, . empty).
   - CustomerSide (user: more crowded): stacks along the partition (sea map above), fireplace corner, front wall east of the
-    door, east wall, an island of goods at (6.1, 0.1), unlit lanterns on ropes from the trusses. keepFree boxes: doors, hearth,
+    door, east wall, an island of goods at (6.1, 0.1). No hanging lanterns (user): only the two counter lamps remain. keepFree boxes: doors, hearth,
     stove's place, passage round the counter's east end (nothing south of z -0.85 there), trader's floor.
   Not seen in the game yet: buying, label-free crates, which way the map faces.
   Round 2 (user's screenshots: items reached into the shelves' dividers/boards; "a fireplace at F9 right of the door";
