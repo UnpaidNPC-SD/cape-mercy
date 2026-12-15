@@ -36,7 +36,7 @@ Never touched: global wind / fog / rain, gameplay rain (boat water, rain collect
 - Earlier: the whiteout radius was clamped to 20 m even though the setting said 10 m; fixed by setting the default to 20 m.
 
 ## Not yet verified
-- Rain sound mute audible (no real rain happened); snow in the game's own storm; sleet look (F6 scene 4); sea smoke / thaw fog / whiteout look (F6 scenes 1, 2, 5); shelter under a roof; FPS at level 3 not reported.
+- Shelter under a roof: NOT fully right yet (user test 0, 2026-12-15). Everything else in test 0 passed (whiteout, blowing snow, sea smoke, diamond dust, rain mute, sleet, storm snow, FPS).
 - Total fog while snowing is about 4.5x the game's fog (arctic 1.6 x haze 2.8): reduce [Snowfall] SnowHaze if too dense.
 
 ## Open
