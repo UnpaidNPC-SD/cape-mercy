@@ -18,7 +18,8 @@ namespace LampOilIsland
         private static ConfigEntry<int> CfgForce;
         private static ConfigEntry<bool> CfgNatural;
         private static ConfigEntry<int> CfgMax;
-        private static ConfigEntry<float> CfgBlend;
+        private static ConfigEntry<float> CfgBlend, CfgHaze;
+        private static ConfigEntry<string> CfgMat;
         private static Kind _last = Kind.None;
         private static float _next;
         private static FieldInfo _fParticles;
@@ -41,6 +42,10 @@ namespace LampOilIsland
                 "Snow / wet snow instead of rain when the game's weather rains and the local temperature (CapeMercyWeather) is below +2 C.");
             CfgMax = cfg.Bind("Snowfall", "MaxFlakes", 12000, "Most flakes alive at once (200..20000).");
             CfgBlend = cfg.Bind("Snowfall", "BlendSeconds", 6f, "Fade in / out time of the snowfall in seconds (1..60).");
+            CfgHaze = cfg.Bind("Snowfall", "SnowHaze", 1.8f,
+                "Extra fog while it snows, on the island's own fog only: fog x (1 + this x strength); 0 = off.");
+            CfgMat = cfg.Bind("Snowfall", "FlakeMaterial", "rain",
+                "rain = copy of the game's rain drop material (default), legacy = Unity's legacy particle shader.");
             CfgRainMin = cfg.Bind("Snowfall", "RainDensityMin", 0.05f,
                 "The game's rain density above which we treat it as precipitation.");
         }
@@ -83,7 +88,7 @@ namespace LampOilIsland
         private static ParticleSystem _ps, _big;
         private static float _blend;
         private static bool _failed;
-        private const float LifeS = 16f, BoxSide = 120f, BoxHeight = 32f, BigFall = 2.0f;
+        private const float LifeS = 16f, BoxSide = 90f, BoxHeight = 36f, BigFall = 2.0f;
 
         private static float Target()
         {
@@ -151,6 +156,10 @@ namespace LampOilIsland
             _blend = Mathf.MoveTowards(_blend, target, step);
             try { MuteRain(_blend > 0.08f && (Current != Kind.None || CfgForce.Value > 0)); }
             catch (Exception e) { _rainMuted = true; Plugin.NoteOnce("ERROR muting the rain drops: " + e); }
+            // Snow haze: falling snow hides the distance. Our region's own fog copies get denser with the snowfall (light x1.3,
+            // blizzard x2.8; sleet half of it). This also hides the edge of the flake volume (no visible "swarm" of dots).
+            try { CapeMercyEnv.SetWeatherFog(1f + _blend * Mathf.Clamp(CfgHaze.Value, 0f, 4f) * (1f - 0.5f * Wetness())); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the snow haze: " + e); }
             if (_blend <= 0.002f && target <= 0f)
             {
                 if (_ps != null && _ps.isEmitting) _ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
@@ -167,7 +176,7 @@ namespace LampOilIsland
             float w2 = Mathf.Clamp01(wet * 2f);                               // 0..1 inside the snow half
             float fallMin = sleet ? 5f : Mathf.Lerp(1.4f, 2.2f, w2);
             float fallMax = sleet ? 7f : Mathf.Lerp(2.6f, 3.4f, w2);
-            float life = BoxHeight / fallMin + 1f;
+            float life = BoxHeight / ((fallMin + fallMax) * 0.5f);
 
             int max = Mathf.Clamp(CfgMax.Value, 200, 20000);
             var main = _ps.main; main.maxParticles = max; main.startLifetime = life;
@@ -183,20 +192,21 @@ namespace LampOilIsland
             }
             var em = _ps.emission; em.rateOverTime = _blend * max / life;
 
-            // Wind drift (wind units -> m/s sideways), and the camera's own motion (a sailing boat): flakes are born in a thin
-            // plane BoxHeight above the camera and need fallT seconds to reach eye height, so the plane is shifted upwind by the
-            // drift AND ahead by the camera's motion; otherwise the space in front of a moving boat stayed empty.
+            // Flakes are born everywhere in a volume around the camera (from 6 m below to BoxHeight-6 m above it), so the view is
+            // full at once at every height (the old thin top plane looked like a sheet / swarm). During its life a flake drifts
+            // downwind and the camera moves (a sailing boat), so the volume is shifted upwind by half the drift and ahead by
+            // half the camera's travel: on average the flakes stay centred on the camera.
             Vector3 wind = Wind.currentWind;
             float drift = sleet ? 0.9f : CfgForce.Value >= 3 ? 0.7f : 0.5f;
             float dx = Mathf.Clamp(wind.x * drift, -25f, 25f), dz = Mathf.Clamp(wind.z * drift, -25f, 25f);
-            float fallT = BoxHeight / ((fallMin + fallMax) * 0.5f);
+            float fallT = life * 0.5f;
             Vector3 camLocal = space != null ? space.InverseTransformPoint(cam.position) : cam.position;
             float dt = Mathf.Max(Time.deltaTime, 0.0001f);
             Vector3 v = (camLocal - _lastCam) / dt; v.y = 0f;
             if (v.magnitude < 40f) _camVel = Vector3.Lerp(_camVel, v, Mathf.Clamp01(dt * 1.5f)); // jumps (teleport, load) ignored
             _lastCam = camLocal;
             Vector3 shift = new Vector3(dx, 0f, dz) * fallT - _camVel * fallT;
-            Vector3 posLocal = camLocal + Vector3.up * BoxHeight - shift;
+            Vector3 posLocal = camLocal + Vector3.up * (BoxHeight * 0.5f - 6f) - shift;
             _go.transform.position = space != null ? space.TransformPoint(posLocal) : posLocal;
             var vel = _ps.velocityOverLifetime;   // all three axes in the same curve mode (TwoConstants), Unity requires it
             vel.x = new ParticleSystem.MinMaxCurve(dx * 0.85f, dx * 1.15f);
@@ -212,7 +222,7 @@ namespace LampOilIsland
             if (_big != null)
             {
                 bool bl = !sleet && (CfgForce.Value >= 3 || (CfgForce.Value == 0 && Target() >= 0.9f));
-                float bigLife = BoxHeight / BigFall + 1f;
+                float bigLife = BoxHeight / BigFall;
                 var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12); bm.startLifetime = bigLife;
                 bm.startColor = new ParticleSystem.MinMaxGradient(new Color(shade, shade, shade, 0.25f), new Color(shade, shade, shade, 0.5f));
                 var be = _big.emission; be.rateOverTime = bl ? _blend * max / 12f / bigLife : 0f;
@@ -303,16 +313,17 @@ namespace LampOilIsland
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.25f), new Color(1f, 1f, 1f, 0.5f));
             main.gravityModifier = 0f;
             var sp = _big.shape;
-            sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, 1f, BoxSide);
+            sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, BoxHeight, BoxSide);
             var vel = _big.velocityOverLifetime;
             vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
             vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-BigFall); vel.z = new ParticleSystem.MinMaxCurve(0f);
             var noise = _big.noise;
             noise.enabled = true; noise.strength = 0.8f; noise.frequency = 0.22f; noise.quality = ParticleSystemNoiseQuality.Low;
+            GrowShrink(_big);
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = mat; r.renderMode = ParticleSystemRenderMode.Billboard;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-            r.minParticleSize = 0.003f;
+            r.minParticleSize = 0f;
         }
 
         // Soft-edged solid disc: the lighthouse glow texture is a gaussian, so a flake showed only a faint tiny core.
@@ -325,7 +336,8 @@ namespace LampOilIsland
                 {
                     float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
                     float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float a = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - d) / 0.4f));
+                    // soft core fading out (no hard disc edge): reads as a flake, not as a dot
+                    float a = Mathf.Exp(-d * d * 3.2f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 1f, d)));
                     px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255f));
                 }
             var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "cape mercy flake", wrapMode = TextureWrapMode.Clamp };
@@ -337,13 +349,25 @@ namespace LampOilIsland
         {
             try
             {
-                Shader sh = null;
-                foreach (string n in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "Mobile/Particles/Alpha Blended", "Sprites/Default" })
-                { sh = Shader.Find(n); if (sh != null) break; }
-                if (sh == null) { _failed = true; Plugin.NoteOnce("Snowfall: no particle shader found, no flakes"); return false; }
-                var mat = new Material(sh) { name = "cape mercy snowflake", mainTexture = FlakeTexture() };
-                if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
-                mat.renderQueue = 3050;
+                Plugin.Note("Snowfall: Unity fog " + RenderSettings.fog + " " + RenderSettings.fogMode + " colour " + RenderSettings.fogColor
+                            + " density " + RenderSettings.fogDensity + " linear " + RenderSettings.fogStartDistance + ".." + RenderSettings.fogEndDistance);
+                // Material: by default a copy of the game's OWN rain material (its shader treats fog / light like the rest of the
+                // game's weather), with our flake texture. Our first flakes used the legacy particle shader and took a warm,
+                // brownish tint with distance. Fallback: the legacy shader.
+                Material mat = null;
+                if (CfgMat.Value != "legacy") mat = RainMaterialCopy();
+                if (mat == null)
+                {
+                    Shader sh = null;
+                    foreach (string n in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "Mobile/Particles/Alpha Blended", "Sprites/Default" })
+                    { sh = Shader.Find(n); if (sh != null) break; }
+                    if (sh == null) { _failed = true; Plugin.NoteOnce("Snowfall: no particle shader found, no flakes"); return false; }
+                    mat = new Material(sh);
+                    if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+                    mat.renderQueue = 3050;
+                }
+                mat.name = "cape mercy snowflake";
+                mat.mainTexture = FlakeTexture();
                 _go = new GameObject("cape mercy snowfall");
                 UnityEngine.Object.DontDestroyOnLoad(_go);
                 _ps = _go.AddComponent<ParticleSystem>();
@@ -357,7 +381,7 @@ namespace LampOilIsland
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.45f), new Color(1f, 1f, 1f, 0.9f));
                 main.gravityModifier = 0f;
                 var sp = _ps.shape;
-                sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, 1f, BoxSide);
+                sp.enabled = true; sp.shapeType = ParticleSystemShapeType.Box; sp.scale = new Vector3(BoxSide, BoxHeight, BoxSide);
                 var vel = _ps.velocityOverLifetime;
                 vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
                 vel.x = new ParticleSystem.MinMaxCurve(0f); vel.y = new ParticleSystem.MinMaxCurve(-2f); vel.z = new ParticleSystem.MinMaxCurve(0f);
@@ -369,17 +393,49 @@ namespace LampOilIsland
                 g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                           new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(1f, 0.9f), new GradientAlphaKey(0f, 1f) });
                 col.color = new ParticleSystem.MinMaxGradient(g);
+                GrowShrink(_ps);
                 var r = _go.GetComponent<ParticleSystemRenderer>();
                 r.sharedMaterial = mat;
                 r.renderMode = ParticleSystemRenderMode.Billboard;
-                r.minParticleSize = 0.003f;
+                r.minParticleSize = 0f;
                 BuildBig(mat);
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
-                Plugin.Note("Snowfall: flake system built (max " + CfgMax.Value + ", shader " + sh.name + ")");
+                Plugin.Note("Snowfall: flake system built (max " + CfgMax.Value + ", shader " + mat.shader.name + ")");
                 return true;
             }
             catch (Exception e) { _failed = true; Plugin.NoteOnce("ERROR building the flakes: " + e); return false; }
+        }
+
+        // Flakes born inside the volume must not pop in / out: they grow from 0 and shrink back (works with any shader,
+        // also one that ignores the vertex alpha).
+        private static void GrowShrink(ParticleSystem ps)
+        {
+            var so = ps.sizeOverLifetime;
+            so.enabled = true;
+            var c = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.08f, 1f), new Keyframe(0.88f, 1f), new Keyframe(1f, 0f));
+            so.size = new ParticleSystem.MinMaxCurve(1f, c);
+        }
+
+        // A copy of the game's rain drop material (Weather.rain), or null. Its shader name and properties go to the log.
+        private static Material RainMaterialCopy()
+        {
+            Weather w = Weather.instance;
+            if (w == null) return null;
+            FieldInfo f = typeof(Weather).GetField("rain", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            ParticleSystem ps = f != null ? f.GetValue(w) as ParticleSystem : null;
+            ParticleSystemRenderer pr = ps != null ? ps.GetComponent<ParticleSystemRenderer>() : null;
+            Material src = pr != null ? pr.sharedMaterial : null;
+            if (src == null || src.shader == null) { Plugin.Note("Snowfall: no rain material, legacy shader used"); return null; }
+            var m = new Material(src);
+            string props = "";
+            foreach (string p in new[] { "_MainTex", "_TintColor", "_Color", "_InvFade", "_EmissionColor" })
+                if (m.HasProperty(p)) props += " " + p;
+            Plugin.Note("Snowfall: rain material " + src.name + ", shader " + src.shader.name + ", queue " + src.renderQueue + ", props" + props);
+            if (!m.HasProperty("_MainTex")) { UnityEngine.Object.Destroy(m); return null; }
+            if (m.HasProperty("_TintColor")) m.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+            if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
+            return m;
         }
 
         internal static string Describe()
@@ -390,7 +446,7 @@ namespace LampOilIsland
                    + ", region weather " + (ws != null ? ws.outCurrentWeather + " (lerp " + ws.outCurrentLerp.ToString("0.00") + ")" : "?")
                    + ", player inside " + CapeMercyEnv.PlayerInside()
                    + ", flakes: level " + CfgForce.Value + ", blend " + _blend.ToString("0.00") + ", alive " + (_ps != null ? _ps.particleCount : 0) + "+" + (_big != null ? _big.particleCount : 0)
-                   + ", max " + CfgMax.Value + ", wind " + Wind.currentWind.magnitude.ToString("0.0") + " (" + Wind.currentWind.x.ToString("0.0") + "," + Wind.currentWind.z.ToString("0.0") + ")";
+                   + ", max " + CfgMax.Value + ", haze fog x" + CapeMercyEnv.WeatherFog.ToString("0.00") + ", wind " + Wind.currentWind.magnitude.ToString("0.0") + " (" + Wind.currentWind.x.ToString("0.0") + "," + Wind.currentWind.z.ToString("0.0") + ")";
         }
     }
 }

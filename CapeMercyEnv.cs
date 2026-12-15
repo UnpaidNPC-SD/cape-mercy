@@ -377,14 +377,37 @@ namespace LampOilIsland
                         cloudColor = Cold(s.Particles0.cloudColor, des, cool)
                     };
             }
+            _seasonFog = fog;
             foreach (FogBase f in _fogSets)
             {
                 VolufogSet v = f.V;
                 float[] b = f.B;
-                v.dayDensity = b[0] * fog; v.dawnDensity = b[1] * fog; v.nightDensity = b[2] * fog;
+                float k = fog * _weatherFog;
+                v.dayDensity = b[0] * k; v.dawnDensity = b[1] * k; v.nightDensity = b[2] * k;
                 v.daySaturation = b[3] * (1f - des); v.dawnSaturation = b[4] * (1f - des); v.nightSaturation = b[5] * (1f - des);
             }
         }
+
+        private static float _seasonFog = 1f, _weatherFog = 1f;
+
+        /// <summary>Extra fog of the local weather (snowfall haze, later sea smoke / thaw fog) on OUR volufog copies only
+        /// (1 = none). Cheap: only the densities are rewritten, and only when the value moved by 3 %.</summary>
+        internal static void SetWeatherFog(float mult)
+        {
+            mult = Mathf.Clamp(mult, 1f, 6f);
+            if (Mathf.Abs(mult - _weatherFog) < 0.03f && !(mult == 1f && _weatherFog != 1f)) return;
+            _weatherFog = mult;
+            foreach (FogBase f in _fogSets)
+            {
+                VolufogSet v = f.V;
+                float[] b = f.B;
+                if (v == null) continue;
+                float k = _seasonFog * _weatherFog;
+                v.dayDensity = b[0] * k; v.dawnDensity = b[1] * k; v.nightDensity = b[2] * k;
+            }
+        }
+
+        internal static float WeatherFog { get { return _weatherFog; } }
 
         private static float[] SkyBase(Material m)
         {

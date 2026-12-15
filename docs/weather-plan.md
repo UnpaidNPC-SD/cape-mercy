@@ -222,3 +222,8 @@ Test switch: [Weather] ForceTempC (-999 = off) to try every situation without wa
 - Simulation space = Custom (Refs.shiftingWorld): flakes follow floating-origin shifts instead of jumping.
 - Under a roof (3 rays up within 4 m all hit) the flake renderers are hidden; a single boom / sail overhead does not count.
 - Big flakes now get the night shade too; flakes are a little darker under heavy rain density.
+- Test 2 (screenshots): flakes looked like a swarm of brownish dots in one patch of sky. Causes: thin top emit plane seen
+  from the side, minParticleSize kept far flakes as dots, legacy particle shader tinted far flakes warm. Fixes: volume
+  emission (90 x 36 x 90 m, from 6 m below the camera), shift by half the life, minParticleSize 0, grow / shrink over life,
+  softer gaussian flake, material = copy of the game's rain drop material ([Snowfall] FlakeMaterial rain / legacy; log
+  prints its shader), snow haze: CapeMercyEnv.SetWeatherFog(1 + SnowHaze 1.8 x blend) on OUR volufog copies only.
