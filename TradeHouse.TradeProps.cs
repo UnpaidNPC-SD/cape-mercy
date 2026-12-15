@@ -8,11 +8,12 @@ namespace LampOilIsland
     // room is x 1.6..8.8 (partition's inner face .. east wall's inner face), z -4.3..4.3).
     // User: "take the ledger out of the trading house (the Economy thread places it); it needs a bigger table with room
     // behind it for the NPC, and shop shelves". So:
-    //  - a long shop counter across the room (x 2.0..7.6, z about -1.2, top 1.0 m), its top kept CLEAR for the ledger;
+    //  - a long shop counter across the room (x 2.0..7.6, z TradeHousePlan.CounterZ, top 1.0 m): the middle of its top is kept
+    //    CLEAR for the ledger, real goods for sale on its ends (tea west, coffee east; the shop parts of TradeHouse.InnShop.cs);
     //    a 1.2 m passage at its east end (by the east wall) to get behind it,
-    //  - behind it 2.3 m of free floor for the trader (CounterTopLocal / TraderLocal tell the Economy thread where),
-    //  - two tall shop shelves on the back wall, either side of its window, full of the game's small goods,
-    //  - a few crates of goods in the front corner by the partition (under the front window's sill).
+    //  - behind it 1.1 m of free floor for the trader (CounterTopLocal / TraderLocal tell the Economy thread where),
+    //  - two tall shop shelves on the back wall, either side of its window: decoration only, small kegs and crates without labels,
+    //  - crowded customers' side: stacks of crates, barrels and kegs along the walls, an island of goods, hanging lanterns.
     // Kept free: the front door's way in, the partition door, the passage, the trader's floor, the stove's place.
     internal static partial class TradeHouse
     {
@@ -26,7 +27,7 @@ namespace LampOilIsland
 
         // the trading room's inner faces and the counter (house frame)
         private const float TrX0 = 1.6f, TrX1 = 8.8f, TrZ = 4.3f;
-        private const float CtX0 = 2.0f, CtX1 = 7.6f, CtZ = -1.2f, CtD = 0.65f, CtTop = 1.0f;
+        private const float CtX0 = 2.0f, CtX1 = 7.6f, CtZ = (float)TradeHousePlan.CounterZ, CtD = 0.65f, CtTop = 1.0f;
         private const float ShD = 0.5f, ShFront = -TrZ + ShD;
 
         // for the Economy thread: the middle of the counter top, and where the trader stands (house frame; TradeHouse.ToIsland
@@ -65,33 +66,13 @@ namespace LampOilIsland
             _b.Flush(_root);
 
             // ---- the game's goods
+            string shop = "";
             if (PrefabsDirectory.instance != null)
             {
-                Kind oil = ItemKind("lantern oil bottle"), candles = ItemKind("lantern candle crate"), candle = ItemKind("lantern candle"),
-                     coffee = ItemKind("coffee box"), bottle = ItemKind("empty bottle"), water = ItemKind("water bottle"),
-                     tobW = ItemKind("crate of tobacco white"), tobG = ItemKind("crate of tobacco green"), tobB = ItemKind("crate of tobacco brown"),
-                     lanY = ItemKind("lantern e yellow"), lanR = ItemKind("lantern e red"), lanG = ItemKind("lantern e green"), lanM = ItemKind("lantern m"),
-                     goods = ItemKind("crate generic goods");
-                // the long shelf: tobacco crates at the bottom, coffee + candle crates, lamp oil bottles, empty bottles on top
-                FillRow(done, longShelf[0], new[] { tobW, tobG, tobB }, new[] { "crate of tobacco white", "crate of tobacco green", "crate of tobacco brown" }, ref n, ref missing);
-                FillRow(done, longShelf[1], new[] { coffee, candles }, new[] { "coffee box", "lantern candle crate" }, ref n, ref missing);
-                FillRow(done, longShelf[2], new[] { oil }, new[] { "lantern oil bottle" }, ref n, ref missing);
-                FillRow(done, longShelf[3], new[] { bottle, water }, new[] { "empty bottle", "water bottle" }, ref n, ref missing);
-                // the short shelf: candle crates, candles, lanterns for sale
-                FillRow(done, shortShelf[0], new[] { candles }, new[] { "lantern candle crate" }, ref n, ref missing);
-                FillRow(done, shortShelf[1], new[] { candle }, new[] { "lantern candle" }, ref n, ref missing);
-                FillRow(done, shortShelf[2], new[] { lanY, lanR, lanG }, new[] { "lantern e yellow", "lantern e red", "lantern e green" }, ref n, ref missing);
-                FillRow(done, shortShelf[3], new[] { lanM, lanY }, new[] { "lantern m", "lantern e yellow" }, ref n, ref missing);
-                // the front corner by the east wall (the partition side has the fireplace now): a crate of goods, a coffee box
-                // and tobacco on it, under the front window's sill
-                if (goods != null)
-                {
-                    Bounds gb = RotBounds(goods, Quaternion.identity);
-                    Bounds g = PutItem(done, goods, Quaternion.identity, new Vector3(TrX1 - gb.size.x * 0.5f - 0.05f, 0f, TrZ - gb.size.z * 0.5f - 0.05f), true, true, "", ref n, ref missing, "crate generic goods");
-                    PutItem(done, coffee, Quaternion.Euler(0f, 8f, 0f), new Vector3(g.center.x - 0.3f, g.max.y, g.center.z), false, true, "crate", ref n, ref missing, "coffee box");
-                    PutItem(done, tobG, Quaternion.Euler(0f, -6f, 0f), new Vector3(g.center.x + 0.3f, g.max.y, g.center.z + 0.05f), false, true, "crate", ref n, ref missing, "crate of tobacco green");
-                }
-                else missing += (missing.Length > 0 ? ", " : "") + "crate generic goods";
+                Kind keg = Plain("salt barrel"), box = Plain("coffee box");
+                ShelfDecoration(done, longShelf, shortShelf, keg, box, ref n, ref missing);
+                CustomerSide(done, keg, box, ref n, ref missing);
+                shop = TradeShop(done, ref missing);
             }
             else missing = "the game's item list was not ready";
 
@@ -101,11 +82,11 @@ namespace LampOilIsland
                 new KeyValuePair<string, Bounds>("the front door's open leaf", new Bounds(new Vector3(3.75f, 1f, TrZ - 0.1f), new Vector3(1.1f, 2f, 0.2f))),
                 new KeyValuePair<string, Bounds>("the partition door", new Bounds(new Vector3(TrX0 + 0.5f, 1f, 0.5f), new Vector3(1.0f, 2f, 1.4f))),
                 new KeyValuePair<string, Bounds>("the fireplace and its hearth", new Bounds(new Vector3(TrX0 + 0.6f, 1f, (float)TradeHousePlan.FireZ), new Vector3(1.2f, 2f, (float)TradeHousePlan.FireW + 0.3f))),
-                new KeyValuePair<string, Bounds>("the passage behind the counter", new Bounds(new Vector3((CtX1 + TrX1) * 0.5f + 0.03f, 1f, CtZ), new Vector3(TrX1 - CtX1 - 0.1f, 2f, CtD + 0.2f))),
+                new KeyValuePair<string, Bounds>("the passage behind the counter", new Bounds(new Vector3((CtX1 + TrX1) * 0.5f + 0.03f, 1f, CtZ + 0.45f), new Vector3(TrX1 - CtX1 - 0.1f, 2f, CtD + 1.1f))),
                 new KeyValuePair<string, Bounds>("the trader's floor", new Bounds(new Vector3((CtX0 + CtX1) * 0.5f, 1f, (CtZ - CtD * 0.5f - 0.08f + ShFront + 0.05f) * 0.5f), new Vector3(CtX1 - CtX0 - 0.4f, 2f, CtZ - CtD * 0.5f - 0.08f - ShFront - 0.05f))),
                 new KeyValuePair<string, Bounds>("the stove's place", new Bounds(new Vector3(8.0f, 1f, 1.5f), new Vector3(1.4f, 2f, 1.4f))),
             };
-            return "; fittings: shop counter (top free for the ledger), 2 shop shelves (" + bays.Count + " bays), " + n + " game props" + (missing.Length > 0 ? "; NOT FOUND: " + missing : "")
+            return "; fittings: shop counter (its middle free for the ledger), 2 shop shelves (" + bays.Count + " bays), " + n + " game props" + (missing.Length > 0 ? "; NOT FOUND: " + missing : "") + shop
                    + "; fittings check: " + CheckRoomFittings(done, TrX0, TrX1, TrZ, keepFree, bays)
                    + WarehouseFittings();
         }
@@ -142,6 +123,196 @@ namespace LampOilIsland
                 }
             }
             return rows;
+        }
+
+        // the item without its paper label (PropAt leaves it off); null if the game has no such item
+        private static Kind Plain(string key)
+        {
+            Kind k = ItemKind(key);
+            if (k != null) k.plain = true;
+            return k;
+        }
+
+        // The shelves behind the counter: decoration only (user: unmarked crates or tiny kegs instead of goods). One word per
+        // bay: K = a keg standing, L = a keg lying with its lid to the front, C = a small crate, S = two crates on each other,
+        // '.' = an empty place.
+        private static void ShelfDecoration(List<Placed> done, List<Bounds>[] longShelf, List<Bounds>[] shortShelf, Kind keg, Kind box, ref int n, ref string missing)
+        {
+            string[][] longWords = { new[] { "SK", "KK", "KS" }, new[] { "LL", "SK", "C." }, new[] { "KC", ".L", "SK" }, new[] { "C.", "KK", "LC" } };
+            string[][] shortWords = { new[] { "KS", "SK" }, new[] { "CL", "KK" }, new[] { "LL", ".S" }, new[] { "K.", "CK" } };
+            int seed = 0;
+            for (int l = 0; l < longShelf.Length; l++)
+            {
+                for (int b = 0; b < longShelf[l].Count; b++) FillBay(done, longShelf[l][b], longWords[l][b], keg, box, ref seed, ref n, ref missing);
+                for (int b = 0; b < shortShelf[l].Count; b++) FillBay(done, shortShelf[l][b], shortWords[l][b], keg, box, ref seed, ref n, ref missing);
+            }
+        }
+
+        private static void FillBay(List<Placed> done, Bounds bay, string word, Kind keg, Kind box, ref int seed, ref int n, ref string missing)
+        {
+            for (int i = 0; i < word.Length; i++)
+            {
+                char c = word[i];
+                if (c == '.') continue;
+                seed++;
+                float x = bay.min.x + bay.size.x * (i + 0.5f) / word.Length, z = bay.center.z + 0.01f;
+                var at = new Vector3(x, bay.min.y, z);
+                if (c == 'K') PutItem(done, keg, Quaternion.Euler(0f, 90f * (seed % 4), 0f), at, false, true, "shelf", ref n, ref missing, "salt barrel");
+                else if (c == 'L') PutItem(done, keg, Quaternion.Euler(90f, 0f, 0f), at, false, true, "shelf", ref n, ref missing, "salt barrel");
+                else
+                {
+                    float turn = (seed * 5 % 7 - 3) * 1.2f;   // -3.6 .. 3.6 degrees: not lined up like soldiers
+                    Bounds low = PutItem(done, box, Quaternion.Euler(0f, turn, 0f), at, false, true, "shelf", ref n, ref missing, "coffee box");
+                    if (c == 'S' && box != null)
+                        PutItem(done, box, Quaternion.Euler(0f, 180f - turn, 0f), new Vector3(x, low.max.y, z), false, true, "shelf", ref n, ref missing, "coffee box");
+                }
+            }
+        }
+
+        // The customers' side (user: more crowded). Free: the way from the front door to the counter (x about 2.8..5.4), the
+        // doors, the hearth, the stove's place, and the way round the counter's east end (nothing south of z -0.85 there).
+        private static void CustomerSide(List<Placed> done, Kind keg, Kind box, ref int n, ref string missing)
+        {
+            Kind barrel = ItemKind("barrel water"), goods = ItemKind("crate generic goods"), hooks = ItemKind("crate of fishing hooks"), fire = ItemKind("crate of firewood"),
+                 basket = ItemKind("basket a"), bucket = ItemKind("bucket"), map = ItemKind("map ocean"), lanM = ItemKind("lantern m"), lanA = ItemKind("lantern a");
+            Quaternion none = Quaternion.identity, turn = Quaternion.Euler(0f, 90f, 0f);
+
+            // west: two flat crates on each other along the partition, kegs on and beside them, a sea map on the wall above
+            Bounds w = AgainstWall(done, hooks, turn, -1, -1.25f, "crate of fishing hooks", ref n, ref missing);
+            Bounds w2 = On(done, fire, turn, w, 0f, 0f, "crate of firewood", ref n, ref missing);
+            On(done, keg, none, w2, 0f, -0.28f, "salt barrel", ref n, ref missing);
+            On(done, box, turn, w2, 0f, 0.25f, "coffee box", ref n, ref missing);
+            AgainstWall(done, keg, none, -1, -0.46f, "salt barrel", ref n, ref missing);
+            if (map != null)
+            {
+                Bounds mb = RotBounds(map, turn);
+                PutItem(done, map, turn, new Vector3(TrX0 + mb.size.x * 0.5f + 0.01f, 1.6f, -1.25f), false, true, "wall", ref n, ref missing, "map ocean");
+            }
+            else missing += (missing.Length > 0 ? ", " : "") + "map ocean";
+
+            // the corner between the fireplace and the front wall, under window 3's sill (1.0)
+            Bounds f = AgainstFront(done, hooks, none, 2.17f, "crate of fishing hooks", ref n, ref missing);
+            On(done, keg, none, f, -0.2f, 0f, "salt barrel", ref n, ref missing);
+            On(done, box, turn, f, 0.27f, 0f, "coffee box", ref n, ref missing);
+            AgainstFront(done, keg, turn, 2.95f, "salt barrel", ref n, ref missing);
+
+            // the front wall east of the door, under window 4's sill: a row of crates, a basket, the big crate in the corner
+            Bounds e = AgainstFront(done, fire, none, 6.15f, "crate of firewood", ref n, ref missing);
+            On(done, bucket, none, e, -0.3f, 0f, "bucket", ref n, ref missing);
+            On(done, box, none, e, 0.2f, 0f, "coffee box", ref n, ref missing);
+            AgainstFront(done, basket, turn, 7.08f, "basket a", ref n, ref missing);
+            Bounds g = AgainstFront(done, goods, none, 8.12f, "crate generic goods", ref n, ref missing);
+            On(done, box, none, g, -0.3f, 0f, "coffee box", ref n, ref missing);
+            On(done, box, none, g, 0.28f, 0.1f, "coffee box", ref n, ref missing);
+
+            // the east wall: kegs between the corner and the stove's place, a barrel and stacked kegs north of it
+            AgainstWall(done, keg, none, +1, 2.95f, "salt barrel", ref n, ref missing);
+            AgainstWall(done, keg, turn, +1, 2.5f, "salt barrel", ref n, ref missing);
+            Bounds b = AgainstWall(done, barrel, none, +1, -0.32f, "barrel water", ref n, ref missing);
+            On(done, keg, none, b, 0.1f, 0f, "salt barrel", ref n, ref missing);
+            Bounds k = AgainstWall(done, keg, none, +1, 0.45f, "salt barrel", ref n, ref missing);
+            On(done, keg, turn, k, 0f, 0f, "salt barrel", ref n, ref missing);
+
+            // the island of goods in the east half
+            Bounds c = PutItem(done, goods, none, new Vector3(6.1f, 0f, 0.1f), true, true, "", ref n, ref missing, "crate generic goods");
+            On(done, keg, none, c, -0.38f, 0.2f, "salt barrel", ref n, ref missing);
+            On(done, keg, turn, c, -0.38f, -0.24f, "salt barrel", ref n, ref missing);
+            Bounds c1 = On(done, box, none, c, 0.28f, 0.1f, "coffee box", ref n, ref missing);
+            On(done, box, none, c1, 0f, 0f, "coffee box", ref n, ref missing);
+            PutItem(done, keg, none, new Vector3(5.75f, 0f, 0.87f), true, true, "", ref n, ref missing, "salt barrel");
+            PutItem(done, keg, turn, new Vector3(6.22f, 0f, 0.87f), true, true, "", ref n, ref missing, "salt barrel");
+
+            // unlit lanterns on ropes from the two trusses' tie beams (their undersides), over head height
+            float tie = (float)(TradeHousePlan.E + BuildingRules.WallT * System.Math.Tan(TradeHousePlan.Pitch * System.Math.PI / 180) - BuildingRules.BeamH);
+            HangLantern(done, lanM, 3.75f, -0.5f, 2.85f, tie, "lantern m", ref n, ref missing);
+            HangLantern(done, lanA, 3.75f, 1.3f, 2.7f, tie, "lantern a", ref n, ref missing);
+            HangLantern(done, lanA, 6.25f, -0.5f, 2.75f, tie, "lantern a", ref n, ref missing);
+            HangLantern(done, lanM, 6.25f, 0.6f, 2.9f, tie, "lantern m", ref n, ref missing);
+            HangLantern(done, lanA, 6.25f, 1.7f, 2.7f, tie, "lantern a", ref n, ref missing);
+            _b.Flush(_root);   // the ropes
+        }
+
+        // on the floor against the partition (side -1) or the east wall (+1), its middle at z
+        private static Bounds AgainstWall(List<Placed> done, Kind k, Quaternion q, int side, float z, string key, ref int n, ref string missing)
+        {
+            float half = k != null ? RotBounds(k, q).size.x * 0.5f + 0.04f : 0f;
+            return PutItem(done, k, q, new Vector3(side < 0 ? TrX0 + half : TrX1 - half, 0f, z), true, true, "", ref n, ref missing, key);
+        }
+
+        // on the floor against the front wall, its middle at x
+        private static Bounds AgainstFront(List<Placed> done, Kind k, Quaternion q, float x, string key, ref int n, ref string missing)
+        {
+            float half = k != null ? RotBounds(k, q).size.z * 0.5f + 0.04f : 0f;
+            return PutItem(done, k, q, new Vector3(x, 0f, TrZ - half), true, true, "", ref n, ref missing, key);
+        }
+
+        // on top of another thing, dx / dz from its middle; left out if that thing is missing
+        private static Bounds On(List<Placed> done, Kind k, Quaternion q, Bounds under, float dx, float dz, string key, ref int n, ref string missing)
+        {
+            if (under.size == Vector3.zero) return under;
+            return PutItem(done, k, q, new Vector3(under.center.x + dx, under.max.y, under.center.z + dz), true, true, "stack", ref n, ref missing, key);
+        }
+
+        private static void HangLantern(List<Placed> done, Kind k, float x, float z, float top, float beam, string key, ref int n, ref string missing)
+        {
+            if (k == null) { if (!missing.Contains(key)) missing += (missing.Length > 0 ? ", " : "") + key; return; }
+            if (PropAt(k, Quaternion.identity, new Vector3(x, top, z), true, false)) n++;
+            Vector3 s = k.b.size;
+            done.Add(new Placed { name = key, b = new Bounds(new Vector3(x, top - s.y * 0.5f, z), s), inside = true, on = "beam" });
+            Box(_mTimber, new Vector3(x, (top + beam) * 0.5f, z), new Vector3(0.015f, beam - top + 0.02f, 0.015f), false, 1f);
+        }
+
+        // ------------------------------------------------------------ the goods for sale on the counter
+        // Tea on the west end (the three kinds, two each, in two rows), coffee on the east end; the ledger and the scrolls lie
+        // between (LedgerX0..LedgerX1). Same shop parts as the inn's bar and the market hall; the area = the whole room.
+        private static readonly List<ShopItemSpawner> _trSale = new List<ShopItemSpawner>();
+        private const float LedgerX0 = 3.6f, LedgerX1 = 6.0f;
+
+        private static string TradeShop(List<Placed> done, ref string missing)
+        {
+            try
+            {
+                _trSale.Clear();
+                string notes = "";
+                string[] tea = { "tea box white", "tea box black", "tea box green" };
+                SaleRows(done, tea, 2, CtX0 - 0.03f, LedgerX0, ref missing, ref notes);
+                SaleRows(done, new[] { "coffee box", "coffee box" }, 1, LedgerX1, CtX1 + 0.03f, ref missing, ref notes);
+                if (_trSale.Count == 0) return "; shop: nothing for sale" + notes;
+                var area = new Bounds(); area.SetMinMax(new Vector3(TrX0, 0f, -TrZ), new Vector3(TrX1, 2.4f, TrZ));
+                var keeper = new Bounds(); keeper.SetMinMax(new Vector3(CtX0, 0.9f, ShFront + 0.05f), new Vector3(CtX1, 2f, CtZ - CtD * 0.5f));
+                ShopCounter("trading house", "Trading house shop", area, keeper, _trSale);
+                return "; shop: " + _trSale.Count + " items for sale" + notes;
+            }
+            catch (System.Exception e)
+            {
+                Plugin.Note("ERROR: the trading house shop was not created: " + e);
+                return "; shop: FAILED (" + e.Message + ")";
+            }
+        }
+
+        // the keys side by side between x0 and x1, in 'rows' rows from the customers' edge to the trader's; what does not fit is noted
+        private static void SaleRows(List<Placed> done, string[] keys, int rows, float x0, float x1, ref string missing, ref string notes)
+        {
+            const float Gap = 0.02f, Depth = CtD + 0.12f;
+            float cell = (x1 - x0) / keys.Length, zc = CtZ + 0.04f;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                Kind k = ItemKind(keys[i]);
+                if (k == null) { if (!missing.Contains(keys[i])) missing += (missing.Length > 0 ? ", " : "") + keys[i]; continue; }
+                Quaternion q = Quaternion.identity;
+                Bounds rb = RotBounds(k, q);
+                int fit = Mathf.Min(rows, Mathf.FloorToInt((Depth + Gap) / (rb.size.z + Gap)));
+                if (rb.size.x > cell || fit < 1) { notes += " (" + keys[i] + " does not fit: " + rb.size.ToString("F2") + ")"; continue; }
+                if (fit < rows) notes += " (" + keys[i] + ": only " + fit + " row)";
+                if (!SafeToSell(k)) { notes += " (" + keys[i] + " cannot be sold)"; continue; }
+                float step = rb.size.z + Gap;
+                for (int r = 0; r < fit; r++)
+                {
+                    var mid = new Vector3(x0 + cell * (i + 0.5f), CtTop + rb.size.y * 0.5f, zc + ((fit - 1) * 0.5f - r) * step);
+                    _trSale.Add(SaleSlot(k, keys[i], mid - rb.center, q));
+                    done.Add(new Placed { name = keys[i] + " (for sale)", b = new Bounds(mid, rb.size), inside = true, on = "counter" });
+                }
+            }
         }
 
         // Fills every bay of one shelf row with the kinds in turn: each stands upright, its long side along the shelf (turned
@@ -264,7 +435,7 @@ namespace LampOilIsland
                 Bounds sb = RotBounds(salt, none);
                 PutItem(done, salt, none, new Vector3(-0.98f, 0f, zb + sb.size.z * 0.5f + 0.05f), true, true, "", ref n, ref missing, "salt barrel");
                 Bounds s1 = PutItem(done, salt, none, new Vector3(1.1f, 0f, zb + sb.size.z * 0.5f + 0.05f), true, true, "", ref n, ref missing, "salt barrel");
-                PutItem(done, salt, Quaternion.Euler(0f, 40f, 0f), new Vector3(1.1f, s1.max.y, s1.center.z), false, true, "salt barrel", ref n, ref missing, "salt barrel");
+                PutItem(done, salt, turn, new Vector3(1.1f, s1.max.y, s1.center.z), false, true, "salt barrel", ref n, ref missing, "salt barrel");
                 // front wall: one in the gap between window 1 (frame to -7.17) and the barn door's west leaf (from -6.75),
                 // one between the east leaf (to -1.75) and window 2 (frame from -1.08)
                 PutItem(done, salt, none, new Vector3(-6.96f, 0f, zf - sb.size.z * 0.5f - 0.05f), true, true, "", ref n, ref missing, "salt barrel");

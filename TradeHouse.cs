@@ -660,6 +660,7 @@ namespace LampOilIsland
         private sealed class Kind
         {
             public GameObject src; public Bounds b; public string name;
+            public bool plain;   // PropAt leaves the paper label ("box_label" material) off
         }
 
         private static string PlaceProps()

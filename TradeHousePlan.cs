@@ -21,6 +21,7 @@ namespace LampOilIsland
         public const double PartX = 1.5;                       // the partition's axis: trading room east of it
         public const double PorchD = 2.5, PorchWallY = 3.25, PorchPitch = 15, PorchOver = 0.25;
         public const double WinY0 = 1.0, WinY1 = 2.25, DoorY1 = 2.25, BarnY1 = 2.75;
+        public const double CounterZ = -2.35;                  // the shop counter's middle line (TradeHouse.TradeProps.cs)
         public const double IceY = 1.15;
         public const double FireZ = 2.5, FireW = 1.5, FireD = 0.6, FireH = 1.2;   // the fireplace (user's F9 at house z 2.4)                       // the dock's ice in front: the ground is never lower
 
@@ -101,12 +102,12 @@ namespace LampOilIsland
             }
             if (lamps)
             {
-                // inside: two over the shop counter (z -1.2, the trade ledger lies on it), one in the warehouse's middle;
+                // inside: two over the shop counter (CounterZ, the trade ledger lies on it), one in the warehouse's middle;
                 // outside: a wall lamp beside the front door and one beside the barn door, under the porch roof
                 // (bracket at 2.75: clear of the porch ledger's underside at 3.05 by more than the GAP band)
                 double tie = E + t * roof.K - R.BeamH;
-                K.HangingLamp(m, "counter lamp west", new V3(3.75, tie, -1.2), 6);
-                K.HangingLamp(m, "counter lamp east", new V3(6.25, tie, -1.2), 6);
+                K.HangingLamp(m, "counter lamp west", new V3(3.75, tie, CounterZ), 6);
+                K.HangingLamp(m, "counter lamp east", new V3(6.25, tie, CounterZ), 6);
                 K.HangingLamp(m, "warehouse lamp", new V3(-3.75, tie, 0.5), 8);
                 double py = PorchWallY - R.BeamH - 0.3;
                 K.WallLamp(m, "door lamp", new V3(5.75, py, Wd / 2), V3.Z, 6);

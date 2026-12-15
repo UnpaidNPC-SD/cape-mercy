@@ -26,17 +26,20 @@
   kitchen / stove end, open front + chopping block facing the house (inn: behind the kitchen by its back door, house-local
   (7.5, -7.6); trading house: behind the trading room (6.5, -7.6); fish house: behind the tryworks by the back door (8.5, -7.6)).
   Ground there varies <= 0.3 m (map probe).
-- TRADING ROOM FITTINGS (user: "take the ledger out, the Economy thread places it; a bigger table with room behind it for the
-  NPC, and shop shelves"; TradeHouse.TradeProps.cs, called after BuildModel in TradeHouse.Build; [TradeHouse] Props true,
+- TRADING ROOM FITTINGS (TradeHouse.TradeProps.cs, called after BuildModel in TradeHouse.Build; [TradeHouse] Props true,
   independent of [Buildings] Furniture). House frame of TradeHousePlan: trading room x 1.6..8.8, z -4.3..4.3. Code-built shop
-  counter x 2.0..7.6, z -1.2 (depth 0.65, top 1.0, panelled front to the customers, shelf on the trader's side, collider),
-  its TOP KEPT FREE for the ledger; a 1.2 m passage at its east end; 2.3 m free floor behind it for the trader. For the
-  Economy thread: TradeHouse.CounterTopLocal (middle of the counter top) and TraderLocal (where the NPC stands), house frame
-  -> TradeHouse.ToIsland. Two tall shop shelves (2.32 m, 4 boards) on the back wall either side of its window (x 1.7..5.05,
-  6.45..8.7), filled with game props (tobacco crates, coffee boxes, candle crates, lamp oil bottles, bottles; lanterns e, lantern m,
-  candles); crate generic goods + coffee box + tobacco in the front corner by the partition. Kept free: front door's way in,
-  partition door, the passage, the trader's floor, the stove's place (8.0, 1.5). CheckTradeFittings -> the report's trading
-  house line "fittings check". Not seen in the game yet.
+  counter x 2.0..7.6, z TradeHousePlan.CounterZ = -2.35 (the two counter lamps use it too; depth 0.65, top 1.0), 1.1 m free
+  floor behind it, a 1.2 m passage at its east end. CounterTopLocal / TraderLocal (house frame) -> TradeHouse.ToIsland: the
+  ledger + scrolls follow the counter by themselves and need its middle free (LedgerX0..X1 = 3.6..6.0).
+  - FOR SALE on the counter (TradeShop, parts of InnShop.cs, log label "Trading house shop", area = the whole room): tea box
+    white / black / green, 2 each, on the west end; 2 coffee boxes on the east end. What does not fit is in the report line.
+  - Shelves behind the counter (x 1.7..5.05, 6.45..8.7): decoration only (user: unmarked crates or tiny kegs, not goods):
+    salt barrel kegs + coffee box crates with Kind.plain (PropAt drops the "box_label" material). ShelfDecoration: one word
+    per bay (K keg, L lying keg, C crate, S two crates, . empty).
+  - CustomerSide (user: more crowded): stacks along the partition (sea map above), fireplace corner, front wall east of the
+    door, east wall, an island of goods at (6.1, 0.1), unlit lanterns on ropes from the trusses. keepFree boxes: doors, hearth,
+    stove's place, passage round the counter's east end (nothing south of z -0.85 there), trader's floor.
+  Not seen in the game yet: buying, label-free crates, which way the map faces.
   Round 2 (user's screenshots: items reached into the shelves' dividers/boards; "a fireplace at F9 right of the door";
   "furnish the warehouse too"): shelves 0.5 m deep, FillRow fills BAY BY BAY (between the dividers, board top .. next board),
   spread evenly; CheckRoomFittings: every item "on shelf" must lie inside one bay (else "reaches out of its bay").

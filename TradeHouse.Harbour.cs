@@ -334,6 +334,18 @@ namespace LampOilIsland
             return s;
         }
 
+        // The materials without the crates' / kegs' paper label. A label at the end is cut off (a submesh without a material is
+        // not drawn); one in the middle gets the part's other material, so the later submeshes keep theirs.
+        private static Material[] WithoutLabel(Material[] mats)
+        {
+            var keep = new List<Material>(mats);
+            Predicate<Material> isLabel = m => m != null && m.name.ToLowerInvariant().Contains("label");
+            while (keep.Count > 0 && isLabel(keep[keep.Count - 1])) keep.RemoveAt(keep.Count - 1);
+            Material paint = keep.Find(m => m != null && !isLabel(m));
+            for (int i = 0; i < keep.Count; i++) if (isLabel(keep[i])) keep[i] = paint;
+            return keep.ToArray();
+        }
+
         // a copy of the item's look with any rotation; "top" = the target is where its top goes (hanging), else its bottom
         private static bool PropAt(Kind k, Quaternion rot, Vector3 target, bool top, bool solid)
         {
@@ -354,6 +366,8 @@ namespace LampOilIsland
                 Matrix4x4 inv = k.src.transform.worldToLocalMatrix;
                 foreach (MeshRenderer r in Looks(k.src))
                 {
+                    Material[] mats = k.plain ? WithoutLabel(r.sharedMaterials) : r.sharedMaterials;
+                    if (mats.Length == 0) continue;   // this part is only the label
                     Matrix4x4 m = inv * r.transform.localToWorldMatrix;
                     var part = new GameObject(r.name);
                     part.transform.SetParent(go.transform, false);
@@ -362,7 +376,7 @@ namespace LampOilIsland
                     part.transform.localScale = m.lossyScale;
                     part.AddComponent<MeshFilter>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh;
                     var mr = part.AddComponent<MeshRenderer>();
-                    mr.sharedMaterials = r.sharedMaterials;
+                    mr.sharedMaterials = mats;
                 }
                 if (solid)
                 {
