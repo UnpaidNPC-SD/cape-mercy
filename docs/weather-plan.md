@@ -325,3 +325,6 @@ Order: A (one test by the user), then B-E together. FPS was 60 in the test; must
 - v3: inside-out sphere, Sprites/Default (exact alpha), queue 2950, coloured right after the final fog colour; the two cloud systems
   fade by property block (renderer off at full); scattering x0.1; lighthouse / beacon glare, beam, lamp and window glows fade (GlowLeft).
 - First full whiteout logs "Whiteout veil: queue ..." with every huge transparent renderer: read this first if the sky still shows.
+- BUG fixed: the first whiteout threw the player ~1700 m up and they fell under the island. Cause: CreatePrimitive(Sphere) = solid
+  collider, Destroy() works only at the end of the frame, scale 3000 in the same frame. Rule: no CreatePrimitive for big or player-sized
+  helper meshes; build a MeshFilter + MeshRenderer. A height jump in the first 5 s of a whiteout is logged ("ERROR whiteout: ...").

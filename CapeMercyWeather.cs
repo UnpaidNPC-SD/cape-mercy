@@ -235,7 +235,8 @@ namespace LampOilIsland
                 FadeClouds(show ? Mathf.SmoothStep(0f, 1f, WhiteK) : 0f);
                 if (!show) { if (_veil != null && _veil.activeSelf) _veil.SetActive(false); return; }
                 if (_veil == null && !BuildVeil()) return;
-                if (!_veil.activeSelf) _veil.SetActive(true);
+                if (!_veil.activeSelf) { _veil.SetActive(true); _watchUntil = Time.unscaledTime + 5f; _lastY = float.NaN; }
+                WatchPlayer(cam);
                 _veil.transform.position = cam.transform.position;
                 _veil.transform.localScale = Vector3.one * (Mathf.Min(cam.farClipPlane * 0.7f, 1500f) * 2f);
                 if (WhiteK >= 1f && !_skyLogged) { _skyLogged = true; CheckSky(); }
@@ -253,22 +254,57 @@ namespace LampOilIsland
             Shader sh = Shader.Find("Sprites/Default");             // unlit, no fog, two-sided, alpha exactly as given
             if (sh == null) { _veilFailed = true; Plugin.NoteOnce("ERROR whiteout veil: shader Sprites/Default not found"); return false; }
             _veilMat = new Material(sh) { name = "cape mercy whiteout veil", renderQueue = 2950, color = Color.clear };
-            _veil = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            _veil.name = "cape mercy whiteout veil";
-            UnityEngine.Object.Destroy(_veil.GetComponent<Collider>());
+            // NEVER CreatePrimitive here: it brings a solid SphereCollider, and Destroy() removes it only at the end of the frame. With
+            // the player in the middle of a 1500 m sphere the physics threw them ~1700 m up, and they fell through the island.
+            _veil = new GameObject("cape mercy whiteout veil");
             UnityEngine.Object.DontDestroyOnLoad(_veil);
-            Mesh m = _veil.GetComponent<MeshFilter>().mesh;         // own copy: turned inside out, white vertices
-            int[] tri = m.triangles;
-            for (int i = 0; i < tri.Length; i += 3) { int t = tri[i]; tri[i] = tri[i + 1]; tri[i + 1] = t; }
-            m.triangles = tri;
-            var col = new Color[m.vertexCount];
-            for (int i = 0; i < col.Length; i++) col[i] = Color.white;
-            m.colors = col;
-            var mr = _veil.GetComponent<MeshRenderer>();
+            _veil.AddComponent<MeshFilter>().sharedMesh = InwardSphere();
+            var mr = _veil.AddComponent<MeshRenderer>();
             mr.sharedMaterial = _veilMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
-            Plugin.Note("Whiteout veil: built (shader " + sh.name + ")");
+            _veil.SetActive(false);                                 // VeilTick switches it on
+            Plugin.Note("Whiteout veil: built (shader " + sh.name + "), collider: " + (_veil.GetComponent<Collider>() != null ? "ERROR yes" : "none"));
             return true;
+        }
+
+        // Unit-diameter sphere seen from the inside (like Unity's own, scale = diameter), white vertices, no collider.
+        private static Mesh InwardSphere()
+        {
+            const int Seg = 24, Rings = 16;
+            var v = new Vector3[(Seg + 1) * (Rings + 1)];
+            var col = new Color[v.Length];
+            var tri = new int[Seg * Rings * 6];
+            for (int r = 0, n = 0; r <= Rings; r++)
+                for (int i = 0; i <= Seg; i++, n++)
+                {
+                    float a = Mathf.PI * r / Rings, b = 2f * Mathf.PI * i / Seg;
+                    v[n] = new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b)) * 0.5f;
+                    col[n] = Color.white;
+                }
+            for (int r = 0, n = 0; r < Rings; r++)
+                for (int i = 0; i < Seg; i++)
+                {
+                    int p = r * (Seg + 1) + i, q = p + Seg + 1;
+                    tri[n++] = p; tri[n++] = q; tri[n++] = p + 1;   // the shader is two-sided, the winding does not matter
+                    tri[n++] = p + 1; tri[n++] = q; tri[n++] = q + 1;
+                }
+            var m = new Mesh { name = "cape mercy whiteout veil" };
+            m.vertices = v; m.colors = col; m.triangles = tri;
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // Safety check: for 5 s after a whiteout starts, a sudden change of the player's height goes to the log (once per whiteout).
+        private static float _watchUntil, _lastY = float.NaN;
+        private static void WatchPlayer(Camera cam)
+        {
+            float y = cam.transform.position.y;                     // the floating origin shifts only x and z
+            if (Time.unscaledTime < _watchUntil && !float.IsNaN(_lastY) && Mathf.Abs(y - _lastY) > 15f)
+            {
+                _watchUntil = 0f;
+                Plugin.Note("ERROR whiteout: the player's height jumped from " + _lastY.ToString("0.0", CultureInfo.InvariantCulture) + " to " + y.ToString("0.0", CultureInfo.InvariantCulture) + " m in one frame");
+            }
+            _lastY = y;
         }
 
         /// <summary>Right after the final fog colour of this frame is known: sky = exactly the colour of the fogged land.</summary>
