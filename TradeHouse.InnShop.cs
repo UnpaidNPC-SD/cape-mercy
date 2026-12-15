@@ -35,7 +35,7 @@ namespace LampOilIsland
             }
         }
 
-        internal sealed class InnKeeperMarker : MonoBehaviour { }
+        internal sealed class InnKeeperMarker : MonoBehaviour { internal string label; }
 
         // the spawners of the bar's goods (InnShopLink registers their items with the shop area, see below)
         private static readonly List<ShopItemSpawner> _innSpawners = new List<ShopItemSpawner>();
@@ -55,46 +55,13 @@ namespace LampOilIsland
                 {
                     Kind k = InKind(g.Key);
                     if (k == null) { missing += (missing.Length > 0 ? ", " : "") + g.Key; continue; }
-                    var sp = new GameObject("shop slot " + g.Key);
-                    sp.SetActive(false);
-                    sp.transform.SetParent(_root, false);
-                    sp.transform.localPosition = g.Value + new Vector3(0f, SpawnDrop + ItemLift(g.Key), 0f);
-                    sp.transform.localRotation = Quaternion.identity;
-                    sp.AddComponent<MeshFilter>();
-                    sp.AddComponent<MeshRenderer>().enabled = false;   // the spawner's Start wants a Renderer (it switches it off)
-                    var spawner = sp.AddComponent<ShopItemSpawner>();
-                    spawner.itemPrefab = k.src;
-                    spawner.availableAtNight = true;
-                    spawner.priceMult = 1f;
-                    sp.SetActive(true);
-                    _innSpawners.Add(spawner);
+                    _innSpawners.Add(SaleSlot(k, g.Key, g.Value + new Vector3(0f, SpawnDrop + ItemLift(g.Key), 0f), Quaternion.identity));
                     n++;
                 }
 
-                var area = new GameObject("inn shop area");
-                area.transform.SetParent(_root, false);
-                area.layer = 2;
-                var ab = area.AddComponent<BoxCollider>();
-                ab.isTrigger = true;
-                ab.center = new Vector3((ShopAreaX0 + ShopAreaX1) * 0.5f, (ShopAreaY0 + ShopAreaY1) * 0.5f, (ShopAreaZ0 + ShopAreaZ1) * 0.5f);
-                ab.size = new Vector3(ShopAreaX1 - ShopAreaX0, ShopAreaY1 - ShopAreaY0, ShopAreaZ1 - ShopAreaZ0);
-                area.AddComponent<Rigidbody>().isKinematic = true;   // ShopArea.Awake wants it
-                var shopArea = area.AddComponent<ShopArea>();
-                // null on a component added by code: without it AddToShop throws and no item ever gets its shopArea
-                if (shopArea.itemsForSale == null) shopArea.itemsForSale = new List<ShipItem>();
-                shopArea.openAtNight = true;                          // no keeper figure to hide at night
-
-                var keeper = new GameObject("inn keeper");
-                keeper.transform.SetParent(_root, false);
-                keeper.layer = 2;
-                keeper.AddComponent<InnKeeperMarker>();
-                var kb = keeper.AddComponent<BoxCollider>();
-                kb.isTrigger = true;
-                kb.center = new Vector3((KeeperX0 + KeeperX1) * 0.5f, (ShopAreaY0 + ShopAreaY1) * 0.5f, (KeeperZ0 + KeeperZ1) * 0.5f);
-                kb.size = new Vector3(KeeperX1 - KeeperX0, ShopAreaY1 - ShopAreaY0, KeeperZ1 - KeeperZ0);
-                var krb = keeper.AddComponent<Rigidbody>();
-                krb.isKinematic = true; krb.useGravity = false;
-                keeper.AddComponent<InnShopLink>().area = shopArea;
+                var ab = new Bounds(); ab.SetMinMax(new Vector3(ShopAreaX0, ShopAreaY0, ShopAreaZ0), new Vector3(ShopAreaX1, ShopAreaY1, ShopAreaZ1));
+                var kb = new Bounds(); kb.SetMinMax(new Vector3(KeeperX0, ShopAreaY0, KeeperZ0), new Vector3(KeeperX1, ShopAreaY1, KeeperZ1));
+                ShopCounter("inn", "Inn shop", ab, kb, _innSpawners);
 
                 return "; shop: " + n + " goods on the bar boards" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
             }
@@ -105,10 +72,61 @@ namespace LampOilIsland
             }
         }
 
+        // ---- shared by the inn's bar and the market hall
+
+        // one sale slot at pos / rot (house frame). The game keeps an UNSOLD item kinematic (ItemRigidbody.FixedUpdate), so it stays
+        // exactly where and how the slot is turned: it may hang or lie tilted; it gets its physics when it is bought.
+        private static ShopItemSpawner SaleSlot(Kind k, string key, Vector3 pos, Quaternion rot)
+        {
+            var sp = new GameObject("shop slot " + key);
+            sp.SetActive(false);
+            sp.transform.SetParent(_root, false);
+            sp.transform.localPosition = pos;
+            sp.transform.localRotation = rot;
+            sp.AddComponent<MeshFilter>();
+            sp.AddComponent<MeshRenderer>().enabled = false;   // the spawner's Start wants a Renderer (it switches it off)
+            var spawner = sp.AddComponent<ShopItemSpawner>();
+            spawner.itemPrefab = k.src;
+            spawner.availableAtNight = true;
+            spawner.priceMult = 1f;
+            sp.SetActive(true);
+            return spawner;
+        }
+
+        // the shop area (unsold items carried out of it fly back) and the keeper's trigger, both in the house frame
+        private static void ShopCounter(string name, string label, Bounds areaBox, Bounds keeperBox, List<ShopItemSpawner> spawners)
+        {
+            var area = new GameObject(name + " shop area");
+            area.transform.SetParent(_root, false);
+            area.layer = 2;
+            var ab = area.AddComponent<BoxCollider>();
+            ab.isTrigger = true;
+            ab.center = areaBox.center; ab.size = areaBox.size;
+            area.AddComponent<Rigidbody>().isKinematic = true;   // ShopArea.Awake wants it
+            var shopArea = area.AddComponent<ShopArea>();
+            // null on a component added by code: without it AddToShop throws and no item ever gets its shopArea
+            if (shopArea.itemsForSale == null) shopArea.itemsForSale = new List<ShipItem>();
+            shopArea.openAtNight = true;                          // no keeper figure to hide at night
+
+            var keeper = new GameObject(name + " keeper");
+            keeper.transform.SetParent(_root, false);
+            keeper.layer = 2;
+            keeper.AddComponent<InnKeeperMarker>().label = label;
+            var kb = keeper.AddComponent<BoxCollider>();
+            kb.isTrigger = true;
+            kb.center = keeperBox.center; kb.size = keeperBox.size;
+            var krb = keeper.AddComponent<Rigidbody>();
+            krb.isKinematic = true; krb.useGravity = false;
+            var link = keeper.AddComponent<InnShopLink>();
+            link.area = shopArea; link.spawners = spawners; link.label = label;
+        }
+
         // waits until the Cape Mercy port and a game region exist, then makes the Shopkeeper and wires it to the shop area
         internal sealed class InnShopLink : MonoBehaviour
         {
             internal ShopArea area;
+            internal List<ShopItemSpawner> spawners;
+            internal string label;
             private float _next;
             private bool _linked, _loggedReg;
 
@@ -120,13 +138,13 @@ namespace LampOilIsland
                 FieldInfo shopAreaField = AccessTools.Field(typeof(ShipItem), "shopArea");
                 FieldInfo itemField = AccessTools.Field(typeof(ShopItemSpawner), "item");
                 if (shopAreaField == null || itemField == null) return;
-                foreach (ShopItemSpawner sp in _innSpawners)
+                foreach (ShopItemSpawner sp in spawners)
                 {
                     if (sp == null) continue;
                     var it = itemField.GetValue(sp) as ShipItem;
                     if (it == null || it.sold || shopAreaField.GetValue(it) != null) continue;
                     it.AddToShop(area);
-                    if (!_loggedReg) { _loggedReg = true; Plugin.Note("Inn shop: registered '" + it.name + "' with the shop area by code (the trigger had not)."); }
+                    if (!_loggedReg) { _loggedReg = true; Plugin.Note(label + ": registered '" + it.name + "' with the shop area by code (the trigger had not)."); }
                 }
             }
 
@@ -147,22 +165,23 @@ namespace LampOilIsland
                 AccessTools.Field(typeof(Shopkeeper), "homePos").SetValue(sk, transform);
                 AccessTools.Field(typeof(Shopkeeper), "shop").SetValue(sk, area);
                 AccessTools.Field(typeof(ShopArea), "keeper").SetValue(area, sk);
-                Plugin.Note("Inn shop linked: the Shopkeeper uses the Cape Mercy economy and the region " + region.name + ".");
+                Plugin.Note(label + " linked: the Shopkeeper uses the Cape Mercy economy and the region " + region.name + ".");
                 _linked = true;   // stays alive: RegisterItems keeps the shop's items registered
             }
         }
     }
 
-    // log every purchase attempt at the inn bar (so the next test shows in the log whether the click arrived and what happened)
+    // log every purchase attempt at the inn bar and in the market hall (so the next test shows in the log whether the click arrived and what happened)
     [HarmonyPatch(typeof(Shopkeeper), "TryToSellItem")]
     internal static class InnBuyLogPatch
     {
         static void Prefix(Shopkeeper __instance, object[] __args)
         {
-            if (__instance != null && __instance.GetComponent<TradeHouse.InnKeeperMarker>() != null)
+            var mark = __instance != null ? __instance.GetComponent<TradeHouse.InnKeeperMarker>() : null;
+            if (mark != null)
             {
                 var it = __args != null && __args.Length > 0 ? __args[0] as ShipItem : null;
-                Plugin.Note("Inn shop: buy attempt for '" + (it != null ? it.name : "?") + "'.");
+                Plugin.Note(mark.label + ": buy attempt for '" + (it != null ? it.name : "?") + "'.");
             }
         }
     }

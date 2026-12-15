@@ -9,10 +9,11 @@ namespace LampOilIsland
     // inner faces x = +-8.8, the stalls' low partitions at x -3 and +3 (faces +-0.1), counter line z -1.55..-0.9 (pushed back to the partitions' front end).
     // Three stalls, each with a long counter (top 1.0 m, the top kept mostly free for the trade), a 1 m gap at its OUTER end
     // for the NPC seller to walk through, 3.4 m of seller floor behind the counter and shelves / racks on the back wall:
-    //   0  FISH MARKET (west):     two ice trays on the counter: crowded red king crabs (KingCrabModel, decoration) and crowded fish
-    //                              (the goods to buy later, MarketFishSlotsLocal), a
-    //                              gutting table at the back wall with a rail of hanging fish over it, salt barrels, a basket of
-    //                              fish, crates of salmon + eel in the corner
+    //   0  FISH MARKET (west):     two ice trays on the counter: crowded red king crabs (KingCrabModel, decoration) and nine fish; a
+    //                              gutting table at the back wall, salt barrels, a basket of
+    //                              fish, crates of salmon + eel in the corner. Against the front wall opposite (user's F9): crates
+    //                              of north fish and trout and a table with salt barrels. The fish on the tray, these
+    //                              crates and the table's salt barrels are REAL items for sale (Sell / MarketShop, InnShop.cs).
     //   1  TOOLS & GEAR (middle):  hammer, axe, oakum, hooks, a rope coil and a lantern on the counter; two shelves of lanterns,
     //                              candles, oakum and buckets; three oars leaning between them; an iron crate, a gear basket
     //   2  FIREWOOD & OIL (east):  lamp oil bottles in rows on the counter, a shelf of oil / candles, a lamp oil barrel, stacks of
@@ -89,10 +90,13 @@ namespace LampOilIsland
             _mkDone = new List<Placed>(); _mkBays = new List<Bounds>(); _mkKinds = new Dictionary<string, Kind>();
             _mkN = 0; _mkCrabs = 0; _mkMissing = "";
 
+            _mkSale.Clear();
             FishStall();
+            FishAisle();
             ToolStall();
             OilStall();
             _b.Flush(_root);
+            string shop = MarketShop();
 
             // the seller gaps (z -2.3..-0.1), and the strip behind each counter where the seller works
             var keepFree = new List<KeyValuePair<string, Bounds>>();
@@ -101,12 +105,12 @@ namespace LampOilIsland
             for (int s = 0; s < 3; s++)
             {
                 keepFree.Add(new KeyValuePair<string, Bounds>("the " + names[s] + " seller's way in",
-                    new Bounds(new Vector3((gx0[s] + gx1[s]) * 0.5f, 1f, -1.2f), new Vector3(gx1[s] - gx0[s], 2f, 2.2f))));
+                    new Bounds(new Vector3((gx0[s] + gx1[s]) * 0.5f, 1f, -1.2f), new Vector3(gx1[s] - gx0[s] - 0.1f, 2f, 2.2f))));
                 keepFree.Add(new KeyValuePair<string, Bounds>("the seller's floor behind the " + names[s] + " counter",
-                    new Bounds(new Vector3((MkC0[s] + MkC1[s]) * 0.5f, 1f, -1.45f), new Vector3(MkC1[s] - MkC0[s] - 0.1f, 2f, 1.0f))));
+                    new Bounds(new Vector3((MkC0[s] + MkC1[s]) * 0.5f, 1f, MkCz - MkCD * 0.5f - 0.35f), new Vector3(MkC1[s] - MkC0[s] - 0.1f, 2f, 0.6f))));
             }
             string missing = _mkMissing.Length > 0 ? "; NOT FOUND: " + _mkMissing : "";
-            return "; fittings: 3 stall counters (sellers' gaps at the outer ends), 3 shelves, " + _mkN + " game props, " + _mkCrabs + " king crab(s)" + missing
+            return "; fittings: 3 stall counters (sellers' gaps at the outer ends), 3 shelves, " + _mkN + " game props, " + _mkCrabs + " king crab(s)" + shop + missing
                    + "; fittings check: " + CheckRoomFittings(_mkDone, -MkInX, MkInX, MkInZ, keepFree.ToArray(), _mkBays);
         }
 
@@ -179,12 +183,13 @@ namespace LampOilIsland
             Quaternion none = Quaternion.identity, turn = Quaternion.Euler(0f, 90f, 0f);
             MarketCounter(MkC0[0], MkC1[0], "fish counter");
 
-            // ---- two ice trays on the counter: crabs (west, decoration only) and fish (east, the goods to buy later)
+            // ---- two ice trays on the counter: crabs (west, decoration only) and fish (east, for sale)
             List<Kind> fish = DryFish();
+            Kind north = MkKind(NorthKey), trout = MkKind(TroutKey);
             IceTray(CrabTrayX, TrayL, "crab ice tray");
             IceTray(FishTrayX, TrayL, "fish ice tray");
             CrowdCrabs();
-            CrowdFish(fish);
+            LayTrayFish(north, trout);
 
             // ---- the gutting table along the back wall (x -7.5..-4.3), fish and knives on it
             const float TX = -5.9f, TL = 3.2f, TW = 0.6f, TH = 0.86f, TZ = -4.45f;
@@ -196,10 +201,10 @@ namespace LampOilIsland
             Box(_mTimber, new Vector3(TX, TH + 0.03f, TZ - TW * 0.5f + 0.02f), new Vector3(TL, 0.06f, 0.04f), false, 1f);                  // lip on the wall side
             Solid(Matrix4x4.identity, new Vector3(TX, TH * 0.5f, TZ), new Vector3(TL, TH, TW));
             _mkDone.Add(new Placed { name = "gutting table", b = new Bounds(new Vector3(TX, TH * 0.5f, TZ), new Vector3(TL, TH, TW)), inside = true, on = "" });
-            for (int i = 0; i < 3 && fish.Count > 0; i++)
+            for (int i = 0; i < 3; i++)          // decoration: north fish, trout, north fish in one line
             {
-                Kind f = fish[(i + 1) % fish.Count];
-                PutItem(_mkDone, f, Quaternion.Euler(0f, 6f - i * 9f, 0f) * LayFlat(f.b), new Vector3(-6.9f + i * 0.85f, TH, TZ + 0.04f), false, true, "table", ref _mkN, ref _mkMissing, "fish");
+                Kind f = i == 1 ? trout : north;
+                if (f != null) PutItem(_mkDone, f, LayFlat(f.b), new Vector3(-6.85f + i * 0.8f, TH, TZ + 0.04f), false, true, "table", ref _mkN, ref _mkMissing, "fish");
             }
             Kind knife = MkKind("slicing knife M");
             if (knife != null)
@@ -209,27 +214,12 @@ namespace LampOilIsland
             }
             else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "slicing knife M";
 
-            // ---- the rail of hanging fish over the table (brackets to the wall), a bucket on the floor by it
-            const float RailY = 2.15f, RailZ = -4.45f;
-            Box(_mTimber, new Vector3(-5.95f, RailY, RailZ), new Vector3(4.3f, 0.06f, 0.06f), false, 1f);
-            float[] brackets = { -7.9f, -5.95f, -4.0f };
-            foreach (float bx in brackets)
-                Box(_mTimber, new Vector3(bx, RailY, (-MkInZ + RailZ) * 0.5f), new Vector3(0.06f, 0.06f, RailZ + MkInZ + 0.03f), false, 1f);
-            int hi = 0;
-            for (float x = -7.75f; x <= -4.15f && fish.Count > 0; x += 0.34f, hi++)
-            {
-                bool nearBracket = false;
-                foreach (float bx in brackets) if (Mathf.Abs(x - bx) < 0.14f) nearBracket = true;
-                if (nearBracket) continue;
-                Kind k = fish[(int)(Hash(hi, 41) * 997f) % fish.Count];
-                Quaternion q = Quaternion.Euler((Hash(hi, 3) - 0.5f) * 10f, Hash(hi, 5) * 360f, (Hash(hi, 9) - 0.5f) * 10f) * HangDown(k.b);
-                if (PropAt(k, q, new Vector3(x, RailY - 0.03f, RailZ), true, false)) _mkN++;
-            }
+            // ---- a bucket on the floor by the table (the rail of hanging fish was removed: user, 2026-12-15)
             Put("bucket", Quaternion.Euler(0f, 30f, 0f), new Vector3(-4.05f, 0f, -4.55f), false, "");
 
             // ---- the east end by the partition: three salt barrels in a column
             foreach (float bz in new[] { -4.55f, -4.1f, -3.65f })
-                Put("salt barrel", Quaternion.Euler(0f, bz * 50f, 0f), new Vector3(-3.5f, 0f, bz), true, "");
+                Put("salt barrel", none, new Vector3(-3.5f, 0f, bz), true, "");
 
             // ---- the west corner (the seller's gap lies in front of it): a crate of salmon with a crate of eel on it
             Kind salmon = MkKind("crate salmon (e)");
@@ -259,10 +249,6 @@ namespace LampOilIsland
         private static float TrayZ { get { return MkCz + 0.06f; } }
         private static float IceTop { get { return MkTop + 0.08f; } }
 
-        // Hall-frame spots of the fish lying on the fish tray's ice (middle of each fish). Placeholders for the goods the player
-        // will buy here later (Economy thread): one spot per fish, in the order they were laid, the top layer last.
-        internal static readonly List<Vector3> MarketFishSlotsLocal = new List<Vector3>();
-
         private static void IceTray(float x, float len, string name)
         {
             float tz = TrayZ, top = MkTop;
@@ -274,6 +260,7 @@ namespace LampOilIsland
                 Box(_mTimber, new Vector3(x, top + 0.06f, tz + s * (TrayD * 0.5f - 0.02f)), new Vector3(len, 0.1f, 0.04f), false, 1f);       // sides
             }
             Box(_mMarketIce, new Vector3(x, top + 0.06f, tz), new Vector3(len - 0.08f, 0.04f, TrayD - 0.08f), false, 1f);                  // the ice
+            Solid(Matrix4x4.identity, new Vector3(x, top + 0.04f, tz), new Vector3(len, 0.08f, TrayD));   // a bought fish put back lies on the ice
         }
 
         // Decoration only: nine red king crabs on the west tray in two staggered lanes (a zigzag, not one line). The size is
@@ -305,35 +292,117 @@ namespace LampOilIsland
             }
         }
 
-        // The fish tray: at most MaxTrayFish fish (user: "too many fish, 10 is enough") in THREE rows across the tray
-        // (user: "put the fish in 3 rows"). Fish go round-robin into the rows, each row with its own length cursor.
-        // Every fish is also a slot in MarketFishSlotsLocal.
-        private const int MaxTrayFish = 10, FishRows = 3;
-        private const float FishRowGap = 0.2f;
+        // ------------------------------------------------------------ the fish market's goods for sale (real items, like the inn's bar)
 
-        private static void CrowdFish(List<Kind> fish)
+        private const string NorthKey = "north fish (m)", TroutKey = "trout (m)";
+        private static readonly List<ShopItemSpawner> _mkSale = new List<ShopItemSpawner>();
+
+        // The game prices bulk goods from the port's market by good index (item index, minus 170 above 200). A bulk item without such a
+        // slot would throw on every look at it (the trade "salt" is item 233; the small salt barrel is 385).
+        private static bool SafeToSell(Kind k)
         {
-            MarketFishSlotsLocal.Clear();
-            if (fish.Count == 0) { _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "fish"; return; }
-            float innerL = TrayL - 0.16f;
-            float[] rowX = new float[FishRows];
-            for (int r = 0; r < FishRows; r++) rowX[r] = -innerL * 0.5f;
-            int placed = 0;
-            for (int n = 0; placed < MaxTrayFish && n < MaxTrayFish * 4; n++)
+            var it = k.src.GetComponent<ShipItem>();
+            var sp = k.src.GetComponent<SaveablePrefab>();
+            if (it == null || sp == null) return false;
+            return sp.prefabIndex < 300 || !(it.IsBulk() || k.src.GetComponent<Good>() != null);
+        }
+
+        // a real item for sale: its bottom (or its top, when hanging) at pos.y, its middle at pos.x/z
+        private static Bounds Sell(Kind k, Quaternion q, Vector3 pos, bool hang, string on)
+        {
+            Bounds rb = RotBounds(k, q);
+            Vector3 at = pos - new Vector3(rb.center.x, hang ? rb.max.y : rb.min.y, rb.center.z);
+            if (!SafeToSell(k))
             {
-                int row = n % FishRows;
-                Kind f = fish[(int)(Hash(n, 71) * 997f) % fish.Count];
-                Quaternion q = Quaternion.Euler(0f, (Hash(n, 73) - 0.5f) * 36f + (Hash(n, 75) < 0.5f ? 0f : 180f), 0f) * LayFlat(f.b);
-                Bounds rb = RotBounds(f, q);
-                float len = Mathf.Max(0.2f, rb.size.x);
-                if (rowX[row] + len > innerL * 0.5f + 0.04f) continue;      // this row is full, try the next fish
-                float px = FishTrayX + rowX[row] + len * 0.5f + (Hash(n, 77) - 0.5f) * 0.04f;
-                float z = TrayZ + (row - (FishRows - 1) * 0.5f) * FishRowGap + (Hash(n, 79) - 0.5f) * 0.03f;
-                float py = IceTop - 0.01f;
-                PutItem(_mkDone, f, q, new Vector3(px, py, z), false, true, "tray", ref _mkN, ref _mkMissing, "fish");
-                MarketFishSlotsLocal.Add(new Vector3(px, py + rb.size.y * 0.5f, z));
-                rowX[row] += len * 0.8f;
-                placed++;
+                Plugin.Note("Market shop: '" + k.name + "' is bulk goods without a market slot, it stays decoration.");
+                PropAt(k, q, pos, hang, on.Length == 0);
+            }
+            else _mkSale.Add(SaleSlot(k, PropKey(k.name), at, q));
+            var b = new Bounds(at + rb.center, rb.size);
+            _mkDone.Add(new Placed { name = PropKey(k.name) + " (for sale)", b = b, inside = true, on = on });
+            return b;
+        }
+
+        // The fish tray (user: "arrange them nicer", at most 10, three rows): two columns of north fish and one of trout, three fish
+        // deep, all parallel; every fish leans on the one behind it like a roof tile and shows its side to the customers.
+        private static void LayTrayFish(Kind north, Kind trout)
+        {
+            const float Tilt = 20f, RowStep = 0.17f, Gap = 0.05f;
+            const float Sink = 0.03f;                                        // the body is rounder than its box: the box's low corner is air
+            Kind[] cols = { north, north, trout };
+            Quaternion lean = Quaternion.Euler(Tilt, 0f, 0f);
+            float total = -Gap;
+            foreach (Kind k in cols) if (k != null) total += RotBounds(k, LayFlat(k.b)).size.x + Gap;
+            float x = FishTrayX - total * 0.5f;
+            foreach (Kind k in cols)
+            {
+                if (k == null) continue;
+                Quaternion q = lean * LayFlat(k.b);
+                float len = RotBounds(k, q).size.x;
+                for (int row = -1; row <= 1; row++)
+                    Sell(k, q, new Vector3(x + len * 0.5f, IceTop - Sink, TrayZ + row * RowStep), false, "tray");
+                x += len + Gap;
+            }
+        }
+
+        // The user's F9 (hall -5.8, 3.4): against the front wall by windows 1 and 2, across the aisle from the fish counter: a table
+        // with salt barrels on the pier between the windows, two crates of north fish west of it, two of trout east of it. The
+        // crates stand one high (0.71 m), under the window sills (1.0 m); the end door's way (z 2..3) stays free.
+        private static void FishAisle()
+        {
+            const float TX = -5.63f, TL = 1.7f, TW = 0.7f, TH = 0.75f;
+            float tz = MkInZ - TW * 0.5f - 0.03f;
+            Box(_mTimber, new Vector3(TX, TH - 0.03f, tz), new Vector3(TL, 0.06f, TW), false, 1f);                                          // top
+            foreach (int sx in new[] { -1, 1 })
+            {
+                foreach (int sz in new[] { -1, 1 })
+                    Box(_mTimber, new Vector3(TX + sx * (TL * 0.5f - 0.1f), (TH - 0.06f) * 0.5f, tz + sz * (TW * 0.5f - 0.1f)), new Vector3(0.09f, TH - 0.06f, 0.09f), false, 1f);
+                Box(_mTimber, new Vector3(TX + sx * (TL * 0.5f - 0.1f), 0.2f, tz), new Vector3(0.06f, 0.08f, TW - 0.2f), false, 1f);       // foot rails
+            }
+            foreach (int sz in new[] { -1, 1 })
+                Box(_mTimber, new Vector3(TX, TH - 0.12f, tz + sz * (TW * 0.5f - 0.08f)), new Vector3(TL - 0.2f, 0.12f, 0.03f), false, 1f); // aprons
+            Solid(Matrix4x4.identity, new Vector3(TX, TH * 0.5f, tz), new Vector3(TL, TH, TW));
+            _mkDone.Add(new Placed { name = "salt table", b = new Bounds(new Vector3(TX, TH * 0.5f, tz), new Vector3(TL, TH, TW)), inside = true, on = "" });
+
+            Kind salt = MkKind("salt barrel");
+            if (salt == null) MkMiss("salt barrel");
+            else for (int i = -1; i <= 1; i++) Sell(salt, Quaternion.identity, new Vector3(TX + i * 0.52f, TH, tz), false, "table");
+
+            Quaternion turn = Quaternion.Euler(0f, 90f, 0f);                 // the crate's short side along the wall
+            AisleCrates("crate north fish (m)", turn, TX - TL * 0.5f - 0.1f, -1);
+            AisleCrates("crate trout (m)", turn, TX + TL * 0.5f + 0.1f, 1);
+        }
+
+        // two crates side by side along the front wall, from x outwards in direction dir
+        private static void AisleCrates(string key, Quaternion q, float x, int dir)
+        {
+            Kind k = MkKind(key);
+            if (k == null) { MkMiss(key); return; }
+            Bounds rb = RotBounds(k, q);
+            for (int i = 0; i < 2; i++)
+                Sell(k, q, new Vector3(x + dir * (rb.size.x * 0.5f + i * (rb.size.x + 0.06f)), 0f, MkInZ - rb.size.z * 0.5f - 0.05f), false, "");
+        }
+
+        private static void MkMiss(string key)
+        {
+            if (!_mkMissing.Contains(key)) _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + key;
+        }
+
+        // the shop: the area = the fish stall and the aisle in front of it; the keeper = the seller's strip behind the fish counter
+        private static string MarketShop()
+        {
+            if (_mkSale.Count == 0) return "";
+            try
+            {
+                var area = new Bounds(); area.SetMinMax(new Vector3(-MkInX, 0f, -MkInZ), new Vector3(-1.2f, 2.4f, MkInZ));
+                var keeper = new Bounds(); keeper.SetMinMax(new Vector3(MkC0[0], 0.9f, -2.6f), new Vector3(MkC1[0], 2f, MkCz - MkCD * 0.5f));
+                ShopCounter("market hall", "Market shop", area, keeper, _mkSale);
+                return "; shop: " + _mkSale.Count + " fish, crates and salt barrels for sale";
+            }
+            catch (System.Exception e)
+            {
+                Plugin.Note("ERROR: the market hall shop was not created: " + e);
+                return "; shop: FAILED (" + e.Message + ")";
             }
         }
 
@@ -395,8 +464,8 @@ namespace LampOilIsland
             // ---- on the counter: two rows of lamp oil bottles, lanterns, a candle crate
             for (int i = 0; i < 6; i++)
             {
-                Put("lantern oil bottle", none, new Vector3(3.5f + i * 0.3f, top, -0.37f), false, "counter");
-                Put("lantern oil bottle", Quaternion.Euler(0f, 20f, 0f), new Vector3(3.5f + i * 0.3f, top, -0.72f), false, "counter");
+                Put("lantern oil bottle", none, new Vector3(3.5f + i * 0.3f, top, MkCz + 0.2f), false, "counter");
+                Put("lantern oil bottle", Quaternion.Euler(0f, 20f, 0f), new Vector3(3.5f + i * 0.3f, top, MkCz - 0.15f), false, "counter");
             }
             Put("lantern e yellow", none, new Vector3(5.55f, top, MkCz), false, "counter");
             Put("lantern e red", none, new Vector3(5.9f, top, MkCz), false, "counter");

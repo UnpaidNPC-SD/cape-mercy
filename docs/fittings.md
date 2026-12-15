@@ -56,14 +56,18 @@
   x +-3). Three code-built counters (top 1.0, z -0.9..-0.25, 0.12 overhang to the customers), each with a 1 m SELLER GAP at its
   OUTER end (x -8.8..-7.75, 1.95..2.9, 7.75..8.8) and 3.4 m of seller floor behind it; shelves 0.5 m deep, top 2.3 (the high
   windows start at 2.5). Stall 0 FISH: TWO ice trays (2.1 x 0.68) on the counter: west = 9 KingCrabModel crabs in two layers (decoration only), east =
-  ~40 fish crowded in rows, two layers (placeholders for fish the player can buy later: MarketFishSlotsLocal = hall-frame spot of
-  every fish, for the Economy thread); gutting table (3.2 x 0.6) on the back wall with fish and
-  knives, a rail at y 2.15 with ~11 hanging fish (DryFish: north fish + trout), 3 salt barrels, bucket, basket of fish, crate
+  9 fish for sale (2 columns north fish + 1 trout, 3 deep, tilted like roof tiles); gutting table (3.2 x 0.6) on the back wall with fish and
+  knives (decoration; the rail of hanging fish was removed, user 2026-12-15), 3 salt barrels, bucket, basket of fish, crate
   salmon + eel in the west corner. Stall 1 TOOLS: oakum, axe, hammer, crate of hooks, rope coil (RopeCoil), bucket, lantern on
   the counter; 2 shelves (3 bays each) of lanterns / candles / oakum / buckets; 3 oars leaning between them; iron crate,
   gear basket. Stall 2 FIREWOOD & OIL: 12 oil bottles + lanterns on the counter, 1 shelf, the lamp oil barrel (barrel water)
-  under the high window, firewood crates stacked 3 + 2 high in two rows, chopping block + axe. Kept free: the three gaps and the
-  seller strips; the aisle holds nothing. Anchors for the Economy thread (hall frame; MarketToIsland converts):
+  under the high window, firewood crates stacked 3 + 2 high in two rows, chopping block + axe. MARKET SHOP (2026-12-15, user's F9 = hall
+  -5.8, 3.4): FishAisle() against the front wall by windows 1-2: 2 crates north fish, a table with 3 salt barrels, 2 crates trout.
+  These + the tray fish are REAL items: Sell() -> SaleSlot / ShopCounter in InnShop.cs (shared with the inn; log label "Market
+  shop"). The area box = fish stall + its aisle (x < -1.2). UNSOLD items are kinematic (ItemRigidbody), so they stay as placed,
+  tilted too. Crates are bulk: price and stock come from the port's market (trout, north fish). Not yet tested in the game.
+  Kept free: the three gaps and the
+  seller strips; the rest of the aisle. Anchors for the Economy thread (hall frame; MarketToIsland converts):
   TradeHouse.MarketCounterTopLocal(stall) / MarketSellerLocal(stall), stall 0 fish, 1 tools, 2 firewood & oil. Check: the
   hall report's "fittings check" (CheckRoomFittings: inside the walls, no overlaps, shelf goods inside one bay, keep-free
   zones). Compiles; NOT seen in the game yet - if crabs/fish look wrong: [MarketHall] KingCrabScale, [FishHouse] BasketFloor.
