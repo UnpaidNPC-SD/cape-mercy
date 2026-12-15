@@ -72,6 +72,14 @@
   UNSOLD items are kinematic (ItemRigidbody), so they stay as placed; a stacked crate floats if the lower one is bought first
   (until the respawn, 120 s). Bulk goods: price and stock from the port's market; SafeToSell() keeps bulk items without a good
   slot as decoration (noted in the log). Fish and salt were offered in the game (2026-12-15); the rest is not yet tested.
+  TO TUNE (open, after the first game test; list for the user's decisions):
+  - Prices: sale prices of the counter goods (lanterns, compasses, chronometer, bottles) come from the game; check the
+    lamp oil bottle and the big lantern against the price the user expects.
+  - Amounts: 4 oil bottles, 4 + 4 lanterns, 6 hangers, 2 candle crates, 4 + 4 firewood crates, 1 rum, 1 beer, 1 water, 1 lamp oil barrel;
+    the tools (oakum 2, buckets 2, axe, hammer, knife, 4 compasses, quadrant, chronometer). Each count is a guess.
+  - Stock: bulk goods (crates, barrels) come from the port's market; a bought one returns after ~120 s.
+  - Layout: check the counters (what does not fit is left out, see the log "no room on the counter"); the stacked crates.
+  - Lamps: the small lantern is "lantern m" if it burns oil, else "lantern m big" (log note "does not burn oil").
   Kept free: the seller gaps and strips, the doors' ways, the hearth. Anchors for the Economy thread (hall frame; MarketToIsland converts):
   TradeHouse.MarketCounterTopLocal(stall) / MarketSellerLocal(stall), stall 0 fish, 1 tools, 2 firewood & oil. Check: the
   hall report's "fittings check" (CheckRoomFittings: inside the walls, no overlaps, shelf goods inside one bay, keep-free
