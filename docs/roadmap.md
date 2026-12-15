@@ -19,14 +19,6 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 - Built and deployed (two whale-rib beacons at the channel entrance). Needs a NEW-save game test: placement on the ice wall, fire look, glow range, tide.
 - Open: smoke above the fire.
 
-## Wreck (docs/wreck.md)
-- In progress: horror wreck details.
-- Open, not yet game-tested (last deploy b92995e, needs a NEW save):
-  - Stern: ice cut at ice level only, does the open-water gap still show?
-  - Hold cargo: do crate/barrel labels show now (items at the root)? Do they fit under the deck?
-  - Hull depth: waterline at -0.75 m vs ice top; the requested -2 m would flood the hold. Decide if deeper is wanted.
-  - Docs: add WreckCargo.cs and WreckIce.CutIce to docs/code-map.md.
-
 ## Climate / seasons (docs/seasons.md)
 - Planned (user approved the plan 2026-12-15, not started): ice floe field per save and per season.
   1. Seed per save (stored in the save's modData), new layout each year; same seed on reload.
@@ -44,6 +36,15 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 - Open: tune BottlesPerBarrel (40 is a guess); should a part-empty barrel weigh less / sell cheaper?
 - Open: tune the economy rates after a few game weeks (log lines "Cape Mercy day N"); other ports sending missions to Cape Mercy (step 4).
 
-## Easter eggs
-- Whale skeleton (bálna csontváz): not started.
-- Easter eggs: not started.
+## Easter eggs (all easter eggs belong here, the horror wreck included)
+
+### Horror wreck (docs/wreck.md)
+- In progress: horror wreck details.
+- Open, not yet game-tested (last deploy b92995e, needs a NEW save):
+  - Stern: ice cut at ice level only, does the open-water gap still show?
+  - Hold cargo: do crate/barrel labels show now (items at the root)? Do they fit under the deck?
+  - Hull depth: waterline at -0.75 m vs ice top; the requested -2 m would flood the hold. Decide if deeper is wanted.
+  - Docs: add WreckCargo.cs and WreckIce.CutIce to docs/code-map.md.
+
+### Whale skeleton (bálna csontváz)
+- Not started.
