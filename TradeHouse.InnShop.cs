@@ -23,10 +23,11 @@ namespace LampOilIsland
         private const float SpawnDrop = 0.06f;   // the item is spawned this high over the board and settles on the counter
         // Bottles are spawned with their origin at the middle (not the base), so they sank into the drink board.
         // Extra lift = about half the bottle's height (sizes from the game report: water 0.36 m, wine 0.53 m).
-        private static float DrinkLift(string key)
+        private static float ItemLift(string key)
         {
             switch (key)
             {
+                case "crab cakes": return -0.03f;
                 case "wine": case "coco wine": return 0.21f;
                 case "water bottle": return 0.12f;
                 case "honey beer": return 0.10f;
@@ -57,7 +58,7 @@ namespace LampOilIsland
                     var sp = new GameObject("shop slot " + g.Key);
                     sp.SetActive(false);
                     sp.transform.SetParent(_root, false);
-                    sp.transform.localPosition = g.Value + new Vector3(0f, SpawnDrop + DrinkLift(g.Key), 0f);
+                    sp.transform.localPosition = g.Value + new Vector3(0f, SpawnDrop + ItemLift(g.Key), 0f);
                     sp.transform.localRotation = Quaternion.identity;
                     sp.AddComponent<MeshFilter>();
                     sp.AddComponent<MeshRenderer>().enabled = false;   // the spawner's Start wants a Renderer (it switches it off)
