@@ -4,7 +4,7 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 
 ## Buildings / village (docs/buildings.md, fittings.md, village-boats.md)
 - Game tests done: whale station, market hall, harbour layout, village houses.
-- Inn: fittings done and validated; rest-until-morning sign on guest door 2 works in the game (2026-12-15). Open: the sign's price is the vanilla one (no config).
+- Inn: bar buying works in the game (user test 2026-12-15, commit dfdd1cd: every bar item picks up and buys; the copied inn's own shop removed). Fittings done and validated; rest-until-morning sign on guest door 2 works in the game (2026-12-15). Open: the sign's price is the vanilla one (no config).
 - Inn fireplace effect belongs to the Effects thread: it hooks onto TradeHouse.InnFireLocal (the firebox is empty, no glow).
 
 ## Effects (docs/effects.md)

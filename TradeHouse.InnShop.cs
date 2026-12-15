@@ -13,7 +13,7 @@ namespace LampOilIsland
     //   - one Shopkeeper (trigger box in front of the bar): an unsold item held inside it opens the game's buy window, the price is
     //     the item's value in the region's currency. Its Start needs the island hierarchy of a real island, so Start is skipped
     //     (patch below) and its fields (region, economy, shop) are set here once the Cape Mercy port exists.
-    // The goods are InnFoodGoods / InnDrinkGoods (TradeHouse.InnProps.cs). Not tested in the game yet.
+    // The goods are InnFoodGoods / InnDrinkGoods (TradeHouse.InnProps.cs). Buying tested in the game 2026-12-15: works.
     internal static partial class TradeHouse
     {
         // the area (house frame): the boards plus the guests' reach over the bar top

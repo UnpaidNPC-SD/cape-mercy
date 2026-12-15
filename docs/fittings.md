@@ -80,7 +80,7 @@
     Spawn height (InnShop.cs ItemLift): items spawn at SpawnDrop 0.06 + ItemLift(key). Bottles are spawned by their middle,
     so they were sunk into the drink board: honey beer +0.10, water bottle +0.12, wine/coco wine +0.21; crab cakes -0.03
     (user: lower by 3 cm). Final values were tuned in the game by the user; change them only after a new test.
-    Buying (IL read): hold an UNSOLD item + right-click = ShipItem.OnAltActivate -> shopArea.keeper.TryToSellItem (needs item.shopArea,
+    Buying WORKS in the game (user test 2026-12-15, after dfdd1cd). Buying (IL read): hold an UNSOLD item + right-click = ShipItem.OnAltActivate -> shopArea.keeper.TryToSellItem (needs item.shopArea,
     set by AddToShop; InnShopLink now registers the items by code every 2 s). The log shows "Inn shop: buy attempt" per click;
     Pitfalls: a ShopArea added by code needs itemsForSale = new List (else AddToShop throws, the item has no shopArea, looking at
     it throws every frame: mouse icons without text); the copied vanilla inn (InnTavern) carries its own ShopArea, removed there.
