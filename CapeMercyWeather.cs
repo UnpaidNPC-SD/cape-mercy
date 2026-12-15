@@ -52,7 +52,7 @@ namespace LampOilIsland
             CfgMist = cfg.Bind("Weather", "FreezeMistVisibilityM", 500f, "Visibility in the morning mist of the freeze-up (autumn, around 0 C), metres.");
             CfgSummerFog = cfg.Bind("Weather", "SummerFogVisibilityM", 400f, "Visibility in the sea fog of some summer mornings, metres.");
             CfgSnowVis = cfg.Bind("Weather", "HeavySnowVisibilityM", 300f, "Visibility in the heaviest ordinary snowfall, metres (light snow: about twice as far).");
-            CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 10f, "Visibility in a whiteout (snow storm with strong wind), metres.");
+            CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 20f, "Visibility in a whiteout (snow storm with strong wind), metres.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
             CfgTestKey = cfg.Bind("Weather", "TestKey", KeyCode.F6, "For testing: steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, off).");
         }
@@ -192,7 +192,7 @@ namespace LampOilIsland
             if (Now.HasFlag(Situation.ThawFog)) d = Mathf.Max(d, Dens(CfgThaw.Value * bank * noon));
             if (Now.HasFlag(Situation.FreezeMist)) d = Mathf.Max(d, Dens(CfgMist.Value * bank * lift));
             if (Now.HasFlag(Situation.SummerFog)) d = Mathf.Max(d, Dens(CfgSummerFog.Value * bank * lift));
-            if (Now.HasFlag(Situation.Whiteout)) d = Mathf.Max(d, Dens(CfgWhite.Value * Mathf.Lerp(0.85f, 1.2f, Mathf.PerlinNoise(Time.time / 8f, 2.3f))));
+            if (Now.HasFlag(Situation.Whiteout)) d = Mathf.Max(d, Dens(CfgWhite.Value * Mathf.Lerp(0.9f, 1.15f, Mathf.PerlinNoise(Time.time / 8f, 2.3f))));
             return d;
         }
 
@@ -204,6 +204,54 @@ namespace LampOilIsland
             // the light scattering only a little stronger (the sun glows in the fog)
             _scatter = 1f + 0.5f * Mathf.InverseLerp(0.002f, 0.02f, _fogD);
             CapeMercyEnv.SetWeatherFog(_scatter);
+            VeilTick(Enabled && GameState.playing && CapeMercyEnv.PlayerInside() && Now.HasFlag(Situation.Whiteout) ? 1f : 0f);
+        }
+
+        // ------------------------------------------------------------ whiteout sky veil
+        // Distance fog does not touch the sky, so in a whiteout the horizon and the lighthouse stayed visible against a bright sky.
+        // A huge unlit sphere around the camera, in the fog colour, drawn before the particles (queue < flakes): it covers the sky
+        // and everything beyond its radius (all fogged to the same colour anyway); nearer solid things are drawn over it.
+        internal static float WhiteK;                              // 0..1, eased (~6 s): shrinks the flake volume and raises the veil
+        private static GameObject _veil;
+        private static Material _veilMat;
+        private static bool _veilFailed;
+
+        private static void VeilTick(float target)
+        {
+            WhiteK = Mathf.MoveTowards(WhiteK, target, Mathf.Min(Time.unscaledDeltaTime, 0.1f) / 6f);
+            if (_veilFailed) return;
+            Camera cam = Camera.main;
+            if (WhiteK < 0.02f || cam == null || SwimEffects.isUnderwater)
+            {
+                if (_veil != null && _veil.activeSelf) _veil.SetActive(false);
+                return;
+            }
+            try
+            {
+                if (_veil == null)
+                {
+                    _veilMat = CapeMercySnowfall.ParticleMaterial("cape mercy whiteout veil", Texture2D.whiteTexture);
+                    if (_veilMat == null) { _veilFailed = true; Plugin.NoteOnce("Whiteout veil: no particle shader found"); return; }
+                    _veilMat.renderQueue = 2990;
+                    _veil = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    _veil.name = "cape mercy whiteout veil";
+                    UnityEngine.Object.Destroy(_veil.GetComponent<Collider>());
+                    UnityEngine.Object.DontDestroyOnLoad(_veil);
+                    var mr = _veil.GetComponent<MeshRenderer>();
+                    mr.sharedMaterial = _veilMat;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+                    Plugin.Note("Whiteout veil: built (shader " + _veilMat.shader.name + ")");
+                }
+                if (!_veil.activeSelf) _veil.SetActive(true);
+                float r = Mathf.Min(cam.farClipPlane * 0.7f, 1500f);
+                _veil.transform.position = cam.transform.position;
+                _veil.transform.localScale = Vector3.one * (r * 2f);
+                Color fc = RenderSettings.fogColor;
+                float a = Mathf.SmoothStep(0f, 1f, WhiteK) * 0.97f;
+                // particle shaders double the tint, so the tint is half of what we want to see
+                if (_veilMat.HasProperty("_TintColor")) _veilMat.SetColor("_TintColor", new Color(fc.r * 0.5f, fc.g * 0.5f, fc.b * 0.5f, a * 0.5f));
+            }
+            catch (Exception e) { _veilFailed = true; Plugin.NoteOnce("ERROR in the whiteout veil: " + e); }
         }
 
         /// <summary>After the game's own Weather.Update (which writes its fog every frame, so nothing of ours can stay behind):
@@ -224,7 +272,7 @@ namespace LampOilIsland
             float now = RenderSettings.fogDensity;
             return "REAL fog density " + now.ToString("0.00000", CultureInfo.InvariantCulture) + " = visibility " + (1.73f / Mathf.Max(now, 0.00001f)).ToString("0")
                 + " m (game alone " + (1.73f / Mathf.Max(_gameD, 0.00001f)).ToString("0") + " m, our target " + (TargetDensity() > 0f ? (1.73f / TargetDensity()).ToString("0") + " m" : "none")
-                + "), fog on " + RenderSettings.fog + ", scattering x" + C(_scatter) + ", phase " + CapeMercySeason.Current;
+                + "), whiteout veil " + WhiteK.ToString("0.00", CultureInfo.InvariantCulture) + ", fog on " + RenderSettings.fog + ", scattering x" + C(_scatter) + ", phase " + CapeMercySeason.Current;
         }
 
         private static void ReadGame()

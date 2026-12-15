@@ -312,3 +312,9 @@ Order: A (one test by the user), then B-E together. FPS was 60 in the test; must
 - Sea smoke: 4x emission, alpha 0.26-0.5, puffs 4-10 m, base sits on the water (no cut line), cap 2600.
 - Blowing snow: 3x emission, alpha 0.18-0.4, wider radius, bigger streaks; diamond dust 2.4x, bigger crystals.
 - Snowfall: horizontal flake drift capped at BoxSide/life (strong wind no longer empties the volume).
+
+### Whiteout v2 (decision: rare and hard, 20 m visibility)
+- Visibility 20 m (the old default 10 m was clamped to 20 m anyway; the real cause of the far view was the sky).
+- Sky veil: unlit sphere around the camera in the fog colour (queue 2990, before the flakes), alpha eased with WhiteK (~6 s); hides the horizon, hills and the lighthouse against the sky. Tint may need tuning (particle shaders double the tint: we set half).
+- Flake volume shrinks 90x36x90 -> 32x20x32 m in a whiteout (about 14x denser, same count).
+- F7 prints "whiteout veil 0..1". Natural frequency unchanged: storm + snow + wind >= 15 (rare). Open: F8 statistics of how often each situation occurs.

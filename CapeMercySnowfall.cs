@@ -222,10 +222,14 @@ namespace LampOilIsland
             float w2 = Mathf.Clamp01(wet * 2f);                               // 0..1 inside the snow half
             float fallMin = sleet ? 5f : Mathf.Lerp(1.4f, 2.2f, w2);
             float fallMax = sleet ? 7f : Mathf.Lerp(2.6f, 3.4f, w2);
-            float life = BoxHeight / ((fallMin + fallMax) * 0.5f);
+            // In a whiteout the flake volume shrinks around the camera (about 14x denser with the same flake count).
+            float wk = CapeMercyWeather.WhiteK;
+            float side = Mathf.Lerp(BoxSide, 32f, wk), height = Mathf.Lerp(BoxHeight, 20f, wk);
+            float life = height / ((fallMin + fallMax) * 0.5f);
 
             int max = Mathf.Clamp(CfgMax.Value, 200, 20000);
             var main = _ps.main; main.maxParticles = max; main.startLifetime = life;
+            { var shp = _ps.shape; shp.scale = new Vector3(side, height, side); }
             if (sleet != _sleetLook || Mathf.Abs(w2 - _lastW2) > 0.05f)
             {
                 _sleetLook = sleet; _lastW2 = w2;
@@ -246,7 +250,7 @@ namespace LampOilIsland
             float drift = sleet ? 0.9f : Force >= 3 ? 0.7f : 0.5f;
             // A flake may drift at most ~1x the box side during its life, otherwise in a strong wind most flakes pass the
             // camera only briefly and the storm looks empty: the slant is already extreme (5+ m/s sideways vs 2 m/s falling).
-            float maxDrift = BoxSide * 1.0f / life;
+            float maxDrift = side * 1.0f / life;
             float dx = Mathf.Clamp(wind.x * drift, -maxDrift, maxDrift), dz = Mathf.Clamp(wind.z * drift, -maxDrift, maxDrift);
             float fallT = life * 0.5f;
             Vector3 camLocal = space != null ? space.InverseTransformPoint(cam.position) : cam.position;
@@ -255,7 +259,7 @@ namespace LampOilIsland
             if (v.magnitude < 40f) _camVel = Vector3.Lerp(_camVel, v, Mathf.Clamp01(dt * 1.5f)); // jumps (teleport, load) ignored
             _lastCam = camLocal;
             Vector3 shift = new Vector3(dx, 0f, dz) * fallT - _camVel * fallT;
-            Vector3 posLocal = camLocal + Vector3.up * (BoxHeight * 0.5f - 6f) - shift;
+            Vector3 posLocal = camLocal + Vector3.up * (height * 0.5f - 6f) - shift;
             _go.transform.position = space != null ? space.TransformPoint(posLocal) : posLocal;
             var vel = _ps.velocityOverLifetime;   // all three axes in the same curve mode (TwoConstants), Unity requires it
             vel.x = new ParticleSystem.MinMaxCurve(dx * 0.85f, dx * 1.15f);
@@ -271,7 +275,8 @@ namespace LampOilIsland
             if (_big != null)
             {
                 bool bl = !sleet && (Force >= 3 || (Force == 0 && Target() >= 0.9f));
-                float bigLife = BoxHeight / BigFall;
+                float bigLife = height / BigFall;
+                { var bsh = _big.shape; bsh.scale = new Vector3(side, height, side); }
                 var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12); bm.startLifetime = bigLife;
                 bm.startColor = new ParticleSystem.MinMaxGradient(new Color(shade, shade, shade, 0.25f), new Color(shade, shade, shade, 0.5f));
                 var be = _big.emission; be.rateOverTime = bl ? _blend * max / 12f / bigLife : 0f;
