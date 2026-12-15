@@ -41,7 +41,7 @@
 - A corner leaves the chimney every ZigzagStep s, rises and moves outwards with age; straight pieces join the corners. Each corner
   remembers the drift (wind + slow sway) when it left, so a wind change bends the column from below, no jumps.
 - Own camera-facing mesh (blunt corners mitred, sharp ones overlap): LineRenderer pinches at sharp corners. Minimum width in pixels.
-- Dev.File [Smoke] Zigzag*: Height, Lifetime, Step, Spread (sideways), Fold (up/down = crossings), Width, WidthEnd, Opacity,
+- Player cfg (in-game F1 sliders) [Smoke] ZigzagWidth, ZigzagWidthEnd. Dev.File [Smoke] Zigzag*: Height, Lifetime, Step, Spread (sideways), Fold (up/down = crossings), Opacity,
   WindSpeed, MinPixels. Night brightness is shared with the ribbon (RibbonNightBrightness).
 
 ## Chimney smoke scribble (TradeHouse.Smoke.cs, 2026-12-14; NOT the default any more: Style = Ribbon)

@@ -22,8 +22,10 @@ namespace LampOilIsland
             _cfgZigStep = Dev.File.Bind("Smoke", "ZigzagStep", 0.58f, "Seconds between two corners (smaller = denser zigzag).");
             _cfgZigSpread = Dev.File.Bind("Smoke", "ZigzagSpread", 1.3f, "How far the corners get from the middle at the top, in metres.");
             _cfgZigFold = Dev.File.Bind("Smoke", "ZigzagFold", 1.6f, "How far the corners move up or down at the top, in metres (more = the line crosses itself more).");
-            _cfgZigWidth = Dev.File.Bind("Smoke", "ZigzagWidth", 0.05f, "Thickness of the line at the chimney in metres.");
-            _cfgZigWidthEnd = Dev.File.Bind("Smoke", "ZigzagWidthEnd", 0.17f, "Thickness of the line at the top in metres.");
+            _cfgZigWidth = Dev.User.Bind("Smoke", "ZigzagWidth", 0.05f,
+                new ConfigDescription("Thickness of the smoke line at the chimney in metres.", new AcceptableValueRange<float>(0.01f, 0.5f)));
+            _cfgZigWidthEnd = Dev.User.Bind("Smoke", "ZigzagWidthEnd", 0.17f,
+                new ConfigDescription("Thickness of the smoke line at its top end in metres.", new AcceptableValueRange<float>(0.01f, 1.0f)));
             _cfgZigAlpha = Dev.File.Bind("Smoke", "ZigzagOpacity", 0.5f, "Opacity of the line (0..1).");
             _cfgZigWind = Dev.File.Bind("Smoke", "ZigzagWindSpeed", 1.3f, "Sideways speed of the smoke in strong wind, m/s.");
             _cfgZigMinPixels = Dev.File.Bind("Smoke", "ZigzagMinPixels", 1.6f, "The line is never thinner than this on the screen, so it does not flicker from far away.");
