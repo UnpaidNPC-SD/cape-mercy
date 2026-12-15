@@ -243,3 +243,13 @@ Open, in this order:
 4. Cover feedback, aurora, optional local cloud look (debugOverrideSet).
 Not yet checked: sleet look (ForceTempC = +1), snow in a storm (the game's own storm state), indoors / on deck shelter.
 Open question: summer keeps a 20 cm snow cover (older snow system). Intentional? Ask the user before changing.
+
+## STEP 3 BUILT (2026-12-15, to be tested): fog situations + rain sound mute
+- CapeMercyWeather.FogTick (every frame, eased ~15 s): final extra fog on OUR volufog copies = snow haze (CapeMercySnowfall.HazeMult)
+  x situation fog (SeaSmoke x2.0, ThawFog x2.4, Whiteout x1.6 extra; [Weather] SeaSmokeFog / ThawFogFog / WhiteoutFog), only while
+  the player is inside the region. Situation flags now have ON / OFF thresholds (no flicker).
+- Rain sound: the game's Rain component (rainLight / rainMedium / rainHeavy AudioSources) is muted (AudioSource.mute) inside the
+  region while it snows (snowfall blend > 0.35, unmuted below 0.2). Log: "rain sound sources found 3 / 3".
+- NOT done: wind hush / howl (the game's WindSound has volumeMult / pitchMult, unknown whether it rewrites them every frame).
+Test: [Weather] ForceTempC -14 + a calm clear morning = sea smoke (F7 shows situations); ForceTempC 0 + cloudy / calm = thaw fog;
+F10 snow then rain sound must be gone.

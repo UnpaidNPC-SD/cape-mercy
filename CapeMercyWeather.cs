@@ -46,12 +46,17 @@ namespace LampOilIsland
             CfgFrontDays = cfg.Bind("Weather", "FrontDays", 2.5f, "Typical length of one front in game days (0.5..20).");
             CfgSnowBelow = cfg.Bind("Weather", "SnowBelowC", -1f, "Below this it snows (pure snow).");
             CfgRainAbove = cfg.Bind("Weather", "RainAboveC", 2f, "Above this it rains; between the two: wet snow / sleet.");
+            CfgSmoke = cfg.Bind("Weather", "SeaSmokeFog", 2.0f, "Extra fog multiplier in sea smoke (very cold, calm). 1 = none.");
+            CfgThaw = cfg.Bind("Weather", "ThawFogFog", 2.4f, "Extra fog multiplier in thaw fog (around 0 C, light wind, not clear). 1 = none.");
+            CfgWhite = cfg.Bind("Weather", "WhiteoutFog", 1.6f, "Extra fog multiplier on top of the snow haze in a snow storm with strong wind. 1 = none.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
         }
 
         internal static void Tick()
         {
-            if (CfgOn == null || !CfgOn.Value || !GameState.playing) return;
+            if (CfgOn == null || !CfgOn.Value) return;
+            try { FogTick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the weather fog: " + e); }
+            if (!GameState.playing) return;
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
             Update();
@@ -96,13 +101,37 @@ namespace LampOilIsland
 
             bool clear = _state.Contains("clear");
             bool storm = _state.Contains("storm");
-            Situation s = Situation.None;
-            if (t <= -12f && _wind < 10f) s |= Situation.SeaSmoke;
-            if (Mathf.Abs(t) < 2f && _wind < 6f && !clear) s |= Situation.ThawFog;
-            if (Falling == Precip.Snow && storm && _wind >= 15f) s |= Situation.Whiteout;
-            if (CapeMercySeason.Snow > 0.5f && t < -2f && _wind >= 15f) s |= Situation.BlowingSnow;
-            if (t <= -18f && clear && _wind < 4f && _hour >= 4f && _hour < 11f) s |= Situation.DiamondDust;
+            // Each situation has an ON and a (looser) OFF condition, so it does not flicker around a threshold.
+            Situation old = Now, s = Situation.None;
+            if (old.HasFlag(Situation.SeaSmoke) ? (t <= -9f && _wind < 13f) : (t <= -12f && _wind < 10f)) s |= Situation.SeaSmoke;
+            if (old.HasFlag(Situation.ThawFog) ? (Mathf.Abs(t) < 3f && _wind < 8f && !clear) : (Mathf.Abs(t) < 2f && _wind < 6f && !clear)) s |= Situation.ThawFog;
+            if (Falling == Precip.Snow && storm && _wind >= (old.HasFlag(Situation.Whiteout) ? 12f : 15f)) s |= Situation.Whiteout;
+            if (CapeMercySeason.Snow > 0.5f && t < (old.HasFlag(Situation.BlowingSnow) ? -1f : -2f) && _wind >= (old.HasFlag(Situation.BlowingSnow) ? 12f : 15f)) s |= Situation.BlowingSnow;
+            if (t <= (old.HasFlag(Situation.DiamondDust) ? -15f : -18f) && clear && _wind < 4f && _hour >= 4f && _hour < 11f) s |= Situation.DiamondDust;
             Now = s;
+        }
+
+        // ------------------------------------------------------------ fog of the situations (every frame, smooth)
+        private static ConfigEntry<float> CfgSmoke, CfgThaw, CfgWhite;
+        private static float _fogCur = 1f;
+
+        private static float SituationFog()
+        {
+            float m = 1f;
+            if (Now.HasFlag(Situation.SeaSmoke)) m = Mathf.Max(m, CfgSmoke.Value);
+            if (Now.HasFlag(Situation.ThawFog)) m = Mathf.Max(m, CfgThaw.Value);
+            if (Now.HasFlag(Situation.Whiteout)) m = Mathf.Max(m, CfgWhite.Value);
+            return m;
+        }
+
+        // Final extra fog on OUR volufog copies = snowfall haze x situation fog, eased in / out (~15 s for x2).
+        private static void FogTick()
+        {
+            float target = 1f;
+            if (Enabled && GameState.playing && CapeMercyEnv.PlayerInside())
+                target = Mathf.Max(1f, CapeMercySnowfall.HazeMult) * SituationFog();
+            _fogCur = Mathf.MoveTowards(_fogCur, target, Time.unscaledDeltaTime * 0.15f * Mathf.Max(1f, target - 1f + 1f));
+            CapeMercyEnv.SetWeatherFog(_fogCur);
         }
 
         private static void ReadGame()

@@ -134,6 +134,40 @@ namespace LampOilIsland
             _rainMuted = mute;
         }
 
+        /// <summary>Fog multiplier of the falling snow itself (1 = none); CapeMercyWeather combines it with the fog situations.</summary>
+        internal static float HazeMult { get; private set; } = 1f;
+
+        // The game's rain sound (component Rain: rainLight / rainMedium / rainHeavy AudioSources) is muted inside the region
+        // while it snows; the audio sources' mute flag is used, the game's own volume logic stays untouched.
+        private static Behaviour _rainComp;
+        private static AudioSource[] _rainAudio;
+        private static bool _audioMuted;
+        private static float _nextFindRain;
+
+        private static void MuteRainAudio(bool mute)
+        {
+            if (mute == _audioMuted && (_rainAudio != null || !mute)) return;
+            if (_rainAudio == null || _rainComp == null)
+            {
+                if (Time.unscaledTime < _nextFindRain) return;
+                _nextFindRain = Time.unscaledTime + 3f;
+                Rain r = UnityEngine.Object.FindObjectOfType<Rain>();
+                if (r == null) return;
+                _rainComp = r;
+                BindingFlags bf = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+                _rainAudio = new AudioSource[3];
+                string[] names = { "rainLight", "rainMedium", "rainHeavy" };
+                for (int i = 0; i < 3; i++)
+                {
+                    FieldInfo f = typeof(Rain).GetField(names[i], bf);
+                    _rainAudio[i] = f != null ? f.GetValue(r) as AudioSource : null;
+                }
+                Plugin.Note("Snowfall: rain sound sources found " + Array.FindAll(_rainAudio, a => a != null).Length + " / 3");
+            }
+            foreach (AudioSource a in _rainAudio) if (a != null) a.mute = mute;
+            _audioMuted = mute;
+        }
+
         private static void Visual(bool allowed)
         {
             if (_failed) return;
@@ -158,8 +192,15 @@ namespace LampOilIsland
             catch (Exception e) { _rainMuted = true; Plugin.NoteOnce("ERROR muting the rain drops: " + e); }
             // Snow haze: falling snow hides the distance. Our region's own fog copies get denser with the snowfall (light x1.3,
             // blizzard x2.8; sleet half of it). This also hides the edge of the flake volume (no visible "swarm" of dots).
-            try { CapeMercyEnv.SetWeatherFog(1f + _blend * Mathf.Clamp(CfgHaze.Value, 0f, 4f) * (1f - 0.5f * Wetness())); }
-            catch (Exception e) { Plugin.NoteOnce("ERROR in the snow haze: " + e); }
+            // The local weather layer multiplies this with the fog situations (sea smoke, thaw fog, whiteout) and applies the result.
+            HazeMult = 1f + _blend * Mathf.Clamp(CfgHaze.Value, 0f, 4f) * (1f - 0.5f * Wetness());
+            if (!CapeMercyWeather.Enabled)
+            {
+                try { CapeMercyEnv.SetWeatherFog(HazeMult); }
+                catch (Exception e) { Plugin.NoteOnce("ERROR in the snow haze: " + e); }
+            }
+            try { MuteRainAudio(_blend > (_audioMuted ? 0.2f : 0.35f) && (Current != Kind.None || CfgForce.Value > 0)); }
+            catch (Exception e) { _audioMuted = true; Plugin.NoteOnce("ERROR muting the rain sound: " + e); }
             if (_blend <= 0.002f && target <= 0f)
             {
                 if (_ps != null && _ps.isEmitting) _ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
