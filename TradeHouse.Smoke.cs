@@ -28,13 +28,15 @@ namespace LampOilIsland
             _cfgSmokeWind = cfg.Bind("Smoke", "WindDrift", 0.12f, "How strongly the wind bends the plume (0 = straight up).");
             // Ribbon style (default): a thin, hand-drawn looking zigzag line like the smoke in The Long Dark
             _cfgSmokeStyle = Dev.File.Bind("Smoke", "Style", "Ribbon", "Smoke look: Ribbon (thin zigzag line) or Puff (soft grey clouds).");
-            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.4f, "Thickness of the scribble line at the chimney in metres.");
+            _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.2f, "Thickness of the scribble line at the chimney in metres.");
             _cfgRibbonWidthEnd = Dev.File.Bind("Smoke", "RibbonWidthEnd", 1.0f, "Thickness of the scribble line at its free end in metres.");
             _cfgRibbonFunnelStart = Dev.File.Bind("Smoke", "RibbonFunnelStart", 0.3f, "Diameter of the scribble at the chimney in metres.");
             _cfgRibbonFunnelCalm = Dev.File.Bind("Smoke", "RibbonFunnelEndCalm", 4f, "Diameter of the scribble at its free end with no wind, in metres.");
             _cfgRibbonFunnelWind = Dev.File.Bind("Smoke", "RibbonFunnelEndWind", 2f, "Diameter at the free end in strong wind (the stretched line is narrower).");
             _cfgRibbonLenCalm = Dev.File.Bind("Smoke", "RibbonLengthCalm", 12f, "Length of the smoke line in metres when there is no wind.");
             _cfgRibbonLenWind = Dev.File.Bind("Smoke", "RibbonLengthWind", 30f, "Extra length in metres in strong wind (length grows with the wind).");
+            _cfgRibbonTurns = Dev.File.Bind("Smoke", "RibbonSpiralTurns", 5f, "Turns of the spiral; wind stretches them apart.");
+            _cfgRibbonMix = Dev.File.Bind("Smoke", "RibbonSpiralScribble", 0.5f, "How much scribble distorts the spiral (0 = regular spring, 1 = only scribble).");
             _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 0.5f, "How wild the scribble is (0 = nearly straight, 1 = loopy). Keep it low: tight loops cause graphics bugs.");
             _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.1f, "How fast the scribble changes shape (0 = frozen, 0.1 = calm).");
             _cfgRibbonMinAlpha = Dev.File.Bind("Smoke", "RibbonMinOpacity", 0.35f, "The line never fades below this opacity (0..1).");
@@ -44,7 +46,7 @@ namespace LampOilIsland
 
         private static ConfigEntry<string> _cfgSmokeStyle;
         private static ConfigEntry<float> _cfgRibbonWidth, _cfgRibbonLenCalm, _cfgRibbonLenWind, _cfgRibbonScribble, _cfgRibbonBoil, _cfgRibbonLean, _cfgRibbonMinAlpha, _cfgRibbonNightDim;
-        private static ConfigEntry<float> _cfgRibbonWidthEnd, _cfgRibbonFunnelStart, _cfgRibbonFunnelCalm, _cfgRibbonFunnelWind;
+        private static ConfigEntry<float> _cfgRibbonWidthEnd, _cfgRibbonFunnelStart, _cfgRibbonFunnelCalm, _cfgRibbonFunnelWind, _cfgRibbonTurns, _cfgRibbonMix;
         private static Material _mRibbon;
 
         // a smoke plume at localPos under parent; null if switched off or no particle shader
@@ -135,7 +137,7 @@ namespace LampOilIsland
             return go;
         }
 
-        private const int ScribblePoints = 36;
+        private const int ScribblePoints = 96;
 
         // one fixed-length scribbled line per chimney (like the smoke in The Long Dark): a LineRenderer whose points are
         // re-drawn a few times a second. It always runs from the chimney to a free end and wanders back and forth in
@@ -175,6 +177,8 @@ namespace LampOilIsland
             sc.funnelStart = Mathf.Max(0f, _cfgRibbonFunnelStart.Value);
             sc.funnelCalm = Mathf.Max(0f, _cfgRibbonFunnelCalm.Value);
             sc.funnelWind = Mathf.Max(0f, _cfgRibbonFunnelWind.Value);
+            sc.turns = Mathf.Max(0f, _cfgRibbonTurns.Value);
+            sc.mix = Mathf.Clamp01(_cfgRibbonMix.Value);
             sc.boil = Mathf.Max(0f, _cfgRibbonBoil.Value);
             sc.lean = Mathf.Max(0f, _cfgRibbonLean.Value);
             sc.nightDim = Mathf.Clamp01(_cfgRibbonNightDim.Value);
@@ -245,7 +249,8 @@ namespace LampOilIsland
         private sealed class SmokeScribble : MonoBehaviour
         {
             public LineRenderer line;
-            public float seed, lenCalm, lenWind, scribble, boil, lean, nightDim, funnelStart, funnelCalm, funnelWind;
+            public float seed, lenCalm, lenWind, scribble, boil, lean, nightDim, funnelStart, funnelCalm, funnelWind, turns, mix;
+            private float _spin;                                    // turns travelled up the spiral
             private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
             private static readonly Color BaseTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
             private float _tint = -1f;
@@ -273,6 +278,7 @@ namespace LampOilIsland
                 _w = _init ? Vector3.Lerp(_w, target, 1f - Mathf.Exp(-dt * 0.4f)) : target;
                 _init = true;
                 _t += dt * boil;
+                _spin = Mathf.Repeat(_spin + dt / 4f, 1f);                // one turn every 4 s
 
                 float mag = _w.magnitude;
                 float k = Mathf.Clamp01(mag / 12f);                       // 0 = calm .. 1 = strong wind
@@ -294,10 +300,15 @@ namespace LampOilIsland
                     float prog = s + 0.02f * Mathf.Sin(s * 25f + _t * 0.6f + seed) * Mathf.Min(1f, s * 6f);
                     prog = Mathf.Clamp(prog, 0f, 1.02f);
                     float amp = Mathf.Lerp(r0, r1, s) * wild;
-                    float x = i * 0.8f + seed;   // smooth neighbours: no tiny loops
-                    float o1 = (Mathf.PerlinNoise(x, _t) * 2f - 1f) * amp;
-                    float o2 = (Mathf.PerlinNoise(x + 53.1f, _t + 9.7f) * 2f - 1f) * amp;
-                    Vector3 world = axis * (len * prog) + side * o1 + up2 * o2;
+                    // a spiral round the axis, distorted by the scribble: uneven loop sizes and spacing, wandering line
+                    float x = s * 28f + seed;    // smooth neighbours: no tiny loops
+                    float unsteady = (Mathf.PerlinNoise(s * 4f + seed, _t) - 0.5f) * 3f * mix;
+                    float ang = 2f * Mathf.PI * (turns * s - _spin) + unsteady;
+                    float rad = amp * (1f - 0.5f * mix) * (1f + 0.6f * mix * (Mathf.PerlinNoise(s * 7f + seed + 21f, _t) * 2f - 1f));
+                    float o1 = Mathf.Cos(ang) * rad + (Mathf.PerlinNoise(x, _t) * 2f - 1f) * amp * mix;
+                    float o2 = Mathf.Sin(ang) * rad + (Mathf.PerlinNoise(x + 53.1f, _t + 9.7f) * 2f - 1f) * amp * mix;
+                    // the turns are tilted along the axis, so they read as loops from the side too (stretched flat by the wind)
+                    Vector3 world = axis * (len * prog + Mathf.Sin(ang) * rad * 0.5f * Mathf.Min(1f, s * 6f)) + side * o1 + up2 * o2;
                     _pts[i] = transform.InverseTransformVector(world);
                 }
                 for (int i = 0; i < ScribblePoints; i++) _cur[i] = Vector3.Lerp(_cur[i], _pts[i], 0.2f);   // ease towards the new shape
