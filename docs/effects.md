@@ -27,12 +27,12 @@
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key). User screenshot: the dock lanterns hung 9 cm outside the game's hook ring -> PostHook moves the hook 0.09 m towards the post (RingInset in TradeHouse.Lamps.cs).
 
 ## Fireplace fires (TradeHouse.Fire.cs, 2026-12-15, DONE: user game test OK)
-- Inn, market hall, trading house: always burning, DECORATION only (user's choice: no cooking, no fuel, nothing saved). The dwellings' fireplaces are solid blocks, no fire.
+- Inn, market hall, trading house: DECORATION only; burns only while the camera is inside that building (floor parts' outline, for the frame rate) (user's choice: no cooking, no fuel, nothing saved). The dwellings' fireplaces are solid blocks, no fire.
 - BuildModel -> BuildFires: every part named "fireplace firebox floor" gets a fire; the opening's top = "fireplace hood" / "fireplace", the front = "fireplace hearth". Keep these part names.
 - Copied from the game's stove_small_m (StoveFuelTrigger: private fireParticles, light; the AudioSource on the same object). The stove has no logs of its own:
   the game moves the inserted fuel item to the trigger's place, so the 3 logs are static copies of 'fuel wood'.
-- The flame is measured (Simulate 4 s + GetParticles) and scaled to the opening; the report line "fireplace fires:" gives the sizes. Only the nearest fire has a real light (soft shadows).
-- Player settings [Fireplaces]: Enabled, FlameSize, Brightness, Volume (defaults 1.5 / 1.5 / 0.2 = the user's choice); LightDistance 80 m (user: 2x farther). Internal: Stove, Log, LogScale, Flicker, LightDistance, SoundDistance.
+- The flame is measured (Simulate 4 s + GetParticles) and scaled to the opening; the report line "fireplace fires:" gives the sizes. At most one fire is on (flame, soft shadow light, sound); the logs always show.
+- Player settings [Fireplaces]: Enabled, FlameSize, Brightness, Volume (defaults 1.5 / 1.5 / 0.2 = the user's choice); Internal: Stove, Log, LogScale, Flicker, SoundDistance.
 - Check in game: flame height in the opening (the trading house's is the lowest), logs, light through walls, sound.
 
 ## Chimney smoke scribble (TradeHouse.Smoke.cs, 2026-12-14, NEW, to be tested)

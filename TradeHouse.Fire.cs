@@ -12,17 +12,17 @@ namespace LampOilIsland
     //  - BuildModel calls BuildFires: every "fireplace firebox floor" part gets a fire. Its size is the firebox, the opening's top
     //    is the bottom of the hood over it, the front is the side of the "fireplace hearth" part. No plan has to know about it.
     //  - The flame is measured (a simulated moment of the copied particles) and scaled to fit the opening.
-    //  - TickFires (Island.Tick): flicker, one real (shadow casting) light for the nearest fire, sound only near by.
+    //  - TickFires (Island.Tick): only the fire of the building the player is in burns (flame, light, sound), for the frame rate.
     internal static partial class TradeHouse
     {
         private static ConfigEntry<bool> _cfgFireOn;
         private static ConfigEntry<float> _cfgFireSize, _cfgFireBright, _cfgFireVolume;
-        private static ConfigEntry<float> _cfgFireFlicker, _cfgFireLightDist, _cfgFireSoundDist, _cfgFireLogScale;
+        private static ConfigEntry<float> _cfgFireFlicker, _cfgFireSoundDist, _cfgFireLogScale;
         private static ConfigEntry<string> _cfgFireStove, _cfgFireLog;
 
         private static void BindFireConfig(ConfigFile cfg)
         {
-            _cfgFireOn = Dev.User.Bind("Fireplaces", "Enabled", true, "Burning fires in the fireplaces of the inn, the market hall and the trading house.");
+            _cfgFireOn = Dev.User.Bind("Fireplaces", "Enabled", true, "Burning fires in the fireplaces of the inn, the market hall and the trading house (only in the building you are in).");
             _cfgFireSize = Dev.User.Bind("Fireplaces", "FlameSize", 1.5f, new ConfigDescription("Size of the flames (1 = fitted to the fireplace's opening).", new AcceptableValueRange<float>(0.3f, 2f)));
             _cfgFireBright = Dev.User.Bind("Fireplaces", "Brightness", 1.5f, new ConfigDescription("Light of the fires (1 = the same as the game's stove).", new AcceptableValueRange<float>(0f, 3f)));
             _cfgFireVolume = Dev.User.Bind("Fireplaces", "Volume", 0.2f, new ConfigDescription("Loudness of the crackling fire.", new AcceptableValueRange<float>(0f, 1f)));
@@ -30,13 +30,12 @@ namespace LampOilIsland
             _cfgFireLog = cfg.Bind("Fireplaces", "Log", "fuel wood", "The game's item used for the three logs.");
             _cfgFireLogScale = cfg.Bind("Fireplaces", "LogScale", 1.25f, "Size of the logs (1 = the game's 43 cm fuel wood).");
             _cfgFireFlicker = cfg.Bind("Fireplaces", "Flicker", 0.18f, "How much the firelight flickers (0 = steady).");
-            _cfgFireLightDist = cfg.Bind("Fireplaces", "LightDistance", 80f, "The real light burns only within this many metres of the camera, and only for the nearest fire.");
             _cfgFireSoundDist = cfg.Bind("Fireplaces", "SoundDistance", 9f, "The fire is heard up to this many metres.");
         }
 
         private sealed class Fire
         {
-            public Transform t, flame; public Light light; public AudioSource audio; public float baseInt, seed, fit, lit;
+            public Transform t, flame, home; public Bounds inside; public Light light; public AudioSource audio; public float baseInt, seed, fit, lit;
         }
 
         private static readonly List<Fire> _fires = new List<Fire>();
@@ -77,7 +76,7 @@ namespace LampOilIsland
             go.transform.SetParent(_root, false);
             go.transform.localPosition = new Vector3(mid.x, hi.y, mid.z);
             go.transform.localRotation = Quaternion.LookRotation(front, Vector3.up);
-            var fire = new Fire { t = go.transform, seed = UnityEngine.Random.value * 100f, fit = 1f };
+            var fire = new Fire { t = go.transform, home = _root, inside = Indoors(m), seed = UnityEngine.Random.value * 100f, fit = 1f };
 
             float logTop = BuildLogs(go.transform);
 
@@ -126,6 +125,26 @@ namespace LampOilIsland
 
             _fires.Add(fire);
             _fireNotes += (_fireNotes.Length > 0 ? " | " : "") + note;
+        }
+
+        // the building's inside, in its own frame: over the floors, up to its highest part
+        private static Bounds Indoors(Model m)
+        {
+            var b = new Bounds();
+            bool any = false;
+            float top = 0f;
+            foreach (Part p in m.Parts)
+            {
+                top = Mathf.Max(top, (float)p.Max.y);
+                if (p.Kind != PartKind.Floor) continue;
+                Vector3 lo = U(p.Min), hi = U(p.Max);
+                if (!any) { b.SetMinMax(lo, hi); any = true; }
+                else { b.Encapsulate(lo); b.Encapsulate(hi); }
+            }
+            Vector3 min = b.min - new Vector3(0.2f, 0.5f, 0.2f), max = b.max + new Vector3(0.2f, 0f, 0.2f);
+            max.y = top;
+            b.SetMinMax(min, max);
+            return b;
         }
 
         // two logs side by side along the opening, the third askew on top of them; returns the height of the lower logs
@@ -198,6 +217,7 @@ namespace LampOilIsland
                 main.scalingMode = ParticleSystemScalingMode.Hierarchy;       // everything follows FlameSize
                 main.loop = true;
                 main.playOnAwake = true;
+                main.prewarm = true;                                          // full flame as soon as one walks in
             }
 
             // the flame's real extents: a simulated moment of the copied particles, in the holder's frame
@@ -238,23 +258,32 @@ namespace LampOilIsland
             Vector3 cp = cam.transform.position;
             bool on = _cfgFireOn.Value;
             Fire near = null;
-            float best = _cfgFireLightDist.Value;
+            float best = float.MaxValue;
             foreach (Fire f in _fires)
             {
+                if (!on || f.home == null || !f.inside.Contains(f.home.InverseTransformPoint(cp))) continue;
                 float d = Vector3.Distance(f.t.position, cp);
                 if (d < best) { best = d; near = f; }
             }
             float t = Time.time, fl = _cfgFireFlicker.Value, heard = _cfgFireSoundDist.Value;
             foreach (Fire f in _fires)
             {
+                bool burns = f == near;
+                if (f.flame != null && f.flame.gameObject.activeSelf != burns) f.flame.gameObject.SetActive(burns);   // the logs stay
                 if (f.t.gameObject.activeSelf != on) f.t.gameObject.SetActive(on);
-                if (!on) continue;
+                if (!burns)
+                {
+                    f.lit = 0f;
+                    f.light.enabled = false;
+                    if (f.audio != null) f.audio.enabled = false;
+                    continue;
+                }
                 if (f.flame != null)
                 {
                     float s = f.fit * _cfgFireSize.Value;
                     if (Mathf.Abs(f.flame.localScale.x - s) > 0.001f) f.flame.localScale = Vector3.one * s;
                 }
-                f.lit = Mathf.MoveTowards(f.lit, f == near ? 1f : 0f, Time.deltaTime * 2f);
+                f.lit = Mathf.MoveTowards(f.lit, 1f, Time.deltaTime * 2f);
                 bool lit = f.lit > 0f && _cfgFireBright.Value > 0f;
                 if (f.light.enabled != lit) f.light.enabled = lit;
                 if (lit)
