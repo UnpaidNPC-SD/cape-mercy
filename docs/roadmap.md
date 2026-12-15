@@ -28,6 +28,12 @@ One section per topic. Open tasks only, no progress log (history = git commit me
   - Docs: add WreckCargo.cs and WreckIce.CutIce to docs/code-map.md.
 
 ## Climate / seasons (docs/seasons.md)
+- Planned (user approved the plan 2026-12-15, not started): ice floe field per save and per season.
+  1. Seed per save (stored in the save's modData), new layout each year; same seed on reload.
+  2. Seasonal size of the outer floe field: winter 5 km, summer about 2.5-3 km, density about half; 4-5 steps between.
+  3. Field rebuilt only on load, or when the player is 8 km+ away. Keep the ships' hulls clear of new floes.
+  Not changing: the inner ice sheet (1.26 km), the channel, dock, beacons, wreck, the 8 km region.
+  Open: check the hum/crack sounds follow the field size.
 - Village paths done (8 paths, game-tested).
 - Done: snow depth follows the season (20 cm summer, 60 cm winter), F8 timelapse test. Open: offline depth table in SnowPreview.
 - Later: own map. Weather: docs/weather-report.md (snowfall + distance fog + whiteout v3 + blowing snow, sea smoke, diamond dust done; whiteout teleport bug fixed 1725d4b, test again; LATER, maybe: wind sound, fresh snow feedback).
