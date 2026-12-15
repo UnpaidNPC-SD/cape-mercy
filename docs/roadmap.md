@@ -10,7 +10,7 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 
 ## Effects (docs/effects.md)
 - Done. Only new requests from other threads.
-- Open (fine-tuning, waiting for in-game feedback): chimney smoke zigzag (docs/effects.md). Check: likeness to the reference video, opacity against the real sky, speed, look in strong wind (/12 guess), night brightness.
+- Done (tested in game 2026-12-16): chimney smoke zigzag (docs/effects.md), thickness via F1 sliders. Later, only if asked: wind look (/12 guess), night brightness.
 
 ## Terrain / ice / textures (docs/terrain-ice.md, textures.md)
 - Done (terrain, dock, lighthouse).

@@ -35,7 +35,7 @@
 - Player settings [Fireplaces]: Enabled, FlameSize, Brightness, Volume (defaults 1.5 / 1.5 / 0.2 = the user's choice); Internal: Stove, Log, LogScale, Flicker, SoundDistance.
 - Check in game: flame height in the opening (the trading house's is the lowest), logs, light through walls, sound.
 
-## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, NEW, to be tested) = DEFAULT
+## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, tested in game, OK) = DEFAULT
 - Reference: The Long Dark menu scene (youtube plvbZ7Hb8MM from 0:35): one thin ANGULAR slate line, darker than the sky, see-through.
   Small zigzags at the chimney; wide, thicker, crossing itself and fading at the top (~11 m, ~22 s from bottom to top).
 - A corner leaves the chimney every ZigzagStep s, rises and moves outwards with age; straight pieces join the corners. Each corner
