@@ -26,7 +26,7 @@
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key). User screenshot: the dock lanterns hung 9 cm outside the game's hook ring -> PostHook moves the hook 0.09 m towards the post (RingInset in TradeHouse.Lamps.cs).
 
-## Fireplace fires (TradeHouse.Fire.cs, 2026-12-15, NEW, to be tested)
+## Fireplace fires (TradeHouse.Fire.cs, 2026-12-15, DONE: user game test OK)
 - Inn, market hall, trading house: always burning, DECORATION only (user's choice: no cooking, no fuel, nothing saved). The dwellings' fireplaces are solid blocks, no fire.
 - BuildModel -> BuildFires: every part named "fireplace firebox floor" gets a fire; the opening's top = "fireplace hood" / "fireplace", the front = "fireplace hearth". Keep these part names.
 - Copied from the game's stove_small_m (StoveFuelTrigger: private fireParticles, light; the AudioSource on the same object). The stove has no logs of its own:

@@ -9,7 +9,6 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 
 ## Effects (docs/effects.md)
 - Done. Only new requests from other threads.
-- Open: fireplace fires (inn, market hall, trading house) need a game test: flame size, logs, light, sound (docs/effects.md).
 - Open (fine-tuning, waiting for in-game feedback): chimney smoke scribble (docs/effects.md). Check: motion speed (RibbonBoil), free-end thickness (2x), night brightness (RibbonNightBrightness), tight loops (RibbonScribble), wind length (/12 guess).
 
 ## Terrain / ice / textures (docs/terrain-ice.md, textures.md)
