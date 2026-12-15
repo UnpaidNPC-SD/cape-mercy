@@ -32,7 +32,7 @@
 - Copied from the game's stove_small_m (StoveFuelTrigger: private fireParticles, light; the AudioSource on the same object). The stove has no logs of its own:
   the game moves the inserted fuel item to the trigger's place, so the 3 logs are static copies of 'fuel wood'.
 - The flame is measured (Simulate 4 s + GetParticles) and scaled to the opening; the report line "fireplace fires:" gives the sizes. Only the nearest fire has a real light (soft shadows).
-- Player settings [Fireplaces]: Enabled, FlameSize, Brightness, Volume. Internal: Stove, Log, LogScale, Flicker, LightDistance, SoundDistance.
+- Player settings [Fireplaces]: Enabled, FlameSize, Brightness, Volume (defaults 1.5 / 1.5 / 0.2 = the user's choice); LightDistance 80 m (user: 2x farther). Internal: Stove, Log, LogScale, Flicker, LightDistance, SoundDistance.
 - Check in game: flame height in the opening (the trading house's is the lowest), logs, light through walls, sound.
 
 ## Chimney smoke scribble (TradeHouse.Smoke.cs, 2026-12-14, NEW, to be tested)
