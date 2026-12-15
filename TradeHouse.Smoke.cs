@@ -38,7 +38,7 @@ namespace LampOilIsland
             _cfgRibbonTurns = Dev.File.Bind("Smoke", "RibbonSpiralTurns", 5f, "Turns of the spiral; wind stretches them apart.");
             _cfgRibbonMix = Dev.File.Bind("Smoke", "RibbonSpiralScribble", 0.5f, "How much scribble distorts the spiral (0 = regular spring, 1 = only scribble).");
             _cfgRibbonScribble = Dev.File.Bind("Smoke", "RibbonScribble", 0.5f, "How wild the scribble is (0 = nearly straight, 1 = loopy). Keep it low: tight loops cause graphics bugs.");
-            _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.1f, "How fast the scribble changes shape (0 = frozen, 0.1 = calm).");
+            _cfgRibbonBoil = Dev.File.Bind("Smoke", "RibbonBoil", 0.033f, "How fast the scribble changes shape (0 = frozen, 0.033 = calm).");
             _cfgRibbonMinAlpha = Dev.File.Bind("Smoke", "RibbonMinOpacity", 0.35f, "The line never fades below this opacity (0..1).");
             _cfgRibbonNightDim = Dev.File.Bind("Smoke", "RibbonNightBrightness", 0.3f, "Brightness of the scribble at night from 20:00 to 06:00 (1 = as bright as by day).");
             _cfgRibbonLean = Dev.File.Bind("Smoke", "RibbonWindLean", 1.0f, "How far the line leans downwind (0 = straight up).");
@@ -278,7 +278,7 @@ namespace LampOilIsland
                 _w = _init ? Vector3.Lerp(_w, target, 1f - Mathf.Exp(-dt * 0.4f)) : target;
                 _init = true;
                 _t += dt * boil;
-                _spin = Mathf.Repeat(_spin + dt / 4f, 1f);                // one turn every 4 s
+                _spin = Mathf.Repeat(_spin + dt / 12f, 1f);               // one turn every 12 s
 
                 float mag = _w.magnitude;
                 float k = Mathf.Clamp01(mag / 12f);                       // 0 = calm .. 1 = strong wind
