@@ -35,14 +35,23 @@
 - Player settings [Fireplaces]: Enabled, FlameSize, Brightness, Volume (defaults 1.5 / 1.5 / 0.2 = the user's choice); Internal: Stove, Log, LogScale, Flicker, SoundDistance.
 - Check in game: flame height in the opening (the trading house's is the lowest), logs, light through walls, sound.
 
-## Chimney smoke scribble (TradeHouse.Smoke.cs, 2026-12-14, NEW, to be tested)
-- Default look = one fixed-length SCRIBBLE per chimney (like The Long Dark): ChimneySmoke() -> RibbonSmoke() = a LineRenderer
+## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, NEW, to be tested) = DEFAULT
+- Reference: The Long Dark menu scene (youtube plvbZ7Hb8MM from 0:35): one thin ANGULAR slate line, darker than the sky, see-through.
+  Small zigzags at the chimney; wide, thicker, crossing itself and fading at the top (~11 m, ~22 s from bottom to top).
+- A corner leaves the chimney every ZigzagStep s, rises and moves outwards with age; straight pieces join the corners. Each corner
+  remembers the drift (wind + slow sway) when it left, so a wind change bends the column from below, no jumps.
+- Own camera-facing mesh (blunt corners mitred, sharp ones overlap): LineRenderer pinches at sharp corners. Minimum width in pixels.
+- Dev.File [Smoke] Zigzag*: Height, Lifetime, Step, Spread (sideways), Fold (up/down = crossings), Width, WidthEnd, Opacity,
+  WindSpeed, MinPixels. Night brightness is shared with the ribbon (RibbonNightBrightness).
+
+## Chimney smoke scribble (TradeHouse.Smoke.cs, 2026-12-14; NOT the default any more: Style = Ribbon)
+- Look = one fixed-length SCRIBBLE per chimney (like The Long Dark): ChimneySmoke() -> RibbonSmoke() = a LineRenderer
   (96 points, a scribbled spiral, warm cream, fades at both ends) + SmokeScribble, which re-draws the points ~8x/s.
   Path = chimney -> free end; progress along it surges forward and falls back (sine) + Perlin side offsets, so the line crosses
   itself. Noise scrolls slowly (RibbonBoil) = the scribble "boils" gently. No lifetime, nothing spawns or dies.
 - Wind (SmokeWind.Current(), cached 0.5 s, smoothed): sets the lean (axis = up + downwind) and the LENGTH:
   RibbonLengthCalm + RibbonLengthWind * clamp01(|wind| / 12). The /12 is a guess: tune after seeing real wind values.
-- Dev.File keys [Smoke]: Style (Ribbon|Puff; Puff = old grey clouds), RibbonWidth 0.2 (at the chimney) -> RibbonWidthEnd 1.0 (metres, linear), funnel: diameter RibbonFunnelStart 0.3 -> FunnelEndCalm 8 / FunnelEndWind 4 (by |wind|; scaled by RibbonScribble/0.5), RibbonSpiralTurns 5 + RibbonSpiralScribble 0.5 (spring shape distorted by noise, travels up one turn / 12 s), RibbonLengthCalm 12, RibbonLengthWind 30,
+- Dev.File keys [Smoke]: Style (Zigzag|Ribbon|Puff; Puff = old grey clouds), RibbonWidth 0.2 (at the chimney) -> RibbonWidthEnd 1.0 (metres, linear), funnel: diameter RibbonFunnelStart 0.3 -> FunnelEndCalm 8 / FunnelEndWind 4 (by |wind|; scaled by RibbonScribble/0.5), RibbonSpiralTurns 5 + RibbonSpiralScribble 0.5 (spring shape distorted by noise, travels up one turn / 12 s), RibbonLengthCalm 12, RibbonLengthWind 30,
   RibbonScribble 0.5 (low on purpose: tight loops cause graphics bugs), RibbonBoil 0.033 (eased toward the new shape at 20 Hz), RibbonMinOpacity 0.35 (floor), RibbonWindLean 1. Opacity (old key) also scales it.
   Night: RibbonNightBrightness 0.3 (tint via MaterialPropertyBlock, hours 20:00-06:00 from Sun.sun.localTime, 1 h ramps).
 - Check in game: one line per chimney, scribble look, length grows with wind, no jumps when wind changes, night look (unlit cream).

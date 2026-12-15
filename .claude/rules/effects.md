@@ -4,7 +4,7 @@ paths:
   - "CapeMercySfx.cs"
   - "TradeHouse.Lamps.cs"
   - "TradeHouse.LitWindows.cs"
-  - "TradeHouse.Smoke.cs"
+  - "TradeHouse.Smoke*.cs"
 ---
 # Area notes: effects
 - Topic notes: docs/effects.md, lighthouse.md.

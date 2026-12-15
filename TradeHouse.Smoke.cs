@@ -26,8 +26,9 @@ namespace LampOilIsland
             _cfgSmokeShade = cfg.Bind("Smoke", "Shade", 0.62f, "Grey level of the smoke (0 = black, 1 = white).");
             _cfgSmokeAlpha = cfg.Bind("Smoke", "Opacity", 0.9f, "How thick the smoke looks (0..1).");
             _cfgSmokeWind = cfg.Bind("Smoke", "WindDrift", 0.12f, "How strongly the wind bends the plume (0 = straight up).");
-            // Ribbon style (default): a thin, hand-drawn looking zigzag line like the smoke in The Long Dark
-            _cfgSmokeStyle = Dev.File.Bind("Smoke", "Style", "Ribbon", "Smoke look: Ribbon (thin zigzag line) or Puff (soft grey clouds).");
+            BindZigzagConfig();
+            // Ribbon style: a scribbled spiral
+            _cfgSmokeStyle = Dev.File.Bind("Smoke", "Style", "Zigzag", "Smoke look: Zigzag (thin angular line, TradeHouse.SmokeZigzag.cs), Ribbon (scribbled spiral) or Puff (soft grey clouds).");
             _cfgRibbonWidth = Dev.File.Bind("Smoke", "RibbonWidth", 0.2f, "Thickness of the scribble line at the chimney in metres.");
             _cfgRibbonWidthEnd = Dev.File.Bind("Smoke", "RibbonWidthEnd", 1.0f, "Thickness of the scribble line at its free end in metres.");
             _cfgRibbonFunnelStart = Dev.File.Bind("Smoke", "RibbonFunnelStart", 0.3f, "Diameter of the scribble at the chimney in metres.");
@@ -53,6 +54,11 @@ namespace LampOilIsland
         internal static GameObject ChimneySmoke(Transform parent, Vector3 localPos, float size)
         {
             if (_cfgSmokeOn == null || !_cfgSmokeOn.Value) return null;
+            if (_cfgSmokeStyle != null && string.Equals(_cfgSmokeStyle.Value, "Zigzag", StringComparison.OrdinalIgnoreCase))
+            {
+                GameObject zz = ZigzagSmoke(parent, localPos, size);
+                if (zz != null) return zz;
+            }
             if (_cfgSmokeStyle != null && !string.Equals(_cfgSmokeStyle.Value, "Puff", StringComparison.OrdinalIgnoreCase))
             {
                 GameObject rb = RibbonSmoke(parent, localPos, size);
@@ -181,7 +187,6 @@ namespace LampOilIsland
             sc.mix = Mathf.Clamp01(_cfgRibbonMix.Value);
             sc.boil = Mathf.Max(0f, _cfgRibbonBoil.Value);
             sc.lean = Mathf.Max(0f, _cfgRibbonLean.Value);
-            sc.nightDim = Mathf.Clamp01(_cfgRibbonNightDim.Value);
             return go;
         }
 
@@ -245,24 +250,25 @@ namespace LampOilIsland
             return t;
         }
 
+        // 1 by day, RibbonNightBrightness at night (20:00-06:00, 1 h ramps); the game clock is Sun.sun.localTime (hours)
+        private static float Brightness()
+        {
+            if (Sun.sun == null) return 1f;
+            float h = Sun.sun.localTime;
+            float night = Mathf.Max(Mathf.Clamp01(h - 19f), Mathf.Clamp01(7f - h));
+            return Mathf.Lerp(1f, Mathf.Clamp01(_cfgRibbonNightDim.Value), night);
+        }
+
         // redraws the scribble ~8 times a second: a free end that depends on the wind, and a wandering path to it
         private sealed class SmokeScribble : MonoBehaviour
         {
             public LineRenderer line;
-            public float seed, lenCalm, lenWind, scribble, boil, lean, nightDim, funnelStart, funnelCalm, funnelWind, turns, mix;
+            public float seed, lenCalm, lenWind, scribble, boil, lean, funnelStart, funnelCalm, funnelWind, turns, mix;
             private float _spin;                                    // turns travelled up the spiral
             private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
             private static readonly Color BaseTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);
             private float _tint = -1f;
 
-            // 1 by day, nightDim at night (20:00-06:00, 1 h ramps); the game clock is Sun.sun.localTime (hours)
-            private float Brightness()
-            {
-                if (Sun.sun == null) return 1f;
-                float h = Sun.sun.localTime;
-                float night = Mathf.Max(Mathf.Clamp01(h - 19f), Mathf.Clamp01(7f - h));
-                return Mathf.Lerp(1f, nightDim, night);
-            }
             private Vector3 _w, _dir = Vector3.right;
             private bool _init;
             private float _next, _last, _t;
@@ -313,7 +319,7 @@ namespace LampOilIsland
                 }
                 for (int i = 0; i < ScribblePoints; i++) _cur[i] = Vector3.Lerp(_cur[i], _pts[i], 0.2f);   // ease towards the new shape
                 line.SetPositions(_cur);
-                float b = Brightness();
+                float b = TradeHouse.Brightness();
                 if (Mathf.Abs(b - _tint) > 0.01f)
                 {
                     _tint = b;

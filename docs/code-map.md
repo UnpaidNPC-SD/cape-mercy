@@ -25,7 +25,7 @@ Where things live, so a task needs one Grep, not a full read. Big files (over ~2
   - TradeHouse.cs: core. `Build`, `Begin`, textures (`DrawPlanks`, `DrawShingles`), `BuildShell/Porch/Roof/Interior`, `PlaceProps`, `Prop`, `CopyVisual`.
   - .Rules / .Village / .Harbour: placement, village and harbour layout. .Dwelling / .Inn / .Market / .Boathouse: one building each.
   - *Props (Trade, Inn, Market, Fish, Whale, Boat): furniture and goods of that building. .Props: shared props. .SmallModels, .WhaleBoat, .Textures.
-  - .Lamps / .LitWindows / .Smoke / .Fire (fireplace fires): effects hooks (docs/effects.md).
+  - .Lamps / .LitWindows / .Smoke / .SmokeZigzag (default chimney smoke) / .Fire (fireplace fires): effects hooks (docs/effects.md).
 - Models (also drawn by tools): CrabTrapModel, KingCrabModel, WhaleBoatModel.
 
 ## Lighthouse, beacons, wreck, port
