@@ -263,7 +263,7 @@ namespace LampOilIsland
         }
 
         // ------------------------------------------------------------ the goods for sale on the counter
-        // Tea on the west end (the three kinds, two each, in two rows), coffee on the east end; the ledger and the scrolls lie
+        // Black tea on the west end (6 boxes, two rows of three), coffee on the east end; the ledger and the scrolls lie
         // between (LedgerX0..LedgerX1). Same shop parts as the inn's bar and the market hall; the area = the whole room.
         private static readonly List<ShopItemSpawner> _trSale = new List<ShopItemSpawner>();
         private const float LedgerX0 = 3.6f, LedgerX1 = 6.0f;
@@ -274,7 +274,7 @@ namespace LampOilIsland
             {
                 _trSale.Clear();
                 string notes = "";
-                string[] tea = { "tea box white", "tea box black", "tea box green" };
+                string[] tea = { "tea box black", "tea box black", "tea box black" };
                 SaleRows(done, tea, 2, CtX0 - 0.03f, LedgerX0, ref missing, ref notes);
                 SaleRows(done, new[] { "coffee box", "coffee box" }, 1, LedgerX1, CtX1 + 0.03f, ref missing, ref notes);
                 if (_trSale.Count == 0) return "; shop: nothing for sale" + notes;
