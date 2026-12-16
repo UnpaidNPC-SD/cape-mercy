@@ -40,10 +40,10 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             CfgOn = cfg.Bind("Weather", "Enabled", true, "Local weather model of Cape Mercy (step 1: report only).");
-            CfgWinter = cfg.Bind("Weather", "WinterMeanC", -14f, "Mean air temperature in mid-winter (deg C).");
-            CfgSummer = cfg.Bind("Weather", "SummerMeanC", 6f, "Mean air temperature in mid-summer (deg C).");
-            CfgSwing = cfg.Bind("Weather", "DailySwingC", 4f, "Day / night swing (+- deg C) on a clear day; x0.25 under rain or storm.");
-            CfgFrontAmp = cfg.Bind("Weather", "FrontAmpC", 6f, "Cold snaps / mild spells: +- deg C from passing fronts.");
+            CfgWinter = cfg.Bind("Weather", "WinterMeanC", -20f, "Mean air temperature in mid-winter (deg C).");
+            CfgSummer = cfg.Bind("Weather", "SummerMeanC", 1f, "Mean air temperature in mid-summer (deg C).");
+            CfgSwing = cfg.Bind("Weather", "DailySwingC", 2f, "Day / night swing (+- deg C) on a clear day; x0.25 under rain or storm.");
+            CfgFrontAmp = cfg.Bind("Weather", "FrontAmpC", 3f, "Cold snaps / mild spells: +- deg C from passing fronts.");
             CfgFrontDays = cfg.Bind("Weather", "FrontDays", 2.5f, "Typical length of one front in game days (0.5..20).");
             CfgSnowBelow = cfg.Bind("Weather", "SnowBelowC", -1f, "Below this it snows (pure snow).");
             CfgRainAbove = cfg.Bind("Weather", "RainAboveC", 2f, "Above this it rains; between the two: wet snow / sleet.");
@@ -121,7 +121,7 @@ namespace LampOilIsland
             float doy = CapeMercySeason.DayOfYear;
 
             // Seasonal cosine: coldest in the middle of Winter (1/8 of the year), warmest in mid-Summer (5/8).
-            // With -14 / +6 it crosses 0 C in the 2nd half of Spring and the 1st half of Autumn = the thaw / freeze-up.
+            // The -20 / +1 seasonal baseline crosses 0 C around midsummer; daily swings and fronts also cause shoulder-season thaws.
             float phase = (doy - year / 8f) / year * 2f * Mathf.PI;
             _seasonal = Mathf.Lerp(CfgWinter.Value, CfgSummer.Value, 0.5f - 0.5f * Mathf.Cos(phase));
 

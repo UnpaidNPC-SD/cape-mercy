@@ -1,4 +1,4 @@
-# Cape Mercy local weather layer: report (2026-12-15)
+# Cape Mercy local weather layer: report (2026-12-16)
 
 Current state of the weather system. Plan and history: docs/weather-plan.md. Code map: docs/code-map.md.
 
@@ -11,7 +11,7 @@ Never touched: global wind / fog / rain, gameplay rain (boat water, rain collect
 | Part | File | What it does |
 |---|---|---|
 | Season clock | CapeMercySeason.cs | Snow cover 0..1 by date (92-day year, Climate-compatible); AbsDay / DayOfYear exposed. F8 = timelapse of one year in 120 s |
-| Temperature model | CapeMercyWeather.cs | T = seasonal cosine (-14 .. +6 C) + day/night swing (+-4, x0.25 in rain) + fronts (+-6 C, ~2.5 days, deterministic from the day number, nothing saved). F6 steps through test scenes (off, sea smoke, thaw fog, wet snow, sleet, whiteout, blowing snow, diamond dust) |
+| Temperature model | CapeMercyWeather.cs | T = seasonal cosine (-20 .. +1 C) + day/night swing (+-2, x0.25 in rain) + fronts (+-3 C, ~2.5 days, deterministic from the day number, nothing saved). Model envelope: -25 .. +6 C. F6 steps through test scenes (off, sea smoke, thaw fog, wet snow, sleet, whiteout, blowing snow, diamond dust) |
 | Precipitation kind | CapeMercyWeather.cs | snow below -1 C, wet snow / sleet -1..+2 C, above = the game's own rain (we show nothing) |
 | Situations | CapeMercyWeather.cs | SeaSmoke, ThawFog, Whiteout, BlowingSnow, DiamondDust flags with ON / OFF thresholds (no flicker) |
 | Snowfall | CapeMercySnowfall.cs | Flakes follow the model: continuous strength from the game's rain density + squalls (Perlin, 30 s); dry snow / big wet flakes / sleet streaks; volume emission around the camera, boat-speed lead, floating-origin safe, hidden under roofs; F10 test levels |
@@ -23,6 +23,7 @@ Never touched: global wind / fog / rain, gameplay rain (boat water, rain collect
 
 ## Test results (user, 2026-12-15)
 - Season / temperature: full year checked in the log. Winter -10..-16 C, thaw crosses 0 C mid-thaw, summer 0..+6 C, freeze-up. Snow cover 1.00 -> 0.00 -> 1.00 as designed (summer keeps 20 cm depth from the older snow system: decided to stay).
+- Temperature tuning changed 2026-12-16 per user target: WinterMeanC -20, SummerMeanC +1, DailySwingC 2, FrontAmpC 3, for a theoretical full-cycle envelope of -25..+6 C. New in-game F8 retest pending; F8 samples one current time-of-day per simulated day.
 - Snowfall look: first version "very artificial" (thin emit plane = swarm of dots, brownish legacy shader). v3 (volume, game rain material copy, soft flakes, snow haze) approved: "good".
 - F10 level 3: 11999 + 999 flakes (cap), haze fog x2.79, no errors; rain renderers 3/3 and rain sound sources 3/3 found.
 - Situation flags: no flicker in a clean test (earlier flicker came from teleporting between places, not from the thresholds).

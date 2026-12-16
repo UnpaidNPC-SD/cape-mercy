@@ -192,9 +192,9 @@ Game facts (read by reflection, 2026-12-15):
 - Wind.currentWind (static Vector3), Wind.instance.outCurrentMagnitude.
 
 Model:
-1. Temperature T (deg C) = seasonal cosine (coldest mid-winter, WinterMeanC -14 .. SummerMeanC +6; crosses 0 C exactly in
-   the thaw / freeze-up halves, so it agrees with the snow cover) + daily swing (min 03 h, max 15 h; +-DailySwingC 4 when
-   clear, x0.25 under rain / storm) + front offset (smooth value noise over days, node every FrontDays 2.5, +-FrontAmpC 6,
+1. Temperature T (deg C) = seasonal cosine (coldest mid-winter, WinterMeanC -20 .. SummerMeanC +1; 0 C baseline is near
+   midsummer, with daily swings and fronts causing shoulder-season thaws) + daily swing (min 03 h, max 15 h; +-DailySwingC 2 when
+   clear, x0.25 under rain / storm) + front offset (smooth value noise over days, node every FrontDays 2.5, +-FrontAmpC 3,
    deterministic from the day number: same weather after a reload, nothing saved).
 2. Precipitation kind from T, smooth: snow below SnowBelowC -1, mixed (wet snow / sleet) up to RainAboveC +2, rain above.
    SnowFraction 0..1 drives the look; intensity = the game's continuous rain density (not 3 fixed levels) + squall noise.
