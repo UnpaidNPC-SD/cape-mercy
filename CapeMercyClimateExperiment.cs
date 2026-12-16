@@ -1,11 +1,15 @@
+using System;
 using System.Globalization;
+using System.Reflection;
+using BepInEx.Configuration;
+using HarmonyLib;
 using UnityEngine;
 
 namespace LampOilIsland
 {
     /// <summary>
-    /// Read-only experimental King William Island / Gjoa Haven climate model.
-    /// It is only reported by F7 and the F8 timelapse; it never changes live game weather or wind.
+    /// Experimental King William Island / Gjoa Haven climate model.
+    /// It is reported by F7/F8. A separate F5 test toggle applies only its wind inside Cape Mercy; weather remains untouched.
     /// </summary>
     internal static class CapeMercyClimateExperiment
     {
@@ -24,6 +28,34 @@ namespace LampOilIsland
         private const float FrontDays = 4.5f;
         private const float WindShelterPrimary = 0.72f;  // provisional harbor estimate; tune after bay geometry review
         private const float WindShelterNe = 0.82f;
+        private const float GameWindUnitsPerMetrePerSecond = 1.94384f; // experimental conversion to knots
+        private const float FullyShelteredRadiusM = 900f;
+
+        private static ConfigEntry<KeyCode> CfgToggleKey;
+        private static bool _windTestOn;
+        private static Transform _player;
+        private static FieldInfo _fMagnitude, _fBaseWind, _fRotation;
+        private static float _lastShelter = 1f, _lastGameWind;
+        private static Vector3 _lastVector;
+        private static bool _wasApplied;
+
+        internal static void BindConfig()
+        {
+            CfgToggleKey = Dev.File.Bind("WeatherExperiment", "WindTestToggleKey", KeyCode.F5,
+                "For testing only: toggle experimental Gjoa Haven wind inside Cape Mercy. Off by default each launch; game weather is unchanged.");
+        }
+
+        internal static void Tick()
+        {
+            if (CfgToggleKey == null || CfgToggleKey.Value == KeyCode.None || !GameState.playing
+                || !Input.GetKeyDown(CfgToggleKey.Value)) return;
+            _windTestOn = !_windTestOn;
+            _wasApplied = false;
+            string message = "Cape Mercy experimental wind " + (_windTestOn ? "ON" : "OFF")
+                + " (weather unchanged; press " + CfgToggleKey.Value + " to toggle).";
+            if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(message, 4f);
+            Plugin.Note(message);
+        }
 
         internal struct Sample
         {
@@ -88,11 +120,64 @@ namespace LampOilIsland
         internal static string Describe(float dayOfYear, int yearLength, float localHour)
         {
             Sample s = Evaluate(dayOfYear, yearLength, localHour);
-            return "EXPERIMENT ONLY (read-only): Gjoa Haven T " + F(s.TemperatureC) + " C; exposed wind " + F(s.ExposedWindMs)
+            return "EXPERIMENT ONLY: Gjoa Haven T " + F(s.TemperatureC) + " C; exposed wind " + F(s.ExposedWindMs)
                 + " m/s Bft" + s.ExposedBeaufort + "; harbor estimate " + F(s.HarborWindMs) + " m/s Bft" + s.HarborBeaufort
                 + " (shelter x" + F(s.ShelterFactor) + "); from " + DirectionName(s.DirectionDeg) + " "
                 + F(s.DirectionDeg) + " deg; " + s.Potential + "; day " + F(Mathf.Repeat(dayOfYear, Mathf.Max(1, yearLength)))
-                + "/" + Mathf.Max(1, yearLength) + ". No game weather/wind writes.";
+                + "/" + Mathf.Max(1, yearLength) + "; wind test " + (_windTestOn ? "ON" : "OFF")
+                + (_wasApplied ? ", applied game wind " + F(_lastGameWind) + " units (shelter x" + F(_lastShelter)
+                    + ", vector " + F(_lastVector.x) + "," + F(_lastVector.z) + ")" : ", no wind override active")
+                + ". Game rain/fog/weather sets unchanged.";
+        }
+
+        private static void ApplyWind(Wind wind)
+        {
+            if (!_windTestOn || !GameState.playing) { _wasApplied = false; return; }
+            try
+            {
+                Vector3 centre; float radius;
+                if (!CapeMercyEnv.RegionCircle(out centre, out radius)) { _wasApplied = false; return; }
+                if (_player == null)
+                {
+                    GameObject go = GameObject.FindWithTag("Player");
+                    if (go != null) _player = go.transform;
+                }
+                if (_player == null) { _wasApplied = false; return; }
+                Vector3 delta = _player.position - centre; delta.y = 0f;
+                float distance = delta.magnitude;
+                if (distance >= radius) { _wasApplied = false; return; }
+
+                float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
+                Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
+                float shelterBlend = Mathf.SmoothStep(0f, 1f,
+                    Mathf.InverseLerp(FullyShelteredRadiusM, Mathf.Max(FullyShelteredRadiusM + 1f, radius), distance));
+                float factor = Mathf.Lerp(s.ShelterFactor, 1f, shelterBlend);
+                float speed = s.ExposedWindMs * factor * GameWindUnitsPerMetrePerSecond;
+                float radians = s.DirectionDeg * Mathf.Deg2Rad;
+                Vector3 vector = new Vector3(-Mathf.Sin(radians), 0f, -Mathf.Cos(radians)) * speed;
+
+                Wind.currentWind = vector;
+                if (_fMagnitude == null) _fMagnitude = typeof(Wind).GetField("outCurrentMagnitude", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (_fBaseWind == null) _fBaseWind = typeof(Wind).GetField("outCurrentBaseWind", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (_fRotation == null) _fRotation = typeof(Wind).GetField("windRotation", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                if (_fMagnitude != null) _fMagnitude.SetValue(wind, vector.magnitude);
+                if (_fBaseWind != null) _fBaseWind.SetValue(wind, vector);
+                if (_fRotation != null && vector.sqrMagnitude > 0.0001f)
+                    _fRotation.SetValue(null, Quaternion.LookRotation(vector.normalized, Vector3.up));
+                _lastGameWind = vector.magnitude; _lastVector = vector; _lastShelter = factor; _wasApplied = true;
+            }
+            catch (Exception e)
+            {
+                _wasApplied = false;
+                Plugin.NoteOnce("ERROR in experimental local wind: " + e.Message);
+            }
+        }
+
+        [HarmonyPatch(typeof(Wind), "Update")]
+        private static class ExperimentalWindPatch
+        {
+            [HarmonyPostfix, HarmonyPriority(Priority.Last)]
+            private static void Postfix(Wind __instance) { ApplyWind(__instance); }
         }
 
         private static string PotentialName(float t, float wind)

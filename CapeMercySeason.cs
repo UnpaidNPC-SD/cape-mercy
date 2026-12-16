@@ -88,11 +88,14 @@ namespace LampOilIsland
             CapeMercySnow.BindConfig(Dev.File);
             CapeMercySnowfall.BindConfig(Dev.File);
             CapeMercyWeather.BindConfig(Dev.File);
+            CapeMercyClimateExperiment.BindConfig();
         }
 
         internal static void Tick()
         {
             if (CfgOn == null) return;
+            try { CapeMercyClimateExperiment.Tick(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in experimental wind test: " + e); }
             try { CapeMercySnow.Tick(); RockSnow.Tick(); SnowSurface.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal snow: " + e); }
             try { CapeMercySnowfall.Tick(); }
