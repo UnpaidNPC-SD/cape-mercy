@@ -40,6 +40,31 @@ namespace LampOilIsland
         private static Vector3 _lastVector;
         private static bool _wasApplied;
 
+        internal static bool WindTestOn { get { return _windTestOn; } }
+
+        /// <summary>Experimental diamond-dust gate: model temperature and harbor wind, with real clear-sky and dawn gates.</summary>
+        internal static bool DiamondDustCandidate(float localHour, bool clear, out string report)
+        {
+            Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, localHour);
+            bool cold = s.TemperatureC <= -18f;
+            bool calm = s.HarborWindMs <= 3f;
+            bool morning = localHour >= 4f && localHour < 11f;
+            bool result = cold && calm && clear && morning;
+            report = "experimental diamond dust " + (result ? "candidate YES" : "candidate NO")
+                + " (model T " + F(s.TemperatureC) + " C " + (cold ? "<=" : ">") + " -18; harbor wind "
+                + F(s.HarborWindMs) + " m/s " + (calm ? "<=" : ">") + " 3; clear sky " + clear
+                + "; hour " + F(localHour) + " " + (morning ? "in" : "outside") + " [4,11))";
+            return result;
+        }
+
+        internal static string DiamondDustReport(float localHour, bool clear, bool active)
+        {
+            string report;
+            bool candidate = DiamondDustCandidate(localHour, clear, out report);
+            return report + "; weather flag " + (active ? "ACTIVE" : "inactive")
+                + (candidate && !active ? " (waiting for particle strength to rise)" : "");
+        }
+
         internal static void BindConfig()
         {
             CfgToggleKey = Dev.File.Bind("WeatherExperiment", "WindTestToggleKey", KeyCode.F5,
@@ -128,6 +153,9 @@ namespace LampOilIsland
                 + "/" + Mathf.Max(1, yearLength) + "; wind test " + (_windTestOn ? "ON" : "OFF")
                 + (_wasApplied ? ", applied game wind " + F(_lastGameWind) + " units (shelter x" + F(_lastShelter)
                     + ", vector " + F(_lastVector.x) + "," + F(_lastVector.z) + ")" : ", no wind override active")
+                + (WindTestOn ? "; " + DiamondDustReport(localHour,
+                    CapeMercyWeather.ClearSky,
+                    CapeMercyWeather.Now.HasFlag(CapeMercyWeather.Situation.DiamondDust)) : "")
                 + ". Game rain/fog/weather sets unchanged.";
         }
 

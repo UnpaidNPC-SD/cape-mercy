@@ -27,6 +27,7 @@ namespace LampOilIsland
         internal static float SnowFraction { get; private set; } = 1f;
         internal static Precip Falling { get; private set; } = Precip.None;
         internal static Situation Now { get; private set; } = Situation.None;
+        internal static bool ClearSky { get { return _state != null && _state.Contains("clear"); } }
         internal static bool Enabled { get { return CfgOn != null && CfgOn.Value; } }
         internal static bool TempForced { get { return _test > 0 || (CfgForceT != null && CfgForceT.Value > -100f); } }
 
@@ -164,7 +165,12 @@ namespace LampOilIsland
                 && Noise(Mathf.FloorToInt(CapeMercySeason.AbsDay) * 7 + 13) > 0f) s |= Situation.SummerFog;   // about every 2nd morning
             if (Falling == Precip.Snow && storm && _wind >= (old.HasFlag(Situation.Whiteout) ? 12f : 15f)) s |= Situation.Whiteout;
             if (CapeMercySeason.Snow > 0.5f && t < (old.HasFlag(Situation.BlowingSnow) ? -1f : -2f) && _wind >= (old.HasFlag(Situation.BlowingSnow) ? 12f : 15f)) s |= Situation.BlowingSnow;
-            if (t <= (old.HasFlag(Situation.DiamondDust) ? -15f : -18f) && clear && _wind < 4f && _hour >= 4f && _hour < 11f) s |= Situation.DiamondDust;
+            bool diamondDust;
+            if (CapeMercyClimateExperiment.WindTestOn && _test == 0)
+                diamondDust = CapeMercyClimateExperiment.DiamondDustCandidate(_hour, clear, out _);
+            else
+                diamondDust = t <= (old.HasFlag(Situation.DiamondDust) ? -15f : -18f) && clear && _wind < 4f && _hour >= 4f && _hour < 11f;
+            if (diamondDust) s |= Situation.DiamondDust;
             Now = _test > 0 ? Scenes[_test].S : s;
         }
 
@@ -424,6 +430,9 @@ namespace LampOilIsland
                 + ", game weather " + _state + ", rain density " + _rain.ToString("0.00", CultureInfo.InvariantCulture)
                 + ", clouds " + _clouds.ToString("0.00", CultureInfo.InvariantCulture) + ", wind " + C(_wind)
                 + ", falling " + Falling + ", situations " + Now
+                + (CapeMercyClimateExperiment.WindTestOn && _test == 0
+                    ? "; " + CapeMercyClimateExperiment.DiamondDustReport(_hour, ClearSky, Now.HasFlag(Situation.DiamondDust))
+                    : "")
                 + ", player inside " + CapeMercyEnv.PlayerInside() + "; " + FogText();
         }
     }

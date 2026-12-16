@@ -3,7 +3,7 @@
 Current state of the weather system. Plan and history: docs/weather-plan.md. Code map: docs/code-map.md.
 
 ## Experimental climate and wind test
-`CapeMercyClimateExperiment` reports the Gjoa Haven model through F7/F8. F5 toggles its wind override inside Cape Mercy only (off by default each launch); it does not change rain, fog, precipitation, weather sets, or wind outside the region. Full assumptions and test steps: docs/weather-plan.md.
+`CapeMercyClimateExperiment` reports the Gjoa Haven model through F7/F8. F5 toggles its wind override inside Cape Mercy only (off by default each launch); it does not change rain, fog, precipitation, weather sets, or wind outside the region. While F5 is on, diamond dust uses the experimental model's temperature (<= -18 C) and harbor wind (<= 3 m/s), plus the game's clear-sky and 04:00-11:00 gates. F7 reports each gate and the active weather flag; F8 model lines include the same decision. Full assumptions and test steps: docs/weather-plan.md.
 
 ## Principle
 The game decides WHEN it rains (its wandering storms; there is no per-region rain chance table, so it cannot be tuned locally).
@@ -16,7 +16,7 @@ Never touched: global wind / fog / rain, gameplay rain (boat water, rain collect
 | Season clock | CapeMercySeason.cs | Snow cover 0..1 by date (92-day year, Climate-compatible); AbsDay / DayOfYear exposed. F8 = timelapse of one year in 120 s |
 | Temperature model | CapeMercyWeather.cs | T = seasonal cosine (-20 .. +1 C) + day/night swing (+-2, x0.25 in rain) + fronts (+-3 C, ~2.5 days, deterministic from the day number, nothing saved). Model envelope: -25 .. +6 C. F6 steps through test scenes (off, sea smoke, thaw fog, wet snow, sleet, whiteout, blowing snow, diamond dust) |
 | Precipitation kind | CapeMercyWeather.cs | snow below -1 C, wet snow / sleet -1..+2 C, above = the game's own rain (we show nothing) |
-| Situations | CapeMercyWeather.cs | SeaSmoke, ThawFog, Whiteout, BlowingSnow, DiamondDust flags with ON / OFF thresholds (no flicker) |
+| Situations | CapeMercyWeather.cs | SeaSmoke, ThawFog, Whiteout, BlowingSnow, DiamondDust flags with ON / OFF thresholds (no flicker); diamond dust uses the experimental Gjoa Haven gates during F5 wind testing |
 | Snowfall | CapeMercySnowfall.cs | Flakes follow the model: continuous strength from the game's rain density + squalls (Perlin, 30 s); dry snow / big wet flakes / sleet streaks; volume emission around the camera, boat-speed lead, floating-origin safe, hidden under roofs; F10 test levels |
 | Rain hiding | CapeMercySnowfall.cs | Game rain drop renderers hidden and rain AudioSources muted inside the region while it snows |
 | Distance fog (tested: "much better") | CapeMercyWeather.cs: TargetDensity, FogTick, ApplyFog, WeatherFogPatch | Situations ask for a visibility in metres (density = 1.73 / m): snow 300-900, sea smoke 400, thaw fog 200, freeze-up mist 500, summer morning fog 400, whiteout 20 (user test 2026-12-15). Postfix on Weather.Update (the game rewrites RenderSettings.fogDensity every frame, so nothing stays behind): only ever MORE fog than the game, only in our region. F7 prints the real visibility |
