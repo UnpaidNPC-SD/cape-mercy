@@ -17,7 +17,7 @@ namespace LampOilIsland
 
         internal static void BindConfig(ConfigFile cfg)
         {
-            _enabled = cfg.Bind("Igloo", "Enabled", true, "Build the decorative igloo.");
+            _enabled = cfg.Bind("Igloo", "Enabled", false, "Build the decorative igloo (off until requested).");
             _x = cfg.Bind("Igloo", "X", -92.6f, "Island-local position from the latest F9 report.");
             _z = cfg.Bind("Igloo", "Z", -366.6f, "Island-local position from the latest F9 report.");
             _bearing = cfg.Bind("Igloo", "Bearing", 0f, "Direction of the entrance (0 = north).");

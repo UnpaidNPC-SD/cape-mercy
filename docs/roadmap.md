@@ -50,7 +50,7 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 - Not started.
 
 ### Igloos (igluk)
-- Built and deployed (2026-12-16): closed decorative ice-block dome at the latest F9 point; dark vent with shared chimney smoke (docs/igloo.md). Needs a new-save game check for placement, smoke alignment, and the flattened ground pad.
+- Model built and retained, but switched off in-game at the user's request (2026-12-16): closed decorative ice-block dome at the latest F9 point; dark vent with shared chimney smoke (docs/igloo.md). Re-enable only when requested.
 
 ### Point Randy
 - Not started.
