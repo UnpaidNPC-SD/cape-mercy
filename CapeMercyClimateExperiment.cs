@@ -31,6 +31,7 @@ namespace LampOilIsland
         private const float WindShelterNe = 0.82f;       // secondary flow entering from the bay mouth
         private const float GameWindUnitsPerMetrePerSecond = 1.94384f; // experimental conversion to knots
         private const float WindFrontAmplitudeMs = 6.1f;
+        private const float MinExposedWindMs = 3.5f;
         private const float MaxExposedWindMs = 12f;
         private const float FullyShelteredRadiusM = 400f;
         private const float ExposedWindRadiusM = 600f;
@@ -131,7 +132,7 @@ namespace LampOilIsland
             // Smooth multi-day fronts plus short gust variation, centered on the seasonal mean.
             float windFront = InterpolateNoise(day / 2.2f, 2909) * WindFrontAmplitudeMs;
             float gust = 0.18f * Mathf.Sin((day * 24f + localHour) * 2f * Mathf.PI / 3.2f);
-            float exposedWind = Mathf.Clamp(windMean + windFront + gust, 0f, MaxExposedWindMs);
+            float exposedWind = Mathf.Clamp(windMean + windFront + gust, MinExposedWindMs, MaxExposedWindMs);
             float shelter = ShelterForDirection(direction, ne);
             float harborWind = exposedWind * shelter;
 
