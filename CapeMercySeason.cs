@@ -105,7 +105,9 @@ namespace LampOilIsland
             {
                 try
                 {
-                    Update(); Plugin.Note("Season (key): " + Describe()); Plugin.Note("Snowfall (key): " + CapeMercySnowfall.Describe());
+                    Update(); Plugin.Note("Season (key): " + Describe());
+                    Plugin.Note(CapeMercyClimateExperiment.Describe(DayOfYear, YearLength));
+                    Plugin.Note("Snowfall (key): " + CapeMercySnowfall.Describe());
                     CapeMercyWeather.Update(); Plugin.Note("Weather (key): " + CapeMercyWeather.Describe());
                     Plugin.Note("Ground drift (key): " + CapeMercyGroundDrift.Describe());
                 }
@@ -133,6 +135,7 @@ namespace LampOilIsland
                     {
                         _lapseLogDay = ld;
                         Plugin.Note("TIMELAPSE day +" + ld + ": " + Describe() + ", depth " + (CapeMercySnow.Depth() * 100f).ToString("0") + " cm, " + CapeMercyWeather.Short());
+                        Plugin.Note(CapeMercyClimateExperiment.Describe(DayOfYear, YearLength));
                     }
                     if (_lapseLeft <= 0f) { _lapse = false; _lapseDays = 0f; Plugin.Note("TIMELAPSE finished (back to the game's date)."); }
                 }

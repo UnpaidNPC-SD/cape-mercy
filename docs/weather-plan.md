@@ -1,5 +1,89 @@
 # Weather plan (draft, 2026-12-14, nothing built yet)
 
+## KING WILLIAM ISLAND CLIMATE BASIS (plan, 2026-12-16; approved reference, not implemented)
+
+Cape Mercy's annual temperature and wind model should use Gjoa Haven, King William Island, Nunavut, as its climate analogue. Preserve the project's local-only rule: any climate wind adjustment applies in Cape Mercy's own region and fades at its boundary; never change wind elsewhere. The village sits in a sheltered bay, so distinguish exposed regional wind from the weaker wind inside the bay.
+
+### Monthly reference curve
+
+Use the Canadian 1991–2020 daily-mean temperature normals as 12 annual anchor points. Interpolate smoothly between month midpoints on Cape Mercy's 92-day year (roughly 7.67 game days per reference month); add modest daily variation and multi-day weather-front variation around this baseline. Do not clamp ordinary weather to the old −25…+6 °C range: the reference's winter monthly means are around −33 °C and July's mean is +8.3 °C. Keep extremes configurable and derive them from observed daily-max/min normals before implementation.
+
+| Month | Mean °C | Month | Mean °C |
+|---|---:|---|---:|
+| Jan | −32.8 | Jul | +8.3 |
+| Feb | −33.4 | Aug | +6.5 |
+| Mar | −29.1 | Sep | +0.4 |
+| Apr | −20.2 | Oct | −8.4 |
+| May | −9.0 | Nov | −20.7 |
+| Jun | +1.7 | Dec | −28.1 |
+
+Source: [Environment and Climate Change Canada, Gjoa Haven 1991–2020 normals](https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?climate_id=2302335&dispBack=0&lstProvince=&searchType=stnProv&txtCentralLatMin=0&txtCentralLatSec=0&txtCentralLongMin=0&txtCentralLongSec=0). These are monthly means, not daily limits.
+
+### Wind profile and sheltered-bay treatment
+
+Use the following 10 m hourly-mean monthly wind estimates as the exposed-coast seasonal envelope, not as instantaneous player wind. Values below convert Weather Spark's monthly mph averages to m/s; Beaufort force is the approximate force for that monthly mean.
+
+| Month | Exposed mean m/s | Approx. Beaufort |
+|---|---:|---:|
+| Jan | 5.6 | 4 |
+| Feb | 5.5 | 4 |
+| Mar | 5.5 | 4 |
+| Apr | 5.4 | 3 |
+| May | 5.0 | 3 |
+| Jun | 4.5 | 3 |
+| Jul | 4.3 | 3 |
+| Aug | 4.7 | 3 |
+| Sep | 5.5 | 4 |
+| Oct | 5.7 | 4 |
+| Nov | 5.5 | 4 |
+| Dec | 5.4 | 3 |
+
+Exposed profile sources: [Weather Spark monthly Gjoa Haven wind averages](https://weatherspark.com/y/9545/Average-Weather-in-Gjoa-Haven-Nunavut-Canada-Year-Round); Beaufort intervals: [Met Office Beaufort scale](https://weather.metoffice.gov.uk/guides/coast-and-sea/beaufort-scale). Cape Mercy direction constraint (user decision, 2026-12-16): prevailing winds come from southwest through west to northwest, azimuth 225°–315°. Northeast (around 45°) is allowed as a less frequent secondary direction. Exclude northerly winds (the N sector around 337.5°–22.5°) so they do not block the harbour exit; do not interpolate direction changes through north between the NW and NE modes.
+
+Plan for the sheltered village bay:
+1. Keep the exposed regional wind envelope as the upstream climate signal. Make SW–W–NW (225°–315°) the dominant direction group; allow occasional NE (~45°) as a secondary mode; exclude the northerly sector (337.5°–22.5°) and do not interpolate across it.
+2. Derive a local shelter factor from wind direction relative to the bay mouth / surrounding terrain: winds entering through the opening retain more force; winds blocked by shore / terrain are attenuated more. Blend gradually from exposed water to the inner bay and across the region edge.
+3. Tune the bay's common conditions around Beaufort 2–3, with occasional Beaufort 4+ events when the wind aligns with the bay opening or a strong front passes. This is a proposed gameplay adaptation, not a measured Gjoa Haven harbour climatology.
+4. Preserve genuine lulls, but treat calm as uncommon. NAV CANADA's aviation climatology reports calm in 1.5% of summer and 4.3% of winter observations at Gjoa Haven; raise those odds modestly only if F7/F8 shows that sea smoke and diamond dust are practically absent. Do not falsify wind only inside the phenomenon checks: local weather effects, particles, and sailing should read the same sheltered wind.
+5. Before implementation, confirm units and how the Sailwind wind pipeline combines regional `windChaos`, trade wind, storm-distance and open-ocean amplification. Add F7 reporting for exposed/base wind, shelter factor, local effective wind, and Beaufort band; use a full-year F8 run to tune frequencies.
+
+Wind sources: [NAV CANADA Arctic flight supplement, Gjoa Haven wind frequency by direction and calm percentages](https://www.navcanada.ca/en/lawm-arctic-en.pdf#page=186); [ECCC regional guide](https://publications.gc.ca/collections/collection_2017/eccc/En56-240-5-2017-1-eng.pdf#page=98). The calm rates are aviation observations and the monthly speed series is a gridded/hourly-average estimate; both guide the seasonal shape, not exact in-game probabilities.
+
+### Implementation plan (plan only; no code written)
+
+#### Phase 0 — establish a comparison baseline
+1. Save the current values and model as the rollback baseline; do not remove the existing model until the replacement passes review.
+2. With the current F7/F8 tools, capture one full-year run: daily temperature, wind magnitude/direction, and counts of sea smoke, diamond dust, blowing snow, and whiteout. Record current min/max and monthly averages to distinguish model changes from visual tuning.
+
+#### Phase 1 — annual temperature model
+1. Replace the single seasonal cosine with a smooth periodic curve through the 12 Gjoa Haven monthly mean anchors above, mapped onto Cape Mercy's 92-day year. Interpolate between month centers so there are no month-boundary jumps and the year loops cleanly.
+2. Add the existing day/night cycle and multi-day fronts as smaller deviations around that climate curve. Use the station's daily maximum/minimum normals to select deviation bounds; do not infer daily limits from monthly means alone.
+3. Keep the precipitation phase/type thresholds initially, but log temperature by month and precipitation type so later changes can be evidence-based.
+4. Add an F6 or equivalent deterministic diagnostic preset for a selected month/time, preserving the normal annual simulation.
+
+#### Phase 2 — exposed regional wind model
+1. Build a monthly mean-speed curve from the 12 exposed Gjoa Haven estimates above. Convert targets into the Sailwind wind pipeline only after confirming its units and how target, gust and amplification fields combine.
+2. Generate directions using two separated modes: dominant SW–W–NW (225°–315°), and a less frequent NE mode centered near 45°. As a test starting point, use 85% dominant mode / 15% NE mode, with seasonal weights configurable. Never generate from the northerly sector 337.5°–22.5° and never interpolate across it.
+3. Add gust/lull variation around each monthly mean rather than treating the monthly average as constant. Keep direction within its selected mode while it varies, and make mode changes gradual in time without crossing north.
+4. Compare simulated monthly mean speeds and Beaufort bands with the reference curve before adding local shelter.
+
+#### Phase 3 — village-bay shelter
+1. Determine the bay mouth direction and actual region geometry from the island layout before choosing the attenuation curve.
+2. Compute shelter from wind direction relative to the bay mouth and surrounding terrain: winds entering through the opening retain more force; blocked winds are reduced more. Begin with a configurable factor, not a hard-coded assumption.
+3. Blend the reduction smoothly from exposed water to the protected village and fade it to zero at the Cape Mercy region boundary. Do not affect wind outside the region.
+4. Apply the same effective local wind consistently to sailing, snow drift, smoke/dust particles and situation checks. Do not fake calm only for the phenomenon gates.
+5. Target Beaufort 2–3 as the common sheltered-bay condition, with occasional Beaufort 4+ when winds align with the opening or a strong front passes. This is a gameplay target to tune, not a measured harbour normal.
+
+#### Phase 4 — weather phenomena and annual validation
+1. Keep current phenomenon thresholds for the first run. Use the new local wind and temperature to see how often each condition occurs naturally.
+2. Expand F7 to show date, model temperature, exposed wind, local wind, direction mode, shelter factor, Beaufort band, and active phenomena.
+3. Expand F8's year summary with monthly temperature and wind mean/range, wind-direction counts, calm-window hours, and counts/duration of sea smoke, diamond dust, blowing snow and whiteout.
+4. Compare logs against the reference anchors and intended sheltered-bay behaviour. If calm phenomena remain too rare, tune physical bay shelter / lull distribution first; alter phenomenon gates only with a separate documented decision.
+5. Check region entry/exit, wind transitions, boat handling, and that wind returns to the game's untouched value outside the region. Review results before final tuning or deployment.
+
+#### Order of work
+Temperature model → exposed wind model → bay shelter → full-year telemetry review → only then threshold tuning. Keep each phase independently switchable or revertible during development. This is a plan only; implementation, build, deployment and in-game testing have not started.
+
 Rule from CLAUDE.md: never touch winds / fog / rain GLOBALLY, never items 820-825. Everything below lives only inside
 our own region (CapeMercyEnv: a copy of "Region Medi", radius 8 km, own WeatherSets / VolufogSets already tinted "arctic").
 

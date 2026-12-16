@@ -14,7 +14,7 @@ Where things live, so a task needs one Grep, not a full read. Big files (over ~2
 - IslandRocks.cs, RockSnow.cs, RockSnowGeom.cs, CapeMercyDock.cs (dock).
 
 ## Snow, seasons, paths (docs/seasons.md)
-- CapeMercySnow.cs, SnowMap.cs, SnowSurface.cs, CapeMercySeason.cs (AbsDay, DayOfYear), CapeMercyWeather.cs (local weather model: temperature, precip kind, situations; F7, F6 test scenes), CapeMercyGroundDrift.cs (blowing snow, sea smoke, diamond dust), TrailPaths.cs, WaveCalm.cs, WaveMeter.cs.
+- CapeMercySnow.cs, SnowMap.cs, SnowSurface.cs, CapeMercySeason.cs (AbsDay, DayOfYear), CapeMercyWeather.cs (active local weather model: temperature, precip kind, situations; F7, F6 test scenes), CapeMercyClimateExperiment.cs (read-only Gjoa Haven baseline preview in F7/F8; never writes game weather/wind), CapeMercyGroundDrift.cs (blowing snow, sea smoke, diamond dust), TrailPaths.cs, WaveCalm.cs, WaveMeter.cs.
 
 ## Buildings (docs/buildings.md, fittings.md, village-boats.md)
 - BuildingRules.cs: every threshold. BuildingCheck.cs: the checks. BuildingModel.cs: V3, Part, WallSpec, Model.
