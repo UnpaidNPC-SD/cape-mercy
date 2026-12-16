@@ -26,8 +26,9 @@ namespace LampOilIsland
 
         private const float NeFrequency = 0.15f;          // provisional, user requested NE as a secondary mode
         private const float FrontDays = 4.5f;
-        private const float WindShelterPrimary = 0.72f;  // provisional harbor estimate; tune after bay geometry review
-        private const float WindShelterNe = 0.82f;
+        private const float WindShelterSw = 0.68f;       // more sheltered cross-bay flow
+        private const float WindShelterNw = 0.80f;       // more exposed, aligned with the north-facing bay mouth
+        private const float WindShelterNe = 0.82f;       // secondary flow entering from the bay mouth
         private const float GameWindUnitsPerMetrePerSecond = 1.94384f; // experimental conversion to knots
         private const float FullyShelteredRadiusM = 900f;
 
@@ -97,10 +98,10 @@ namespace LampOilIsland
             float direction = ne ? Mathf.Lerp(35f, 55f, withinMode) : Mathf.Lerp(225f, 315f, withinMode);
 
             // Smooth multi-day fronts plus short gust variation, centered on the seasonal mean.
-            float windFront = InterpolateNoise(day / 2.2f, 2909) * 1.1f;
+            float windFront = InterpolateNoise(day / 2.2f, 2909) * 2.2f;
             float gust = 0.18f * Mathf.Sin((day * 24f + localHour) * 2f * Mathf.PI / 3.2f);
             float exposedWind = Mathf.Max(0f, windMean + windFront + gust);
-            float shelter = ne ? WindShelterNe : WindShelterPrimary;
+            float shelter = ShelterForDirection(direction, ne);
             float harborWind = exposedWind * shelter;
 
             return new Sample
@@ -186,6 +187,13 @@ namespace LampOilIsland
             if (t <= -12f && wind <= 5f) return "sea-smoke wind/temperature window (open water required)";
             if (t < -2f && wind >= 7.5f) return "blowing-snow wind/temperature window";
             return "no wind-temperature window";
+        }
+
+        private static float ShelterForDirection(float direction, bool ne)
+        {
+            if (ne) return WindShelterNe;
+            float alongBay = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(225f, 315f, direction));
+            return Mathf.Lerp(WindShelterSw, WindShelterNw, alongBay);
         }
 
         private static float Interpolate(float[] values, float monthPos)
