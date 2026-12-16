@@ -30,7 +30,7 @@ namespace LampOilIsland
         private const float WindShelterNw = 0.80f;       // more exposed, aligned with the north-facing bay mouth
         private const float WindShelterNe = 0.82f;       // secondary flow entering from the bay mouth
         private const float GameWindUnitsPerMetrePerSecond = 1.94384f; // experimental conversion to knots
-        private const float FullyShelteredRadiusM = 900f;
+        private const float FullyShelteredRadiusM = 400f;
 
         private static ConfigEntry<KeyCode> CfgToggleKey;
         private static bool _windTestOn;
