@@ -30,6 +30,7 @@ Where things live, so a task needs one Grep, not a full read. Big files (over ~2
 
 ## Lighthouse, beacons, wreck, port
 - BeaconModel.cs (pure C#, drawn by tools: `-CheckArgs beacon`) + Beacon.cs (docs/beacon.md): the two whale-rib channel beacons: `Spots`, `Build`, `BuildFire`, `Tick`.
+- Igloo.cs (docs/igloo.md): closed decorative ice-block igloo at the latest F9 point; dark vent and shared chimney smoke.
 - Lighthouse.cs (docs/lighthouse.md): `Build`, `BuildLight`, `DrawBlocks`, `Tick` / `UpdateGlare` (night beam), `Flatten` (ground).
 - Wreck.cs + WreckSails / WreckIce / WreckSnow (docs/wreck.md): `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
 - CapeMercyPort.cs (docs/economy.md): port, goods, prices, LedgerButton. CapeMercyEnv.cs: region look. BetterStormQuarantine.cs: BetterStorm switched off in our region (docs/weather-plan.md). CapeMercySfx.cs: sounds.

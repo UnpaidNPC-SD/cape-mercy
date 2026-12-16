@@ -64,6 +64,7 @@ namespace LampOilIsland
             IslandRocks.BindConfig(cfg);
             CapeMercyDock.BindConfig(cfg);
             Lighthouse.BindConfig(cfg);
+            Igloo.BindConfig(cfg);
             Beacon.BindConfig(cfg);
             TradeHouse.BindConfig(cfg);
             IslandIce.BindConfig(cfg);
@@ -575,6 +576,8 @@ namespace LampOilIsland
         // If one of them fails, the island itself still stays.
         private static void BuildIce()
         {
+            try { Plugin.Note("Cape Mercy " + Igloo.Build(_root.transform) + "."); }
+            catch (Exception ie) { Plugin.Note("ERROR: the igloo was not built: " + ie); }
             if (!IslandIce.CfgOn.Value) return;
             try
             {

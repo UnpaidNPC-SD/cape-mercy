@@ -24,6 +24,9 @@
     <!-- The tools folder holds separate programs (e.g. the map generator); they are not part of the mod. -->
     <Compile Remove="tools\**" />
     <None Remove="tools\**" />
+    <!-- A local full-project safety copy lives inside this checkout; never compile its duplicate sources. -->
+    <Compile Remove="BACKUP_2026-12-16\**" />
+    <None Remove="BACKUP_2026-12-16\**" />
   </ItemGroup>
 
   <ItemGroup>

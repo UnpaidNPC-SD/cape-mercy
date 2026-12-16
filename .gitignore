@@ -1,6 +1,7 @@
 # Build output (main project and tools)
 bin/
 obj/
+BACKUP_2026-12-16/
 
 # Editor / OS junk
 .vs/
