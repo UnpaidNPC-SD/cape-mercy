@@ -3,7 +3,14 @@
 Current state of the weather system. Plan and history: docs/weather-plan.md. Code map: docs/code-map.md.
 
 ## Experimental climate and wind test
-`CapeMercyClimateExperiment` reports the Gjoa Haven model through F7/F8. F5 toggles its wind override inside Cape Mercy only (off by default each launch); it does not change rain, fog, precipitation, weather sets, or wind outside the region. While F5 is on, diamond dust uses the experimental model's temperature (<= -18 C) and harbor wind (<= 3 m/s), plus the game's clear-sky and 04:00-11:00 gates. F7 reports each gate and the active weather flag; F8 model lines include the same decision. Full assumptions and test steps: docs/weather-plan.md.
+`CapeMercyClimateExperiment` reports the Gjoa Haven model through F7/F8. F5 toggles its wind override inside Cape Mercy only (off by default each launch); it does not change rain, fog, precipitation, weather sets, or wind outside the region. Within 400 m of the island centre, wind uses the full directional harbor shelter estimate. From 400 m to the 8 km region boundary, it blends smoothly to exposed modeled wind. While F5 is on, diamond dust uses the experimental model's temperature (<= -18 C) and harbor wind (<= 3 m/s), plus the game's clear-sky and 04:00-11:00 gates. F7 reports each gate and the active weather flag; F8 model lines include the same decision. Full assumptions and test steps: docs/weather-plan.md.
+
+### Latest experimental test (2026-12-16)
+- The 92-day F8 run completed with F5 on. It logged 93 morning samples: 9 diamond-dust candidate windows, 30 sea-smoke temperature/wind windows, and no blowing-snow wind windows. These model windows do not include every effect-specific requirement.
+- Diamond dust activated in the game. F7 showed strength 1.00 and 853 live particles. It flickered around the 3 m/s wind threshold; hysteresis is a possible follow-up.
+- Sea-smoke weather state activated, but the F7 sample showed 0 live smoke particles. Its emitter needs open water, so visible sea smoke was not confirmed.
+- ThawFog appeared in the weather log. BlowingSnow and Whiteout did not activate; the sampled wind stayed below their game thresholds. No precipitation was falling during the logged samples.
+- The 400 m shelter radius was deployed in commit `7e8b47f`; its in-game distance transition still needs a dedicated check. F8 samples only one time-of-day per simulated day.
 
 ## Principle
 The game decides WHEN it rains (its wandering storms; there is no per-region rain chance table, so it cannot be tuned locally).
