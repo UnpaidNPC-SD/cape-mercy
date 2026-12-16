@@ -167,7 +167,8 @@ namespace LampOilIsland
             if (CapeMercySeason.Snow > 0.5f && t < (old.HasFlag(Situation.BlowingSnow) ? -1f : -2f) && _wind >= (old.HasFlag(Situation.BlowingSnow) ? 12f : 15f)) s |= Situation.BlowingSnow;
             bool diamondDust;
             if (CapeMercyClimateExperiment.WindTestOn && _test == 0)
-                diamondDust = CapeMercyClimateExperiment.DiamondDustCandidate(_hour, clear, out _);
+                diamondDust = CapeMercyClimateExperiment.DiamondDustCandidate(
+                    _hour, clear, old.HasFlag(Situation.DiamondDust), out _);
             else
                 diamondDust = t <= (old.HasFlag(Situation.DiamondDust) ? -15f : -18f) && clear && _wind < 4f && _hour >= 4f && _hour < 11f;
             if (diamondDust) s |= Situation.DiamondDust;

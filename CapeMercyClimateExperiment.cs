@@ -31,28 +31,32 @@ namespace LampOilIsland
         private const float WindShelterNe = 0.82f;       // secondary flow entering from the bay mouth
         private const float GameWindUnitsPerMetrePerSecond = 1.94384f; // experimental conversion to knots
         private const float FullyShelteredRadiusM = 400f;
+        private const float ExposedWindRadiusM = 600f;
 
         private static ConfigEntry<KeyCode> CfgToggleKey;
         private static bool _windTestOn;
         private static Transform _player;
         private static FieldInfo _fMagnitude, _fBaseWind, _fRotation;
-        private static float _lastShelter = 1f, _lastGameWind;
+        private static float _lastShelter = 1f, _lastGameWind, _lastDistance;
         private static Vector3 _lastVector;
         private static bool _wasApplied;
 
         internal static bool WindTestOn { get { return _windTestOn; } }
 
         /// <summary>Experimental diamond-dust gate: model temperature and harbor wind, with real clear-sky and dawn gates.</summary>
-        internal static bool DiamondDustCandidate(float localHour, bool clear, out string report)
+        internal static bool DiamondDustCandidate(float localHour, bool clear, bool alreadyActive, out string report)
         {
             Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, localHour);
-            bool cold = s.TemperatureC <= -18f;
-            bool calm = s.HarborWindMs <= 3f;
+            float temperatureLimit = alreadyActive ? -15f : -18f;
+            float windLimit = alreadyActive ? 3.5f : 3f;
+            bool cold = s.TemperatureC <= temperatureLimit;
+            bool calm = s.HarborWindMs <= windLimit;
             bool morning = localHour >= 4f && localHour < 11f;
             bool result = cold && calm && clear && morning;
             report = "experimental diamond dust " + (result ? "candidate YES" : "candidate NO")
-                + " (model T " + F(s.TemperatureC) + " C " + (cold ? "<=" : ">") + " -18; harbor wind "
-                + F(s.HarborWindMs) + " m/s " + (calm ? "<=" : ">") + " 3; clear sky " + clear
+                + " (" + (alreadyActive ? "OFF" : "ON") + " thresholds: model T " + F(s.TemperatureC) + " C "
+                + (cold ? "<=" : ">") + " " + F(temperatureLimit) + "; harbor wind "
+                + F(s.HarborWindMs) + " m/s " + (calm ? "<=" : ">") + " " + F(windLimit) + "; clear sky " + clear
                 + "; hour " + F(localHour) + " " + (morning ? "in" : "outside") + " [4,11))";
             return result;
         }
@@ -60,7 +64,7 @@ namespace LampOilIsland
         internal static string DiamondDustReport(float localHour, bool clear, bool active)
         {
             string report;
-            bool candidate = DiamondDustCandidate(localHour, clear, out report);
+            bool candidate = DiamondDustCandidate(localHour, clear, active, out report);
             return report + "; weather flag " + (active ? "ACTIVE" : "inactive")
                 + (candidate && !active ? " (waiting for particle strength to rise)" : "");
         }
@@ -152,7 +156,7 @@ namespace LampOilIsland
                 + F(s.DirectionDeg) + " deg; " + s.Potential + "; day " + F(Mathf.Repeat(dayOfYear, Mathf.Max(1, yearLength)))
                 + "/" + Mathf.Max(1, yearLength) + "; wind test " + (_windTestOn ? "ON" : "OFF")
                 + (_wasApplied ? ", applied game wind " + F(_lastGameWind) + " units (shelter x" + F(_lastShelter)
-                    + ", vector " + F(_lastVector.x) + "," + F(_lastVector.z) + ")" : ", no wind override active")
+                    + " at " + F(_lastDistance) + " m, vector " + F(_lastVector.x) + "," + F(_lastVector.z) + ")" : ", no wind override active")
                 + (WindTestOn ? "; " + DiamondDustReport(localHour,
                     CapeMercyWeather.ClearSky,
                     CapeMercyWeather.Now.HasFlag(CapeMercyWeather.Situation.DiamondDust)) : "")
@@ -179,7 +183,7 @@ namespace LampOilIsland
                 float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
                 Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
                 float shelterBlend = Mathf.SmoothStep(0f, 1f,
-                    Mathf.InverseLerp(FullyShelteredRadiusM, Mathf.Max(FullyShelteredRadiusM + 1f, radius), distance));
+                    Mathf.InverseLerp(FullyShelteredRadiusM, Mathf.Min(ExposedWindRadiusM, radius), distance));
                 float factor = Mathf.Lerp(s.ShelterFactor, 1f, shelterBlend);
                 float speed = s.ExposedWindMs * factor * GameWindUnitsPerMetrePerSecond;
                 float radians = s.DirectionDeg * Mathf.Deg2Rad;
@@ -193,7 +197,7 @@ namespace LampOilIsland
                 if (_fBaseWind != null) _fBaseWind.SetValue(wind, vector);
                 if (_fRotation != null && vector.sqrMagnitude > 0.0001f)
                     _fRotation.SetValue(null, Quaternion.LookRotation(vector.normalized, Vector3.up));
-                _lastGameWind = vector.magnitude; _lastVector = vector; _lastShelter = factor; _wasApplied = true;
+                _lastGameWind = vector.magnitude; _lastVector = vector; _lastShelter = factor; _lastDistance = distance; _wasApplied = true;
             }
             catch (Exception e)
             {
