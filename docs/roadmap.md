@@ -29,7 +29,7 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 - Village paths done (8 paths, game-tested).
 - Done: snow depth follows the season (20 cm summer, 60 cm winter), F8 timelapse test. Open: offline depth table in SnowPreview.
 - Later: own map. Weather: docs/weather-report.md (snowfall + distance fog + whiteout v3 + blowing snow, sea smoke, diamond dust done; whiteout teleport bug fixed 1725d4b, test again; LATER, maybe: wind sound, fresh snow feedback).
-- TODO (plan written, not implemented): Base Cape Mercy's annual temperature and wind model on King William Island / Gjoa Haven, Nunavut: monthly temperature anchors, exposed seasonal wind and prevailing directions, plus direction-dependent wind shelter inside the village bay. Keep this local to Cape Mercy; retain current phenomenon gates until F7/F8 occurrence counts are reviewed. Details, data and sources: docs/weather-plan.md, "KING WILLIAM ISLAND CLIMATE BASIS".
+- Experimental model built, read-only and not integrated: King William Island / Gjoa Haven annual temperature and wind model. F7/F8 report it for comparison while the active weather remains untouched. Next: deploy and review a full-year F8 log; tune the provisional 85/15 direction ratio and bay shelter estimates before considering integration. Details and sources: docs/weather-plan.md, "KING WILLIAM ISLAND CLIMATE BASIS".
 
 ## Economy (docs/economy.md)
 - Done (in-game test pending, new save): lantern refilling from the lamp oil barrel; new barrels show 100 % oil (health = used part).

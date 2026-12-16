@@ -2,6 +2,9 @@
 
 Current state of the weather system. Plan and history: docs/weather-plan.md. Code map: docs/code-map.md.
 
+## Read-only climate experiment
+`CapeMercyClimateExperiment` is a separate Gjoa Haven annual temperature/wind preview, reported by F7 and during F8 timelapse. It is not connected to the active weather model and never writes to the game's weather or wind. Full implementation notes and provisional assumptions: docs/weather-plan.md.
+
 ## Principle
 The game decides WHEN it rains (its wandering storms; there is no per-region rain chance table, so it cannot be tuned locally).
 We decide WHAT it looks and sounds like, only inside our own region (RegionRadiusM 8 km), visual + audio only.

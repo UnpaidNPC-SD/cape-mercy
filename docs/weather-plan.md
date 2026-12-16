@@ -82,7 +82,10 @@ Wind sources: [NAV CANADA Arctic flight supplement, Gjoa Haven wind frequency by
 5. Check region entry/exit, wind transitions, boat handling, and that wind returns to the game's untouched value outside the region. Review results before final tuning or deployment.
 
 #### Order of work
-Temperature model → exposed wind model → bay shelter → full-year telemetry review → only then threshold tuning. Keep each phase independently switchable or revertible during development. This is a plan only; implementation, build, deployment and in-game testing have not started.
+Temperature model → exposed wind model → bay shelter → full-year telemetry review → only then threshold tuning. Keep each phase independently switchable or revertible during development.
+
+#### Experimental prototype status (2026-12-16)
+`CapeMercyClimateExperiment` now evaluates the monthly-normal temperature curve, daily and multi-day front variation, seasonal exposed wind, multi-day direction modes (85% SW–W–NW / 15% NE), gust variation, a provisional direction-dependent harbor shelter factor, Beaufort bands, and wind/temperature-only phenomenon windows. F7 and each F8 timelapse day report its output. This remains a read-only experiment: no values are sent to `Weather`, `Wind`, the region, particles, fog, rain, or gameplay conditions. The harbor factors (0.72 primary, 0.82 NE) and 85/15 direction share are provisional gameplay parameters, not measured local climatology; sky/precipitation, actual bay geometry, and spatial blending are not yet modeled. Run the project checker and review a full F8 log before considering any integration.
 
 Rule from CLAUDE.md: never touch winds / fog / rain GLOBALLY, never items 820-825. Everything below lives only inside
 our own region (CapeMercyEnv: a copy of "Region Medi", radius 8 km, own WeatherSets / VolufogSets already tinted "arctic").
