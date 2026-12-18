@@ -126,8 +126,11 @@ namespace LampOilIsland
                 float life = UnityEngine.Random.Range(6f, 10f);
                 float size = UnityEngine.Random.Range(4f, 10f);
                 var e = new ParticleSystem.EmitParams();
-                e.position = root.InverseTransformPoint(new Vector3(p.x, sea + size * 0.4f, p.z));
-                e.velocity = root.InverseTransformVector(drift + Vector3.up * UnityEngine.Random.Range(0.12f, 0.4f));
+                // The puff grows 0.45 -> 1.35 x its size (radius 0.225 -> 0.675 x size). Born with its underside 0.35 m above the water
+                // (wave crests reach +0.3 m) and rising at the growth rate, the underside never dips below the surface.
+                float rise = 0.45f * size / life + UnityEngine.Random.Range(0f, 0.1f);
+                e.position = root.InverseTransformPoint(new Vector3(p.x, sea + size * 0.225f + 0.35f, p.z));
+                e.velocity = root.InverseTransformVector(drift + Vector3.up * rise);
                 e.startLifetime = life;
                 e.startSize = size;
                 e.rotation = UnityEngine.Random.Range(0f, 360f);
@@ -141,6 +144,7 @@ namespace LampOilIsland
         private static void Dust(Transform root, Transform cam, float dt, float shade)
         {
             ReadSun();
+            float sea = Sea(root);
             _aDust += dt * 260f * _sDust;
             Vector3 w = Wind.currentWind; w.y = 0f;
             Vector3 drift = Vector3.ClampMagnitude(w * 0.05f, 0.3f);
@@ -148,6 +152,9 @@ namespace LampOilIsland
             {
                 Vector3 d = UnityEngine.Random.onUnitSphere;
                 Vector3 p = cam.position + d * UnityEngine.Random.Range(1.5f, 14f);
+                // only over ice or land, never over open water and never below the surface
+                Vector3 at;
+                if (!Snowy(root, p, sea, true, out at) || p.y < at.y + 0.2f) continue;
                 // crystals mirror the sun: brightest when looking towards it, hardly visible away from it
                 float sun = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(d, _sunDir) * 0.5f + 0.5f), 2f);
                 var e = new ParticleSystem.EmitParams();

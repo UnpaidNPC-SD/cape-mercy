@@ -30,6 +30,7 @@ namespace LampOilIsland
 
         private static GameObject _regionGo;
         private static Region _region;
+        private static Region _srcRegion, _prevRegion;   // the region we copied / the one the player came from (restored on leaving)
         private static bool _regionFailed;
         private static float _nextCheck;
         private static Transform _player;
@@ -229,11 +230,26 @@ namespace LampOilIsland
             if (_player == null) return;
             Vector3 d = _player.position - _regionGo.transform.position;
             d.y = 0f;
-            if (d.magnitude > CfgRegionRadius.Value) return;
             if (_fCurrent == null)
                 _fCurrent = typeof(RegionBlender).GetField("currentTargetRegion", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             Region cur = _fCurrent != null ? _fCurrent.GetValue(rb) as Region : null;
+            if (d.magnitude > CfgRegionRadius.Value)
+            {
+                // The game switches regions only when entering another region's trigger, so on the open sea our arctic look would
+                // stay for good. Hand the look back (a little beyond the border: no flapping) to the region we replaced.
+                if (cur == _region && d.magnitude > CfgRegionRadius.Value + 150f)
+                {
+                    Region back = _prevRegion != null && _prevRegion != _region ? _prevRegion : _srcRegion;
+                    if (back != null)
+                    {
+                        rb.SwitchRegion(back);
+                        Plugin.Note("Cape Mercy: left the island's region (" + d.magnitude.ToString("F0") + " m), back to '" + back.gameObject.name + "'.");
+                    }
+                }
+                return;
+            }
             if (cur == _region) return;
+            if (cur != null) _prevRegion = cur;
             rb.SwitchRegion(_region);
             Plugin.Note("Cape Mercy: switching to the island's region (" + d.magnitude.ToString("F0") + " m from the centre; before: "
                         + (cur != null ? cur.gameObject.name : "none") + ").");
@@ -258,6 +274,7 @@ namespace LampOilIsland
             }
             try
             {
+                _srcRegion = src;
                 GameObject go = UnityEngine.Object.Instantiate(src.gameObject, sw);
                 go.name = src.gameObject.name;   // other mods look it up by name
                 Vector3 pos = root.position;
