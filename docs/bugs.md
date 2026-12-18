@@ -7,8 +7,6 @@ Open bugs only. Add confirmed defects here; keep feature ideas and planned impro
 - Incorrect footsteps sounds.
 - Chimney smoke is visible from too far away.
 - The lighthouse and beacons are visible from too far away.
-- Purchased items disappear immediately after purchase.
-- The mission board does not work: goods cannot be delivered to other ports.
 - Wind is too weak on the ice field.
 - Waves are too small on the ice field. FIX BUILT 2026-12-18, test in game (WaveCalm: full calm to the inner ice sheet edge, fading to normal at the floe field edge; deployed 2026-12-18, test in game).
   Wind note: the F5 wind is already fully exposed beyond 600 m, so the weak wind there is the game's own / F5 clamp 3.5-12 m/s; needs a measurement, not changed.
