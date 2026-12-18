@@ -85,3 +85,9 @@
   sfx\underwater_whale = 10 Whale_Ambient_01-10 ogg (~850-900 KB each), copied from Audio\SFX\Icefield_underwater (2026-12-13).
 - Pitfalls: the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown). Missing folder = log note "sound folder missing". Adding or
   removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Whale tested in the game 2026-12-16 (new save). Other ice sounds: only the whale is confirmed so far.
+
+## Snow storm sound (CapeMercySfx.cs, 2026-12-18; built, not tested in game)
+- Clips: sfx\wind\SnowStorm (7 ogg, Winter_Storm_Wind_01-07). LoadFolder does not enter sub-folders, so wind\ (ice wind) never picks them up; they have their own load.
+- Plays in a whiteout (CapeMercyWeather.WhiteK, full at 0.5; only inside the region), also on land and in the village, unlike the ice sounds. 3 voices play at once; every 25 s one fades out (4 s) and restarts with another clip, so it does not repeat. The ice wind drops to 30% during a storm.
+- Indoors it is muffled by CapeMercySnowfall.ShelterAmt (5 rays, 8 m; see weather-report.md): at full shelter 35% volume and a 600 Hz low-pass (AudioLowPassFilter per voice), smooth over ~0.5 s. Under water: the same 10% as the other surface sounds.
+- [Sound] StormEnabled (true), StormVolume (0.8), StormIndoorMuffle (1; 0 = off, 1 = full). Needs [Sound] Enabled. Test: F6 scene "whiteout, -10 C", walk into a house / the ship cabin.

@@ -27,6 +27,18 @@ namespace LampOilIsland
         private static ConfigEntry<float> _cfgVolume, _cfgWind, _cfgFloes, _cfgEdge, _cfgCrack, _cfgHit, _cfgUnder;
         private static ConfigEntry<float> _cfgUnderSplash, _cfgUnderBubbles, _cfgWhale, _cfgWhaleMin, _cfgWhaleMax;
         private static ConfigEntry<float> _cfgEdgeWidth, _cfgFade, _cfgCrackMin, _cfgCrackMax, _cfgHitMin, _cfgHitMax;
+        private static ConfigEntry<bool> _cfgStorm;
+        private static ConfigEntry<float> _cfgStormVol, _cfgStormMuffle;
+
+        // ---- snow storm sound (sfx\wind\SnowStorm): plays in a whiteout, everywhere (also on land, in the village), muffled indoors
+        private class StormVoice { public AudioSource src; public AudioLowPassFilter lp; public float env, cur, seed; public int state; }   // state 0 = playing, 1 = fading out, 2 = fading in
+        private static readonly List<AudioClip> _storm = new List<AudioClip>();
+        private static readonly List<StormVoice> _stormV = new List<StormVoice>();
+        private static float _stormK, _stormMuffle, _stormSwap = StormSwapS;
+        private static int _stormNext;
+        private const int StormVoices = 3;                       // clips playing at once
+        private const float StormSwapS = 25f, StormXfadeS = 4f;  // one voice changes its clip every 25 s, 4 s cross-fade
+        private const float StormIndoorGain = 0.35f, StormIndoorHz = 600f, StormOpenHz = 22000f;   // fully indoors: 35% volume, 600 Hz low-pass
 
         // ---- loaded sound
         private static readonly List<AudioClip> _wind = new List<AudioClip>(), _floes = new List<AudioClip>(),
@@ -69,6 +81,9 @@ namespace LampOilIsland
             _cfgUnderSplash = Dev.User.Bind("Sound", "UnderwaterSplashVolume", 1f, "Splash loops under water at the edge of the ice sheet (sfx\\underwater, Ice_Ocean_Underwater_splash). Multiplies UnderwaterVolume.");
             _cfgUnderBubbles = Dev.User.Bind("Sound", "UnderwaterBubblesVolume", 1f, "Air bubble loops under water on the ice sheet and its edge, not in the floe field (sfx\\underwater, Ice_Air_Bubbles). Multiplies UnderwaterVolume.");
             _cfgWhale = Dev.User.Bind("Sound", "WhaleVolume", 0.8f, "Whale song (sfx\\underwater_whale): under water near the floes and below the ice sheet.");
+            _cfgStorm = Dev.User.Bind("Sound", "StormEnabled", true, "Snow storm wind (sfx\\wind\\SnowStorm): heard in a whiteout, also on land and in the village. Needs [Sound] Enabled.");
+            _cfgStormVol = Dev.User.Bind("Sound", "StormVolume", 0.8f, "Volume of the snow storm wind (0..1). Multiplies the master Volume.");
+            _cfgStormMuffle = Dev.User.Bind("Sound", "StormIndoorMuffle", 1f, "How much the storm is muffled under a roof (house, ship cabin): 0 = not at all, 1 = fully (35% volume, dull 'through the wall' sound).");
             _cfgWhaleMin = Dev.File.Bind("Sound", "WhaleMinMinutes", 0.5f, "Shortest wait between whale songs (minutes spent where the whale can be heard).");
             _cfgWhaleMax = Dev.File.Bind("Sound", "WhaleMaxMinutes", 1f, "Longest wait between whale songs (minutes).");
             _cfgEdgeWidth = cfg.Bind("Sound", "EdgeWidth", 70f, "Metres from the ice edge (on both sides) over which the edge sound fades out.");
@@ -118,9 +133,11 @@ namespace LampOilIsland
             _uw += ((below ? 1f : 0f) - _uw) * Mathf.Clamp01(dt * 4f);
             float master = Mathf.Clamp01(_cfgVolume.Value);
             float above = master * (1f - 0.9f * _uw);
-            DriveLoops(_windL, _wWind * _cfgWind.Value * above, true);
+            float storm = UpdateStorm(cam0);                      // 0..1 whiteout presence; also sets the indoor muffle
+            DriveLoops(_windL, _wWind * _cfgWind.Value * above * (1f - 0.7f * storm), true);   // the ice wind steps back in a storm
             DriveLoops(_floesL, _wFloes * _cfgFloes.Value * above, false);
             DriveLoops(_edgeL, _wEdge * _cfgEdge.Value * above, false);
+            DriveStorm(storm * _cfgStormVol.Value * above * Mathf.Lerp(1f, StormIndoorGain, _stormMuffle));
             // whale: under water only, near the floes and below the ice sheet
             float whaleZone = Mathf.Clamp01(_wFloes + _wWind + _wEdge) * _uw;   // under water only; nothing on the surface
             float underEdge = _wEdge * _uw;                       // 1 = at the edge of the ice sheet and under water (splash)
@@ -220,10 +237,112 @@ namespace LampOilIsland
             }
         }
 
+        // ------------------------------------------------------------ snow storm
+
+        // Storm presence 0..1 (smoothed ~1.5 s) from the whiteout (CapeMercyWeather.WhiteK, only inside the region), and the
+        // indoor muffle 0..1 (smoothed ~0.5 s) from the shelter amount under a roof (CapeMercySnowfall.ShelterAmt).
+        private static float UpdateStorm(Camera cam)
+        {
+            float dt = Time.unscaledDeltaTime;
+            bool on = _cfgStorm.Value && _stormV.Count > 0 && cam != null && GameState.playing
+                      && CapeMercyWeather.Enabled && CapeMercyEnv.PlayerInside();
+            float target = on ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(CapeMercyWeather.WhiteK * 2f)) : 0f;   // full at WhiteK 0.5
+            _stormK += (target - _stormK) * Mathf.Clamp01(dt / 1.5f);
+            if (_stormK < 0.001f && target <= 0f) _stormK = 0f;
+            float shelter = 0f;
+            if (on)
+            {
+                CapeMercySnowfall.Sheltered(cam.transform);          // cheap: asks the rays at most 10 times a second
+                shelter = CapeMercySnowfall.ShelterAmt * Mathf.Clamp01(_cfgStormMuffle.Value);
+            }
+            _stormMuffle += (shelter - _stormMuffle) * Mathf.Clamp01(dt * 2f);
+            return _stormK;
+        }
+
+        // The storm voices: 3 of the clips play as loops, every 25 s one fades out (4 s) and restarts with another clip.
+        private static void DriveStorm(float level)
+        {
+            int n = _stormV.Count;
+            if (n == 0) return;
+            float dt = Time.unscaledDeltaTime;
+            if (_stormK > 0.02f && _storm.Count > n)
+            {
+                _stormSwap -= dt;
+                if (_stormSwap <= 0f)
+                {
+                    _stormSwap = StormSwapS;
+                    StormVoice sv = _stormV[_stormNext++ % n];
+                    if (sv.state == 0) sv.state = 1;
+                }
+            }
+            float cut = Mathf.Exp(Mathf.Lerp(Mathf.Log(StormOpenHz), Mathf.Log(StormIndoorHz), _stormMuffle));
+            for (int i = 0; i < n; i++)
+            {
+                StormVoice v = _stormV[i];
+                if (v.state == 1)
+                {
+                    v.env -= dt / StormXfadeS;
+                    if (v.env <= 0f) { v.env = 0f; StormRestart(v); v.state = 2; }
+                }
+                else if (v.state == 2)
+                {
+                    v.env += dt / StormXfadeS;
+                    if (v.env >= 1f) { v.env = 1f; v.state = 0; }
+                }
+                float gust = 0.8f + 0.2f * Mathf.PerlinNoise(Time.unscaledTime * 0.09f + v.seed, v.seed * 2.3f);
+                float vol = level * v.env * gust / Mathf.Sqrt(n);
+                v.cur += (vol - v.cur) * Mathf.Clamp01(dt * 4f);
+                v.src.volume = v.cur;
+                v.lp.cutoffFrequency = cut;
+                if (v.cur > 0.002f) { if (!v.src.isPlaying) v.src.Play(); }
+                else if (v.src.isPlaying) v.src.Pause();
+            }
+        }
+
+        // a voice that has faded out gets a clip that no other voice plays, a new start point and pitch
+        private static void StormRestart(StormVoice v)
+        {
+            AudioClip pick = null;
+            for (int tries = 0; tries < 12 && pick == null; tries++)
+            {
+                AudioClip c = _storm[UnityEngine.Random.Range(0, _storm.Count)];
+                bool used = false;
+                for (int i = 0; i < _stormV.Count; i++) if (_stormV[i].src.clip == c) used = true;
+                if (!used) pick = c;
+            }
+            if (pick == null) return;
+            v.src.clip = pick;
+            v.src.pitch = UnityEngine.Random.Range(0.93f, 1.06f);
+            v.src.time = UnityEngine.Random.Range(0f, Mathf.Max(0.1f, pick.length - 0.2f));
+        }
+
+        private static void MakeStorm()
+        {
+            int n = Mathf.Min(StormVoices, _storm.Count);
+            var used = new List<int>();
+            for (int i = 0; i < n; i++)
+            {
+                int ci;
+                do { ci = UnityEngine.Random.Range(0, _storm.Count); } while (used.Contains(ci));
+                used.Add(ci);
+                var g = new GameObject("loop storm " + i);
+                g.transform.SetParent(_go.transform, false);
+                AudioSource s = g.AddComponent<AudioSource>();
+                s.clip = _storm[ci]; s.loop = true; s.playOnAwake = false; s.spatialBlend = 0f; s.volume = 0f;
+                s.pitch = UnityEngine.Random.Range(0.93f, 1.06f);
+                s.time = UnityEngine.Random.Range(0f, Mathf.Max(0.1f, _storm[ci].length - 0.2f));
+                AudioLowPassFilter lp = g.AddComponent<AudioLowPassFilter>();
+                lp.cutoffFrequency = StormOpenHz;
+                _stormV.Add(new StormVoice { src = s, lp = lp, env = 1f, seed = UnityEngine.Random.Range(0f, 100f) });
+            }
+        }
+
         private static void Silence()
         {
             _tWind = _tFloes = _tEdge = 0f;
+            _stormK = _stormMuffle = 0f;
             if (!_loaded) return;
+            foreach (StormVoice v in _stormV) { v.cur = 0f; v.src.volume = 0f; if (v.src.isPlaying) v.src.Pause(); }
             foreach (var list in new[] { _windL, _floesL, _edgeL, _underSplashL, _underBubblesL })
                 foreach (Loop lp in list) { lp.cur = 0f; lp.src.volume = 0f; if (lp.src.isPlaying) lp.src.Pause(); }
             for (int i = _shots.Count - 1; i >= 0; i--) { UnityEngine.Object.Destroy(_shots[i].src.gameObject); _shots.RemoveAt(i); }
@@ -351,6 +470,7 @@ namespace LampOilIsland
             yield return LoadFolder(Path.Combine(dir, "underwater_whale"), _whaleClips);
             yield return LoadFolder(Path.Combine(dir, "floes_hits"), _hits);
             yield return LoadFolder(Path.Combine(dir, "ice_cracks"), _cracks);
+            yield return LoadFolder(Path.Combine(Path.Combine(dir, "wind"), "SnowStorm"), _storm);   // LoadFolder does not enter sub-folders
 
             // sfx\underwater holds two file families: Ice_Air_Bubbles_* (bubbles) and Ice_Ocean_* (splash, anything else)
             foreach (AudioClip c in _under)
@@ -363,9 +483,10 @@ namespace LampOilIsland
             MakeLoops(_underBubbles, _underBubblesL, "underwater bubbles");
             _whaleWait = UnityEngine.Random.Range(5f, 15f);   // first song: 5-15 s in the zone
             MakeWhale();
+            MakeStorm();
             _loaded = true;
-            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4}, underwater splash {5}, underwater bubbles {6}, whale {7} (folder {8})",
-                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, _underSplash.Count, _underBubbles.Count, _whaleClips.Count, dir));
+            Plugin.Note(string.Format("ice sounds loaded: wind {0}, floe loops {1}, edge loops {2}, floe breaks {3}, ice cracks {4}, underwater splash {5}, underwater bubbles {6}, whale {7}, storm clips {9} (folder {8})",
+                _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, _underSplash.Count, _underBubbles.Count, _whaleClips.Count, dir, _storm.Count));
         }
 
         private static IEnumerator LoadFolder(string folder, List<AudioClip> into)
