@@ -9,8 +9,10 @@
   The user dislikes a lot of moss and visible repetition. Land saturation 0.4, brightness 0.7.
 - Cape Mercy ground with textures (Island.cs + IslandTerrain.cs). Land raised +1 m (Island.RaiseLand,
   [Island] LandRaiseM; 4 m was too much).
-- Inner ice sheet (IslandIce.cs): a FLOATING mesh in 128 m chunks (top with the game's terrain shader +
-  a 2 m blend map per chunk), the edge cut smoothly with marching squares + a vertical wall down to the
+- Inner ice sheet (IslandIce.cs): a FLOATING mesh in 128 m chunks (top: Standard shader since 2026-12-18; the game update broke
+  the terrain shader on a plain mesh: SetTexture did not stick -> black. Now a baked 2 m colour map of the layers' average colours
+  + the snow picture as _DetailAlbedoMap (mean 0.5, x2) and _DetailNormalMap; needs keyword _DETAIL_MULX2, if the game build
+  stripped that variant the top is flat coloured, not black. Bare ice has only the snow grain. Debug: IceTopProbe.cs, F11, remove after test), the edge cut smoothly with marching squares + a vertical wall down to the
   bottom; wall and bottom use the same Standard material as the floes. Radius 1260 m, snow Snow007A +
   bare ice Ice002 tinted blue ([Ice] IceBlueTint; Snow006 NOT on the open ice, it has footprints),
   ridges max 4.5 m ([Ice] RidgeHeight). In the bay the area spanned by the user's 4 F9 points (+22 m)
