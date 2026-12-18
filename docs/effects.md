@@ -12,7 +12,7 @@
   ShipItemLight (private fields via AccessTools): its flame ParticleSystem (Instantiate of that child, everything but renderers/
   particles stripped), its lit "paper" material on the glass slot, a point Light with the game lantern's colour/intensity (the
   report line "lamps:" gives the values found); a camera-facing additive glow (Lighthouse.GlowTexture). TickLamps (Island.Tick):
-  [Lamps] OnHour 18 / OffHour 6, FadeMinutes 20, AlwaysOn false (true for testing), Flicker 0.08, only the nearest MaxLights 8
+  [Lamps] OnHour 18 / OffHour 6, FadeMinutes 20, AlwaysOn false (true for testing), Flicker 0.08, only the nearest MaxLights 48 (Dev.File)
   real lights within LightDistance 140 m (Dev.File; the cfg key is no longer read) (the rest: flame + glow), Brightness, RangeScale, Glow 0.5, GlowSize 1.1, Model.
   Validator side: BuildingKit.Lantern = one PartKind.Lamp box BuildingRules.LanternW/H/D (0.35 x 0.56 x 0.28), material
   "lantern" (not drawn: the game model goes there); LightSpec has Top/Side/Outdoor; LampDrop 0.16 (0.15 hit the GAP band
@@ -26,9 +26,9 @@
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key). User screenshot: the dock lanterns hung 9 cm outside the game's hook ring -> PostHook moves the hook 0.09 m towards the post (RingInset in TradeHouse.Lamps.cs).
 
-## Northern lights (CapeMercyAuroraFx.cs + Environment/CapeMercyAurora.cs, 2026-12-18, tested in game: F6 peak scene, glow, monolith trigger OK)
+## Northern lights (CapeMercyAuroraFx.cs + Environment/CapeMercyAurora.cs, 2026-12-18, tested in game: F6 peak scene, glow, monolith trigger, natural night OK)
 - Model (Environment): natural nights (per-night hash, NaturalChance 0.3 in winter x SummerFactor 0.2 without snow; needs dark
-  21:00-05:00 with 1 h ramps, clear sky = game cloud density < ~0.15..0.6 and nothing falling); forced event `CapeMercyAurora.Trigger(source)`
+  21:00-05:00 with 1 h ramps, the local sky clears while dark, visibility counts the cloud left after clearing and needs nothing falling); forced event `CapeMercyAurora.Trigger(source)`
   (monolith zone, Shift+F6 for testing): Armed (waits for full dark; too late = next evening) -> Rising 0.75 h -> Peak 2.5 h -> Fading 1 h
   (game hours), one per night, clears local clouds/rain/snow while it runs. F6 scene "aurora peak" ignores the clock.
 - Clear sky: `ApplyClearSky` in a Weather.ApplyParticles prefix (also called from the F5 prefix); idempotent, inside the region only.
@@ -37,7 +37,7 @@
 - Glow (no longer experimental, tested OK): `[Aurora] Glow` (Dev.User, default ON): one green directional light from the north, GlowIntensity 0.18.
 - After game test 1: Brightness 0.8, WidthFactor 1.2 (horizontal), softer stripes (low-frequency, low-contrast ray texture).
 - Monolith trigger (verified in game): entering the 25 m circle (`[Aurora] TriggerRadiusM`) round the real monolith spot (`Monolith.TryGetSpot`, i.e. `[Monolith] X/Z`, off when the monolith is disabled) calls Trigger("monolith") (CapeMercyAurora.ZoneTick).
-- Still to watch: natural nights (chance, timing), clouds hiding the curtains, clearing and restore of the sky after an event.
+- Natural aurora night verified in game (sky clears, aurora visible). Still to watch: the real 0.3 frequency and timing, restore of the sky afterwards.
 
 ## Fireplace fires (TradeHouse.Fire.cs, 2026-12-15, DONE: user game test OK)
 - Inn, market hall, trading house: DECORATION only; burns only while the camera is inside that building (floor parts' outline, for the frame rate) (user's choice: no cooking, no fuel, nothing saved). The dwellings' fireplaces are solid blocks, no fire.
@@ -109,5 +109,7 @@
 - 5 whale-rib posts at the dock, evenly spaced between the user's F9 points (-81.0, 143.0) and (-135.8, 140.2), one lantern each on a 1 m rope,
   bent towards the water (+z). Model `Landmarks/BonePostModel.cs` (shares `BeaconModel.Wd/Th`), game code `Effects/TradeHouse.BonePost.cs`
   (called in Island.cs after the dock). Lamps = normal `MakeLamp` children of the post. Ropes do not swing.
+- A 6th post stands at the market hall entrance (F9 -96.1, 112.2).
+- All lamps within LightDistance are lit (MaxLights 48, Dev.File), dimming over the last 40 m; a low cap made them switch on/off round the player.
 - House lamps (`BuildLamps`) are on. The old dock lantern posts stay removed (`_lampPosts` always empty; `[Lamps] Posts2` ignored).
 - Open: game test; swinging ropes.
