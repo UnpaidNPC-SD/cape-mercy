@@ -1,6 +1,6 @@
 # Monolith (design, not built yet)
 
-Easter egg on the ice sheet. Own design, not a copy of the film prop: proportions 1 : 3 : 7 (the film uses 1 : 4 : 9).
+Easter egg on the ice sheet. Own design, not a copy of the film prop: proportions 1 : 4 : 9 (thickness : width : height), as the film's commonly cited ratio. The film gives no absolute size.
 Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png`.
 
 ## Place (user's marks on the map, 2026-12-18)
@@ -10,7 +10,7 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 - Other marks on the same map (not part of this task): alien = 700, 700 (north-east); igloo group near -884, -756; Point Randy near -208, -410.
 
 ## Shape and look
-- One box mesh: 2.1 m wide, 4.9 m high, 0.7 m thick (12 triangles, flat normals, sharp edges, no bevel). Foot sunk 0.4 m into the ice.
+- One box mesh: 2.2 m wide, 4.9 m high, 0.54 m thick (12 triangles, flat normals, sharp edges, no bevel). Foot sunk 0.4 m into the ice.
 - Material: the same dark material helper as the houses, colour about (0.01, 0.01, 0.012), smoothness low (matt), no texture, no
   snow and no frost: the snow systems do not know it, so it stays clean black. Nothing grows or drifts on it.
 - BoxCollider (solid), same layer as the ice (14). Not enterable, no interaction.
@@ -25,6 +25,6 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 
 ## Code plan
 - New `Landmarks\Monolith.cs` (like `Igloo.cs`): `BindConfig`, `Build`, `Tick`; called from Plugin.cs.
-- Dev.File `[Monolith]`: Enabled (true), X -908, Z 236, Bearing 105, Width 2.1, Height 4.9, Thick 0.7, SoundRange 150, SoundVolume 0.8.
+- Dev.File `[Monolith]`: Enabled (true), X -908, Z 236, Bearing 105, Width 2.2, Height 4.9, Thick 0.54, SoundRange 150, SoundVolume 0.8.
 - Report line: position, ice top, sound file found or not. `IslandRocks.Place` needs no reservation (the zone is on open ice).
 - Open: check in a new save: the slab stands on the ice, is visible from the village, the sound starts at about 150 m.
