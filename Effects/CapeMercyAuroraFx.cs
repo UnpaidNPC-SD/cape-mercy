@@ -142,7 +142,19 @@ namespace LampOilIsland
             foreach (string n in new[] { "Legacy Shaders/Particles/Additive", "Particles/Additive", "Mobile/Particles/Additive" })
                 if ((add = Shader.Find(n)) != null) break;
             if (add == null) { Plugin.Note("Aurora: no additive shader found; the aurora is not drawn."); return false; }
-            var mat = new Material(add) { name = "cape mercy aurora", mainTexture = CurtainTexture(), renderQueue = 2600 };
+            // a sky mesh drawn later than we are would paint over the curtains: go after every huge renderer (like the whiteout veil does)
+            int queue = 2600; string sky = "";
+            foreach (Renderer r in UnityEngine.Object.FindObjectsOfType<Renderer>())
+            {
+                if (r == null || r.sharedMaterial == null || r is ParticleSystemRenderer || r.bounds.extents.magnitude < 500f) continue;
+                int rq = r.sharedMaterial.renderQueue;
+                if (rq < 2501 || rq >= 3500) continue;
+                if (rq >= queue) queue = rq + 1;
+                sky += "; " + r.name + " q" + rq + " " + r.sharedMaterial.shader.name + " size " + r.bounds.extents.magnitude.ToString("0");
+            }
+            Camera cm = Camera.main;
+            Plugin.Note("Aurora: queue " + queue + ", camera far " + (cm != null ? cm.farClipPlane.ToString("0") : "?") + ", mask " + (cm != null ? cm.cullingMask.ToString() : "?") + sky);
+            var mat = new Material(add) { name = "cape mercy aurora", mainTexture = CurtainTexture(), renderQueue = queue };
             if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
 
             _root = new GameObject("CapeMercyAurora");
