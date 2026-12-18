@@ -463,4 +463,25 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("ERROR in the distance fog: " + e); }
         }
     }
+
+    // No lightning or thunder in snow, sleet or hard frost near Cape Mercy: the game's own storm lightning
+    // (WanderingStormLightning: flash, particles and the thunder clips all start in LightningStrike) is skipped there.
+    // Elsewhere, and in rain, the game is untouched.
+    [HarmonyPatch(typeof(WanderingStormLightning), "LightningStrike")]
+    internal static class NoThunderInSnowPatch
+    {
+        [HarmonyPrefix]
+        private static bool Prefix()
+        {
+            try
+            {
+                if (!CapeMercyWeather.Enabled || !GameState.playing || !CapeMercyEnv.PlayerInside()) return true;
+                bool cold = CapeMercyWeather.Falling == CapeMercyWeather.Precip.Snow
+                    || CapeMercyWeather.Falling == CapeMercyWeather.Precip.Mixed
+                    || CapeMercyWeather.TempC < -1f;
+                return !cold;
+            }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the thunder filter: " + e); return true; }
+        }
+    }
 }
