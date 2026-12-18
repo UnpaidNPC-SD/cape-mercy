@@ -32,7 +32,7 @@
   floor behind it, a 1.2 m passage at its east end. CounterTopLocal / TraderLocal (house frame) -> TradeHouse.ToIsland: the
   ledger + scrolls follow the counter by themselves and need its middle free (LedgerX0..X1 = 3.6..6.0).
   - FOR SALE on the counter (TradeShop, parts of InnShop.cs, log label "Trading house shop", area = the whole room): tea box
-    black, 6 boxes (two rows of three), on the west end; 2 coffee boxes on the east end. What does not fit is in the report line. Boxes are turned (FaceCustomers) so their label side looks to the customers; the report line says which side it found.
+    black, 6 boxes (two rows of three), on the west end; 2 coffee boxes on the east end. What does not fit is in the report line. Boxes are turned a fixed 180 deg (FaceCustomers): the game's boxes have the label to -z, the keeper's side. The market hall's counter goods (OnCounter default) are turned the same way.
   - Shelves behind the counter (x 1.7..5.05, 6.45..8.7): decoration only (user: unmarked crates or tiny kegs, not goods):
     salt barrel kegs + coffee box crates with Kind.plain (PropAt drops the "box_label" material). ShelfDecoration: one word
     per bay (K keg, L lying keg, C crate, S two crates, . empty).

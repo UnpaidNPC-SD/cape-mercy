@@ -385,7 +385,7 @@ namespace LampOilIsland
             {
                 case "axe": case "hammer": case "slicing knife m": case "spyglass tiny": case "lamp hanger generic": return LayFlat(k.b);
                 case "quadrant": return Quaternion.Euler(0f, 90f, 0f) * LayFlat(k.b);   // its short side along the counter
-                default: return Quaternion.identity;
+                default: return Quaternion.Euler(0f, 180f, 0f);   // the front (label) side of the item looks to +z, the customers
             }
         }
 

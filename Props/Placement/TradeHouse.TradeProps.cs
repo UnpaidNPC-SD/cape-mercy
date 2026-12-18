@@ -272,44 +272,9 @@ namespace LampOilIsland
             }
         }
 
-        // Turns an item about the vertical so that its paper label looks to +z (the customers' side of the counter). The label's
-        // side is read from the mesh: the middle of the submesh that uses the "label" material, seen from the item's middle.
-        private static Quaternion FaceCustomers(Kind k, out string how)
-        {
-            how = "label side not found, not turned";
-            try
-            {
-                Matrix4x4 inv = k.src.transform.worldToLocalMatrix;
-                foreach (MeshRenderer r in Looks(k.src))
-                {
-                    Material[] mats = r.sharedMaterials;
-                    Mesh mesh = r.GetComponent<MeshFilter>().sharedMesh;
-                    for (int i = 0; i < mats.Length; i++)
-                    {
-                        if (mats[i] == null || !mats[i].name.ToLowerInvariant().Contains("label")) continue;
-                        Bounds sb = mesh.bounds;
-                        if (i < mesh.subMeshCount && mats.Length > 1)
-                        {
-                            Vector3[] vs = mesh.vertices;
-                            int[] ix = mesh.GetIndices(i);
-                            if (ix.Length > 0)
-                            {
-                                sb = new Bounds(vs[ix[0]], Vector3.zero);
-                                foreach (int vi in ix) sb.Encapsulate(vs[vi]);
-                            }
-                        }
-                        Vector3 d = (inv * r.transform.localToWorldMatrix).MultiplyPoint3x4(sb.center) - k.b.center;
-                        d.y = 0f;
-                        if (d.magnitude < 0.03f) { how = "label on the top or too central, not turned"; return Quaternion.identity; }
-                        Vector3 dir = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? new Vector3(Mathf.Sign(d.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(d.z));
-                        how = "label on its " + (dir.x > 0 ? "+x" : dir.x < 0 ? "-x" : dir.z > 0 ? "+z" : "-z") + " side, turned to the customers";
-                        return Quaternion.FromToRotation(dir, Vector3.forward);
-                    }
-                }
-            }
-            catch (System.Exception e) { how = "label side failed (" + e.Message + ")"; }
-            return Quaternion.identity;
-        }
+        // The game's boxes have their label side to -z (the seller's side of the counter): turned half a circle, the label looks to
+        // +z, the customers (user, 2026-12-18; the mesh-based search for the label side found nothing on these boxes).
+        private static readonly Quaternion FaceCustomers = Quaternion.Euler(0f, 180f, 0f);
 
         // the keys side by side between x0 and x1, in 'rows' rows from the customers' edge to the trader's; what does not fit is noted
         private static void SaleRows(List<Placed> done, string[] keys, int rows, float x0, float x1, ref string missing, ref string notes)
@@ -320,9 +285,7 @@ namespace LampOilIsland
             {
                 Kind k = ItemKind(keys[i]);
                 if (k == null) { if (!missing.Contains(keys[i])) missing += (missing.Length > 0 ? ", " : "") + keys[i]; continue; }
-                string how;
-                Quaternion q = FaceCustomers(k, out how);
-                notes += " (" + keys[i] + ": " + how + ")";
+                Quaternion q = FaceCustomers;
                 Bounds rb = RotBounds(k, q);
                 int fit = Mathf.Min(rows, Mathf.FloorToInt((Depth + Gap) / (rb.size.z + Gap)));
                 if (rb.size.x > cell || fit < 1) { notes += " (" + keys[i] + " does not fit: " + rb.size.ToString("F2") + ")"; continue; }
