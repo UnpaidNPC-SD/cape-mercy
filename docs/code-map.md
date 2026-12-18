@@ -69,6 +69,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 ## Landmarks
 - Lighthouse.cs (docs/lighthouse.md): `Build`, `BuildLight`, `DrawBlocks`, `Tick` / `UpdateGlare` (night beam), `Flatten` (ground).
 - BeaconModel.cs (pure C#, drawn by tools: `-CheckArgs beacon`) + Beacon.cs (docs/beacon.md): `Spots`, `Build`, `BuildFire`, `Tick`.
+- Monolith.cs (docs/monolith.md): easter egg, black slab on the ice + looping hum.
 - Igloo.cs (docs/igloo.md): closed decorative igloo, switched off in game.
 - Wreck/ (docs/wreck.md): Wreck.cs `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
   WreckSails, WreckIce (`CutIce`), WreckSnow, WreckCargo (hold cargo).

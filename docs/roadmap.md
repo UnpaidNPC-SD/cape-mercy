@@ -65,4 +65,4 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Not started.
 
 ### Monolith (monolit)
-- Designed, not built: docs/monolith.md (zone round x -908, z 236; 2.1 x 4.9 x 0.7 m black slab; sound EasterEggs/Monolith.ogg). Waiting for the go-ahead to build.
+- Built (docs/monolith.md): black slab 2.2 x 4.9 x 0.54 m at x -981.8, z 98.0, looping hum within 150 m. To be checked in a new save.

@@ -66,6 +66,7 @@ namespace LampOilIsland
             CapeMercyDock.BindConfig(cfg);
             Lighthouse.BindConfig(cfg);
             Igloo.BindConfig(cfg);
+            Monolith.BindConfig(cfg);
             Beacon.BindConfig(cfg);
             TradeHouse.BindConfig(cfg);
             IslandIce.BindConfig(cfg);
@@ -97,6 +98,7 @@ namespace LampOilIsland
                 try { Beacon.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the beacon fires: " + e); }
                 try { CapeMercySfx.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice sounds: " + e); }
                 try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
+                try { Monolith.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the monolith: " + e); }
                 // after the wreck: a wreck built this frame is found with the ice's current move
                 try { IceTide.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice tide: " + e); }
                 try { WaveCalm.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave calm: " + e); }
@@ -628,6 +630,9 @@ namespace LampOilIsland
             // the Horror: after the ice (it finds the ice top with a raycast)
             try { Plugin.Note("Cape Mercy " + Wreck.Build(_root.transform) + "."); }
             catch (Exception e) { Plugin.Note("ERROR: the wreck was not built: " + e); }
+            // the monolith easter egg: after the ice too (it stands on the ice top)
+            try { Plugin.Note("Cape Mercy " + Monolith.Build(_root.transform) + "."); }
+            catch (Exception e) { Plugin.Note("ERROR: the monolith was not built: " + e); }
             try { Plugin.Note("Cape Mercy " + CapeMercyEnv.BuildWaveShelter(_root.transform) + ".");  }
             catch (Exception e) { Plugin.Note("ERROR: the wave shelter was not created: " + e); }
         }

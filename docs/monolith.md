@@ -1,12 +1,12 @@
-# Monolith (design, not built yet)
+# Monolith (built, to be checked in game)
 
 Easter egg on the ice sheet. Own design, not a copy of the film prop: proportions 1 : 4 : 9 (thickness : width : height), as the film's commonly cited ratio. The film gives no absolute size.
 Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png`.
 
 ## Place (user's marks on the map, 2026-12-18)
-- Zone: circle round island-local x -908, z 236 m, radius about 125 m (938 m from the centre, inside the solid inner sheet).
-- Default spot = the centre of the zone, Bearing 105 deg (the wide face looks ESE: from the village and the lighthouse the
-  bearing to the slab is about 98..112 deg, so both see the wide face). Move it with F9 in the game, then copy the values.
+- User's F9 (2026-12-18): island-local x -981.8, z 98.0 m (987 m from the centre, inside the solid inner sheet), facing 248 deg.
+  Used as Bearing 248 (one wide face looks 248, the other 68 = towards the island, so the village sees a wide face).
+- To move it: stand there, press F9 (the report now prints "you face N deg"), change the defaults in `Monolith.BindConfig`.
 - Other marks on the same map (not part of this task): alien = 700, 700 (north-east); igloo group near -884, -756; Point Randy near -208, -410.
 
 ## Shape and look
@@ -28,7 +28,7 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
   (waits for dark; one per night). The aurora itself is done (docs/effects.md).
 
 ## Code plan
-- New `Landmarks\Monolith.cs` (like `Igloo.cs`): `BindConfig`, `Build`, `Tick`; called from Plugin.cs.
-- Dev.File `[Monolith]`: Enabled (true), X -908, Z 236, Bearing 105, Width 2.2, Height 4.9, Thick 0.54, SoundRange 150, SoundVolume 0.8.
+- `Landmarks\Monolith.cs`: `BindConfig`, `Build` (after the ice, like the wreck), `Tick` (plays/stops the hum); all called from World\Island.cs.
+- Dev.File `[Monolith]`: Enabled (true), X -981.8, Z 98.0, Bearing 248, Width 2.2, Height 4.9, Thick 0.54, SinkM 0.4, SoundRange 150, SoundVolume 0.8.
 - Report line: position, ice top, sound file found or not. `IslandRocks.Place` needs no reservation (the zone is on open ice).
-- Open: F9 coordinates and facing (bearing) from the user; then check in a new save: the slab stands on the ice, is visible from the village, the loop starts at about 150 m.
+- Open: check in a new save: the slab stands on the ice, is visible from the village, the loop starts at about 150 m.
