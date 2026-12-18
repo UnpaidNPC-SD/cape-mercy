@@ -101,6 +101,8 @@ namespace LampOilIsland
                 double tie = E + t * roof.K - R.BeamH;
                 foreach (double lx in new[] { -6.0, 0.0, 6.0 }) K.HangingLamp(m, "stall lamp " + lx.ToString("F0"), new V3(lx, tie, -1.5), 6);
                 K.HangingLamp(m, "aisle lamp", new V3(-3.0, tie, 2.5), 7);
+                // outside: the same wall lamp as at the inn's entrance, inside the porch, right of the double door
+                K.WallLamp(m, "entrance lamp", new V3(1.5, 2.5, Wd / 2), V3.Z, 5);
             }
             m.Notes.Add("roof: pitch " + Pitch.ToString("F0") + " deg, ridge " + roof.Ridge.ToString("F2") + " m over the floor");
             return m;

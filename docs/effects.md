@@ -109,7 +109,7 @@
 - 5 whale-rib posts at the dock, evenly spaced between the user's F9 points (-81.0, 143.0) and (-135.8, 140.2), one lantern each on a 1 m rope,
   bent towards the water (+z). Model `Landmarks/BonePostModel.cs` (shares `BeaconModel.Wd/Th`), game code `Effects/TradeHouse.BonePost.cs`
   (called in Island.cs after the dock). Lamps = normal `MakeLamp` children of the post. Ropes do not swing.
-- A 6th post stands at the market hall entrance (F9 -96.1, 112.2).
+- The market hall entrance has a porch wall lamp (`MarketHallPlan`, like the inn), not a bone post.
 - All lamps within LightDistance are lit (MaxLights 48, Dev.File), dimming over the last 40 m; a low cap made them switch on/off round the player.
 - House lamps (`BuildLamps`) are on. The old dock lantern posts stay removed (`_lampPosts` always empty; `[Lamps] Posts2` ignored).
 - Open: game test; swinging ropes.
