@@ -15,8 +15,8 @@ namespace LampOilIsland
         public int Seed = 3;
         public double Length = 6.8;                 // length of the rib's arc (m)
         public double Curv = 0.12;                  // curvature (1 / radius, per m)
-        public double[] HookS = { 4.0, 4.8, 5.6, 6.4 };          // arc length of the four hooks (m)
-        public double[] RopeLen = { 0.9, 0.4, 0.9, 0.4 };        // rope below each hook to the lantern's top (m)
+        public double[] HookS = { 6.4 };          // arc length of the hook(s) (m)
+        public double[] RopeLen = { 1.0 };        // rope below each hook to the lantern's top (m)
         public double Yaw = 90;                     // direction the rib bends to (degrees from +x towards +z): 90 = +z
     }
 

@@ -8,11 +8,19 @@ namespace LampOilIsland
     // normal MakeLamp lamps (lit by TickLamps), children of the post, so they follow it. Built after the dock (needs the ice edge).
     internal static partial class TradeHouse
     {
-        private const float BonePostX = -112f, BonePostFromWater = 2.5f;
+        private static readonly float[] BonePostXs = { -127f, -117f, -107f, -97f };
+        private const float BonePostFromWater = 3.5f;
 
         internal static string BuildBonePost(Transform root)
         {
             if (!LampsOn) return "bone post: lamps off";
+            string rep = "";
+            for (int i = 0; i < BonePostXs.Length; i++) rep += (i > 0 ? "; " : "") + BuildOneBonePost(root, BonePostXs[i], i);
+            return rep;
+        }
+
+        private static string BuildOneBonePost(Transform root, float BonePostX, int idx)
+        {
             float ze = CapeMercyDock.IceEdgeZ(BonePostX);
             if (float.IsNaN(ze)) return "bone post: no ice edge at x " + BonePostX + ", skipped";
             float z = ze - BonePostFromWater;
@@ -28,7 +36,7 @@ namespace LampOilIsland
             BonePostInfo info;
             List<BoatTri> tris = BonePostModel.Build(new BonePostOptions(), out info);
 
-            GameObject go = TriModel(root, "Cape Mercy bone lamp post", tris, Vector3.zero, Quaternion.identity, k => k == "bone" ? bone : rope, k => 2f, true);
+            GameObject go = TriModel(root, "Cape Mercy bone lamp post " + idx, tris, Vector3.zero, Quaternion.identity, k => k == "bone" ? bone : rope, k => 2f, true);
             go.transform.localPosition = new Vector3(BonePostX, gy - 0.3f, z);
             go.transform.localRotation = Quaternion.identity;
 
@@ -49,7 +57,7 @@ namespace LampOilIsland
             Vector3 side = new Vector3((float)info.Side.x, 0f, (float)info.Side.z);
             foreach (V3 p in info.LampTop)
             {
-                MakeLamp(go.transform, "bone post " + n, new Vector3((float)p.x, (float)p.y, (float)p.z), side, 9f);
+                MakeLamp(go.transform, "bone post " + idx, new Vector3((float)p.x, (float)p.y, (float)p.z), side, 9f);
                 n++;
             }
             return "bone post: x " + BonePostX.ToString("F0") + ", z " + z.ToString("F1") + " (" + BonePostFromWater.ToString("F1") + " m from the water, ice edge z " + ze.ToString("F1")

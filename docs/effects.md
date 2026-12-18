@@ -106,7 +106,7 @@
 - [Sound] StormEnabled (true), StormVolume (0.8), StormIndoorMuffle (1; 0 = off, 1 = full). Needs [Sound] Enabled. Test: F6 scene "whiteout, -10 C", walk into a house / the ship cabin.
 
 ## Bone lamp post (2026-12-18)
-- The ONLY lamps now: one whale-rib post at the dock, x -112, 2.5 m inland from the ice edge (`CapeMercyDock.IceEdgeZ`), 4 lanterns on ropes
+- The ONLY lamps now: four whale-rib posts at the dock (x -127, -117, -107, -97), 3.5 m inland from the ice edge (`CapeMercyDock.IceEdgeZ`), one lantern each on a 1 m rope
   (long/short in turn) under the bent upper rib, leaning towards the water. Model `Landmarks/BonePostModel.cs` (shares `BeaconModel.Wd/Th`),
   game code `Effects/TradeHouse.BonePost.cs` (called in Island.cs after the dock). Lamps = normal `MakeLamp` children of the post. Ropes do not swing yet.
 - Removed on request: house lamps (`BuildLamps` returns at once), dock lantern posts (`_lampPosts` always empty; old `[Lamps] Posts2` value ignored).
