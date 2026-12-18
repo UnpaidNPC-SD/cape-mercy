@@ -2,6 +2,8 @@
 
 One section per topic. Open tasks only, no progress log (history = git commit messages). Details live in the topic file in brackets.
 
+Bugs are tracked separately in [docs/bugs.md](bugs.md).
+
 ## Buildings / village (docs/buildings.md, fittings.md, village-boats.md)
 - Swing doors: all 10 walk-in doors (13 leaves) confirmed in the game (walking and carried items) (docs/buildings.md).
 - Game tests done: whale station, market hall, harbour layout, village houses.
@@ -11,6 +13,7 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 ## Effects (docs/effects.md)
 - Done. Only new requests from other threads.
 - Done (tested in game 2026-12-16): chimney smoke zigzag (docs/effects.md), thickness via F1 sliders. Later, only if asked: wind look (/12 guess), night brightness.
+- TODO: footsteps SFX.
 
 ## Terrain / ice / textures (docs/terrain-ice.md, textures.md)
 - Done (terrain, dock, lighthouse).
@@ -28,8 +31,7 @@ One section per topic. Open tasks only, no progress log (history = git commit me
   Open: check the hum/crack sounds follow the field size.
 - Village paths done (8 paths, game-tested).
 - Done: snow depth follows the season (20 cm summer, 60 cm winter), F8 timelapse test. Open: offline depth table in SnowPreview.
-- Later: own map. Weather: docs/weather-report.md (snowfall + distance fog + whiteout v3 + blowing snow, sea smoke, diamond dust done; whiteout teleport bug fixed 1725d4b, test again; LATER, maybe: wind sound, fresh snow feedback).
-- Experimental model: King William Island / Gjoa Haven annual temperature and wind model — tested and complete for now (user, 2026-12-16). F7/F8 report it; F5 toggles a local Cape Mercy wind override only. Exposed wind is clamped to 3.5–12 m/s; harbor shelter can lower local wind below 3.5 m/s. Rain/fog/weather remain unchanged. Details: docs/weather-plan.md, "KING WILLIAM ISLAND CLIMATE BASIS" and docs/weather-report.md.
+- Weather overview and current documents: docs/weather.md. Experimental Gjoa Haven climate model details and open in-game checks: docs/weather-plan.md and docs/weather-report.md.
 
 ## Economy (docs/economy.md)
 - Done (in-game test pending, new save): lantern refilling from the lamp oil barrel; new barrels show 100 % oil (health = used part).
@@ -48,6 +50,9 @@ One section per topic. Open tasks only, no progress log (history = git commit me
   - Docs: add WreckCargo.cs and WreckIce.CutIce to docs/code-map.md.
 
 ### Whale skeleton (bálna csontváz)
+- Not started.
+
+### Collectables (snow globes)
 - Not started.
 
 ### Igloos (igluk)

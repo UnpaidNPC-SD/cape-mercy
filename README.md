@@ -1,6 +1,6 @@
 # Cape Mercy (Lamp Oil Island) – a Sailwind mod
 
-An arctic island with its own port and trade, at **45° N, 3° W**. The design is in
+An arctic island with its own port and trade, at **51° N, 3° W** (previous location: 50.75° N, 3° E). The design is in
 [CAPE_MERCY_design.md](CAPE_MERCY_design.md).
 
 Requirements: Sailwind 1.0.2, BepInEx 5, and the **Custom Island API** (`com.winter.customislandapi`

@@ -151,7 +151,10 @@ namespace LampOilIsland
             bool storm = _state.Contains("storm");
             // Each situation has an ON and a (looser) OFF condition, so it does not flicker around a threshold.
             Situation old = Now, s = Situation.None;
-            if (old.HasFlag(Situation.SeaSmoke) ? (t <= -9f && _wind < 13f) : (t <= -12f && _wind < 10f)) s |= Situation.SeaSmoke;
+            bool seaSmokeWindow = IsSeaSmokeWindow(_hour);
+            if (seaSmokeWindow
+                && (old.HasFlag(Situation.SeaSmoke) ? (t <= -9f && _wind < 13f) : (t <= -12f && _wind < 10f)))
+                s |= Situation.SeaSmoke;
             // Fogs around 0 C: in spring the thaw fog (cloudy days, or night / morning), in autumn the freeze-up mist (mornings).
             bool morning = _hour >= 3f && _hour < 10.5f;
             CapeMercySeason.Phase ph = CapeMercySeason.Current;
@@ -419,6 +422,16 @@ namespace LampOilIsland
 
         private static string C(float v) { return v.ToString("0.0", CultureInfo.InvariantCulture); }
 
+        private static bool IsSeaSmokeWindow(float hour)
+        {
+            int year = Mathf.Max(1, CapeMercySeason.YearLength);
+            float day = Mathf.Repeat(CapeMercySeason.DayOfYear, year);
+            int month = Mathf.FloorToInt(day / year * 12f); // 0 = January ... 11 = December.
+            bool winter = month == 11 || month == 0 || month == 1;
+            bool morning = hour >= 4f && hour < 10f;
+            return winter && morning;
+        }
+
         internal static string Short()
         {
             return "T " + C(TempC) + " C (season " + C(_seasonal) + ", front " + C(_front) + "), snow fraction " + SnowFraction.ToString("0.00", CultureInfo.InvariantCulture);
@@ -430,6 +443,7 @@ namespace LampOilIsland
                 + (_test > 0 ? " (TEST scene " + Scenes[_test].Name + ")" : CfgForceT.Value > -100f ? " (FORCED by [Weather] ForceTempC)" : "")
                 + ", game weather " + _state + ", rain density " + _rain.ToString("0.00", CultureInfo.InvariantCulture)
                 + ", clouds " + _clouds.ToString("0.00", CultureInfo.InvariantCulture) + ", wind " + C(_wind)
+                + "; sea-smoke seasonal/time window " + (IsSeaSmokeWindow(_hour) ? "OPEN" : "closed") + " (Dec-Feb, 04:00-10:00)"
                 + ", falling " + Falling + ", situations " + Now
                 + (CapeMercyClimateExperiment.WindTestOn && _test == 0
                     ? "; " + CapeMercyClimateExperiment.DiamondDustReport(_hour, ClearSky, Now.HasFlag(Situation.DiamondDust))

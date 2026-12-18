@@ -67,7 +67,15 @@ namespace LampOilIsland
             WeatherParticlesSettings fp = (w != null && _fParticles != null) ? _fParticles.GetValue(w) as WeatherParticlesSettings : null;
             Density = fp != null ? fp.rainDensity : 0f;
             Kind k = Kind.None;
-            if (CapeMercyEnv.PlayerInside() && Density > CfgRainMin.Value)
+            CapeMercyWeather.Precip climatePhase;
+            float climateIntensity;
+            if (CapeMercyClimateExperiment.TryGetPrecipitation(out climatePhase, out climateIntensity))
+            {
+                Density = climateIntensity;
+                if (climatePhase == CapeMercyWeather.Precip.Snow) k = Kind.Snow;
+                else if (climatePhase == CapeMercyWeather.Precip.Mixed) k = Kind.Sleet;
+            }
+            else if (CapeMercyEnv.PlayerInside() && Density > CfgRainMin.Value)
             {
                 // The kind comes from the local weather model's air temperature (CapeMercyWeather): snow below -1 C,
                 // wet snow / sleet up to +2 C, above that it stays the game's own rain (we show nothing).

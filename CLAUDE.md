@@ -19,7 +19,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 
 ## Decisions
 - No Unity editor: everything is built in code from fixed data files. Map generated once by tools\CapeMercyGen.
-- Location 45 N, 3 W. World: x = lon*9000, z = (lat-36)*9000, FloatingOriginManager.RealPosToShiftingPos,
+- Location 51 N, 3 W (previous location: 50.75 N, 3 E; defaults in Island.cs). World: x = lon*9000, z = (lat-36)*9000, FloatingOriginManager.RealPosToShiftingPos,
   parent Refs.shiftingWorld. Ground: Unity Terrain (IslandTerrain.cs), layer 14; fallback Island.cs mesh.
 - Island shape from the user's height map (about 930 x 960 m, peak ~22 m, bay faces north), gentle terrain.
 - The user dislikes a lot of moss and visible repetition; wants the hand-painted look of the game.
@@ -60,7 +60,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 | docs/village-boats.md | racks, woodsheds, crab pots, boats |
 | docs/terrain-ice.md | ground, ice sheet, floes, rocks, dock, region look |
 | docs/seasons.md | snow, seasons, trodden paths |
-| docs/weather-report.md | weather: current state (temperature, snowfall, fog); plan and history in docs/weather-plan.md |
+| docs/weather.md | weather overview and document index; open report/plan only for the relevant task |
 | docs/textures.md | textures, painterly style |
 | docs/effects.md | lights, lamps, smoke, lit windows |
 | docs/lighthouse.md | lighthouse |

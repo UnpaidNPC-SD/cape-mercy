@@ -1,0 +1,21 @@
+# Cape Mercy weather documentation
+
+Start here for the current weather behavior. This page is the short index; open the linked detail only when working on that part of the system.
+
+## Current state
+
+- Cape Mercy's established local weather layer handles seasonal temperature, snow and sleet visuals, situation effects, and distance fog. The game still owns its ordinary weather and gameplay rain outside the explicitly enabled experimental climate override.
+- The Gjoa Haven climate experiment is opt-in: F5 enables modeled local wind, daily cloud states, and cloud-conditioned rain/snow visuals inside Cape Mercy. It is off at launch. In-game verification of transitions, restoration on disable/exit, visuals, sound, and gameplay rain collection remains incomplete; see [current report](weather-report.md).
+- F6 selects diagnostic weather scenes, F7 prints current diagnostics, and F8 runs/reports a year. F10 is used by snowfall diagnostics.
+- The region-only rule applies to all local overrides: do not alter weather outside Cape Mercy, and do not change RainCollector or other gameplay precipitation behavior.
+
+## Choose a document
+
+- [Current report](weather-report.md): implemented behavior, known limits, and outstanding in-game checks.
+- [Active plan and model](weather-plan.md): climate assumptions, experimental override behavior, and remaining work.
+- [Seasons, snow cover, and paths](seasons.md): seasonal ground state and its configuration.
+- [Dated source snapshots](archive/weather/): complete originals of the reorganized documents, including historical plans, test logs, and decisions.
+
+## Documentation rule
+
+The three dated files in `archive/weather/` preserve the complete pre-reorganization contents as of 2026-12-17. Current documents summarize present behavior and link to that history; historical statements in the snapshots describe the state at their recorded date, not necessarily the current build.

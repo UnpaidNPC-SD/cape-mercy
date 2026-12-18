@@ -9,7 +9,7 @@ namespace LampOilIsland
 {
     /// <summary>
     /// Experimental King William Island / Gjoa Haven climate model.
-    /// It is reported by F7/F8. A separate F5 test toggle applies only its wind inside Cape Mercy; weather remains untouched.
+    /// It is reported by F7/F8. F5 applies its wind, daily cloud states, and cloud-linked precipitation visuals inside Cape Mercy.
     /// </summary>
     internal static class CapeMercyClimateExperiment
     {
@@ -23,6 +23,12 @@ namespace LampOilIsland
         // Gridded/hourly-average 10 m wind estimates (m/s), converted from monthly mph values.
         private static readonly float[] WindMs =
             { 5.6f, 5.5f, 5.5f, 5.4f, 5.0f, 4.5f, 4.3f, 4.7f, 5.5f, 5.7f, 5.5f, 5.4f };
+        // Gjoa Haven monthly climate normals / climatologies. Rain in mm, snowfall in cm, wet days are days/month.
+        // Cloud values are the share of days classified mostly cloudy or overcast (WeatherSpark, airport climatology).
+        private static readonly float[] RainMm = { 0f, 0f, 0f, 0f, 2.54f, 17.78f, 27.94f, 30.48f, 20.32f, 2.54f, 0f, 0f };
+        private static readonly float[] SnowCm = { 1.27f, 1.27f, 5.08f, 5.08f, 10.16f, 2.54f, 0f, 0f, 2.54f, 11.43f, 5.08f, 2.54f };
+        private static readonly float[] WetDays = { 0.7f, 0.5f, 1.1f, 1.5f, 2.4f, 4.2f, 5.4f, 5.8f, 4.8f, 3.2f, 1.3f, 1.1f };
+        private static readonly float[] CloudyPct = { 99f, 99f, 98f, 88f, 70f, 62f, 65f, 66f, 69f, 81f, 94f, 97f };
 
         private const float NeFrequency = 0.15f;          // provisional, user requested NE as a secondary mode
         private const float FrontDays = 4.5f;
@@ -35,11 +41,23 @@ namespace LampOilIsland
         private const float MaxExposedWindMs = 12f;
         private const float FullyShelteredRadiusM = 400f;
         private const float ExposedWindRadiusM = 600f;
+        private const float CloudStatePersistence = 0.35f;
+        private const float PrecipitationPersistence = 0.12f;
+        // The source combines mostly-cloudy and overcast days. This provisional split gives the visual model a distinct
+        // fully-overcast state (density 1.00); it is not an observed Gjoa Haven overcast frequency.
+        private const float OvercastShareWithinCloudyDays = 0.40f;
 
         private static ConfigEntry<KeyCode> CfgToggleKey;
         private static bool _windTestOn;
+        private static bool _cloudTestOn;
+        private static float _modeledCloudDensity;
+        private static float _lastAppliedCloudDensity = -1f;
+        private static int _weatherStateYearLength = -1;
+        private static bool[] _cloudyDayStates = new bool[0];
+        private static bool[] _overcastDayStates = new bool[0];
+        private static bool[] _precipitationDayStates = new bool[0];
         private static Transform _player;
-        private static FieldInfo _fMagnitude, _fBaseWind, _fRotation;
+        private static FieldInfo _fMagnitude, _fBaseWind, _fRotation, _fCloudParticles;
         private static float _lastShelter = 1f, _lastGameWind, _lastDistance;
         private static Vector3 _lastVector;
         private static bool _wasApplied;
@@ -75,19 +93,83 @@ namespace LampOilIsland
         internal static void BindConfig()
         {
             CfgToggleKey = Dev.File.Bind("WeatherExperiment", "WindTestToggleKey", KeyCode.F5,
-                "For testing only: toggle experimental Gjoa Haven wind inside Cape Mercy. Off by default each launch; game weather is unchanged.");
+                "For testing: toggle the combined Gjoa Haven local wind, seasonal clouds, and precipitation visuals inside Cape Mercy. Off by default each launch.");
         }
 
         internal static void Tick()
         {
-            if (CfgToggleKey == null || CfgToggleKey.Value == KeyCode.None || !GameState.playing
-                || !Input.GetKeyDown(CfgToggleKey.Value)) return;
-            _windTestOn = !_windTestOn;
+            if (!GameState.playing)
+            {
+                if (_windTestOn || _cloudTestOn) SetWeatherTest(false);
+                _modeledCloudDensity = 0f;
+                return;
+            }
+            if (CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Input.GetKeyDown(CfgToggleKey.Value))
+                SetWeatherTest(!_windTestOn);
+
+            float targetCloudDensity = 0f;
+            if (_cloudTestOn && CapeMercyEnv.PlayerInside())
+            {
+                float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
+                Sample sample = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
+                targetCloudDensity = sample.CloudDensity;
+            }
+            _modeledCloudDensity = Mathf.Lerp(_modeledCloudDensity, targetCloudDensity,
+                1f - Mathf.Exp(-Mathf.Max(0f, Time.deltaTime) / 30f));
+            if (Mathf.Abs(_modeledCloudDensity - targetCloudDensity) < 0.002f) _modeledCloudDensity = targetCloudDensity;
+        }
+
+        private static void SetWeatherTest(bool on)
+        {
+            if (_windTestOn == on && _cloudTestOn == on) return;
+            _windTestOn = on;
+            _cloudTestOn = on;
             _wasApplied = false;
-            string message = "Cape Mercy experimental wind " + (_windTestOn ? "ON" : "OFF")
-                + " (weather unchanged; press " + CfgToggleKey.Value + " to toggle).";
+            string key = CfgToggleKey != null ? CfgToggleKey.Value.ToString() : "F5";
+            string message = "Cape Mercy combined climate test " + (on ? "ON" : "OFF")
+                + (on ? " (modeled wind + daily cloud states and cloud-linked precipitation)" : " (game weather values restored)")
+                + "; press " + key + " to toggle.";
             if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(message, 4f);
             Plugin.Note(message);
+        }
+
+        /// <summary>Modeled local precipitation for F5 visuals; collector/gameplay integration is intentionally not included.</summary>
+        internal static bool TryGetPrecipitation(out CapeMercyWeather.Precip phase, out float intensity)
+        {
+            phase = CapeMercyWeather.Precip.None;
+            intensity = 0f;
+            if (!_cloudTestOn || !GameState.playing || !CapeMercyEnv.PlayerInside()) return false;
+            float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
+            Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
+            if (!s.PrecipitationDay) return true;
+            if (s.TemperatureC <= -1f) phase = CapeMercyWeather.Precip.Snow;
+            else if (s.TemperatureC <= 2f) phase = CapeMercyWeather.Precip.Mixed;
+            else phase = CapeMercyWeather.Precip.Rain;
+            // Approximate liquid equivalent: 1 cm of fresh Arctic snow ~= 1 mm water. Normalize to a visual 0..1 intensity.
+            intensity = Mathf.Clamp01((s.ExpectedRainMmToday + s.ExpectedSnowCmToday) / 8f);
+            return true;
+        }
+
+        [HarmonyPatch(typeof(Weather), "ApplyParticles")]
+        private static class ClimateCloudEmissionPatch
+        {
+            [HarmonyPrefix, HarmonyPriority(Priority.Last)]
+            private static void Prefix(Weather __instance)
+            {
+                if (!_cloudTestOn || !GameState.playing || !CapeMercyEnv.PlayerInside() || __instance == null) return;
+                if (_fCloudParticles == null)
+                    _fCloudParticles = typeof(Weather).GetField("finalParticles", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (_fCloudParticles == null) return;
+                WeatherParticlesSettings p = _fCloudParticles.GetValue(__instance) as WeatherParticlesSettings;
+                if (p == null) return;
+                p.cloudDensity = _modeledCloudDensity;
+                _lastAppliedCloudDensity = p.cloudDensity;
+                CapeMercyWeather.Precip phase;
+                float intensity;
+                if (TryGetPrecipitation(out phase, out intensity))
+                    p.rainDensity = phase == CapeMercyWeather.Precip.Rain ? intensity : 0f;
+                _fCloudParticles.SetValue(__instance, p);
+            }
         }
 
         internal struct Sample
@@ -95,6 +177,16 @@ namespace LampOilIsland
             internal float TemperatureC;
             internal float ExposedWindMs;
             internal float HarborWindMs;
+            internal float CloudyDayPct;
+            internal float CloudDensity;
+            internal bool CloudyDay;
+            internal bool OvercastDay;
+            internal float RainMmPerMonth;
+            internal float SnowCmPerMonth;
+            internal float WetDaysPerMonth;
+            internal bool PrecipitationDay;
+            internal float ExpectedRainMmToday;
+            internal float ExpectedSnowCmToday;
             internal float DirectionDeg;
             internal bool NortheastMode;
             internal float ShelterFactor;
@@ -112,6 +204,10 @@ namespace LampOilIsland
             float max = Interpolate(MaxC, monthPos);
             float min = Interpolate(MinC, monthPos);
             float windMean = Interpolate(WindMs, monthPos);
+            float rainMonth = Interpolate(RainMm, monthPos);
+            float snowMonth = Interpolate(SnowCm, monthPos);
+            float wetDaysMonth = Interpolate(WetDays, monthPos);
+            float cloudyDayShare = Mathf.Clamp(Interpolate(CloudyPct, monthPos), 0f, 100f);
 
             // Monthly normal max/min bound the diurnal excursion. Polar-day/night damping avoids an Earth-like large daily swing.
             float halfRange = Mathf.Max(0f, (max - min) * 0.5f);
@@ -135,12 +231,36 @@ namespace LampOilIsland
             float exposedWind = Mathf.Clamp(windMean + windFront + gust, MinExposedWindMs, MaxExposedWindMs);
             float shelter = ShelterForDirection(direction, ne);
             float harborWind = exposedWind * shelter;
+            // CloudyPct is the frequency of cloudy/overcast DAYS, not cloud cover. Build a deterministic,
+            // mildly persistent daily sequence, then derive cloud cover and precipitation from that state.
+            int dayIndex = Mathf.FloorToInt(day);
+            EnsureDailyWeatherStates(year);
+            bool cloudyDay = _cloudyDayStates[dayIndex];
+            bool overcastDay = _overcastDayStates[dayIndex];
+            float cloudDensity = CloudDensityForDay(dayIndex, localHour, cloudyDay, overcastDay);
+            bool precipDay = _precipitationDayStates[dayIndex];
+
+            // Cape Mercy compresses a 365-day climatological year into its configured game year. Monthly wet-day
+            // counts are scaled to the game month; daily rain/snow totals divide the corresponding normals by them.
+            // Keep the observed monthly rain and snowfall normals separate; both may occur in shoulder-season wet periods.
+            float dailyRain = precipDay ? rainMonth / Mathf.Max(0.1f, wetDaysMonth) : 0f;
+            float dailySnow = precipDay ? snowMonth / Mathf.Max(0.1f, wetDaysMonth) : 0f;
 
             return new Sample
             {
                 TemperatureC = temperature,
                 ExposedWindMs = exposedWind,
                 HarborWindMs = harborWind,
+                CloudyDayPct = cloudyDayShare,
+                CloudDensity = cloudDensity,
+                CloudyDay = cloudyDay,
+                OvercastDay = overcastDay,
+                RainMmPerMonth = rainMonth,
+                SnowCmPerMonth = snowMonth,
+                WetDaysPerMonth = wetDaysMonth,
+                PrecipitationDay = precipDay,
+                ExpectedRainMmToday = dailyRain,
+                ExpectedSnowCmToday = dailySnow,
                 DirectionDeg = direction,
                 NortheastMode = ne,
                 ShelterFactor = shelter,
@@ -150,6 +270,86 @@ namespace LampOilIsland
             };
         }
 
+        private static void EnsureDailyWeatherStates(int yearLength)
+        {
+            int year = Mathf.Max(1, yearLength);
+            if (_weatherStateYearLength == year && _cloudyDayStates.Length == year) return;
+
+            _weatherStateYearLength = year;
+            _cloudyDayStates = new bool[year];
+            _overcastDayStates = new bool[year];
+            _precipitationDayStates = new bool[year];
+            bool previousCloudy = false;
+            bool previousWet = false;
+            float gameMonthDays = Mathf.Max(1f, year / 12f);
+
+            for (int day = 0; day < year; day++)
+            {
+                float monthPos = day / (float)year * 12f - 0.5f;
+                float cloudyShare = Mathf.Clamp01(Interpolate(CloudyPct, monthPos) / 100f);
+                float wetShare = Mathf.Clamp01(Interpolate(WetDays, monthPos) / gameMonthDays);
+
+                // A first-order daily state retains cloudy and clear spells while keeping the climatological
+                // cloudy-day share as its long-run probability.
+                float cloudChance = day == 0 ? cloudyShare : previousCloudy
+                    ? cloudyShare + CloudStatePersistence * (1f - cloudyShare)
+                    : cloudyShare * (1f - CloudStatePersistence);
+                bool cloudy = Hash01(day * 7919 + 7301) < cloudChance;
+                bool overcast = cloudy && Hash01(day * 92821 + 7319) < OvercastShareWithinCloudyDays;
+
+                // Preserve the monthly wet-day probability while strongly favouring cloudy days. In months
+                // where wet days outnumber cloudy days, the excess wet probability falls on clear days too.
+                float wetWhenCloudy;
+                float wetWhenClear;
+                if (cloudyShare <= 0.001f)
+                {
+                    wetWhenCloudy = 0f;
+                    wetWhenClear = wetShare;
+                }
+                else if (cloudyShare >= 0.999f)
+                {
+                    wetWhenCloudy = wetShare;
+                    wetWhenClear = 0f;
+                }
+                else if (wetShare <= cloudyShare)
+                {
+                    wetWhenCloudy = wetShare / cloudyShare;
+                    wetWhenClear = 0f;
+                }
+                else
+                {
+                    wetWhenCloudy = 1f;
+                    wetWhenClear = (wetShare - cloudyShare) / (1f - cloudyShare);
+                }
+
+                float wetChance = cloudy ? wetWhenCloudy : wetWhenClear;
+                if (day > 0)
+                    wetChance = previousWet
+                        ? wetChance + PrecipitationPersistence * (1f - wetChance)
+                        : wetChance * (1f - PrecipitationPersistence);
+                bool wet = Hash01(day * 7919 + 4441) < wetChance;
+
+                _cloudyDayStates[day] = cloudy;
+                _overcastDayStates[day] = overcast;
+                _precipitationDayStates[day] = wet;
+                previousCloudy = cloudy;
+                previousWet = wet;
+            }
+        }
+
+        private static float CloudDensityForDay(int dayIndex, float localHour, bool cloudy, bool overcast)
+        {
+            if (overcast) return 1f; // 100% actual cloud cover is 1.00 particle density.
+
+            float variation = Hash01(dayIndex * 263 + 1327);
+            float density = cloudy
+                ? Mathf.Lerp(0.68f, 0.88f, variation)
+                : Mathf.Lerp(0.04f, 0.32f, variation);
+            float hour = Mathf.Repeat(localHour, 24f);
+            float withinDayDrift = InterpolateNoise(dayIndex * 4f + hour / 6f, 7319) * 0.05f;
+            return Mathf.Clamp01(density + withinDayDrift);
+        }
+
         internal static string Describe(float dayOfYear, int yearLength, float localHour)
         {
             Sample s = Evaluate(dayOfYear, yearLength, localHour);
@@ -157,13 +357,20 @@ namespace LampOilIsland
                 + " m/s Bft" + s.ExposedBeaufort + "; harbor estimate " + F(s.HarborWindMs) + " m/s Bft" + s.HarborBeaufort
                 + " (shelter x" + F(s.ShelterFactor) + "); from " + DirectionName(s.DirectionDeg) + " "
                 + F(s.DirectionDeg) + " deg; " + s.Potential + "; day " + F(Mathf.Repeat(dayOfYear, Mathf.Max(1, yearLength)))
-                + "/" + Mathf.Max(1, yearLength) + "; wind test " + (_windTestOn ? "ON" : "OFF")
+                + "/" + Mathf.Max(1, yearLength) + "; cloudy/overcast-day frequency " + F(s.CloudyDayPct) + "%"
+                + "; sky " + (s.OvercastDay ? "overcast" : s.CloudyDay ? "cloudy" : "clear")
+                + " (modeled cloud density " + F(s.CloudDensity) + ")"
+                + "; precip normals " + F(s.RainMmPerMonth) + " mm rain + " + F(s.SnowCmPerMonth) + " cm snow/month"
+                + "; " + F(s.WetDaysPerMonth) + " wet days/month; simulated day "
+                + (s.PrecipitationDay ? "wet (" + F(s.ExpectedRainMmToday) + " mm rain, " + F(s.ExpectedSnowCmToday) + " cm snow)" : "dry")
+                + "; combined test " + (_windTestOn && _cloudTestOn ? "ON (cloud density target "
+                    + F(_modeledCloudDensity) + ", applied " + F(_lastAppliedCloudDensity) + ")" : "OFF")
                 + (_wasApplied ? ", applied game wind " + F(_lastGameWind) + " units (shelter x" + F(_lastShelter)
                     + " at " + F(_lastDistance) + " m, vector " + F(_lastVector.x) + "," + F(_lastVector.z) + ")" : ", no wind override active")
                 + (WindTestOn ? "; " + DiamondDustReport(localHour,
                     CapeMercyWeather.ClearSky,
                     CapeMercyWeather.Now.HasFlag(CapeMercyWeather.Situation.DiamondDust)) : "")
-                + ". Game rain/fog/weather sets unchanged.";
+                + ". Cloud and rain visuals are locally overridden only while F5 is on inside Cape Mercy; fog and other regions remain game-controlled.";
         }
 
         private static void ApplyWind(Wind wind)

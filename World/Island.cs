@@ -50,7 +50,8 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             CfgOn = cfg.Bind("Island", "Enabled", true, "Whether the island is created.");
-            CfgLat = cfg.Bind("Island", "Latitude", 45f, "Centre of the island: north latitude (degrees).");
+            // Relocated 2026-12-18. To restore the previous location, set these defaults to 50.75f and 3f.
+            CfgLat = cfg.Bind("Island", "Latitude", 51f, "Centre of the island: north latitude (degrees).");
             CfgLon = cfg.Bind("Island", "Longitude", -3f, "Centre of the island: east longitude (degrees; west = minus).");
             CfgWhereKey = cfg.Bind("Island", "WhereKey", KeyCode.F9, "This key tells how far away and in which direction the island is.");
             CfgScale = cfg.Bind("Island", "Scale", 1f,
