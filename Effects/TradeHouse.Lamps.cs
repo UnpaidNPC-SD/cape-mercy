@@ -109,7 +109,6 @@ namespace LampOilIsland
         private static void BuildLamps(Model m)
         {
             if (!LampsOn) return;
-            return;   // user: the old house lamps are removed; only the bone lamp post (TradeHouse.BonePost.cs) has lamps now
             foreach (LightSpec ls in m.Lights) MakeLamp(_root, ls.Name, U(ls.Top), U(ls.Side), (float)ls.Range);
         }
 

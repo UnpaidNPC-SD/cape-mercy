@@ -105,10 +105,9 @@
 - Indoors it is muffled by CapeMercySnowfall.ShelterAmt (5 rays, 8 m; see weather-report.md): at full shelter 35% volume and a 600 Hz low-pass (AudioLowPassFilter per voice), smooth over ~0.5 s. Under water: the same 10% as the other surface sounds.
 - [Sound] StormEnabled (true), StormVolume (0.8), StormIndoorMuffle (1; 0 = off, 1 = full). Needs [Sound] Enabled. Test: F6 scene "whiteout, -10 C", walk into a house / the ship cabin.
 
-## Bone lamp post (2026-12-18)
-- The ONLY lamps now: four whale-rib posts at the dock (x -127, -117, -107, -97), 3.5 m inland from the ice edge (`CapeMercyDock.IceEdgeZ`), one lantern each on a 1 m rope
-  (long/short in turn) under the bent upper rib, leaning towards the water. Model `Landmarks/BonePostModel.cs` (shares `BeaconModel.Wd/Th`),
-  game code `Effects/TradeHouse.BonePost.cs` (called in Island.cs after the dock). Lamps = normal `MakeLamp` children of the post. Ropes do not swing yet.
-- Removed on request: house lamps (`BuildLamps` returns at once), dock lantern posts (`_lampPosts` always empty; old `[Lamps] Posts2` value ignored).
-  The old code (PostHook, LampOnPost, BuildLamps body) is still there, unused.
-- Open: game test (rib look, lamp height/spacing, light at night); swinging ropes; whether house lamps should come back.
+## Bone lamp posts (2026-12-19)
+- 5 whale-rib posts at the dock, evenly spaced between the user's F9 points (-81.0, 143.0) and (-135.8, 140.2), one lantern each on a 1 m rope,
+  bent towards the water (+z). Model `Landmarks/BonePostModel.cs` (shares `BeaconModel.Wd/Th`), game code `Effects/TradeHouse.BonePost.cs`
+  (called in Island.cs after the dock). Lamps = normal `MakeLamp` children of the post. Ropes do not swing.
+- House lamps (`BuildLamps`) are on. The old dock lantern posts stay removed (`_lampPosts` always empty; `[Lamps] Posts2` ignored).
+- Open: game test; swinging ropes.

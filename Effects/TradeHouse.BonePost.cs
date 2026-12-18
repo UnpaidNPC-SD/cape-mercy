@@ -4,27 +4,28 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // The one whale-rib lamp post at the dock (model: Landmarks\BonePostModel.cs): 4 lanterns on ropes. The lamps are the
-    // normal MakeLamp lamps (lit by TickLamps), children of the post, so they follow it. Built after the dock (needs the ice edge).
+    // The whale-rib lamp posts at the dock (model: Landmarks\BonePostModel.cs): one lantern on a rope each. The lamps are the
+    // normal MakeLamp lamps (lit by TickLamps), children of their post. Built after the dock.
     internal static partial class TradeHouse
     {
-        private static readonly float[] BonePostXs = { -127f, -117f, -107f, -97f };
-        private const float BonePostFromWater = 3.5f;
+        // the posts stand evenly spaced from the user's 1st F9 point to the 2nd (island metres, ends included)
+        private const float BonePostX0 = -81.0f, BonePostZ0 = 143.0f, BonePostX1 = -135.8f, BonePostZ1 = 140.2f;
+        private const int BonePostCount = 5;
 
         internal static string BuildBonePost(Transform root)
         {
             if (!LampsOn) return "bone post: lamps off";
             string rep = "";
-            for (int i = 0; i < BonePostXs.Length; i++) rep += (i > 0 ? "; " : "") + BuildOneBonePost(root, BonePostXs[i], i);
+            for (int i = 0; i < BonePostCount; i++)
+            {
+                float k = i / (float)(BonePostCount - 1);
+                rep += (i > 0 ? "; " : "") + BuildOneBonePost(root, Mathf.Lerp(BonePostX0, BonePostX1, k), Mathf.Lerp(BonePostZ0, BonePostZ1, k), i);
+            }
             return rep;
         }
 
-        private static string BuildOneBonePost(Transform root, float BonePostX, int idx)
+        private static string BuildOneBonePost(Transform root, float BonePostX, float z, int idx)
         {
-            float ze = CapeMercyDock.IceEdgeZ(BonePostX);
-            if (float.IsNaN(ze)) return "bone post: no ice edge at x " + BonePostX + ", skipped";
-            float z = ze - BonePostFromWater;
-
             Physics.SyncTransforms();
             float gy; RaycastHit h;
             Vector3 from = root.TransformPoint(new Vector3(BonePostX, 80f, z));
@@ -60,8 +61,8 @@ namespace LampOilIsland
                 MakeLamp(go.transform, "bone post " + idx, new Vector3((float)p.x, (float)p.y, (float)p.z), side, 9f);
                 n++;
             }
-            return "bone post: x " + BonePostX.ToString("F0") + ", z " + z.ToString("F1") + " (" + BonePostFromWater.ToString("F1") + " m from the water, ice edge z " + ze.ToString("F1")
-                   + "), ground " + gy.ToString("F2") + ", top " + info.TopY.ToString("F1") + " m, lowest lantern top " + info.LowestLampTop.ToString("F1") + " m, " + n + " lamps";
+            return "bone post: x " + BonePostX.ToString("F0") + ", z " + z.ToString("F1")
+                   + ", ground " + gy.ToString("F2") + ", top " + info.TopY.ToString("F1") + " m, lowest lantern top " + info.LowestLampTop.ToString("F1") + " m, " + n + " lamps";
         }
     }
 }
