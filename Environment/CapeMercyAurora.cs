@@ -43,7 +43,7 @@ namespace LampOilIsland
         {
             ConfigFile f = Dev.File;
             CfgOn = f.Bind("Aurora", "Enabled", true, "Northern lights over Cape Mercy (natural nights + forced events).");
-            CfgChance = f.Bind("Aurora", "NaturalChance", 1.0f /* TEMP test: revert to 0.3f */, "Chance of an aurora night in mid-winter (0..1); a clear sky is needed too.");
+            CfgChance = f.Bind("Aurora", "NaturalChance", 0.3f, "Chance of an aurora night in mid-winter (0..1); a clear sky is needed too.");
             CfgSummerFactor = f.Bind("Aurora", "SummerFactor", 0.2f, "The chance is multiplied by this without snow cover (light summer nights).");
             CfgNightStart = f.Bind("Aurora", "DarkFromHour", 21f, "Full darkness from this hour (1 h fade before it).");
             CfgNightEnd = f.Bind("Aurora", "DarkUntilHour", 5f, "Full darkness until this hour (1 h fade after it).");
