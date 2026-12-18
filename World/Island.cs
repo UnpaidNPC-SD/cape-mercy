@@ -697,8 +697,12 @@ namespace LampOilIsland
             string text = "Cape Mercy: " + km.ToString("F1") + " km, bearing " + bearing.ToString("F0") + " deg"
                 + (_root == null ? " (not built yet)" : "");
             Vector3 loc = me - RealCenter();
+            Vector3 fwd = Camera.main.transform.forward;
+            float facing = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
+            if (facing < 0f) facing += 360f;
             Plugin.Note(text + "  | you are at: " + myLat.ToString("F3") + " N, " + myLon.ToString("F3") + " E"
                         + "  | island-local x " + loc.x.ToString("F1") + ", z " + loc.z.ToString("F1") + " m"
+                        + "  | you face " + facing.ToString("F0") + " deg"
                         + "  | game time " + GameClock());
             if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(text, 6f);
         }
