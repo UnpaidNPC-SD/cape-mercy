@@ -37,7 +37,7 @@ namespace LampOilIsland
             _cfgLampRange = cfg.Bind("Lamps", "RangeScale", 1f, "Multiplies every lamp's light range (the houses give 5-8 m).");
             _cfgLampFlicker = cfg.Bind("Lamps", "Flicker", 0.08f, "How much the flame's light flickers (0 = steady, 0.08 = a gentle oil-lamp flicker).");
             _cfgLampDist = Dev.File.Bind("Lamps", "LightDistance", 140f, "Real lights only within this many metres of the camera (further: flame and glow only). Internal (Dev.File): the default is the value.");
-            _cfgLampMax = cfg.Bind("Lamps", "MaxLights", 8, "At most this many lamp lights at once (the nearest ones).");
+            _cfgLampMax = Dev.File.Bind("Lamps", "MaxLights", 12, "At most this many lamp lights at once (the nearest ones). Internal (Dev.File): the default is the value.");
             _cfgLampGlow = cfg.Bind("Lamps", "Glow", 0.5f, "Strength of the soft glow round a lit lantern, seen from afar (0 = none).");
             _cfgLampGlowSize = cfg.Bind("Lamps", "GlowSize", 1.1f, "Size of the glow in metres.");
             _cfgLampPosts = cfg.Bind("Lamps", "Posts2", "-116.5,134,90; -84,134,90",
