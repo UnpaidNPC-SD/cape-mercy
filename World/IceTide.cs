@@ -5,20 +5,20 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // The floating ice follows the sea level. Simple Tides (or any other mod) moves the game's sea level (Crest's
-    // OceanRenderer.SeaLevel); the floating ice sheet, the floe field and the wreck frozen into the sheet rise and fall
-    // with it, so the ice keeps its height over the water. The bay's dock strip (IslandIce "shore-fast" part) is frozen to
-    // the shore and stays: the dock, the houses and the showroom stand on it; a tidal crack (ice walls) separates the two.
-    // The ice has static colliders: it is moved only in small steps (TideStepM), not every frame.
+    // The floe field follows the sea level. Simple Tides (or any other mod) moves the game's sea level (Crest's
+    // OceanRenderer.SeaLevel); the floes rise and fall with it, so they keep their height over the water. The inner ice
+    // sheet (with the wreck frozen into it and the beacon towers on it) and the bay's dock strip stay: the inner sheet's
+    // top is 1.0-1.2 m above the still sea (TopHeightAtIsland / TopHeightAtEdge), more than the +0.35 m high tide, so the
+    // tide never floods it. The floes have static colliders: they are moved only in small steps (TideStepM).
     internal static class IceTide
     {
         internal static ConfigEntry<bool> CfgOn;
         private static ConfigEntry<float> _cfgStep;
 
-        // the island root's children that float (found by name, the wreck may come later or never)
-        private static readonly string[] Names = { "Cape Mercy ice (uszo)", "Cape Mercy ice floes", "Cape Mercy wreck (Horror)" };
-        private static readonly Transform[] _t = new Transform[3];
-        private static readonly float[] _base = new float[3];
+        // the island root's children that float (found by name)
+        private static readonly string[] Names = { "Cape Mercy ice floes" };
+        private static readonly Transform[] _t = new Transform[1];
+        private static readonly float[] _base = new float[1];
         private static float _applied, _nextCheck;
         private static PropertyInfo _pInst, _pSea;
         private static bool _noCrest, _logged;
@@ -29,7 +29,7 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             CfgOn = cfg.Bind("Ice", "FollowTide", true,
-                "The floating ice, the floes and the wreck rise and fall with the sea level (tide); the bay's dock strip stays.");
+                "The floe field rises and falls with the sea level (tide); the inner ice sheet, the wreck and the bay's dock strip stay.");
             _cfgStep = cfg.Bind("Ice", "TideStepM", 0.03f,
                 "The ice is moved when the sea level has changed this much (metres; small steps, not every frame).");
         }
@@ -82,7 +82,7 @@ namespace LampOilIsland
             if (!_logged)
             {
                 _logged = true;
-                Plugin.Note("ice tide: sea level " + off.ToString("+0.00;-0.00") + " m from the still sea; the floating ice, the floes and the wreck follow it, the dock strip stays");
+                Plugin.Note("ice tide: sea level " + off.ToString("+0.00;-0.00") + " m from the still sea; the floes follow it, the inner ice sheet, the wreck and the dock strip stay");
             }
             if (Mathf.Abs(off - _applied) < Mathf.Max(0.005f, _cfgStep.Value)) return;
             _applied = off;

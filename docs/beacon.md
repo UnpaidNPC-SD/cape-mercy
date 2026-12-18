@@ -17,7 +17,7 @@ Status: built and deployed (commit daa5b3f). Not yet checked in game with a NEW 
 - Entrance = the first point on the channel centre line (`IslandIce.ChannelCenter`) where the open water is at least
   `[Beacon] EntranceBack` (10 m) away from the ice edge. Towers stand at centre +- (half channel width + `Offset`, 11 m), on the ice wall crest.
 - Feet are found by a raycast on layer 14; the lowest foot decides the base, and the base is sunk 0.3 m into the ice.
-- Towers are children of "Cape Mercy ice (uszo)", so the tide moves them with the ice.
+- Towers are children of "Cape Mercy ice (uszo)"; that inner sheet does not follow the tide, so the towers stay too.
 - A tower with no ice under its feet is skipped, and the log says so.
 
 ## Fire and light

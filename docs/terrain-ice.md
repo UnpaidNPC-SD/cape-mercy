@@ -68,8 +68,9 @@
 - Wave meter (WaveMeter.cs, [Environment] WaveMeter, WaveMeterSeconds 60): measures only. Report line "wave meter (60 s)"
   in LogOutput.log (not the report file) with wave height at bay / ice W / ice N / floe field N / player, sea level,
   ice move, the game's wave weights and the WaveCalm factors. "no data" = Crest has no waves that far from the camera.
-- Ice tide (IceTide.cs, [Ice] FollowTide, TideStepM 0.03): "Cape Mercy ice (uszo)", "Cape Mercy ice floes" and the wreck
-  follow Crest SeaLevel in steps. PITFALL: in the first test the sea level stayed +0.00 m, so nothing moved. Simple Tides
+- Ice tide (IceTide.cs, [Ice] FollowTide, TideStepM 0.03): only "Cape Mercy ice floes" follow Crest SeaLevel in steps. The
+  inner sheet "Cape Mercy ice (uszo)", the wreck and the beacon towers stay (the sheet top is 1.0-1.2 m above the still sea,
+  more than the +0.35 m high tide, so no lift is needed). PITFALL: in the first test the sea level stayed +0.00 m, so nothing moved. Simple Tides
   may not drive Crest SeaLevel; not yet checked.
 - Dock strip shore-fast (IslandIce.cs): "Cape Mercy ice (shore-fast)", rectangle x -264..44, z 0..180 (4 m grid). Walls
   ("tidal cracks") on the edge where it meets the floating ice. E/W sides meant to be on land; not yet checked in game.
