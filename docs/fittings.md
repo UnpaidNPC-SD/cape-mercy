@@ -75,7 +75,7 @@
   UNSOLD items are kinematic (ItemRigidbody), so they stay as placed; a stacked crate floats if the lower one is bought first
   (until the respawn, 120 s). Bulk goods: price and stock from the port's market; SafeToSell() keeps bulk items without a good
   slot as decoration (noted in the log). Fish and salt were offered in the game; counter goods face the customers (OnCounter
-  default turn of 180 deg, the game's boxes have the label to -z) - verified in game. The rest is not yet tested.
+  default turn of 180 deg, the game's boxes have the label to -z) - verified in game. Also verified in game: the fireplace (no iron stove), the tray fish face the customers, salmon on the tray and by the crate, the chopping block and axe gone. The rest is not yet tested.
   TO TUNE (open, after the first game test; list for the user's decisions):
   - Prices: sale prices of the counter goods (lanterns, compasses, chronometer, bottles) come from the game; check the
     lamp oil bottle and the big lantern against the price the user expects.
