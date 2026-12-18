@@ -20,7 +20,7 @@ namespace LampOilIsland
     {
         internal static ConfigEntry<bool> CfgOn;
         internal static ConfigEntry<float> CfgSummer, CfgWinter, CfgWind, CfgDepthWinter, CfgDepthSummer;
-        internal static ConfigEntry<bool> CfgRockSnow, CfgSkirt;
+        internal static ConfigEntry<bool> CfgRockSnow, CfgSkirt, CfgRoofSnow;
 
         private const int RowsPerFrame = 48;
 
@@ -85,6 +85,8 @@ namespace LampOilIsland
             CfgTrodden = cfg.Bind("Paths", "TroddenSnowTexture", "Snow006", "Picture of the trodden snow on the paths (ambientCG pack in CapeMercy\\textures).");
             CfgRockSnow = cfg.Bind("Season", "RockSnow", true,
                 "With SnowCover: the stones get a snow layer too - small ones disappear under it, bigger ones get a snow cap and a snow ring at the foot.");
+            CfgRoofSnow = cfg.Bind("Season", "RoofSnow", true,
+                "With SnowCover: snow lies on the roofs from autumn to spring.");
             CfgDepthWinter = cfg.Bind("Season", "SnowDepthWinterM", 0.6f,
                 "Depth of the snow layer in full winter (m). It follows the snow cover linearly between summer and winter depth.");
             CfgDepthSummer = cfg.Bind("Season", "SnowDepthSummerM", 0.2f,

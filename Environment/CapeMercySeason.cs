@@ -97,7 +97,7 @@ namespace LampOilIsland
             if (CfgOn == null) return;
             try { CapeMercyClimateExperiment.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in experimental wind test: " + e); }
-            try { CapeMercySnow.Tick(); RockSnow.Tick(); SnowSurface.Tick(); }
+            try { CapeMercySnow.Tick(); RockSnow.Tick(); SnowSurface.Tick(); RoofSnow.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal snow: " + e); }
             try { CapeMercySnowfall.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the snowfall: " + e); }

@@ -777,6 +777,7 @@ namespace LampOilIsland
                     bool glass = kv.Key == _mGlass;
                     mr.shadowCastingMode = glass ? ShadowCastingMode.Off : ShadowCastingMode.On;
                     tris += mesh.triangles.Length / 3;
+                    if (kv.Key == _mRoof) RoofSnow.Add(go, mesh);
                 }
                 return tris;
             }
