@@ -48,6 +48,7 @@ namespace LampOilIsland
         private const float OvercastShareWithinCloudyDays = 0.40f;
 
         private static ConfigEntry<KeyCode> CfgToggleKey;
+        private static ConfigEntry<bool> CfgModel;
         private static bool _windTestOn;
         private static bool _cloudTestOn;
         private static float _modeledCloudDensity;
@@ -92,20 +93,25 @@ namespace LampOilIsland
 
         internal static void BindConfig()
         {
-            CfgToggleKey = Dev.File.Bind("WeatherExperiment", "WindTestToggleKey", KeyCode.F5,
-                "For testing: toggle the combined Gjoa Haven local wind, seasonal clouds, and precipitation visuals inside Cape Mercy. Off by default each launch.");
+            CfgModel = Dev.User.Bind("Weather", "ClimateModel", true,
+                "Gjoa Haven climate model inside Cape Mercy: local wind, seasonal clouds, daily cloud states and cloud-linked precipitation. Takes effect at once.");
+            CfgToggleKey = Dev.User.Bind("Weather", "ClimateModelKey", KeyCode.F5,
+                "Key that switches the climate model on and off in the game (the switch is saved in ClimateModel). None = no key.");
         }
 
         internal static void Tick()
         {
             if (!GameState.playing)
             {
-                if (_windTestOn || _cloudTestOn) SetWeatherTest(false);
+                if (_windTestOn || _cloudTestOn) SetWeatherTest(false, false);
                 _modeledCloudDensity = 0f;
                 return;
             }
-            if (CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Input.GetKeyDown(CfgToggleKey.Value))
-                SetWeatherTest(!_windTestOn);
+            bool keyPressed = CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Input.GetKeyDown(CfgToggleKey.Value);
+            if (keyPressed && CfgModel != null) CfgModel.Value = !CfgModel.Value;
+            // The cfg value (default ON) is the single switch: the key and the Configuration Manager both change it.
+            bool want = CfgModel == null || CfgModel.Value;
+            if (want != _windTestOn || want != _cloudTestOn) SetWeatherTest(want, keyPressed);
 
             float targetCloudDensity = 0f;
             if (_cloudTestOn && CapeMercyEnv.PlayerInside())
@@ -119,17 +125,17 @@ namespace LampOilIsland
             if (Mathf.Abs(_modeledCloudDensity - targetCloudDensity) < 0.002f) _modeledCloudDensity = targetCloudDensity;
         }
 
-        private static void SetWeatherTest(bool on)
+        private static void SetWeatherTest(bool on, bool notify)
         {
             if (_windTestOn == on && _cloudTestOn == on) return;
             _windTestOn = on;
             _cloudTestOn = on;
             _wasApplied = false;
             string key = CfgToggleKey != null ? CfgToggleKey.Value.ToString() : "F5";
-            string message = "Cape Mercy combined climate test " + (on ? "ON" : "OFF")
+            string message = "Cape Mercy climate model " + (on ? "ON" : "OFF")
                 + (on ? " (modeled wind + daily cloud states and cloud-linked precipitation)" : " (game weather values restored)")
                 + "; press " + key + " to toggle.";
-            if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(message, 4f);
+            if (notify && NotificationUi.instance != null) NotificationUi.instance.ShowNotification(message, 4f);
             Plugin.Note(message);
         }
 
