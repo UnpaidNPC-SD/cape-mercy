@@ -361,13 +361,10 @@ namespace LampOilIsland
             // the ice floes use exactly this material and texture size, so their sides look the same
             WallMaterial = bottomMat;
             WallTile = itile;
-            // colours for the baked top (see the chunk loop): the layers' average colours + the snow picture as a mean-0.5 detail layer
-            Color avgSnow = AverageColor(snowCol), avgIce = AverageColor(iceCol), avgBay = AverageColor(baySnowCol);
-            Texture2D detailSnow = MakeDetail(snowCol, avgSnow);
-            // EXPERIMENT (F11, IceTopProbe): kept so the old terrain-shader look can be tried again in the game
-            _tops.Clear();
-            _layerTex = new[] { snowCol, snowNrm, iceCol, iceNrm, baySnowCol, baySnowNrm };
-            _stile = stile; _itile = itile; _tsh = tsh; _tplMat = tpl != null ? tpl.materialTemplate : null;
+            // the game's save (since the 2026-12-18 update) unloads assets nothing seems to use; the terrain shader here does not
+            // declare its texture properties, so the textures on the ice top look unused and were unloaded -> black top. Pin them.
+            _kept.Clear();
+            Keep(snowCol); Keep(snowNrm); Keep(iceCol); Keep(iceNrm); Keep(baySnowCol); Keep(baySnowNrm); Keep(bottomMat);
 
             var parent = new GameObject("Cape Mercy ice (uszo)");
             parent.transform.SetParent(root, false);
@@ -606,64 +603,28 @@ namespace LampOilIsland
                     control.filterMode = FilterMode.Bilinear;
                     control.SetPixels32(ctl);
                     control.Apply(false, true);
+                    Keep(control);
 
-                    // the game update (2026-12-18) broke the terrain shader on a plain mesh (textures do not stick -> black), so
-                    // the top is a Standard material: the layer mix is baked into a colour map (1 m/px, the layers' average colours)
-                    // and the tiled snow picture is the detail layer (x2, mean 0.5) that adds the grain and the bumps
                     Material topMat;
                     float span = Chunk;  // the mesh's UV 0..1 is the chunk (128 m)
-                    if (std != null)
+                    if (tsh != null)
                     {
-                        var cmap = new Texture2D(CR, CR, TextureFormat.RGBA32, false);
-                        cmap.name = "cape mercy ice colour";
-                        cmap.wrapMode = TextureWrapMode.Clamp;
-                        cmap.filterMode = FilterMode.Bilinear;
-                        var cpx = new Color32[CR * CR];
-                        for (int q = 0; q < cpx.Length; q++)
-                        {
-                            Color32 w4 = ctl[q];   // r,g = snow (two sizes), b = bare ice / dark, a = bay snow
-                            float ws = (w4.r + w4.g) / 255f, wi = w4.b / 255f, wb = w4.a / 255f;
-                            Color mix = avgSnow * ws + avgIce * wi + avgBay * wb;
-                            cpx[q] = new Color(Mathf.Clamp01(mix.r), Mathf.Clamp01(mix.g), Mathf.Clamp01(mix.b), 1f);
-                        }
-                        cmap.SetPixels32(cpx);
-                        cmap.Apply(false, true);
-                        topMat = new Material(std) { name = "cape mercy ice top" };
-                        topMat.mainTexture = cmap;
-                        topMat.color = Color.white;
-                        if (topMat.HasProperty("_Metallic")) topMat.SetFloat("_Metallic", 0f);
-                        if (topMat.HasProperty("_Glossiness")) topMat.SetFloat("_Glossiness", 0.08f);
-                        if (detailSnow != null && topMat.HasProperty("_DetailAlbedoMap"))
-                        {
-                            topMat.SetTexture("_DetailAlbedoMap", detailSnow);
-                            topMat.SetTextureScale("_DetailAlbedoMap", new Vector2(span / stile, span / stile));
-                            topMat.SetTextureOffset("_DetailAlbedoMap", new Vector2(cx0 / stile, cz0 / stile));
-                            if (snowNrm != null && topMat.HasProperty("_DetailNormalMap"))
-                            {
-                                topMat.SetTexture("_DetailNormalMap", snowNrm);
-                                topMat.SetTextureScale("_DetailNormalMap", new Vector2(span / stile, span / stile));
-                                topMat.SetTextureOffset("_DetailNormalMap", new Vector2(cx0 / stile, cz0 / stile));
-                                if (topMat.HasProperty("_DetailNormalMapScale")) topMat.SetFloat("_DetailNormalMapScale", 1f);
-                                topMat.EnableKeyword("_NORMALMAP");
-                            }
-                            topMat.EnableKeyword("_DETAIL_MULX2");
-                        }
-                        if (!_probeLogged)  // DIAGNOSTIC (with IceTopProbe)
-                        {
-                            _probeLogged = true;
-                            Plugin.Note("IceTopProbe build check (Standard top): main " + (topMat.mainTexture != null) + ", detail "
-                                + (topMat.HasProperty("_DetailAlbedoMap") && topMat.GetTexture("_DetailAlbedoMap") != null) + ", keywords ["
-                                + string.Join(" ", topMat.shaderKeywords) + "], avg snow " + avgSnow.ToString("F2") + ", ice " + avgIce.ToString("F2")
-                                + ", bay " + avgBay.ToString("F2") + ", t=" + Time.realtimeSinceStartup.ToString("F1"));
-                        }
+                        topMat = new Material(tsh) { name = "cape mercy ice top" };
+                        topMat.SetTexture("_Control", control);
+                        SetSplat(topMat, 0, snowCol, snowNrm, stile, cx0, cz0, 0f, 0f, span);
+                        SetSplat(topMat, 1, snowCol, snowNrm, stile * 2.7f, cx0, cz0, stile * 0.37f, stile * 0.61f, span);
+                        SetSplat(topMat, 2, iceCol, iceNrm, itile, cx0, cz0, 0f, 0f, span);
+                        SetSplat(topMat, 3, baySnowCol, baySnowNrm, stile * 0.5f, cx0, cz0, 0f, 0f, span);
+                        if (snowNrm != null || iceNrm != null) topMat.EnableKeyword("_NORMALMAP");
                     }
                     else
                     {
-                        topMat = new Material(Shader.Find("Sprites/Default")) { name = "cape mercy ice top (egyszeru)" };
+                        topMat = new Material(std) { name = "cape mercy ice top (egyszeru)" };
                         topMat.mainTexture = snowCol;
                         topMat.mainTextureScale = new Vector2(span / stile, span / stile);
                         topMat.mainTextureOffset = new Vector2(cx0 / stile, cz0 / stile);
                     }
+                    Keep(topMat);
 
                     for (int grp = 0; grp < 2; grp++)
                     {
@@ -675,7 +636,6 @@ namespace LampOilIsland
                         go.AddComponent<MeshFilter>().sharedMesh = meshes[grp];
                         var mr = go.AddComponent<MeshRenderer>();
                         mr.sharedMaterials = new[] { topMat, bottomMat ?? topMat };
-                        _tops.Add(new TopChunk { R = mr, Control = control, Std = topMat, X0 = cx0, Z0 = cz0 });
                         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                         go.AddComponent<MeshCollider>().sharedMesh = meshes[grp];
                     }
@@ -691,120 +651,13 @@ namespace LampOilIsland
                 + "; " + sw.ElapsedMilliseconds + " ms";
         }
 
-        private static bool _probeLogged;
-
-        // ------------------------------------------------------------ EXPERIMENT: top material modes (F11 cycles them)
-        private class TopChunk { public MeshRenderer R; public Texture2D Control; public Material Std, Terr, Copy; public float X0, Z0; }
-        private static readonly List<TopChunk> _tops = new List<TopChunk>();
-        private static Texture2D[] _layerTex;
-        private static float _stile, _itile;
-        private static Shader _tsh;
-        private static Material _tplMat, _terrShared;
-        internal static readonly string[] TopModeNames =
-            { "Standard baked (current)", "terrain shader + SetTexture (old way)", "copy of the game's terrain material + SetTexture", "terrain shader + MaterialPropertyBlock" };
-
-        // the old four layers: snow, snow (bigger, shifted), bare ice, bay snow
-        private static void Layer(int i, out Texture2D col, out Texture2D nrm, out float tile, out float offX, out float offZ)
+        // pins runtime textures / materials so the game's asset unloading (on save) cannot take them away
+        private static readonly List<UnityEngine.Object> _kept = new List<UnityEngine.Object>();
+        private static void Keep(UnityEngine.Object o)
         {
-            col = _layerTex[i == 2 ? 2 : i == 3 ? 4 : 0]; nrm = _layerTex[i == 2 ? 3 : i == 3 ? 5 : 1];
-            tile = i == 1 ? _stile * 2.7f : i == 2 ? _itile : i == 3 ? _stile * 0.5f : _stile;
-            offX = i == 1 ? _stile * 0.37f : 0f; offZ = i == 1 ? _stile * 0.61f : 0f;
-        }
-
-        private static void FillTerrainMaterial(Material m, TopChunk c)
-        {
-            m.SetTexture("_Control", c.Control);
-            for (int i = 0; i < 4; i++)
-            {
-                Layer(i, out Texture2D col, out Texture2D nrm, out float tile, out float ox, out float oz);
-                SetSplat(m, i, col, nrm, tile, c.X0, c.Z0, ox, oz, 128f);
-            }
-            m.EnableKeyword("_NORMALMAP");
-        }
-
-        // switches every top chunk to one mode; returns a check line for the log
-        internal static string ApplyTopMode(int mode)
-        {
-            if (_tops.Count == 0 || _layerTex == null) return "no ice top chunks";
-            if ((mode == 1 || mode == 3) && _tsh == null) return "terrain shader not found";
-            if (mode == 2 && _tplMat == null) return "the game's terrain material not found";
-            var mpb = new MaterialPropertyBlock();
-            foreach (TopChunk c in _tops)
-            {
-                if (c.R == null) continue;
-                Material m;
-                if (mode == 1) { if (c.Terr == null) { c.Terr = new Material(_tsh) { name = "cape mercy ice top (terrain)" }; FillTerrainMaterial(c.Terr, c); } m = c.Terr; }
-                else if (mode == 2) { if (c.Copy == null) { c.Copy = new Material(_tplMat) { name = "cape mercy ice top (copy)" }; FillTerrainMaterial(c.Copy, c); } m = c.Copy; }
-                else if (mode == 3) { if (_terrShared == null) { _terrShared = new Material(_tsh) { name = "cape mercy ice top (block)" }; _terrShared.EnableKeyword("_NORMALMAP"); } m = _terrShared; }
-                else m = c.Std;
-                Material[] mats = c.R.sharedMaterials;
-                mats[0] = m;
-                c.R.sharedMaterials = mats;
-                if (mode == 3)
-                {
-                    mpb.Clear();
-                    mpb.SetTexture("_Control", c.Control);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        Layer(i, out Texture2D col, out Texture2D nrm, out float tile, out float ox, out float oz);
-                        mpb.SetTexture("_Splat" + i, col);
-                        if (nrm != null) mpb.SetTexture("_Normal" + i, nrm);
-                        mpb.SetVector("_Splat" + i + "_ST", new Vector4(128f / tile, 128f / tile, (c.X0 + ox) / tile, (c.Z0 + oz) / tile));
-                        mpb.SetFloat("_Metallic" + i, 0f);
-                        mpb.SetFloat("_Smoothness" + i, 0f);
-                    }
-                    c.R.SetPropertyBlock(mpb);
-                }
-                else c.R.SetPropertyBlock(null);
-            }
-            // what the first chunk's material holds now
-            TopChunk f = _tops[0];
-            Material fm = f.R.sharedMaterials[0];
-            var sb = new System.Text.StringBuilder();
-            sb.Append("mode ").Append(mode).Append(" = ").Append(TopModeNames[mode]).Append("; shader '").Append(fm.shader.name)
-              .Append("' supported ").Append(fm.shader.isSupported).Append(", game terrain material '")
-              .Append(_tplMat != null ? _tplMat.name + "' shader '" + _tplMat.shader.name : "none").Append("'; has:");
-            foreach (string p in new[] { "_Control", "_Splat0", "_Splat3", "_Normal0", "_Metallic0", "_Smoothness0", "_MainTex", "_Color",
-                                         "_TerrainHolesTexture", "_Mask0", "_DiffuseRemapScale0", "_TerrainHeightmapTexture", "_BaseMap" })
-                if (fm.HasProperty(p)) sb.Append(' ').Append(p);
-            if (mode == 1 || mode == 2)
-                sb.Append("; after SetTexture: _Control ").Append(fm.GetTexture("_Control") != null).Append(", _Splat0 ").Append(fm.GetTexture("_Splat0") != null);
-            if (_tplMat != null)
-            {
-                sb.Append("; game material holds:");
-                foreach (string p in new[] { "_Control", "_Splat0", "_Normal0", "_MainTex" })
-                    if (_tplMat.HasProperty(p)) sb.Append(' ').Append(p).Append(_tplMat.GetTexture(p) != null ? "=set" : "=null");
-                sb.Append(", keywords [").Append(string.Join(" ", _tplMat.shaderKeywords)).Append("]");
-            }
-            return sb.ToString();
-        }
-
-        private static Color AverageColor(Texture2D t)
-        {
-            if (t == null) return new Color(0.7f, 0.75f, 0.8f);
-            Color32[] px = t.GetPixels32();
-            double r = 0, g = 0, b = 0;
-            for (int i = 0; i < px.Length; i++) { r += px[i].r; g += px[i].g; b += px[i].b; }
-            double n = Math.Max(1, px.Length) * 255.0;
-            return new Color((float)(r / n), (float)(g / n), (float)(b / n), 1f);
-        }
-
-        // the picture divided by its own average colour, then x0.5: the Standard shader's detail layer doubles it back
-        private static Texture2D MakeDetail(Texture2D t, Color avg)
-        {
-            if (t == null) return null;
-            Color32[] px = t.GetPixels32();
-            float kr = 0.5f / Mathf.Max(0.02f, avg.r), kg = 0.5f / Mathf.Max(0.02f, avg.g), kb = 0.5f / Mathf.Max(0.02f, avg.b);
-            for (int i = 0; i < px.Length; i++)
-                px[i] = new Color32((byte)Mathf.Clamp(px[i].r * kr, 0f, 255f), (byte)Mathf.Clamp(px[i].g * kg, 0f, 255f),
-                                    (byte)Mathf.Clamp(px[i].b * kb, 0f, 255f), 255);
-            var d = new Texture2D(t.width, t.height, TextureFormat.RGBA32, true);
-            d.SetPixels32(px);
-            d.name = "cape mercy ice detail";
-            d.wrapMode = TextureWrapMode.Repeat;
-            d.anisoLevel = 4;
-            d.Apply(true, false);
-            return d;
+            if (o == null) return;
+            o.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            _kept.Add(o);
         }
 
         // setting one layer of the terrain shader: world-sized repetition from the chunk colour map's UV
