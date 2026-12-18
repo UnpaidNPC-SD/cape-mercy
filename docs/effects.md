@@ -33,7 +33,7 @@
   (game hours), one per night, clears local clouds/rain/snow while it runs. F6 scenes "aurora peak" / "aurora peak + glow" ignore the clock.
 - Clear sky: `ApplyClearSky` in a Weather.ApplyParticles prefix (also called from the F5 prefix); idempotent, inside the region only.
 - Picture: 5 arc ribbons north + 2 corona ribbons overhead (activity > 0.75), meshes rebuilt per frame, follow the camera; radius
-  min(SkyRadiusM 1500, far plane x 0.35). Additive particle shader, queue 2600 (clouds draw over). Green body, purple fringe and red tops by activity.
+  min(SkyRadiusM 1500, far plane x 0.35). Sprites/Default (NO fog: fogged shaders hid it), queue 2850: after the star sky (2800), before clouds. Green body, purple fringe and red tops by activity.
 - Glow (experimental): `[Aurora] GlowExperiment` (Dev.User, default off): one green directional light from the north, GlowIntensity 0.18.
 - Check in game: visible at night, behind clouds, not cut by fog/far plane, motion speed, colours, glow look; clearing and restore.
 

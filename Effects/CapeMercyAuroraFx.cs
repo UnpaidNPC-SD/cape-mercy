@@ -8,7 +8,10 @@ namespace LampOilIsland
     // The picture of the northern lights (the model is Environment\CapeMercyAurora.cs, which calls Render every frame).
     // Curtains = ribbon meshes on arcs in the northern sky, built in code, rebuilt every frame (a few hundred vertices each):
     // radial folds that wander, rays (a streaked texture scrolling along the ribbon), green body, purple lower fringe and red tops
-    // when active, two high "corona" ribbons overhead at the peak. They follow the camera (sky-like, no parallax), additive,
+    // when active, two high "corona" ribbons overhead at the peak. They follow the camera (sky-like, no parallax).
+    // Shader Sprites/Default: NO FOG (the fogged particle shaders faded the far curtains to nothing, as the game's own sky objects
+    // use a no-fog shader too); premultiplied alpha, so the texture carries the shape in ALPHA and the vertex colour the colour.
+    // Drawn after the star sky (queue 2800) and before the clouds (3000),
     // drawn before the clouds (render queue 2600) so clouds cover them. Glow (experimental): one faint green directional light.
     internal static class CapeMercyAuroraFx
     {
@@ -139,23 +142,21 @@ namespace LampOilIsland
         private static bool Build()
         {
             Shader add = null;
-            foreach (string n in new[] { "Legacy Shaders/Particles/Additive", "Particles/Additive", "Mobile/Particles/Additive" })
-                if ((add = Shader.Find(n)) != null) break;
-            if (add == null) { Plugin.Note("Aurora: no additive shader found; the aurora is not drawn."); return false; }
+            add = Shader.Find("Sprites/Default");
+            if (add == null) { Plugin.Note("Aurora: shader Sprites/Default not found; the aurora is not drawn."); return false; }
             // a sky mesh drawn later than we are would paint over the curtains: go after every huge renderer (like the whiteout veil does)
-            int queue = 2600; string sky = "";
+            int queue = 2850; string sky = "";
             foreach (Renderer r in UnityEngine.Object.FindObjectsOfType<Renderer>())
             {
                 if (r == null || r.sharedMaterial == null || r is ParticleSystemRenderer || r.bounds.extents.magnitude < 500f) continue;
                 int rq = r.sharedMaterial.renderQueue;
                 if (rq < 2501 || rq >= 3500) continue;
-                if (rq >= queue) queue = rq + 1;
+                if (rq >= queue && rq < 2990) queue = rq + 1;              // sky meshes yes; rainbow (2999), water/labels/clouds (3000+) no
                 sky += "; " + r.name + " q" + rq + " " + r.sharedMaterial.shader.name + " size " + r.bounds.extents.magnitude.ToString("0");
             }
             Camera cm = Camera.main;
             Plugin.Note("Aurora: queue " + queue + ", camera far " + (cm != null ? cm.farClipPlane.ToString("0") : "?") + ", mask " + (cm != null ? cm.cullingMask.ToString() : "?") + sky);
             var mat = new Material(add) { name = "cape mercy aurora", mainTexture = CurtainTexture(), renderQueue = queue };
-            if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
 
             _root = new GameObject("CapeMercyAurora");
             UnityEngine.Object.DontDestroyOnLoad(_root);
@@ -203,7 +204,7 @@ namespace LampOilIsland
             return true;
         }
 
-        // Streaked curtain texture: u = along the ribbon (rays, repeats), v = height (sharp lower edge, soft top). Grey: colour is per vertex.
+        // Streaked curtain texture: u = along the ribbon (rays, repeats), v = height (sharp lower edge, soft top). White, shape in alpha: colour is per vertex.
         private static Texture2D CurtainTexture()
         {
             const int W = 256, H = 128;
@@ -229,7 +230,7 @@ namespace LampOilIsland
                 {
                     float r = (ray[x] - lo) / (hi - lo);                     // 0..1
                     float val = prof * Mathf.Lerp(1f, 0.35f + 0.65f * r, 0.3f + 0.6f * v);
-                    px[y * W + x] = new Color(val, val, val, 1f);
+                    px[y * W + x] = new Color(1f, 1f, 1f, val);
                 }
             }
             tex.SetPixels(px);
