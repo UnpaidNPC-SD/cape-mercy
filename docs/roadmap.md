@@ -20,10 +20,18 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Done (terrain, dock, lighthouse).
 
 ## Climate / seasons (docs/seasons.md)
-- Planned (user approved the plan 2026-12-15, not started): ice floe field per save and per season.
-  1. Seed per save (stored in the save's modData), new layout each year; same seed on reload.
-  2. Seasonal size of the outer floe field: winter 5 km, summer about 2.5-3 km, density about half; 4-5 steps between.
-  3. Field rebuilt only on load, or when the player is 8 km+ away. Keep the ships' hulls clear of new floes.
+- Planned (detailed plan approved 2026-12-19, not started): ice floe field per save and per season.
+  1. modData "CapeMercy.Floes" = "1|seed|iceYear|step" = the BUILT state, written at every build. Seed 0 = today's fixed layout.
+     Layout seed = Hash(saveSeed, iceYear) into FloeLayout's H() + a domain offset for Noise/Fbm. Ice year starts mid-summer (smallest field).
+  2. 5 steps from CapeMercySeason.Snow (hysteresis 0.05, without the F8 lapse): radius 5000/4400/3800/3200/2700 m via Extent,
+     density x1.0 .. x0.5. Config: Seasonal, SummerRadius, SummerDensity, SeasonSteps, RebuildDistance, NewLayoutEachYear, FixedSeed.
+  3. DECISION (user 2026-12-19): on load the SAVED state is rebuilt exactly (a player standing on a floe stays safe); the field
+     catches up with the date only at runtime, when player + camera are 8 km+ away. No key = new random seed + current state.
+     Runtime rebuild: Place + AddFloe on a worker thread, Unity meshes a few chunks per frame, destroy old meshes, cache
+     materials, IceTide.Rebind(). New states keep boats' hulls clear (+15 m, FloeParams.Keep).
+  4. CapeMercySfx / WaveCalm use IceFloes.CurrentReach instead of CfgOuterR. FloePreview gets --seed / --step.
+  Check: is the island root rebuilt when another save is loaded without quitting? Which game component marks a boat?
+  WaveMeter "floe field N" (2.5 km) is near the summer edge.
   Not changing: the inner ice sheet (1.26 km), the channel, dock, beacons, wreck, the 8 km region.
   Open: check the hum/crack sounds follow the field size.
 - Village paths done (8 paths, game-tested).
