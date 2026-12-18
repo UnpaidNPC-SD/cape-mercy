@@ -23,8 +23,8 @@ namespace LampOilIsland
             _cfgOn = cfg.Bind("Environment", "CalmWaves", true, "Lowers the waves near the island (the sea stays calmer round the ice).");
             _cfgSwell = cfg.Bind("Environment", "CalmSwellMult", 0.15f, "Swell strength multiplier at full calm (1 = no change).");
             _cfgWind = cfg.Bind("Environment", "CalmWindWavesMult", 0.4f, "Wind-wave strength multiplier at full calm (1 = no change).");
-            _cfgInner = cfg.Bind("Environment", "CalmInnerM", 3000f, "Full calm while the player is within this distance of the island centre (m).");
-            _cfgOuter = cfg.Bind("Environment", "CalmOuterM", 6500f, "The waves are normal again beyond this distance (m).");
+            _cfgInner = cfg.Bind("Environment", "CalmInnerM", 1400f, "Fallback only (used if the ice settings are missing): full calm within this distance of the island centre (m).");
+            _cfgOuter = cfg.Bind("Environment", "CalmOuterM", 5000f, "Fallback only: the waves are normal again beyond this distance (m). Normally taken from the ice floe field radius.");
         }
 
         internal static void Tick(Transform root)
@@ -38,8 +38,12 @@ namespace LampOilIsland
                 _player = g.transform;
             }
             Vector3 d = _player.position - root.position; d.y = 0f;
-            float inner = Mathf.Min(_cfgInner.Value, _cfgOuter.Value - 1f);
-            float t = Mathf.Clamp01((d.magnitude - inner) / Mathf.Max(1f, _cfgOuter.Value - inner));
+            // Full calm out to the edge of the inner ice sheet (its edge wobbles +-10 %), then fading out to the edge of the floe field.
+            float inner = _cfgInner.Value, outer = _cfgOuter.Value;
+            if (IslandIce.CfgRadius != null) inner = IslandIce.CfgRadius.Value * 1.1f;
+            if (IceFloes.CfgOuterR != null) outer = IceFloes.CfgOuterR.Value;
+            outer = Mathf.Max(outer, inner + 1f);
+            float t = Mathf.Clamp01((d.magnitude - inner) / (outer - inner));
             t = t * t * (3f - 2f * t); // 0 = full calm, 1 = normal
             SwellFactor = Mathf.Lerp(_cfgSwell.Value, 1f, t);
             WindFactor = Mathf.Lerp(_cfgWind.Value, 1f, t);

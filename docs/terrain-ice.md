@@ -71,8 +71,8 @@
   may not drive Crest SeaLevel; not yet checked.
 - Dock strip shore-fast (IslandIce.cs): "Cape Mercy ice (shore-fast)", rectangle x -264..44, z 0..180 (4 m grid). Walls
   ("tidal cracks") on the edge where it meets the floating ice. E/W sides meant to be on land; not yet checked in game.
-- Wave calm (WaveCalm.cs, [Environment] CalmWaves, CalmSwellMult 0.15, CalmWindWavesMult 0.4, CalmInnerM 3000,
-  CalmOuterM 6500): scales OceanUpdaterCrest windWaves and inertiaWaves _weight near the island. A Harmony prefix on
+- Wave calm (WaveCalm.cs, [Environment] CalmWaves, CalmSwellMult 0.15, CalmWindWavesMult 0.4, full calm to the inner ice sheet edge
+  (Ice Radius x 1.1), fading out to the floe field edge (IceFloes FieldRadius); CalmInnerM/CalmOuterM are only fallbacks): scales OceanUpdaterCrest windWaves and inertiaWaves _weight near the island. A Harmony prefix on
   OceanUpdaterCrest.Update restores the game's value, the postfix scales it, so nothing compounds (the game lerps the
   weights every frame). Tamarack also writes the swell weight; check the wave meter line after a test.
 - IslandRocks.cs: about 2100 flat-sided stones/boulders built in code (fixed layout, the terrain's Rock031
