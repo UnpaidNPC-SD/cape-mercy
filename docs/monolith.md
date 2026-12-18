@@ -19,8 +19,8 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 ## Sound
 - `CapeMercy\sfx\EasterEggs\Monolith.ogg`: mono, 48 kHz, 30 s. Loaded through the existing loader in Effects\CapeMercySfx.cs.
 - One 3D AudioSource on the slab centre: spatial blend 1, linear roll-off 8 m (full) .. 150 m (silent), volume 0.8.
-- Plays only while the player is within 160 m (stop outside, saves CPU). Plays through, then waits a random 15..45 s and plays again.
-  If the file turns out to loop seamlessly, switch to a plain loop (check by ear in the game).
+- The file is seamless: a plain loop (AudioSource.loop = true), no pauses.
+- Plays only while the player is within 160 m (start at 160 m, stop outside it, saves CPU).
 - Open idea, only if wanted: the wind sound falls to about 40% within 25 m of the slab (quiet next to it).
 
 ## Aurora trigger
@@ -31,4 +31,4 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 - New `Landmarks\Monolith.cs` (like `Igloo.cs`): `BindConfig`, `Build`, `Tick`; called from Plugin.cs.
 - Dev.File `[Monolith]`: Enabled (true), X -908, Z 236, Bearing 105, Width 2.2, Height 4.9, Thick 0.54, SoundRange 150, SoundVolume 0.8.
 - Report line: position, ice top, sound file found or not. `IslandRocks.Place` needs no reservation (the zone is on open ice).
-- Open: check in a new save: the slab stands on the ice, is visible from the village, the sound starts at about 150 m.
+- Open: F9 coordinates and facing (bearing) from the user; then check in a new save: the slab stands on the ice, is visible from the village, the loop starts at about 150 m.
