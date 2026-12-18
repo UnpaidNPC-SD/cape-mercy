@@ -18,10 +18,6 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 ## Terrain / ice / textures (docs/terrain-ice.md, textures.md)
 - Done (terrain, dock, lighthouse).
 
-## Beacons (docs/beacon.md)
-- Built and deployed (two whale-rib beacons at the channel entrance). Needs a NEW-save game test: placement on the ice wall, fire look, glow range, tide.
-- Open: smoke above the fire.
-
 ## Climate / seasons (docs/seasons.md)
 - Planned (user approved the plan 2026-12-15, not started): ice floe field per save and per season.
   1. Seed per save (stored in the save's modData), new layout each year; same seed on reload.
@@ -64,7 +60,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 ### Tricycle (tricikli)
 - Not started.
 
-### Alien
+### The Thing (A dolog)
 - Not started.
 
 ### Monolith (monolit)
