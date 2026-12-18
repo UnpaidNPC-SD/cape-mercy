@@ -1,4 +1,4 @@
-# Monolith (built, to be checked in game)
+# Monolith (built, verified in game)
 
 Easter egg on the ice sheet. Own design, not a copy of the film prop: proportions 1 : 4 : 9 (thickness : width : height), as the film's commonly cited ratio. The film gives no absolute size.
 Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png`.
@@ -31,4 +31,4 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 - `Landmarks\Monolith.cs`: `BindConfig`, `Build` (after the ice, like the wreck), `Tick` (plays/stops the hum); all called from World\Island.cs.
 - Dev.File `[Monolith]`: Enabled (true), X -981.8, Z 98.0, Bearing 248, Width 2.2, Height 4.9, Thick 0.54, SinkM 0.4, SoundRange 65, SoundVolume 0.8.
 - Report line: position, ice top, sound file found or not. `IslandRocks.Place` needs no reservation (the zone is on open ice).
-- Verified in game: the hum range (65 m, F9-marked edge). Open: check in a new save that the slab stands on the ice and is visible from the village.
+- Verified in game: the slab stands on the ice, is visible from the village, hum range 65 m (F9-marked edge).
