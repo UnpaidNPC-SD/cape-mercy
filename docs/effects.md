@@ -26,7 +26,7 @@
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key). User screenshot: the dock lanterns hung 9 cm outside the game's hook ring -> PostHook moves the hook 0.09 m towards the post (RingInset in TradeHouse.Lamps.cs).
 
-## Northern lights (CapeMercyAuroraFx.cs + Environment/CapeMercyAurora.cs, 2026-12-18, NOT yet tested in game)
+## Northern lights (CapeMercyAuroraFx.cs + Environment/CapeMercyAurora.cs, 2026-12-18, tested in game: F6 peak scene, glow, monolith trigger OK)
 - Model (Environment): natural nights (per-night hash, NaturalChance 0.3 in winter x SummerFactor 0.2 without snow; needs dark
   21:00-05:00 with 1 h ramps, clear sky = game cloud density < ~0.15..0.6 and nothing falling); forced event `CapeMercyAurora.Trigger(source)`
   (monolith zone, Shift+F6 for testing): Armed (waits for full dark; too late = next evening) -> Rising 0.75 h -> Peak 2.5 h -> Fading 1 h
@@ -36,8 +36,8 @@
   min(SkyRadiusM 1500, far plane x 0.35). Sprites/Default (NO fog: fogged shaders hid it), queue 2850: after the star sky (2800), before clouds. Green body, purple fringe and red tops by activity.
 - Glow (no longer experimental, tested OK): `[Aurora] Glow` (Dev.User, default ON): one green directional light from the north, GlowIntensity 0.18.
 - After game test 1: Brightness 0.8, WidthFactor 1.2 (horizontal), softer stripes (low-frequency, low-contrast ray texture).
-- Monolith trigger: entering the 25 m circle (`[Aurora] TriggerRadiusM`) round the real monolith spot (`Monolith.TryGetSpot`, i.e. `[Monolith] X/Z`, off when the monolith is disabled) calls Trigger("monolith") (CapeMercyAurora.ZoneTick).
-- Check in game: visible at night, behind clouds, not cut by fog/far plane, motion speed, colours, glow look; clearing and restore.
+- Monolith trigger (verified in game): entering the 25 m circle (`[Aurora] TriggerRadiusM`) round the real monolith spot (`Monolith.TryGetSpot`, i.e. `[Monolith] X/Z`, off when the monolith is disabled) calls Trigger("monolith") (CapeMercyAurora.ZoneTick).
+- Still to watch: natural nights (chance, timing), clouds hiding the curtains, clearing and restore of the sky after an event.
 
 ## Fireplace fires (TradeHouse.Fire.cs, 2026-12-15, DONE: user game test OK)
 - Inn, market hall, trading house: DECORATION only; burns only while the camera is inside that building (floor parts' outline, for the frame rate) (user's choice: no cooking, no fuel, nothing saved). The dwellings' fireplaces are solid blocks, no fire.

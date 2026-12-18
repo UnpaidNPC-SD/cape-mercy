@@ -24,7 +24,7 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 - Open idea, only if wanted: the wind sound falls to about 40% within 25 m of the slab (quiet next to it).
 
 ## Aurora trigger
-- DONE in the aurora code (not in Monolith.cs): entering the 25 m circle (`[Aurora] TriggerRadiusM`) round the slab (`Monolith.TryGetSpot`, `[Monolith] X/Z`)
+- DONE and tested in game (aurora code, not Monolith.cs): entering the 25 m circle (`[Aurora] TriggerRadiusM`) round the slab (`Monolith.TryGetSpot`, `[Monolith] X/Z`)
   starts the forced full-peak aurora with a clear sky (waits for dark; one per night). Moving the slab moves the trigger.
 
 ## Code plan
