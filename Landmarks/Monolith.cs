@@ -31,7 +31,7 @@ namespace LampOilIsland
             _height = cfg.Bind("Monolith", "Height", 4.9f, "Slab height in metres.");
             _thick = cfg.Bind("Monolith", "Thick", 0.54f, "Slab thickness in metres.");
             _sink = cfg.Bind("Monolith", "SinkM", 0.4f, "How deep the foot sits in the ice.");
-            _range = cfg.Bind("Monolith", "SoundRange", 150f, "The hum is silent beyond this many metres (full volume within 8 m).");
+            _range = cfg.Bind("Monolith", "SoundRange", 65f, "The hum is silent beyond this many metres (full volume within 8 m).");
             _volume = cfg.Bind("Monolith", "SoundVolume", 0.8f, "Hum volume (0..1).");
         }
 
