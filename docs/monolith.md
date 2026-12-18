@@ -29,6 +29,6 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 
 ## Code plan
 - `Landmarks\Monolith.cs`: `BindConfig`, `Build` (after the ice, like the wreck), `Tick` (plays/stops the hum); all called from World\Island.cs.
-- Dev.File `[Monolith]`: Enabled (true), X -981.8, Z 98.0, Bearing 248, Width 2.2, Height 4.9, Thick 0.54, SinkM 0.4, SoundRange 150, SoundVolume 0.8.
+- Dev.File `[Monolith]`: Enabled (true), X -981.8, Z 98.0, Bearing 248, Width 2.2, Height 4.9, Thick 0.54, SinkM 0.4, SoundRange 65, SoundVolume 0.8.
 - Report line: position, ice top, sound file found or not. `IslandRocks.Place` needs no reservation (the zone is on open ice).
-- Open: check in a new save: the slab stands on the ice, is visible from the village, the loop starts at about 65 m.
+- Verified in game: the hum range (65 m, F9-marked edge). Open: check in a new save that the slab stands on the ice and is visible from the village.

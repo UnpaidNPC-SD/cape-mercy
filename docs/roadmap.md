@@ -65,4 +65,4 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Not started.
 
 ### Monolith (monolit)
-- Built (docs/monolith.md): black slab 2.2 x 4.9 x 0.54 m at x -981.8, z 98.0, looping hum within 150 m. To be checked in a new save.
+- Built (docs/monolith.md): black slab 2.2 x 4.9 x 0.54 m at x -981.8, z 98.0, looping hum within 65 m (range verified in game). Slab placement and visibility still to be checked.
