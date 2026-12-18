@@ -248,7 +248,8 @@ namespace LampOilIsland
                 r.velocityScale = sleet ? 0.05f : 0f; r.lengthScale = 1f;
                 var nz = _ps.noise; nz.strength = sleet ? 0.15f : Mathf.Lerp(0.8f, 0.5f, w2); // wet flakes tumble less
             }
-            var em = _ps.emission; em.rateOverTime = _blend * max / life;
+            float open = 1f - _shelterAmt;                                    // fades the emission under a roof
+            var em = _ps.emission; em.rateOverTime = _blend * open * max / life;
 
             // Flakes are born everywhere in a volume around the camera (from 6 m below to BoxHeight-6 m above it), so the view is
             // full at once at every height (the old thin top plane looked like a sheet / swarm). During its life a flake drifts
@@ -287,7 +288,7 @@ namespace LampOilIsland
                 { var bsh = _big.shape; bsh.scale = new Vector3(side, height, side); }
                 var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12); bm.startLifetime = bigLife;
                 bm.startColor = new ParticleSystem.MinMaxGradient(new Color(shade, shade, shade, 0.25f), new Color(shade, shade, shade, 0.5f));
-                var be = _big.emission; be.rateOverTime = bl ? _blend * max / 12f / bigLife : 0f;
+                var be = _big.emission; be.rateOverTime = bl ? _blend * open * max / 12f / bigLife : 0f;
                 var bv = _big.velocityOverLifetime;
                 bv.x = new ParticleSystem.MinMaxCurve(dx * 0.85f, dx * 1.15f);
                 bv.y = new ParticleSystem.MinMaxCurve(-BigFall * 1.2f, -BigFall * 0.8f);
@@ -321,24 +322,43 @@ namespace LampOilIsland
             return Mathf.Lerp(0.5f, 1f, day) * Mathf.Lerp(1f, 0.82f, Mathf.Clamp01(Density));
         }
 
-        // Under a roof (house, ship cabin) the flakes are hidden: 3 short rays up (straight, tilted fore / aft) must all hit
-        // something within 4 m. A thin boom or sail overhead hits only one ray, so on deck the snow stays.
-        private static float _nextShelter;
+        // Under a roof (house, ship cabin, tall hall) the flakes fade out: 5 rays up (straight and tilted fore / aft / left /
+        // right) look for a ceiling within 8 m. The share of rays that hit gives a target (3 of 5 = open, 5 of 5 = covered),
+        // and the shelter amount follows it smoothly (in 0.33 s, out 0.5 s), so a doorway does not flicker. A thin boom or
+        // sail overhead hits one ray at most, so on deck the snow stays. ShelterAmt (0 open .. 1 covered) scales the emission;
+        // the renderer is switched off only when fully covered (hysteresis 0.95 on / 0.8 off).
+        private const float ShelterRayM = 8f;
+        private static float _nextShelter, _shelterTime, _shelterTarget, _shelterAmt;
+        private static int _shelterFrame = -1;
         private static bool _sheltered;
+        private static readonly Vector3[] _shelterDirs = new Vector3[5];
+        internal static float ShelterAmt { get { return _shelterAmt; } }
         internal static bool Sheltered(Transform cam)
         {
-            if (Time.unscaledTime >= _nextShelter)
+            if (Time.frameCount == _shelterFrame) return _sheltered;      // both effects ask in the same frame
+            float now = Time.unscaledTime;
+            float dt = Mathf.Clamp(now - _shelterTime, 0f, 0.5f);
+            _shelterTime = now; _shelterFrame = Time.frameCount;
+            if (now >= _nextShelter)
             {
-                _nextShelter = Time.unscaledTime + 0.25f;
+                _nextShelter = now + 0.1f;
                 Vector3 p = cam.position, f = cam.forward; f.y = 0f;
                 if (f.sqrMagnitude < 0.01f) f = Vector3.forward;
                 f.Normalize();
-                bool hit = true;
-                Vector3[] dirs = { Vector3.up, (Vector3.up + f * 0.5f).normalized, (Vector3.up - f * 0.5f).normalized };
-                foreach (Vector3 d in dirs)
-                    if (!Physics.Raycast(p, d, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { hit = false; break; }
-                _sheltered = hit;
+                Vector3 s = new Vector3(f.z, 0f, -f.x);
+                _shelterDirs[0] = Vector3.up;
+                _shelterDirs[1] = (Vector3.up + f * 0.5f).normalized;
+                _shelterDirs[2] = (Vector3.up - f * 0.5f).normalized;
+                _shelterDirs[3] = (Vector3.up + s * 0.5f).normalized;
+                _shelterDirs[4] = (Vector3.up - s * 0.5f).normalized;
+                int hits = 0;
+                for (int i = 0; i < _shelterDirs.Length; i++)
+                    if (Physics.Raycast(p, _shelterDirs[i], ShelterRayM, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) hits++;
+                _shelterTarget = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, hits / (float)_shelterDirs.Length));
             }
+            _shelterAmt = Mathf.MoveTowards(_shelterAmt, _shelterTarget, dt * (_shelterTarget > _shelterAmt ? 3f : 2f));
+            if (_sheltered) { if (_shelterAmt < 0.8f) _sheltered = false; }
+            else if (_shelterAmt >= 0.95f) _sheltered = true;
             return _sheltered;
         }
 

@@ -17,6 +17,7 @@ namespace LampOilIsland
         private static Material _wispMat, _dotMat;
         private static bool _failed, _hidden;
         private static float _sDrift, _sSmoke, _sDust;             // eased strengths 0..1
+        private static float _open = 1f;                           // 1 in the open .. 0 under a roof (emission fade)
         private static float _aDrift, _aSmoke, _aDust;             // emission accumulators
         private static Vector3 _sunDir = Vector3.up;
         private static FieldInfo _fLight;
@@ -50,6 +51,7 @@ namespace LampOilIsland
             if (_go == null && !Build(root)) return;
 
             bool hide = CapeMercySnowfall.Sheltered(c.transform);
+            _open = 1f - CapeMercySnowfall.ShelterAmt;                // fades the emission under a roof
             if (hide != _hidden)
             {
                 _hidden = hide;
@@ -70,7 +72,7 @@ namespace LampOilIsland
             float speed = Mathf.Clamp(w.magnitude * 0.55f, 7f, 16f);
             // gusts: lulls and bursts of a few seconds
             float gust = Mathf.Lerp(0.25f, 1.25f, Mathf.SmoothStep(0f, 1f, Mathf.PerlinNoise(Time.time / 6f, 3.7f)));
-            _aDrift += dt * 520f * _sDrift * gust * (white ? 1.8f : 1f);
+            _aDrift += dt * 520f * _sDrift * gust * (white ? 1.8f : 1f) * _open;
             float sea = Sea(root);
             for (; _aDrift >= 1f; _aDrift -= 1f)
             {
@@ -113,7 +115,7 @@ namespace LampOilIsland
         {
             Vector3 w = Wind.currentWind; w.y = 0f;
             Vector3 drift = Vector3.ClampMagnitude(w * 0.15f, 1.8f);
-            _aSmoke += dt * 230f * _sSmoke;
+            _aSmoke += dt * 230f * _sSmoke * _open;
             float sea = Sea(root);
             float s = shade * shade;                                // big soft puffs must not glow at night
             for (; _aSmoke >= 1f; _aSmoke -= 1f)
@@ -146,7 +148,7 @@ namespace LampOilIsland
         {
             ReadSun();
             float sea = Sea(root);
-            _aDust += dt * 260f * _sDust;
+            _aDust += dt * 260f * _sDust * _open;
             Vector3 w = Wind.currentWind; w.y = 0f;
             Vector3 drift = Vector3.ClampMagnitude(w * 0.05f, 0.3f);
             for (; _aDust >= 1f; _aDust -= 1f)
