@@ -113,8 +113,8 @@ namespace LampOilIsland
                 float dark = Darkness(hour);
                 // forced event (from Rising) or a natural aurora night (while dark): the local sky clears
                 clearTarget = (_phase >= EventPhase.Rising || (ni > 0.01f && dark > 0.01f)) ? 1f : 0f;
-                // natural: needs a clear sky and nothing falling; forced: the sky is cleared for it
-                float sky = (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.6f, _skyCloud)))
+                // natural: needs a clear sky (after our clearing) and nothing falling; forced: the sky is cleared for it
+                float sky = (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.6f, _skyCloud * (CapeMercyEnv.PlayerInside() ? 1f - ClearSky : 1f))))
                             * (CapeMercyWeather.Falling == CapeMercyWeather.Precip.None ? 1f : 0f);
                 float natural = ni * sky;
                 inten = Mathf.Max(natural, ei) * dark;
