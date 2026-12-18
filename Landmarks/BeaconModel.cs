@@ -51,12 +51,12 @@ namespace LampOilIsland
         const int Ring = 10, Seg = 28;          // sides round a rib, pieces along it
 
         // flat-rib size at u = 0..1 along the arc: width (across the curve's plane) and thickness
-        static double Wd(double u)
+        internal static double Wd(double u)
         {
             double w = 0.05 + 0.27 * Math.Pow(1 - u, 0.85) + 0.09 * Math.Exp(-(u / 0.035) * (u / 0.035));
             return w * Round(u);
         }
-        static double Th(double u)
+        internal static double Th(double u)
         {
             double t = 0.03 + 0.15 * Math.Pow(1 - u, 0.85) + 0.06 * Math.Exp(-(u / 0.035) * (u / 0.035));
             return t * Round(u);

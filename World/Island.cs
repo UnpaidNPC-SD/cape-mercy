@@ -605,6 +605,8 @@ namespace LampOilIsland
                 Plugin.Note("Cape Mercy " + IslandIce.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, others, DataDir()) + ".");
                 try { Plugin.Note("Cape Mercy " + CapeMercyDock.Build(_root.transform) + "."); }
                 catch (Exception de) { Plugin.Note("ERROR: the dock was not built: " + de); }
+                try { Plugin.Note("Cape Mercy " + TradeHouse.BuildBonePost(_root.transform) + "."); }
+                catch (Exception be) { Plugin.Note("ERROR: the bone lamp post was not built: " + be); }
                 // after the ice: the showroom needs the ice edge
                 try { Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + "."); }
                 catch (Exception pe) { Plugin.Note("ERROR: the prop catalogue failed: " + pe); }

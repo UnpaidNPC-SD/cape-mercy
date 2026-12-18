@@ -43,7 +43,7 @@ namespace LampOilIsland
             _cfgLampPosts = cfg.Bind("Lamps", "Posts2", "-116.5,134,90; -84,134,90",
                 "Lantern posts on the dock: 'x,z,bearing; ...' (island metres; bearing = the arm's direction). Default: between the fish house "
                 + "and the trading house, and east of the trading house towards the inn (temporary places: give F9 points). User round 1: turned 90 deg right (bearing 0 -> 90).");
-            _lampPosts = ParseSpots(_cfgLampPosts.Value);
+            _lampPosts = new List<Spot>();   // old dock lantern posts removed (user); VillageBlocks no longer keeps room for them
         }
 
         private static bool LampsOn { get { return _cfgLampsOn != null && _cfgLampsOn.Value; } }
@@ -109,6 +109,7 @@ namespace LampOilIsland
         private static void BuildLamps(Model m)
         {
             if (!LampsOn) return;
+            return;   // user: the old house lamps are removed; only the bone lamp post (TradeHouse.BonePost.cs) has lamps now
             foreach (LightSpec ls in m.Lights) MakeLamp(_root, ls.Name, U(ls.Top), U(ls.Side), (float)ls.Range);
         }
 
@@ -341,6 +342,7 @@ namespace LampOilIsland
             if (!LampsOn) return "lamp posts: lamps off";
             Terrain ter = island.GetComponentInChildren<Terrain>();
             if (_mWall == null) MakeMaterials();
+            _lampPosts.Clear();   // user: the old dock lantern posts are removed (the saved [Lamps] Posts2 value is ignored)
             if (_lampPosts.Count == 0) return "lamp posts: none";
             Kind post = ItemKind("lantern post");
             if (post == null) return "lamp posts: the game's 'lantern post' NOT FOUND";
