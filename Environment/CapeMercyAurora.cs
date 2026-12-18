@@ -19,7 +19,7 @@ namespace LampOilIsland
         internal enum EventPhase { None, Armed, Rising, Peak, Fading }
 
         private static ConfigEntry<bool> CfgOn, CfgGlow;
-        private static ConfigEntry<float> CfgTrigX, CfgTrigZ, CfgTrigR, CfgChance, CfgSummerFactor, CfgNightStart, CfgNightEnd;
+        private static ConfigEntry<float> CfgTrigR, CfgChance, CfgSummerFactor, CfgNightStart, CfgNightEnd;
         private static ConfigEntry<float> CfgRiseH, CfgPeakH, CfgFadeH;
 
         /// <summary>Visible brightness 0..1 (darkness, sky, region already applied).</summary>
@@ -52,9 +52,7 @@ namespace LampOilIsland
             CfgFadeH = f.Bind("Aurora", "EventFadeHours", 1f, "Forced event: fading, game hours.");
             CfgGlow = Dev.User.Bind("Aurora", "Glow", true,
                 "A faint green glow of the aurora on the snow, ice and water (only near Cape Mercy).");
-            CfgTrigX = f.Bind("Aurora", "MonolithX", -908f, "Island-local x of the monolith spot (the forced aurora starts when the player comes near it).");
-            CfgTrigZ = f.Bind("Aurora", "MonolithZ", 236f, "Island-local z of the monolith spot.");
-            CfgTrigR = f.Bind("Aurora", "TriggerRadiusM", 25f, "The forced aurora event starts when the player is this close to the monolith spot (metres).");
+            CfgTrigR = f.Bind("Aurora", "TriggerRadiusM", 25f, "The forced aurora event starts when the player is this close to the monolith (metres; its spot is [Monolith] X / Z).");
             CapeMercyAuroraFx.BindConfig(f);
         }
 
@@ -139,9 +137,10 @@ namespace LampOilIsland
         /// <summary>Entering the 25 m circle round the monolith spot starts the forced event (island-local x / z, like the F9 report).</summary>
         private static void ZoneTick()
         {
-            if (FloatingOriginManager.instance == null || Camera.main == null) { _inZone = false; return; }
+            float mx, mz;
+            if (!Monolith.TryGetSpot(out mx, out mz) || FloatingOriginManager.instance == null || Camera.main == null) { _inZone = false; return; }
             Vector3 me = FloatingOriginManager.instance.ShiftingPosToRealPos(Camera.main.transform.position) - Island.RealCenter();
-            float dx = me.x - CfgTrigX.Value, dz = me.z - CfgTrigZ.Value;
+            float dx = me.x - mx, dz = me.z - mz;
             bool inside = dx * dx + dz * dz <= CfgTrigR.Value * CfgTrigR.Value;
             if (inside && !_inZone) Trigger("monolith");
             _inZone = inside;

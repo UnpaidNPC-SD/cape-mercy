@@ -21,6 +21,13 @@ namespace LampOilIsland
         private static string _soundState = "not started";
         private static Vector3 _centre;     // island-local centre of the slab, for the distance test
 
+        /// <summary>Island-local spot of the slab (config values); false when the monolith is switched off. The aurora trigger uses it.</summary>
+        internal static bool TryGetSpot(out float x, out float z)
+        {
+            x = _x != null ? _x.Value : 0f; z = _z != null ? _z.Value : 0f;
+            return _enabled != null && _enabled.Value;
+        }
+
         internal static void BindConfig(ConfigFile cfg)
         {
             _enabled = cfg.Bind("Monolith", "Enabled", true, "Build the monolith easter egg.");

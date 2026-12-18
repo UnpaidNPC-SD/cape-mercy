@@ -24,8 +24,8 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 - Open idea, only if wanted: the wind sound falls to about 40% within 25 m of the slab (quiet next to it).
 
 ## Aurora trigger
-- DONE in the aurora code (not in Monolith.cs): entering the 25 m circle round island-local x -908, z 236 (`[Aurora] MonolithX/Z/TriggerRadiusM`)
-  starts the forced full-peak aurora with a clear sky (waits for dark; one per night). When the slab is built, make MonolithX/Z follow its position.
+- DONE in the aurora code (not in Monolith.cs): entering the 25 m circle (`[Aurora] TriggerRadiusM`) round the slab (`Monolith.TryGetSpot`, `[Monolith] X/Z`)
+  starts the forced full-peak aurora with a clear sky (waits for dark; one per night). Moving the slab moves the trigger.
 
 ## Code plan
 - `Landmarks\Monolith.cs`: `BindConfig`, `Build` (after the ice, like the wreck), `Tick` (plays/stops the hum); all called from World\Island.cs.
