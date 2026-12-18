@@ -36,7 +36,7 @@ namespace LampOilIsland
         private static readonly Color Red = new Color(0.85f, 0.15f, 0.20f);
         private static readonly Color GlowColor = new Color(0.35f, 1.00f, 0.55f);
 
-        private static ConfigEntry<float> CfgBrightness, CfgRadius, CfgGlowStrength;
+        private static ConfigEntry<float> CfgBrightness, CfgWidth, CfgRadius, CfgGlowStrength;
         private static GameObject _root;
         private static Mesh[] _meshes;
         private static Vector3[] _v;
@@ -48,7 +48,8 @@ namespace LampOilIsland
 
         internal static void BindConfig(ConfigFile f)
         {
-            CfgBrightness = f.Bind("Aurora", "Brightness", 1f, "Brightness of the curtains (1 = designed).");
+            CfgBrightness = f.Bind("Aurora", "Brightness", 0.8f, "Brightness of the curtains (1 = first design; 0.8 after the first game test).");
+            CfgWidth = f.Bind("Aurora", "WidthFactor", 1.2f, "Horizontal width of the curtains (1 = first design; 1.2 after the first game test).");
             CfgRadius = f.Bind("Aurora", "SkyRadiusM", 1500f, "Distance of the main curtain (capped to 40% of the camera's far plane).");
             CfgGlowStrength = f.Bind("Aurora", "GlowIntensity", 0.18f, "Experimental glow: intensity of the green light at full aurora.");
         }
@@ -107,7 +108,7 @@ namespace LampOilIsland
             for (int i = 0; i < Cols; i++)
             {
                 float s = i / (float)(Cols - 1);
-                float az = p.Az + (s - 0.5f) * p.Span + 4f * Mathf.Sin(2f * Mathf.PI * (2.9f * s + 0.09f * t) + ph);
+                float az = p.Az + (s - 0.5f) * p.Span * Mathf.Max(0.2f, CfgWidth.Value) + 4f * Mathf.Sin(2f * Mathf.PI * (2.9f * s + 0.09f * t) + ph);
                 float r = R * p.Rf * (1f + 0.07f * Mathf.Sin(2f * Mathf.PI * (1.7f * s + 0.05f * t) + ph)
                                          + 0.03f * Mathf.Sin(2f * Mathf.PI * (4.3f * s - 0.13f * t) + 2f * ph));
                 float ar = az * Mathf.Deg2Rad;
@@ -116,7 +117,7 @@ namespace LampOilIsland
                 float e1 = Mathf.Min(p.Corona > 0f ? 82f : 50f, e0 +eSpan * (1f + 0.15f * Mathf.Sin(2f * Mathf.PI * (2.1f * s + 0.11f * t) + ph)));
                 // ends fade, rays brighten / dim along the ribbon
                 float ends = Smooth(0f, 0.15f, s) * Smooth(1f, 0.85f, s);
-                float rays = 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * (5.3f * s - 0.21f * t) + ph) * Mathf.Sin(2f * Mathf.PI * (2.2f * s + 0.08f * t));
+                float rays = 0.78f + 0.22f * Mathf.Sin(2f * Mathf.PI * (5.3f * s - 0.21f * t) + ph) * Mathf.Sin(2f * Mathf.PI * (2.2f * s + 0.08f * t));
                 float a = Mathf.Clamp01(bright * w * ends * rays);
                 for (int j = 0; j < RowV.Length; j++)
                 {
@@ -211,8 +212,8 @@ namespace LampOilIsland
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "cape mercy aurora", wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color[W * H];
             var rnd = new System.Random(7351);
-            int[] fr = { 7, 13, 23, 41, 67 };
-            float[] amp = { 1f, 0.7f, 0.5f, 0.35f, 0.25f }, phs = new float[fr.Length];
+            int[] fr = { 5, 9, 15, 24, 38 };
+            float[] amp = { 1f, 0.55f, 0.3f, 0.14f, 0.06f }, phs = new float[fr.Length];
             for (int k = 0; k < fr.Length; k++) phs[k] = (float)rnd.NextDouble() * 6.2832f;
             var ray = new float[W];
             float lo = float.MaxValue, hi = float.MinValue;
@@ -229,7 +230,8 @@ namespace LampOilIsland
                 for (int x = 0; x < W; x++)
                 {
                     float r = (ray[x] - lo) / (hi - lo);                     // 0..1
-                    float val = prof * Mathf.Lerp(1f, 0.35f + 0.65f * r, 0.3f + 0.6f * v);
+                    float rs = r * r * (3f - 2f * r);                                 // smoothed ray level: soft stripe edges
+                    float val = prof * Mathf.Lerp(1f, 0.55f + 0.45f * rs, 0.2f + 0.4f * v);
                     px[y * W + x] = new Color(1f, 1f, 1f, val);
                 }
             }

@@ -55,7 +55,7 @@ namespace LampOilIsland
             CfgSnowVis = cfg.Bind("Weather", "HeavySnowVisibilityM", 300f, "Visibility in the heaviest ordinary snowfall, metres (light snow: about twice as far).");
             CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 20f, "Visibility in a whiteout (snow storm with strong wind), metres.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
-            CfgTestKey = Dev.User.Bind("Weather", "TestKey", KeyCode.F6, "Key that steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, aurora peak, aurora peak + glow, off). Shift+key = forced aurora event.");
+            CfgTestKey = Dev.User.Bind("Weather", "TestKey", KeyCode.F6, "Key that steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, aurora peak, off). Shift+key = forced aurora event.");
         }
 
         // ------------------------------------------------------------ in-game test key (F6): one step = one fixed weather scene
@@ -77,7 +77,6 @@ namespace LampOilIsland
             new Scene("blowing snow, -10 C", -10f, 0, Situation.BlowingSnow),
             new Scene("diamond dust, -20 C", -20f, 0, Situation.DiamondDust),
             new Scene("aurora peak, clear sky, -18 C", -18f, 0, Situation.None, 1),
-            new Scene("aurora peak + glow (experimental), -18 C", -18f, 0, Situation.None, 2),
         };
         private static ConfigEntry<KeyCode> CfgTestKey;
         private static int _test;
@@ -85,7 +84,7 @@ namespace LampOilIsland
         /// <summary>Snowfall level (0..3) asked for by the F6 test scene; 0 = none.</summary>
         internal static int TestSnow { get { return Scenes[_test].Snow; } }
 
-        /// <summary>Aurora asked for by the F6 test scene: 0 = none, 1 = peak, 2 = peak + experimental glow.</summary>
+        /// <summary>Aurora asked for by the F6 test scene: 0 = none, 1 = peak.</summary>
         internal static int TestAurora { get { return Scenes[_test].Aurora; } }
 
         /// <summary>True while an F6 test scene is on.</summary>

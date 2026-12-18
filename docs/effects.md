@@ -29,12 +29,14 @@
 ## Northern lights (CapeMercyAuroraFx.cs + Environment/CapeMercyAurora.cs, 2026-12-18, NOT yet tested in game)
 - Model (Environment): natural nights (per-night hash, NaturalChance 0.3 in winter x SummerFactor 0.2 without snow; needs dark
   21:00-05:00 with 1 h ramps, clear sky = game cloud density < ~0.15..0.6 and nothing falling); forced event `CapeMercyAurora.Trigger(source)`
-  (monolith later, Shift+F6 now): Armed (waits for full dark; too late = next evening) -> Rising 0.75 h -> Peak 2.5 h -> Fading 1 h
-  (game hours), one per night, clears local clouds/rain/snow while it runs. F6 scenes "aurora peak" / "aurora peak + glow" ignore the clock.
+  (monolith zone, Shift+F6 for testing): Armed (waits for full dark; too late = next evening) -> Rising 0.75 h -> Peak 2.5 h -> Fading 1 h
+  (game hours), one per night, clears local clouds/rain/snow while it runs. F6 scene "aurora peak" ignores the clock.
 - Clear sky: `ApplyClearSky` in a Weather.ApplyParticles prefix (also called from the F5 prefix); idempotent, inside the region only.
 - Picture: 5 arc ribbons north + 2 corona ribbons overhead (activity > 0.75), meshes rebuilt per frame, follow the camera; radius
   min(SkyRadiusM 1500, far plane x 0.35). Sprites/Default (NO fog: fogged shaders hid it), queue 2850: after the star sky (2800), before clouds. Green body, purple fringe and red tops by activity.
-- Glow (experimental): `[Aurora] GlowExperiment` (Dev.User, default off): one green directional light from the north, GlowIntensity 0.18.
+- Glow (no longer experimental, tested OK): `[Aurora] Glow` (Dev.User, default ON): one green directional light from the north, GlowIntensity 0.18.
+- After game test 1: Brightness 0.8, WidthFactor 1.2 (horizontal), softer stripes (low-frequency, low-contrast ray texture).
+- Monolith trigger: entering the 25 m circle round island-local (MonolithX -908, MonolithZ 236) calls Trigger("monolith") (CapeMercyAurora.ZoneTick). When Monolith.cs exists, make these two cfg values follow its position.
 - Check in game: visible at night, behind clouds, not cut by fog/far plane, motion speed, colours, glow look; clearing and restore.
 
 ## Fireplace fires (TradeHouse.Fire.cs, 2026-12-15, DONE: user game test OK)

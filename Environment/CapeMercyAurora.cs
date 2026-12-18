@@ -11,14 +11,15 @@ namespace LampOilIsland
     //    an aurora only in the dark hours, only under a clear sky and with no precipitation; winter nights are more likely.
     //  - Forced event: Trigger(source) (later the monolith; Shift+F6 for testing). Full peak, and the local sky clears while it
     //    runs. By day, or too late in the night, it waits ("armed") for the next evening. One forced event per night.
-    //  - F6 test scenes "aurora peak" / "aurora peak + glow": peak at once, clear sky, ignore the clock.
+    //  - Monolith: standing within TriggerRadiusM (25 m) of the monolith spot starts the forced event (once per entry).
+    //  - F6 test scene "aurora peak": peak at once, clear sky, ignore the clock.
     // Region rule: only near Cape Mercy (fades out beyond the region radius); the sky clearing works only inside the region.
     internal static class CapeMercyAurora
     {
         internal enum EventPhase { None, Armed, Rising, Peak, Fading }
 
         private static ConfigEntry<bool> CfgOn, CfgGlow;
-        private static ConfigEntry<float> CfgChance, CfgSummerFactor, CfgNightStart, CfgNightEnd;
+        private static ConfigEntry<float> CfgTrigX, CfgTrigZ, CfgTrigR, CfgChance, CfgSummerFactor, CfgNightStart, CfgNightEnd;
         private static ConfigEntry<float> CfgRiseH, CfgPeakH, CfgFadeH;
 
         /// <summary>Visible brightness 0..1 (darkness, sky, region already applied).</summary>
@@ -49,8 +50,11 @@ namespace LampOilIsland
             CfgRiseH = f.Bind("Aurora", "EventRiseHours", 0.75f, "Forced event: build-up, game hours.");
             CfgPeakH = f.Bind("Aurora", "EventPeakHours", 2.5f, "Forced event: full peak, game hours (shortened late in the night).");
             CfgFadeH = f.Bind("Aurora", "EventFadeHours", 1f, "Forced event: fading, game hours.");
-            CfgGlow = Dev.User.Bind("Aurora", "GlowExperiment", false,
-                "EXPERIMENTAL: a faint green glow of the aurora on the snow, ice and water (only near Cape Mercy).");
+            CfgGlow = Dev.User.Bind("Aurora", "Glow", true,
+                "A faint green glow of the aurora on the snow, ice and water (only near Cape Mercy).");
+            CfgTrigX = f.Bind("Aurora", "MonolithX", -908f, "Island-local x of the monolith spot (the forced aurora starts when the player comes near it).");
+            CfgTrigZ = f.Bind("Aurora", "MonolithZ", 236f, "Island-local z of the monolith spot.");
+            CfgTrigR = f.Bind("Aurora", "TriggerRadiusM", 25f, "The forced aurora event starts when the player is this close to the monolith spot (metres).");
             CapeMercyAuroraFx.BindConfig(f);
         }
 
@@ -93,13 +97,14 @@ namespace LampOilIsland
                 CapeMercyAuroraFx.Render(0f, 0f, false);
                 return;
             }
+            ZoneTick();
             float hour = Hour();
             float dh = _lastHour < 0f ? 0f : hour - _lastHour;
             if (dh < -12f) dh += 24f;
             dh = Mathf.Clamp(dh, 0f, 1f);
             _lastHour = hour;
 
-            int test = CapeMercyWeather.TestAurora;              // 0 = none, 1 = peak, 2 = peak + glow
+            int test = CapeMercyWeather.TestAurora;              // 0 = none, 1 = peak (F6 scene)
             float inten, act, clearTarget;
             if (test > 0) { inten = 1f; act = 1f; clearTarget = 1f; }
             else
@@ -120,11 +125,26 @@ namespace LampOilIsland
             float region = RegionFade();
             Intensity = Mathf.Clamp01(inten * region);
             Activity = Mathf.Clamp01(act);
-            bool glow = (test == 2 || CfgGlow.Value) && CapeMercyEnv.PlayerInside();
+            bool glow = CfgGlow.Value && CapeMercyEnv.PlayerInside();
             CapeMercyAuroraFx.Render(Intensity, Activity, glow);
 
             if (Time.unscaledTime > _nextNote && (_phase == EventPhase.Rising || _phase == EventPhase.Fading))
             { _nextNote = Time.unscaledTime + 60f; Plugin.Note("Aurora: " + Describe()); }
+        }
+
+        // ------------------------------------------------------------ monolith zone
+
+        private static bool _inZone;
+
+        /// <summary>Entering the 25 m circle round the monolith spot starts the forced event (island-local x / z, like the F9 report).</summary>
+        private static void ZoneTick()
+        {
+            if (FloatingOriginManager.instance == null || Camera.main == null) { _inZone = false; return; }
+            Vector3 me = FloatingOriginManager.instance.ShiftingPosToRealPos(Camera.main.transform.position) - Island.RealCenter();
+            float dx = me.x - CfgTrigX.Value, dz = me.z - CfgTrigZ.Value;
+            bool inside = dx * dx + dz * dz <= CfgTrigR.Value * CfgTrigR.Value;
+            if (inside && !_inZone) Trigger("monolith");
+            _inZone = inside;
         }
 
         // ------------------------------------------------------------ forced event
@@ -235,7 +255,7 @@ namespace LampOilIsland
                 + ", event " + _phase + (_phase != EventPhase.None ? " (" + _source + ", " + _phaseH.ToString("F2") + " h)" : "")
                 + ", tonight natural " + (Hash01(night, 1) < chance ? "YES" : "no") + " (chance " + chance.ToString("F2") + ")"
                 + ", darkness " + Darkness(Hour()).ToString("F2") + ", sky cloud " + _skyCloud.ToString("F2")
-                + ", clearing " + ClearSky.ToString("F2") + ", glow " + (CfgGlow.Value ? "on" : "off")
+                + ", clearing " + ClearSky.ToString("F2") + ", glow " + (CfgGlow.Value ? "on" : "off") + ", in monolith zone " + _inZone
                 + ", F6 scene " + CapeMercyWeather.TestAurora;
         }
 

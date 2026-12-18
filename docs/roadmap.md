@@ -14,7 +14,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Done. Only new requests from other threads.
 - Done (tested in game 2026-12-16): chimney smoke zigzag (docs/effects.md), thickness via F1 sliders. Later, only if asked: wind look (/12 guess), night brightness.
 - TODO: footsteps SFX.
-- Northern lights (2026-12-18): built, NOT game-tested. Test: F6 to "aurora peak" at night, Shift+F6 forced event, F7 line. Monolith trigger later.
+- Northern lights (2026-12-18): built, NOT game-tested. Test: F6 to "aurora peak" at night, Shift+F6 forced event, F7 line. Monolith zone (25 m) trigger done; slab itself not built.
 
 ## Terrain / ice / textures (docs/terrain-ice.md, textures.md)
 - Done (terrain, dock, lighthouse).
