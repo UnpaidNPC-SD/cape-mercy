@@ -37,7 +37,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 
 ## Environment (docs/weather.md, docs/seasons.md)
 - CapeMercySeason.cs (AbsDay, DayOfYear), CapeMercyWeather.cs (active local weather model: temperature, precip kind, situations; F7, F6 test scenes),
-  CapeMercyClimateExperiment.cs (Gjoa Haven model preview in F7/F8; optional F5 local wind override, weather unchanged), CapeMercySnowfall.cs,
+  CapeMercyClimateExperiment.cs (Gjoa Haven model preview in F7/F8; optional F5 local wind override, weather unchanged), CapeMercySnowfall.cs (+ Sheltered: room shelter), CapeMercyInteriors.cs (each building's room box, filled by TradeHouse.BuildModel),
   CapeMercyGroundDrift.cs (blowing snow, sea smoke, diamond dust), BetterStormQuarantine.cs (BetterStorm switched off in our region).
 - Snow/: CapeMercySnow.cs, SnowMap.cs, SnowSurface.cs, RockSnow.cs, RockSnowGeom.cs, TrailPaths.cs (SnowMap, RockSnowGeom, TrailPaths are also compiled by tools\SnowPreview).
 
