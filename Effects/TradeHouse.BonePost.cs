@@ -11,6 +11,7 @@ namespace LampOilIsland
         // the posts stand evenly spaced from the user's 1st F9 point to the 2nd (island metres, ends included)
         private const float BonePostX0 = -81.0f, BonePostZ0 = 143.0f, BonePostX1 = -135.8f, BonePostZ1 = 140.2f;
         private const int BonePostCount = 5;
+        private const float MarketPostX = -96.1f, MarketPostZ = 112.2f;   // the user's F9 at the market hall entrance
 
         internal static string BuildBonePost(Transform root)
         {
@@ -21,6 +22,7 @@ namespace LampOilIsland
                 float k = i / (float)(BonePostCount - 1);
                 rep += (i > 0 ? "; " : "") + BuildOneBonePost(root, Mathf.Lerp(BonePostX0, BonePostX1, k), Mathf.Lerp(BonePostZ0, BonePostZ1, k), i);
             }
+            rep += "; market " + BuildOneBonePost(root, MarketPostX, MarketPostZ, BonePostCount);
             return rep;
         }
 

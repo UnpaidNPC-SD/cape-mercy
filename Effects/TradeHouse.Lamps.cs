@@ -37,7 +37,7 @@ namespace LampOilIsland
             _cfgLampRange = cfg.Bind("Lamps", "RangeScale", 1f, "Multiplies every lamp's light range (the houses give 5-8 m).");
             _cfgLampFlicker = cfg.Bind("Lamps", "Flicker", 0.08f, "How much the flame's light flickers (0 = steady, 0.08 = a gentle oil-lamp flicker).");
             _cfgLampDist = Dev.File.Bind("Lamps", "LightDistance", 140f, "Real lights only within this many metres of the camera (further: flame and glow only). Internal (Dev.File): the default is the value.");
-            _cfgLampMax = cfg.Bind("Lamps", "MaxLights", 8, "At most this many lamp lights at once (the nearest ones).");
+            _cfgLampMax = Dev.File.Bind("Lamps", "MaxLights", 48, "Safety cap on lamp lights at once: above the number of lamps, so none switch on/off around the player.");
             _cfgLampGlow = cfg.Bind("Lamps", "Glow", 0.5f, "Strength of the soft glow round a lit lantern, seen from afar (0 = none).");
             _cfgLampGlowSize = cfg.Bind("Lamps", "GlowSize", 1.1f, "Size of the glow in metres.");
             _cfgLampPosts = cfg.Bind("Lamps", "Posts2", "-116.5,134,90; -84,134,90",
@@ -98,7 +98,7 @@ namespace LampOilIsland
         private sealed class Lamp
         {
             public Transform t, glow; public Light light; public ParticleSystem[] flames; public Renderer glass; public Material on, off;
-            public float baseInt, seed; public bool lit, flameOn; public int slot;
+            public float baseInt, seed, near; public bool lit, flameOn; public int slot;
         }
 
         private static readonly List<Lamp> _lamps = new List<Lamp>();
@@ -358,6 +358,7 @@ namespace LampOilIsland
         // ------------------------------------------------------------ every frame
 
         private static float _lampNow = -1f, _cullTimer;
+        private const float LampEdgeFade = 40f;   // metres before LightDistance over which a lamp's light fades out
 
         private static float LampFactor()
         {
@@ -385,13 +386,14 @@ namespace LampOilIsland
             if (_cullTimer <= 0f || changed)
             {
                 _cullTimer = 0.5f;
-                float maxD = _cfgLampDist.Value * _cfgLampDist.Value;
+                float far = _cfgLampDist.Value, maxD = far * far;
                 var order = new List<KeyValuePair<float, Lamp>>();
                 foreach (Lamp l in _lamps)
                 {
                     float d = (l.t.position - cp).sqrMagnitude;
                     l.lit = false;
                     if (f > 0f && d < maxD) order.Add(new KeyValuePair<float, Lamp>(d, l));
+                    l.near = Mathf.Clamp01((far - Mathf.Sqrt(d)) / LampEdgeFade);   // dims towards the edge instead of popping
                 }
                 order.Sort((a, b) => a.Key.CompareTo(b.Key));
                 for (int i = 0; i < order.Count && i < _cfgLampMax.Value; i++) order[i].Value.lit = true;
@@ -416,7 +418,7 @@ namespace LampOilIsland
                 if (l.light != null)
                 {
                     l.light.enabled = l.lit;
-                    if (l.lit) l.light.intensity = l.baseInt * f * flick;
+                    if (l.lit) l.light.intensity = l.baseInt * f * flick * l.near;
                 }
                 if (l.glow != null)
                 {
