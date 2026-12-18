@@ -377,6 +377,7 @@ namespace LampOilIsland
         {
             new EconEntry("trout",       4f,    25f),   // export
             new EconEntry("north fish",  4f,    25f),   // export
+            new EconEntry("salmon",      4f,    25f),   // export (user, 2026-12-18)
             new EconEntry("lumber",     -1.5f, -20f),   // import
             new EconEntry("logs",       -1.5f, -20f),
             new EconEntry("iron",       -1f,   -15f),

@@ -59,7 +59,7 @@
   x +-3). Three code-built counters (top 1.0, z -0.9..-0.25, 0.12 overhang to the customers), each with a 1 m SELLER GAP at its
   OUTER end (x -8.8..-7.75, 1.95..2.9, 7.75..8.8) and 3.4 m of seller floor behind it; shelves 0.5 m deep, top 2.3 (the high
   windows start at 2.5). Stall 0 FISH: TWO ice trays (2.1 x 0.68) on the counter: west = 9 KingCrabModel crabs in two layers (decoration only), east =
-  9 fish for sale (2 columns north fish + 1 trout, 3 deep, tilted like roof tiles); gutting table (3.2 x 0.6) on the back wall with fish and
+  9 fish for sale (columns north fish, salmon, trout, 3 deep, tilted like roof tiles); gutting table (3.2 x 0.6) on the back wall with fish and
   knives (decoration; the rail of hanging fish was removed, user 2026-12-15), 3 salt barrels, bucket, basket of fish, crate
   salmon + eel in the west corner. RULE (user, 2026-12-15): behind the counters = decoration only; on the counters (not the crabs)
   and in the aisle = REAL items for sale. No lights but oil lanterns (no coloured ones, not even as decoration); candles only by the crate.
@@ -67,7 +67,7 @@
   quadrant, chronometer M. Stall 2 LIGHT & OIL, counter: 4 oil bottles, 4 lantern m, 4 lantern m big, 6 lamp hangers, 2 candle
   crates. CounterGoods() lays them in columns by real size; what does not fit is left out and noted in the log ("no room on the
   counter"). Behind: shelves (top level 0.63 m high for the lanterns), oars, iron crate + rope coil, barrel, firewood.
-  AISLE for sale: FishAisle() (user's F9, hall -5.8, 3.4: 2 crates north fish, table with 3 salt barrels, 2 crates trout) and
+  AISLE for sale: FishAisle() (user's F9, hall -5.8, 3.4: crates north fish + salmon, table with 3 salt barrels, 2 crates trout) and
   AisleGoods(): rum west of the front door; oars, chip log E, beer, 2 crates of hooks east of it; 4 crates of firewood beside the
   fireplace; water (west) and lamp oil (east, key "(45) lamp oil barrel") on the end walls. Open door leaves lie flat on the
   inner walls (front x +-1..1.95, ends z 1.05..2).

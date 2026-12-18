@@ -193,11 +193,11 @@ namespace LampOilIsland
 
             // ---- two ice trays on the counter: crabs (west, decoration only) and fish (east, for sale)
             List<Kind> fish = DryFish();
-            Kind north = MkKind(NorthKey), trout = MkKind(TroutKey);
+            Kind north = MkKind(NorthKey), trout = MkKind(TroutKey), salmon = MkKind(SalmonKey);
             IceTray(CrabTrayX, TrayL, "crab ice tray");
             IceTray(FishTrayX, TrayL, "fish ice tray");
             CrowdCrabs();
-            LayTrayFish(north, trout);
+            LayTrayFish(north, salmon, trout);
 
             // ---- the gutting table along the back wall (x -7.5..-4.3), fish and knives on it
             const float TX = -5.9f, TL = 3.2f, TW = 0.6f, TH = 0.86f, TZ = -4.45f;
@@ -230,10 +230,10 @@ namespace LampOilIsland
                 Put("salt barrel", none, new Vector3(-3.5f, 0f, bz), true, "");
 
             // ---- the west corner (the seller's gap lies in front of it): a crate of salmon with a crate of eel on it
-            Kind salmon = MkKind("crate salmon (e)");
-            if (salmon != null)
+            Kind salmonCrate = MkKind("crate salmon (e)");
+            if (salmonCrate != null)
             {
-                Bounds sb = RotBounds(salmon, turn);
+                Bounds sb = RotBounds(salmonCrate, turn);
                 Bounds c = Put("crate salmon (e)", turn, new Vector3(-MkInX + sb.size.x * 0.5f + 0.04f, 0f, -MkInZ + sb.size.z * 0.5f + 0.04f), true, "");
                 Put("crate eel (e)", Quaternion.Euler(0f, 94f, 0f), new Vector3(c.center.x, c.max.y, c.center.z), false, "crate");
             }
@@ -302,7 +302,7 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ the fish market's goods for sale (real items, like the inn's bar)
 
-        private const string NorthKey = "north fish (m)", TroutKey = "trout (m)";
+        private const string NorthKey = "north fish (m)", TroutKey = "trout (m)", SalmonKey = "salmon (e)";
         private static readonly List<ShopItemSpawner> _mkSale = new List<ShopItemSpawner>();
 
         // The game prices bulk goods (and books everything with a Good component) in the port's market by good index: the item index, minus
@@ -405,16 +405,17 @@ namespace LampOilIsland
             return b;
         }
 
-        // The fish tray (user: "arrange them nicer", at most 10, three rows): two columns of north fish and one of trout, three fish
-        // deep, all parallel; every fish leans on the one behind it like a roof tile and shows its side to the customers.
-        private static void LayTrayFish(Kind north, Kind trout)
+        // The fish tray (user: "arrange them nicer", at most 10, three rows): a column each of north fish, salmon (user 2026-12-18:
+        // instead of the second north fish column) and trout, three fish deep, all parallel; every fish leans on the one behind it like a roof tile and shows its side to the customers.
+        private static void LayTrayFish(Kind north, Kind salmon, Kind trout)
         {
             const float Tilt = 20f, RowStep = 0.17f, Gap = 0.05f;
             const float Sink = 0.03f;                                        // the body is rounder than its box: the box's low corner is air
-            Kind[] cols = { north, north, trout };
+            Kind[] cols = { north, salmon, trout };
             Quaternion lean = Quaternion.Euler(Tilt, 0f, 0f);
             float total = -Gap;
             foreach (Kind k in cols) if (k != null) total += RotBounds(k, LayFlat(k.b)).size.x + Gap;
+            if (total > TrayL - 0.06f) Plugin.Note("Market shop: the tray fish need " + total.ToString("F2") + " m, the tray is " + TrayL.ToString("F2") + " m.");
             float x = FishTrayX - total * 0.5f;
             foreach (Kind k in cols)
             {
@@ -451,17 +452,18 @@ namespace LampOilIsland
             else for (int i = -1; i <= 1; i++) Sell(salt, Quaternion.identity, new Vector3(TX + i * 0.52f, TH, tz), false, "table");
 
             Quaternion turn = Quaternion.Euler(0f, 90f, 0f);                 // the crate's short side along the wall
-            AisleCrates("crate north fish (m)", turn, TX - TL * 0.5f - 0.1f, -1);
-            AisleCrates("crate trout (m)", turn, TX + TL * 0.5f + 0.1f, 1);
+            AisleCrates("crate north fish (m)", turn, TX - TL * 0.5f - 0.1f, -1, 1);
+            AisleCrates("crate salmon (e)", turn, TX - TL * 0.5f - 0.1f - 1.03f - 0.06f, -1, 1);
+            AisleCrates("crate trout (m)", turn, TX + TL * 0.5f + 0.1f, 1, 2);
         }
 
         // two crates side by side along the front wall, from x outwards in direction dir
-        private static void AisleCrates(string key, Quaternion q, float x, int dir)
+        private static void AisleCrates(string key, Quaternion q, float x, int dir, int count)
         {
             Kind k = MkKind(key);
             if (k == null) { MkMiss(key); return; }
             Bounds rb = RotBounds(k, q);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < count; i++)
                 Sell(k, q, new Vector3(x + dir * (rb.size.x * 0.5f + i * (rb.size.x + 0.06f)), 0f, MkInZ - rb.size.z * 0.5f - 0.05f), false, "");
         }
 
