@@ -55,14 +55,14 @@ namespace LampOilIsland
             CfgSnowVis = cfg.Bind("Weather", "HeavySnowVisibilityM", 300f, "Visibility in the heaviest ordinary snowfall, metres (light snow: about twice as far).");
             CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 20f, "Visibility in a whiteout (snow storm with strong wind), metres.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
-            CfgTestKey = Dev.User.Bind("Weather", "TestKey", KeyCode.F6, "Key that steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, off).");
+            CfgTestKey = Dev.User.Bind("Weather", "TestKey", KeyCode.F6, "Key that steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, aurora peak, aurora peak + glow, off). Shift+key = forced aurora event.");
         }
 
         // ------------------------------------------------------------ in-game test key (F6): one step = one fixed weather scene
         private struct Scene
         {
-            internal string Name; internal float T; internal int Snow; internal Situation S;
-            internal Scene(string name, float t, int snow, Situation s) { Name = name; T = t; Snow = snow; S = s; }
+            internal string Name; internal float T; internal int Snow; internal Situation S; internal int Aurora;
+            internal Scene(string name, float t, int snow, Situation s, int aurora = 0) { Name = name; T = t; Snow = snow; S = s; Aurora = aurora; }
         }
         private static readonly Scene[] Scenes =
         {
@@ -76,12 +76,17 @@ namespace LampOilIsland
             new Scene("whiteout, -10 C", -10f, 3, Situation.Whiteout),
             new Scene("blowing snow, -10 C", -10f, 0, Situation.BlowingSnow),
             new Scene("diamond dust, -20 C", -20f, 0, Situation.DiamondDust),
+            new Scene("aurora peak, clear sky, -18 C", -18f, 0, Situation.None, 1),
+            new Scene("aurora peak + glow (experimental), -18 C", -18f, 0, Situation.None, 2),
         };
         private static ConfigEntry<KeyCode> CfgTestKey;
         private static int _test;
 
         /// <summary>Snowfall level (0..3) asked for by the F6 test scene; 0 = none.</summary>
         internal static int TestSnow { get { return Scenes[_test].Snow; } }
+
+        /// <summary>Aurora asked for by the F6 test scene: 0 = none, 1 = peak, 2 = peak + experimental glow.</summary>
+        internal static int TestAurora { get { return Scenes[_test].Aurora; } }
 
         /// <summary>True while an F6 test scene is on.</summary>
         internal static bool Testing { get { return _test > 0; } }
@@ -90,6 +95,12 @@ namespace LampOilIsland
         {
             if (CfgTestKey.Value == KeyCode.None || !Input.GetKeyDown(CfgTestKey.Value)) return;
             if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) return; // Ctrl+F6 belongs to another mod
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))              // Shift+F6: forced aurora event
+            {
+                CapeMercyAurora.Trigger("test key");
+                if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification("Aurora event triggered (waits for full dark)", 5f);
+                return;
+            }
             _test = (_test + 1) % Scenes.Length;
             Update();
             string msg = "Weather test " + _test + "/" + (Scenes.Length - 1) + ": " + Scenes[_test].Name;
@@ -163,10 +174,12 @@ namespace LampOilIsland
                 Precip fp; float fi;
                 wet = CapeMercyClimateExperiment.TryGetPrecipitation(out fp, out fi) && fp != Precip.None && fi > 0.05f;
             }
+            if (CapeMercyAurora.ClearSky > 0.5f || TestAurora > 0) wet = false;   // the aurora event clears the local sky
             Falling = !wet ? Precip.None : PhaseFor(t);
 
             bool clear = f5 ? !fs.CloudyDay : _state.Contains("clear");
             bool storm = f5 ? fs.OvercastDay : _state.Contains("storm");
+            if (CapeMercyAurora.ClearSky > 0.5f || TestAurora > 0) { clear = true; storm = false; }
             // Each situation has an ON and a (looser) OFF condition, so it does not flicker around a threshold.
             Situation old = Now, s = Situation.None;
             bool seaSmokeWindow = IsSeaSmokeWindow(_hour);

@@ -172,6 +172,7 @@ namespace LampOilIsland
                 float intensity;
                 if (TryGetPrecipitation(out phase, out intensity))
                     p.rainDensity = phase == CapeMercyWeather.Precip.Rain ? intensity : 0f;
+                CapeMercyAurora.ApplyClearSky(p);   // an aurora event clears the local sky (same result in either prefix order)
                 _fCloudParticles.SetValue(__instance, p);
             }
         }

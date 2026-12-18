@@ -23,6 +23,10 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
   If the file turns out to loop seamlessly, switch to a plain loop (check by ear in the game).
 - Open idea, only if wanted: the wind sound falls to about 40% within 25 m of the slab (quiet next to it).
 
+## Aurora trigger
+- Visiting the slab (player within ~15-25 m) calls `CapeMercyAurora.Trigger("monolith")`: forced full-peak aurora with a clear sky
+  (waits for dark; one per night). The aurora itself is done (docs/effects.md).
+
 ## Code plan
 - New `Landmarks\Monolith.cs` (like `Igloo.cs`): `BindConfig`, `Build`, `Tick`; called from Plugin.cs.
 - Dev.File `[Monolith]`: Enabled (true), X -908, Z 236, Bearing 105, Width 2.2, Height 4.9, Thick 0.54, SoundRange 150, SoundVolume 0.8.

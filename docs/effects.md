@@ -26,6 +26,17 @@
   [Lamps] Posts2 "-116.5,134,90; -84,134,90" (renamed key); lit windows were blinding white -> [Buildings] LitWindowsBrightness3
   0.35 (was 1), LitWindowsGlow2 0.35 (was 0.6), renamed keys. User: lamps lit one hour earlier -> [Lamps] OnHour2 17 (renamed key). User screenshot: the dock lanterns hung 9 cm outside the game's hook ring -> PostHook moves the hook 0.09 m towards the post (RingInset in TradeHouse.Lamps.cs).
 
+## Northern lights (CapeMercyAuroraFx.cs + Environment/CapeMercyAurora.cs, 2026-12-18, NOT yet tested in game)
+- Model (Environment): natural nights (per-night hash, NaturalChance 0.3 in winter x SummerFactor 0.2 without snow; needs dark
+  21:00-05:00 with 1 h ramps, clear sky = game cloud density < ~0.15..0.6 and nothing falling); forced event `CapeMercyAurora.Trigger(source)`
+  (monolith later, Shift+F6 now): Armed (waits for full dark; too late = next evening) -> Rising 0.75 h -> Peak 2.5 h -> Fading 1 h
+  (game hours), one per night, clears local clouds/rain/snow while it runs. F6 scenes "aurora peak" / "aurora peak + glow" ignore the clock.
+- Clear sky: `ApplyClearSky` in a Weather.ApplyParticles prefix (also called from the F5 prefix); idempotent, inside the region only.
+- Picture: 5 arc ribbons north + 2 corona ribbons overhead (activity > 0.75), meshes rebuilt per frame, follow the camera; radius
+  min(SkyRadiusM 1500, far plane x 0.35). Additive particle shader, queue 2600 (clouds draw over). Green body, purple fringe and red tops by activity.
+- Glow (experimental): `[Aurora] GlowExperiment` (Dev.User, default off): one green directional light from the north, GlowIntensity 0.18.
+- Check in game: visible at night, behind clouds, not cut by fog/far plane, motion speed, colours, glow look; clearing and restore.
+
 ## Fireplace fires (TradeHouse.Fire.cs, 2026-12-15, DONE: user game test OK)
 - Inn, market hall, trading house: DECORATION only; burns only while the camera is inside that building (floor parts' outline, for the frame rate) (user's choice: no cooking, no fuel, nothing saved). The dwellings' fireplaces are solid blocks, no fire.
 - BuildModel -> BuildFires: every part named "fireplace firebox floor" gets a fire; the opening's top = "fireplace hood" / "fireplace", the front = "fireplace hearth". Keep these part names.

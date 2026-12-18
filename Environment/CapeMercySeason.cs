@@ -89,6 +89,7 @@ namespace LampOilIsland
             CapeMercySnowfall.BindConfig(Dev.File);
             CapeMercyWeather.BindConfig(Dev.File);
             CapeMercyClimateExperiment.BindConfig();
+            CapeMercyAurora.BindConfig();
         }
 
         internal static void Tick()
@@ -104,6 +105,8 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("ERROR in the local weather: " + e); }
             try { CapeMercyGroundDrift.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the ground drift: " + e); }
+            try { CapeMercyAurora.Tick(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the aurora: " + e); }
             if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
             {
                 try
@@ -113,6 +116,7 @@ namespace LampOilIsland
                     Plugin.Note("Snowfall (key): " + CapeMercySnowfall.Describe());
                     CapeMercyWeather.Update(); Plugin.Note("Weather (key): " + CapeMercyWeather.Describe());
                     Plugin.Note("Ground drift (key): " + CapeMercyGroundDrift.Describe());
+                    Plugin.Note("Aurora (key): " + CapeMercyAurora.Describe());
                 }
                 catch (Exception e) { Plugin.NoteOnce("ERROR in the season clock: " + e); }
             }
