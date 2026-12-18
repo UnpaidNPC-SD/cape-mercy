@@ -39,7 +39,7 @@
   - CustomerSide (user: more crowded): stacks along the partition (sea map above), fireplace corner, front wall east of the
     door, east wall, an island of goods at (6.1, 0.1). No hanging lanterns (user): only the two counter lamps remain. keepFree boxes: doors, hearth,
     stove's place, passage round the counter's east end (nothing south of z -0.85 there), trader's floor.
-  Not seen in the game yet: buying, label-free crates, which way the map faces.
+  Verified in game: the tea and coffee boxes face the customers. Not seen in the game yet: buying, label-free crates, which way the map faces.
   Round 2 (user's screenshots: items reached into the shelves' dividers/boards; "a fireplace at F9 right of the door";
   "furnish the warehouse too"): shelves 0.5 m deep, FillRow fills BAY BY BAY (between the dividers, board top .. next board),
   spread evenly; CheckRoomFittings: every item "on shelf" must lie inside one bay (else "reaches out of its bay").
