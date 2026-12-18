@@ -142,9 +142,7 @@ namespace LampOilIsland
             float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
             Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
             if (!s.PrecipitationDay) return true;
-            if (s.TemperatureC <= -1f) phase = CapeMercyWeather.Precip.Snow;
-            else if (s.TemperatureC <= 2f) phase = CapeMercyWeather.Precip.Mixed;
-            else phase = CapeMercyWeather.Precip.Rain;
+            phase = CapeMercyWeather.PhaseFor(s.TemperatureC);   // the same snow / sleet / rain rule as the local weather model
             // Approximate liquid equivalent: 1 cm of fresh Arctic snow ~= 1 mm water. Normalize to a visual 0..1 intensity.
             intensity = Mathf.Clamp01((s.ExpectedRainMmToday + s.ExpectedSnowCmToday) / 8f);
             return true;
@@ -195,7 +193,28 @@ namespace LampOilIsland
             internal string Potential;
         }
 
+        // One shared sample: every consumer (wind each frame, cloud/precipitation each frame, the weather situations each second)
+        // reads the same result, recomputed only when the day/hour moved noticeably.
+        private static Sample _cached; private static float _cDay = float.NaN, _cHour; private static int _cYear;
+
         internal static Sample Evaluate(float dayOfYear, int yearLength, float localHour)
+        {
+            if (_cYear == yearLength && Mathf.Abs(dayOfYear - _cDay) < 0.01f && Mathf.Abs(localHour - _cHour) < 0.05f) return _cached;
+            _cached = EvaluateRaw(dayOfYear, yearLength, localHour);
+            _cDay = dayOfYear; _cHour = localHour; _cYear = yearLength;
+            return _cached;
+        }
+
+        /// <summary>The modelled local conditions while F5 is on and the player is inside the region; false otherwise.</summary>
+        internal static bool TryGetLocal(out Sample s)
+        {
+            s = default(Sample);
+            if (!_windTestOn || !GameState.playing || !CapeMercyEnv.PlayerInside()) return false;
+            s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, Sun.sun != null ? Sun.sun.localTime : 12f);
+            return true;
+        }
+
+        private static Sample EvaluateRaw(float dayOfYear, int yearLength, float localHour)
         {
             int year = Mathf.Max(1, yearLength);
             float day = Mathf.Repeat(dayOfYear, year);

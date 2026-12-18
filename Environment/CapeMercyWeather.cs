@@ -114,6 +114,14 @@ namespace LampOilIsland
             }
         }
 
+        /// <summary>What falls at this temperature: the one snow / sleet / rain rule (SnowBelowC, RainAboveC) shared with the F5 model.</summary>
+        internal static Precip PhaseFor(float tempC)
+        {
+            float lo = CfgSnowBelow.Value, hi = Mathf.Max(lo + 0.1f, CfgRainAbove.Value);
+            float snowFraction = 1f - Mathf.Clamp01((tempC - lo) / (hi - lo));
+            return snowFraction >= 0.999f ? Precip.Snow : snowFraction <= 0.001f ? Precip.Rain : Precip.Mixed;
+        }
+
         internal static void Update()
         {
             if (CfgOn == null || !CfgOn.Value) return;
@@ -137,7 +145,12 @@ namespace LampOilIsland
             float f = x - n; f = f * f * (3f - 2f * f);
             _front = CfgFrontAmp.Value * Mathf.Lerp(Noise(n), Noise(n + 1), f);
 
-            float t = _seasonal + _daily + _front;
+            // ONE source of truth: with the F5 climate model on (and no F6 scene), temperature, precipitation and sky come from its
+            // shared sample; otherwise from this model and the game's weather. Everything below reads only these values.
+            CapeMercyClimateExperiment.Sample fs = default(CapeMercyClimateExperiment.Sample);
+            bool f5 = _test == 0 && CapeMercyClimateExperiment.TryGetLocal(out fs);
+
+            float t = f5 ? fs.TemperatureC : _seasonal + _daily + _front;
             if (CfgForceT.Value > -100f) t = CfgForceT.Value;
             if (_test > 0) t = Scenes[_test].T;
             TempC = t;
@@ -145,10 +158,15 @@ namespace LampOilIsland
             float lo = CfgSnowBelow.Value, hi = Mathf.Max(lo + 0.1f, CfgRainAbove.Value);
             SnowFraction = 1f - Mathf.Clamp01((t - lo) / (hi - lo));
             bool wet = _rain > 0.05f;
-            Falling = !wet ? Precip.None : SnowFraction >= 0.999f ? Precip.Snow : SnowFraction <= 0.001f ? Precip.Rain : Precip.Mixed;
+            if (f5)
+            {
+                Precip fp; float fi;
+                wet = CapeMercyClimateExperiment.TryGetPrecipitation(out fp, out fi) && fp != Precip.None && fi > 0.05f;
+            }
+            Falling = !wet ? Precip.None : PhaseFor(t);
 
-            bool clear = _state.Contains("clear");
-            bool storm = _state.Contains("storm");
+            bool clear = f5 ? !fs.CloudyDay : _state.Contains("clear");
+            bool storm = f5 ? fs.OvercastDay : _state.Contains("storm");
             // Each situation has an ON and a (looser) OFF condition, so it does not flicker around a threshold.
             Situation old = Now, s = Situation.None;
             bool seaSmokeWindow = IsSeaSmokeWindow(_hour);
