@@ -13,6 +13,8 @@ Status summary updated 2026-12-17. This file describes the current implementatio
 
 - Run F5 through modeled clear, rain, snow, and mixed conditions; inspect cloud and precipitation visuals and rain audio.
 - Verify F5 disable and region exit restore the game's original wind and particle values.
+- Review fixes 2026-12-18 (built, not deployed, not tested): F5 wet-day share now uses the real month length (about 30.4 days; before, most days were wet); F5 wind fades into the game's wind over the last 1 km of the region (no jump at the border); thunder is skipped in snow/sleet/frost (NoThunderInSnowPatch).
+- Known, left as is: the sea smoke window (Dec-Feb, 04:00-10:00) counts months by the year fraction, while the season clock puts winter in the first quarter of a short year; the temperature rule still gates it, so no change without a design decision.
 - Confirm RainCollector/gameplay precipitation remains unaffected during modeled local rain and snow.
 - Check snow/sleet in storms and shelter behavior under roofs and on deck.
 - Recheck the latest temperature envelope with a full F8 run; the current -25…+6 °C envelope reflects earlier tuning and does not represent the newer Gjoa Haven monthly-normal proposal.

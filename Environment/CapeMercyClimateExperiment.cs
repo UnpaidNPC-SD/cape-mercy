@@ -241,7 +241,8 @@ namespace LampOilIsland
             bool precipDay = _precipitationDayStates[dayIndex];
 
             // Cape Mercy compresses a 365-day climatological year into its configured game year. Monthly wet-day
-            // counts are scaled to the game month; daily rain/snow totals divide the corresponding normals by them.
+            // counts stay real-day counts (the daily state above uses their share of a real month); daily rain/snow
+            // totals divide the corresponding normals by them.
             // Keep the observed monthly rain and snowfall normals separate; both may occur in shoulder-season wet periods.
             float dailyRain = precipDay ? rainMonth / Mathf.Max(0.1f, wetDaysMonth) : 0f;
             float dailySnow = precipDay ? snowMonth / Mathf.Max(0.1f, wetDaysMonth) : 0f;
@@ -281,13 +282,15 @@ namespace LampOilIsland
             _precipitationDayStates = new bool[year];
             bool previousCloudy = false;
             bool previousWet = false;
-            float gameMonthDays = Mathf.Max(1f, year / 12f);
+            // The wet-day table counts REAL days per real month (about 30.4), so the share of wet days is that count over the real
+            // month length. (Dividing by the much shorter game month made most days wet.)
+            const float realMonthDays = 365f / 12f;
 
             for (int day = 0; day < year; day++)
             {
                 float monthPos = day / (float)year * 12f - 0.5f;
                 float cloudyShare = Mathf.Clamp01(Interpolate(CloudyPct, monthPos) / 100f);
-                float wetShare = Mathf.Clamp01(Interpolate(WetDays, monthPos) / gameMonthDays);
+                float wetShare = Mathf.Clamp01(Interpolate(WetDays, monthPos) / realMonthDays);
 
                 // A first-order daily state retains cloudy and clear spells while keeping the climatological
                 // cloudy-day share as its long-run probability.
@@ -398,6 +401,11 @@ namespace LampOilIsland
                 float speed = s.ExposedWindMs * factor * GameWindUnitsPerMetrePerSecond;
                 float radians = s.DirectionDeg * Mathf.Deg2Rad;
                 Vector3 vector = new Vector3(-Mathf.Sin(radians), 0f, -Mathf.Cos(radians)) * speed;
+
+                // Fade our wind out over the last 1 km of the region, so there is no jump at the border: the game's own
+                // wind (Wind.currentWind has just been written by Wind.Update) takes over smoothly.
+                float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(radius, Mathf.Max(0f, radius - 1000f), distance));
+                if (edge < 0.999f) vector = Vector3.Lerp(Wind.currentWind, vector, edge);
 
                 Wind.currentWind = vector;
                 if (_fMagnitude == null) _fMagnitude = typeof(Wind).GetField("outCurrentMagnitude", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
