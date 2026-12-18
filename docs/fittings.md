@@ -63,7 +63,7 @@
   knives (decoration; the rail of hanging fish was removed, user 2026-12-15), 3 salt barrels, bucket, basket of fish on the corner crates (verified in game), crate
   salmon + eel in the west corner. RULE (user, 2026-12-15): behind the counters = decoration only; on the counters (not the crabs)
   and in the aisle = REAL items for sale. No lights but oil lanterns (no coloured ones, not even as decoration); candles only by the crate.
-  Stall 1 TOOLS & NAVIGATION, counter: 2 oakum, 2 buckets, axe, hammer, knife, spyglass tiny, compass A/E/M + sun compass,
+  Stall 1 TOOLS & NAVIGATION, counter: 2 oakum, 2 buckets, axe, hammer, knife, spyglass tiny, 3 x compass M (user 2026-12-19) + sun compass,
   quadrant, chronometer M. Stall 2 LIGHT & OIL, counter: 4 oil bottles, 4 lantern m, 4 lantern m big, 6 lamp hangers, 2 candle
   crates. CounterGoods() lays them in columns by real size; what does not fit is left out and noted in the log ("no room on the
   counter"). Behind: shelves (top level 0.63 m high for the lanterns), oars, iron crate + rope coil, barrel, firewood.
@@ -80,7 +80,7 @@
   - Prices: sale prices of the counter goods (lanterns, compasses, chronometer, bottles) come from the game; check the
     lamp oil bottle and the big lantern against the price the user expects.
   - Amounts: 4 oil bottles, 4 + 4 lanterns, 6 hangers, 2 candle crates, 4 + 4 firewood crates, 1 rum, 1 beer, 1 water, 1 lamp oil barrel;
-    the tools (oakum 2, buckets 2, axe, hammer, knife, 4 compasses, quadrant, chronometer). Each count is a guess.
+    the tools (oakum 2, buckets 2, axe, hammer, knife, 3 compass M + sun compass, quadrant, chronometer). Each count is a guess.
   - Stock: bulk goods (crates, barrels) come from the port's market; a bought one returns after ~120 s.
   - Layout: check the counters (what does not fit is left out, see the log "no room on the counter"); the stacked crates.
   - Lamps: the small lantern is "lantern m" if it burns oil, else "lantern m big" (log note "does not burn oil").

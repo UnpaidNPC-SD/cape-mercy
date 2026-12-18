@@ -546,7 +546,7 @@ namespace LampOilIsland
                 new[] { new[] { "oakum" } }, new[] { new[] { "oakum" } },
                 new[] { new[] { "bucket" }, new[] { "bucket" } },
                 new[] { new[] { "axe" }, new[] { "hammer" }, new[] { "slicing knife m" } },
-                new[] { new[] { "spyglass tiny" }, new[] { "compass a", "compass e", "compass m", "sun compass a" } },
+                new[] { new[] { "spyglass tiny" }, new[] { "compass m", "compass m", "compass m", "sun compass a" } },
                 new[] { new[] { "quadrant" } },
                 new[] { new[] { "chronometer m" } });
 
