@@ -6,7 +6,7 @@ Updated 2026-12-17. This is the active summary of the model, its assumptions, an
 
 - Cape Mercy is a local weather layer inside its own 8 km region. All overrides must restore the game's values on disable or region exit.
 - Do not change global wind, fog, or rain, or gameplay precipitation, RainCollector, or wetness behavior.
-- Experimental climate behavior is opt-in and must remain off at launch until in-game restoration and gameplay checks pass.
+- Experimental climate behavior is on by default since 2026-12-18 (switch and key in the game cfg).
 
 ## Experimental climate override
 
@@ -28,7 +28,7 @@ Monthly precipitation and cloud statistics drive deterministic daily clear/cloud
 
 ## Diagnostic controls
 
-- **F5:** toggle the experimental combined climate override; disabled by default at launch.
+- **F5:** toggle the experimental combined climate override; on by default since 2026-12-18 (cfg [Weather] ClimateModel, key ClimateModelKey).
 - **F6:** cycle fixed diagnostic weather scenes.
 - **F7:** print current model and effect diagnostics.
 - **F8:** run/report the annual model; the game date is not changed by the diagnostic timelapse.
