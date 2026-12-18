@@ -364,6 +364,10 @@ namespace LampOilIsland
             // colours for the baked top (see the chunk loop): the layers' average colours + the snow picture as a mean-0.5 detail layer
             Color avgSnow = AverageColor(snowCol), avgIce = AverageColor(iceCol), avgBay = AverageColor(baySnowCol);
             Texture2D detailSnow = MakeDetail(snowCol, avgSnow);
+            // EXPERIMENT (F11, IceTopProbe): kept so the old terrain-shader look can be tried again in the game
+            _tops.Clear();
+            _layerTex = new[] { snowCol, snowNrm, iceCol, iceNrm, baySnowCol, baySnowNrm };
+            _stile = stile; _itile = itile; _tsh = tsh; _tplMat = tpl != null ? tpl.materialTemplate : null;
 
             var parent = new GameObject("Cape Mercy ice (uszo)");
             parent.transform.SetParent(root, false);
@@ -624,7 +628,6 @@ namespace LampOilIsland
                         }
                         cmap.SetPixels32(cpx);
                         cmap.Apply(false, true);
-                        UnityEngine.Object.Destroy(control);   // not needed any more
                         topMat = new Material(std) { name = "cape mercy ice top" };
                         topMat.mainTexture = cmap;
                         topMat.color = Color.white;
@@ -672,6 +675,7 @@ namespace LampOilIsland
                         go.AddComponent<MeshFilter>().sharedMesh = meshes[grp];
                         var mr = go.AddComponent<MeshRenderer>();
                         mr.sharedMaterials = new[] { topMat, bottomMat ?? topMat };
+                        _tops.Add(new TopChunk { R = mr, Control = control, Std = topMat, X0 = cx0, Z0 = cz0 });
                         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                         go.AddComponent<MeshCollider>().sharedMesh = meshes[grp];
                     }
@@ -688,6 +692,92 @@ namespace LampOilIsland
         }
 
         private static bool _probeLogged;
+
+        // ------------------------------------------------------------ EXPERIMENT: top material modes (F11 cycles them)
+        private class TopChunk { public MeshRenderer R; public Texture2D Control; public Material Std, Terr, Copy; public float X0, Z0; }
+        private static readonly List<TopChunk> _tops = new List<TopChunk>();
+        private static Texture2D[] _layerTex;
+        private static float _stile, _itile;
+        private static Shader _tsh;
+        private static Material _tplMat, _terrShared;
+        internal static readonly string[] TopModeNames =
+            { "Standard baked (current)", "terrain shader + SetTexture (old way)", "copy of the game's terrain material + SetTexture", "terrain shader + MaterialPropertyBlock" };
+
+        // the old four layers: snow, snow (bigger, shifted), bare ice, bay snow
+        private static void Layer(int i, out Texture2D col, out Texture2D nrm, out float tile, out float offX, out float offZ)
+        {
+            col = _layerTex[i == 2 ? 2 : i == 3 ? 4 : 0]; nrm = _layerTex[i == 2 ? 3 : i == 3 ? 5 : 1];
+            tile = i == 1 ? _stile * 2.7f : i == 2 ? _itile : i == 3 ? _stile * 0.5f : _stile;
+            offX = i == 1 ? _stile * 0.37f : 0f; offZ = i == 1 ? _stile * 0.61f : 0f;
+        }
+
+        private static void FillTerrainMaterial(Material m, TopChunk c)
+        {
+            m.SetTexture("_Control", c.Control);
+            for (int i = 0; i < 4; i++)
+            {
+                Layer(i, out Texture2D col, out Texture2D nrm, out float tile, out float ox, out float oz);
+                SetSplat(m, i, col, nrm, tile, c.X0, c.Z0, ox, oz, 128f);
+            }
+            m.EnableKeyword("_NORMALMAP");
+        }
+
+        // switches every top chunk to one mode; returns a check line for the log
+        internal static string ApplyTopMode(int mode)
+        {
+            if (_tops.Count == 0 || _layerTex == null) return "no ice top chunks";
+            if ((mode == 1 || mode == 3) && _tsh == null) return "terrain shader not found";
+            if (mode == 2 && _tplMat == null) return "the game's terrain material not found";
+            var mpb = new MaterialPropertyBlock();
+            foreach (TopChunk c in _tops)
+            {
+                if (c.R == null) continue;
+                Material m;
+                if (mode == 1) { if (c.Terr == null) { c.Terr = new Material(_tsh) { name = "cape mercy ice top (terrain)" }; FillTerrainMaterial(c.Terr, c); } m = c.Terr; }
+                else if (mode == 2) { if (c.Copy == null) { c.Copy = new Material(_tplMat) { name = "cape mercy ice top (copy)" }; FillTerrainMaterial(c.Copy, c); } m = c.Copy; }
+                else if (mode == 3) { if (_terrShared == null) { _terrShared = new Material(_tsh) { name = "cape mercy ice top (block)" }; _terrShared.EnableKeyword("_NORMALMAP"); } m = _terrShared; }
+                else m = c.Std;
+                Material[] mats = c.R.sharedMaterials;
+                mats[0] = m;
+                c.R.sharedMaterials = mats;
+                if (mode == 3)
+                {
+                    mpb.Clear();
+                    mpb.SetTexture("_Control", c.Control);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Layer(i, out Texture2D col, out Texture2D nrm, out float tile, out float ox, out float oz);
+                        mpb.SetTexture("_Splat" + i, col);
+                        if (nrm != null) mpb.SetTexture("_Normal" + i, nrm);
+                        mpb.SetVector("_Splat" + i + "_ST", new Vector4(128f / tile, 128f / tile, (c.X0 + ox) / tile, (c.Z0 + oz) / tile));
+                        mpb.SetFloat("_Metallic" + i, 0f);
+                        mpb.SetFloat("_Smoothness" + i, 0f);
+                    }
+                    c.R.SetPropertyBlock(mpb);
+                }
+                else c.R.SetPropertyBlock(null);
+            }
+            // what the first chunk's material holds now
+            TopChunk f = _tops[0];
+            Material fm = f.R.sharedMaterials[0];
+            var sb = new System.Text.StringBuilder();
+            sb.Append("mode ").Append(mode).Append(" = ").Append(TopModeNames[mode]).Append("; shader '").Append(fm.shader.name)
+              .Append("' supported ").Append(fm.shader.isSupported).Append(", game terrain material '")
+              .Append(_tplMat != null ? _tplMat.name + "' shader '" + _tplMat.shader.name : "none").Append("'; has:");
+            foreach (string p in new[] { "_Control", "_Splat0", "_Splat3", "_Normal0", "_Metallic0", "_Smoothness0", "_MainTex", "_Color",
+                                         "_TerrainHolesTexture", "_Mask0", "_DiffuseRemapScale0", "_TerrainHeightmapTexture", "_BaseMap" })
+                if (fm.HasProperty(p)) sb.Append(' ').Append(p);
+            if (mode == 1 || mode == 2)
+                sb.Append("; after SetTexture: _Control ").Append(fm.GetTexture("_Control") != null).Append(", _Splat0 ").Append(fm.GetTexture("_Splat0") != null);
+            if (_tplMat != null)
+            {
+                sb.Append("; game material holds:");
+                foreach (string p in new[] { "_Control", "_Splat0", "_Normal0", "_MainTex" })
+                    if (_tplMat.HasProperty(p)) sb.Append(' ').Append(p).Append(_tplMat.GetTexture(p) != null ? "=set" : "=null");
+                sb.Append(", keywords [").Append(string.Join(" ", _tplMat.shaderKeywords)).Append("]");
+            }
+            return sb.ToString();
+        }
 
         private static Color AverageColor(Texture2D t)
         {

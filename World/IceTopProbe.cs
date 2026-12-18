@@ -9,12 +9,20 @@ namespace LampOilIsland
     internal static class IceTopProbe
     {
         private static float _next;
+        private static int _mode;
         private static string _last = "";
         private static GameObject _root;
 
         internal static void Tick()
         {
             bool key = Input.GetKeyDown(KeyCode.F11);
+            if (key)
+            {
+                // EXPERIMENT: F11 cycles the ice top material (Standard baked / the old terrain-shader ways)
+                _mode = (_mode + 1) % IslandIce.TopModeNames.Length;
+                try { Plugin.Note("IceTopProbe mode switch: " + IslandIce.ApplyTopMode(_mode)); }
+                catch (System.Exception e) { Plugin.Note("IceTopProbe mode " + _mode + " failed: " + e); }
+            }
             if (!key && Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
             try
