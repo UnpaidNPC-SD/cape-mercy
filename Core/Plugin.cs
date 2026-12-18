@@ -109,6 +109,7 @@ namespace LampOilIsland
             Island.Tick();
             CapeMercySeason.Tick();
             ShopSurvey.Tick();
+            IceTopProbe.Tick();
         }
 
         // ------------------------------------------------------------ reflection helpers
