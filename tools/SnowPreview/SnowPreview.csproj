@@ -11,8 +11,8 @@
     <RootNamespace>LampOilIsland</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\SnowMap.cs" Link="Shared\SnowMap.cs" />
-    <Compile Include="..\..\RockSnowGeom.cs" Link="Shared\RockSnowGeom.cs" />
-    <Compile Include="..\..\TrailPaths.cs" Link="Shared\TrailPaths.cs" />
+    <Compile Include="..\..\Environment\Snow\SnowMap.cs" Link="Shared\SnowMap.cs" />
+    <Compile Include="..\..\Environment\Snow\RockSnowGeom.cs" Link="Shared\RockSnowGeom.cs" />
+    <Compile Include="..\..\Environment\Snow\TrailPaths.cs" Link="Shared\TrailPaths.cs" />
   </ItemGroup>
 </Project>

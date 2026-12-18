@@ -1,11 +1,12 @@
 ---
 paths:
-  - "CapeMercySnow.cs"
-  - "SnowMap.cs"
-  - "SnowSurface.cs"
-  - "CapeMercySeason.cs"
-  - "TrailPaths.cs"
-  - "RockSnow*.cs"
+  - "Environment/**"
+  - "**/CapeMercySnow.cs"
+  - "**/SnowMap.cs"
+  - "**/SnowSurface.cs"
+  - "**/CapeMercySeason.cs"
+  - "**/TrailPaths.cs"
+  - "**/RockSnow*.cs"
   - "tools/SnowPreview/**"
 ---
 # Area notes: climate

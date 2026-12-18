@@ -12,20 +12,20 @@
     <RootNamespace>LampOilIsland</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\BuildingRules.cs" Link="Shared\BuildingRules.cs" />
-    <Compile Include="..\..\BuildingModel.cs" Link="Shared\BuildingModel.cs" />
-    <Compile Include="..\..\BuildingKit.cs" Link="Shared\BuildingKit.cs" />
-    <Compile Include="..\..\BuildingCheck.cs" Link="Shared\BuildingCheck.cs" />
-    <Compile Include="..\..\InnPlan.cs" Link="Shared\InnPlan.cs" />
-    <Compile Include="..\..\FishHousePlan.cs" Link="Shared\FishHousePlan.cs" />
-    <Compile Include="..\..\TradeHousePlan.cs" Link="Shared\TradeHousePlan.cs" />
-    <Compile Include="..\..\MarketHallPlan.cs" Link="Shared\MarketHallPlan.cs" />
-    <Compile Include="..\..\DwellingPlan.cs" Link="Shared\DwellingPlan.cs" />
-    <Compile Include="..\..\BoathousePlan.cs" Link="Shared\BoathousePlan.cs" />
-    <Compile Include="..\..\WhaleStationPlan.cs" Link="Shared\WhaleStationPlan.cs" />
-    <Compile Include="..\..\WhaleBoatModel.cs" Link="Shared\WhaleBoatModel.cs" />
-    <Compile Include="..\..\CrabTrapModel.cs" Link="Shared\CrabTrapModel.cs" />
-    <Compile Include="..\..\KingCrabModel.cs" Link="Shared\KingCrabModel.cs" />
-    <Compile Include="..\..\BeaconModel.cs" Link="Shared\BeaconModel.cs" />
+    <Compile Include="..\..\Buildings\Plans\BuildingRules.cs" Link="Shared\BuildingRules.cs" />
+    <Compile Include="..\..\Buildings\Plans\BuildingModel.cs" Link="Shared\BuildingModel.cs" />
+    <Compile Include="..\..\Buildings\Plans\BuildingKit.cs" Link="Shared\BuildingKit.cs" />
+    <Compile Include="..\..\Buildings\Plans\BuildingCheck.cs" Link="Shared\BuildingCheck.cs" />
+    <Compile Include="..\..\Buildings\Plans\InnPlan.cs" Link="Shared\InnPlan.cs" />
+    <Compile Include="..\..\Buildings\Plans\FishHousePlan.cs" Link="Shared\FishHousePlan.cs" />
+    <Compile Include="..\..\Buildings\Plans\TradeHousePlan.cs" Link="Shared\TradeHousePlan.cs" />
+    <Compile Include="..\..\Buildings\Plans\MarketHallPlan.cs" Link="Shared\MarketHallPlan.cs" />
+    <Compile Include="..\..\Buildings\Plans\DwellingPlan.cs" Link="Shared\DwellingPlan.cs" />
+    <Compile Include="..\..\Buildings\Plans\BoathousePlan.cs" Link="Shared\BoathousePlan.cs" />
+    <Compile Include="..\..\Buildings\Plans\WhaleStationPlan.cs" Link="Shared\WhaleStationPlan.cs" />
+    <Compile Include="..\..\Props\Models\WhaleBoatModel.cs" Link="Shared\WhaleBoatModel.cs" />
+    <Compile Include="..\..\Props\Models\CrabTrapModel.cs" Link="Shared\CrabTrapModel.cs" />
+    <Compile Include="..\..\Props\Models\KingCrabModel.cs" Link="Shared\KingCrabModel.cs" />
+    <Compile Include="..\..\Landmarks\BeaconModel.cs" Link="Shared\BeaconModel.cs" />
   </ItemGroup>
 </Project>

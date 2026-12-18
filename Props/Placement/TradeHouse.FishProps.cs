@@ -41,94 +41,6 @@ namespace LampOilIsland
                 "A big fish processing table (3 x 1.1 m, built in code) in the middle of the workshop (the user's F9 point), with fish and knives on it.");
         }
 
-        // the game's item whose name (without the number) is key; null if none
-        private static Kind ItemKind(string key)
-        {
-            GameObject[] dir = PrefabsDirectory.instance != null ? PrefabsDirectory.instance.directory : null;
-            if (dir == null) return null;
-            key = key.ToLowerInvariant();
-            foreach (GameObject g in dir)
-            {
-                if (g == null || PropKey(g.name) != key) continue;
-                Bounds b;
-                if (VisualBounds(g, out b)) return new Kind { src = g, b = b, name = g.name };
-            }
-            return null;
-        }
-
-        // the bounds of the item's looks after turning it by rot (building frame, not yet moved)
-        private static Bounds RotBounds(Kind k, Quaternion rot)
-        {
-            var rb = new Bounds();
-            for (int i = 0; i < 8; i++)
-            {
-                Vector3 p = k.b.center + Vector3.Scale(k.b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                p = rot * p;
-                if (i == 0) rb = new Bounds(p, Vector3.zero); else rb.Encapsulate(p);
-            }
-            return rb;
-        }
-
-        // A table item lies on its side in the item list (its thinnest axis is the height). Turns that axis up; which end is
-        // the top is guessed from the mesh: the top end has a big flat outward face, the other end only the leg feet.
-        private static Quaternion TableUpright(Kind k, bool flip, out string how)
-        {
-            Vector3 s = k.b.size;
-            int ax = s.x <= s.y && s.x <= s.z ? 0 : s.y <= s.z ? 1 : 2;
-            Vector3 a = ax == 0 ? Vector3.right : ax == 1 ? Vector3.up : Vector3.forward;
-            float top = 0f, bot = 0f;
-            bool read = false;
-            try
-            {
-                Matrix4x4 inv = k.src.transform.worldToLocalMatrix;
-                float hi = Vector3.Dot(k.b.max, a), lo = Vector3.Dot(k.b.min, a), band = (hi - lo) * 0.06f;
-                foreach (MeshRenderer r in Looks(k.src))
-                {
-                    Mesh m = r.GetComponent<MeshFilter>().sharedMesh;
-                    if (!m.isReadable) continue;
-                    read = true;
-                    Matrix4x4 mm = inv * r.transform.localToWorldMatrix;
-                    Vector3[] v = m.vertices;
-                    for (int sub = 0; sub < m.subMeshCount; sub++)
-                    {
-                        int[] t = m.GetTriangles(sub);
-                        for (int i = 0; i + 2 < t.Length; i += 3)
-                        {
-                            Vector3 p0 = mm.MultiplyPoint3x4(v[t[i]]), p1 = mm.MultiplyPoint3x4(v[t[i + 1]]), p2 = mm.MultiplyPoint3x4(v[t[i + 2]]);
-                            Vector3 c = Vector3.Cross(p1 - p0, p2 - p0);
-                            float area = c.magnitude * 0.5f;
-                            if (area <= 0f) continue;
-                            float nd = Vector3.Dot(c / (area * 2f), a), cd = Vector3.Dot((p0 + p1 + p2) / 3f, a);
-                            if (nd > 0.85f && cd > hi - band) top += area;
-                            else if (nd < -0.85f && cd < lo + band) bot += area;
-                        }
-                    }
-                }
-            }
-            catch { read = false; }
-            bool up = !read || top >= bot;
-            if (flip) up = !up;
-            how = "axis " + "xyz"[ax] + (up ? "+" : "-") + (read ? " (top " + top.ToString("F2") + " m2, feet " + bot.ToString("F2") + " m2)" : " (mesh not readable: guessed)") + (flip ? ", flipped" : "");
-            Quaternion q = Quaternion.FromToRotation(up ? a : -a, Vector3.up);
-            // the long side along x
-            Bounds rb = RotBounds(k, q);
-            if (rb.size.z > rb.size.x) q = Quaternion.Euler(0f, 90f, 0f) * q;
-            return q;
-        }
-
-        private sealed class Placed { public string name; public Bounds b; public bool inside; public string on; }
-
-        // places the item so that its bottom is at pos.y and its middle at pos.x/z; records it for the check
-        private static Bounds PutItem(List<Placed> done, Kind k, Quaternion rot, Vector3 pos, bool solid, bool inside, string on, ref int n, ref string missing, string key)
-        {
-            if (k == null) { if (!missing.Contains(key)) missing += (missing.Length > 0 ? ", " : "") + key; return new Bounds(pos, Vector3.zero); }
-            Bounds rb = RotBounds(k, rot);
-            if (PropAt(k, rot, pos, false, solid)) n++;
-            var placed = new Bounds(new Vector3(pos.x, pos.y + rb.size.y * 0.5f, pos.z), rb.size);
-            done.Add(new Placed { name = PropKey(k.name), b = placed, inside = inside, on = on });
-            return placed;
-        }
-
         private static string FishHouseFittings(Terrain ter, Transform island)
         {
             if (_cfgFishProps == null || !_cfgFishProps.Value) return "props: off";
@@ -339,12 +251,6 @@ namespace LampOilIsland
                 }
             }
             return faults.Count == 0 ? "NO FAULTS" : faults.Count + " fault(s): " + string.Join("; ", faults.ToArray());
-        }
-
-        private static bool Overlap(Bounds a, Bounds b, float tol)
-        {
-            return a.min.x < b.max.x - tol && b.min.x < a.max.x - tol && a.min.y < b.max.y - tol && b.min.y < a.max.y - tol
-                   && a.min.z < b.max.z - tol && b.min.z < a.max.z - tol;
         }
     }
 }

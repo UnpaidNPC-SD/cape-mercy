@@ -1,6 +1,7 @@
 ---
 paths:
-  - "Wreck*.cs"
+  - "Landmarks/Wreck/**"
+  - "**/Wreck*.cs"
 ---
 # Area notes: wreck
 - Topic notes: docs/wreck.md.

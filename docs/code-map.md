@@ -1,39 +1,77 @@
 # Code map
 
 Where things live, so a task needs one Grep, not a full read. Big files (over ~25 KB): `Grep` for the method, then `Read` with
-`offset`/`limit`. Line numbers drift: re-grep, do not trust them. Update this file when a file is added, split or renamed.
+`offset`/`limit`. Line numbers drift: re-grep, do not trust them. Update this file when a file is added, split, moved or renamed.
 
-## Plugin / config
+Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK project compiles every `**\*.cs` except
+`tools\**` and `BACKUP_*`). Runtime data stays in `CapeMercy\` (cm_ground.bin, textures, sfx), loaded from the plugin folder.
+`TradeHouse` is ONE static partial class: its files all start with `TradeHouse.` and sit in Buildings, Props and Effects
+(`Glob **/TradeHouse*.cs` lists the whole class).
+
+## Start by task (open only this folder)
+| Task | Folder / files |
+|---|---|
+| Plugin entry, config binding, Harmony patches | Core/ |
+| Ground, ice, floes, rocks, dock, waves, region look | World/ |
+| Seasons, weather, snowfall, ground drift | Environment/ |
+| Snow cover, rock snow, trodden paths | Environment/Snow/ |
+| Port, goods, prices, lamp oil barrel, shop survey | Economy/ |
+| A house's shell, layout, doors (game side) | Buildings/TradeHouse/ |
+| A house's design, rule thresholds, validator | Buildings/Plans/ |
+| Furniture / goods inside one building | Props/Placement/TradeHouse.<Building>Props.cs + TradeHouse.PropKit.cs |
+| Game prop catalogue, showroom | Props/Catalogue/ (+ PROPS_list.md, Grep the KEY) |
+| Our own triangle models (crab pot, king crab, whaleboat) | Props/Models/ |
+| Lights, lamps, smoke, fires, lit windows, sounds | Effects/ |
+| Lighthouse, beacons, igloo | Landmarks/ |
+| The wreck | Landmarks/Wreck/ |
+
+## Core
 - Plugin.cs: BepInEx entry, Harmony patches (PrefabsDirectoryStart, GoodsOrderAwake, RefreshGoodsList), calls every `BindConfig` / `Build` / `Tick`.
-- Dev.cs: Dev.File / Dev.User settings (docs/config.md). ShopSurvey.cs: shop item survey (docs/shop-items.md).
+- Dev.cs: Dev.File / Dev.User settings (docs/config.md).
 
-## Ground, ice, rocks (docs/terrain-ice.md)
-- IslandTerrain.cs: Unity Terrain from cm_ground.bin. Island.cs: fallback mesh.
+## World (docs/terrain-ice.md)
+- IslandTerrain.cs: Unity Terrain from cm_ground.bin. Island.cs: fallback mesh, location defaults.
 - IslandIce.cs: ice sheet. `Build` (huge, ~330 lines), `Eval` / `IceHeight` / `IceSurface` heights, `DockZone`, `IsFast`, `BindConfig`.
-- FloeLayout.cs + IceFloes.cs + IceTide.cs: floes. `Place` (spots), `AddFloe` / `AddLarge` / `AddPlates` / `AddRidge` (meshes).
-- IslandRocks.cs, RockSnow.cs, RockSnowGeom.cs, CapeMercyDock.cs (dock).
+- FloeLayout.cs (pure C#, also tools\FloePreview) + IceFloes.cs + IceTide.cs: floes. `Place` (spots), `AddFloe` / `AddLarge` / `AddPlates` / `AddRidge` (meshes).
+- IslandRocks.cs, CapeMercyDock.cs (dock), CapeMercyEnv.cs (region look), WaveCalm.cs, WaveMeter.cs.
 
-## Snow, seasons, paths (docs/seasons.md)
-- CapeMercySnow.cs, SnowMap.cs, SnowSurface.cs, CapeMercySeason.cs (AbsDay, DayOfYear), CapeMercyWeather.cs (active local weather model: temperature, precip kind, situations; F7, F6 test scenes), CapeMercyClimateExperiment.cs (Gjoa Haven model preview in F7/F8; optional F5 local wind override, weather unchanged), CapeMercyGroundDrift.cs (blowing snow, sea smoke, diamond dust), TrailPaths.cs, WaveCalm.cs, WaveMeter.cs.
+## Environment (docs/weather.md, docs/seasons.md)
+- CapeMercySeason.cs (AbsDay, DayOfYear), CapeMercyWeather.cs (active local weather model: temperature, precip kind, situations; F7, F6 test scenes),
+  CapeMercyClimateExperiment.cs (Gjoa Haven model preview in F7/F8; optional F5 local wind override, weather unchanged), CapeMercySnowfall.cs,
+  CapeMercyGroundDrift.cs (blowing snow, sea smoke, diamond dust), BetterStormQuarantine.cs (BetterStorm switched off in our region).
+- Snow/: CapeMercySnow.cs, SnowMap.cs, SnowSurface.cs, RockSnow.cs, RockSnowGeom.cs, TrailPaths.cs (SnowMap, RockSnowGeom, TrailPaths are also compiled by tools\SnowPreview).
 
-## Buildings (docs/buildings.md, fittings.md, village-boats.md)
-- BuildingRules.cs: every threshold. BuildingCheck.cs: the checks. BuildingModel.cs: V3, Part, WallSpec, Model.
-  BuildingKit.cs: roofs, walls, stairs helpers. Checker program: tools\BuildingCheck\Program.cs.
-- Plans (data only): TradeHousePlan, DwellingPlan, FishHousePlan, InnPlan, MarketHallPlan, WhaleStationPlan, BoathousePlan.
-- TradeHouse.* (one static partial class, build in game):
-  - TradeHouse.Doors.cs: swing doors (`BuildSwingDoors`, `SwingDoor`: push, fall shut, items in the way).
-  - TradeHouse.cs: core. `Build`, `Begin`, textures (`DrawPlanks`, `DrawShingles`), `BuildShell/Porch/Roof/Interior`, `PlaceProps`, `Prop`, `CopyVisual`.
-  - .Rules / .Village / .Harbour: placement, village and harbour layout. .Dwelling / .Inn / .Market / .Boathouse: one building each.
-  - *Props (Trade, Inn, Market, Fish, Whale, Boat): furniture and goods of that building. .Props: shared props. .SmallModels, .WhaleBoat, .Textures.
-  - .Lamps / .LitWindows / .Smoke / .SmokeZigzag (default chimney smoke) / .Fire (fireplace fires): effects hooks (docs/effects.md).
-- Models (also drawn by tools): CrabTrapModel, KingCrabModel, WhaleBoatModel.
+## Economy (docs/economy.md, shop-items.md)
+- CapeMercyPort.cs: port, goods, prices, LedgerButton. LanternRefill.cs: lamp oil barrel -> lantern bottles. ShopSurvey.cs: read-only shop survey.
 
-## Lighthouse, beacons, wreck, port
-- BeaconModel.cs (pure C#, drawn by tools: `-CheckArgs beacon`) + Beacon.cs (docs/beacon.md): the two whale-rib channel beacons: `Spots`, `Build`, `BuildFire`, `Tick`.
-- Igloo.cs (docs/igloo.md): closed decorative ice-block igloo at the latest F9 point; dark vent and shared chimney smoke.
+## Buildings (docs/buildings.md, village-boats.md)
+- Plans/ (pure C#, also compiled by tools\BuildingCheck): BuildingRules.cs (every threshold), BuildingCheck.cs (the checks),
+  BuildingModel.cs (V3, Part, WallSpec, Model), BuildingKit.cs (roofs, walls, stairs), and the data-only plans TradeHousePlan,
+  DwellingPlan, FishHousePlan, InnPlan, MarketHallPlan, WhaleStationPlan, BoathousePlan. Checker program: tools\BuildingCheck\Program.cs.
+- TradeHouse/ (game side):
+  - TradeHouse.cs: core. `Build`, `Begin`, textures (`DrawPlanks`, `DrawShingles`), `BuildShell/Porch/Roof/Interior`, `PlaceProps` (trading house barrels/crates), `Builder` (mesh per material).
+  - .Rules: Model -> meshes/colliders + validator on real ground. .Doors: swing doors (`BuildSwingDoors`, `SwingDoor`). .Textures: wood pictures.
+  - .Village (racks, woodsheds, crab pots) / .Harbour (fish house, whale station, harbour layout; `FishHouseProps`, `Gather`).
+  - One building each: .Dwelling, .Inn (+ .InnShop bar items, .InnTavern rest sign), .Market, .Boathouse.
+
+## Props (docs/props.md, fittings.md)
+- Catalogue/TradeHouse.Props.cs: game prop catalogue + showroom (`BuildProps`, `PropKey` = the KEY of PROPS_list.md, writes CapeMercy_props.txt).
+- Placement/TradeHouse.PropKit.cs: the ONE shared way to place game props: `Kind`, `ItemKind(key)`, `Looks`, `VisualBounds`, `Prop`,
+  `CopyVisual`, `PropAt` (+ `WithoutLabel`), `PutItem` + `Placed`, poses `RotBounds` / `TableUpright` / `LayFlat` / `HangDown`, `Overlap`.
+- Placement/TradeHouse.<X>Props.cs: one building's fittings each: Trade, Inn, Market, Fish (+ `CheckFittings`, barrel pyramid), Whale, Boat.
+- Models/ (custom geometry only): CrabTrapModel, KingCrabModel, WhaleBoatModel (pure C#, drawn by tools\BuildingCheck);
+  TradeHouse.SmallModels.cs (`TriModel`: crab pot, king crab in game), TradeHouse.WhaleBoat.cs (whaleboat in game).
+
+## Effects (docs/effects.md)
+- CapeMercySfx.cs: sounds. TradeHouse.Lamps / .LitWindows / .Smoke / .SmokeZigzag (default chimney smoke) / .Fire (fireplace fires).
+
+## Landmarks
 - Lighthouse.cs (docs/lighthouse.md): `Build`, `BuildLight`, `DrawBlocks`, `Tick` / `UpdateGlare` (night beam), `Flatten` (ground).
-- Wreck.cs + WreckSails / WreckIce / WreckSnow (docs/wreck.md): `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
-- CapeMercyPort.cs (docs/economy.md): port, goods, prices, LedgerButton. CapeMercyEnv.cs: region look. BetterStormQuarantine.cs: BetterStorm switched off in our region (docs/weather-plan.md). CapeMercySfx.cs: sounds.
+- BeaconModel.cs (pure C#, drawn by tools: `-CheckArgs beacon`) + Beacon.cs (docs/beacon.md): `Spots`, `Build`, `BuildFire`, `Tick`.
+- Igloo.cs (docs/igloo.md): closed decorative igloo, switched off in game.
+- Wreck/ (docs/wreck.md): Wreck.cs `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
+  WreckSails, WreckIce (`CutIce`), WreckSnow, WreckCargo (hold cargo).
 
-## Tools (dotnet run --project tools\<name>)
+## Tools (dotnet run --project tools\<name>; never part of the mod)
 - BuildingCheck (validator, pictures into rajzok\, output last_*_check.txt is not tracked in git), CapeMercyGen (map), FloePreview, SnowPreview.
+  Their .csproj files link mod sources by path (`..\..\<Folder>\<File>.cs`): update them when a shared source moves.

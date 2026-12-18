@@ -658,12 +658,6 @@ namespace LampOilIsland
 
         private static GameObject _lantern;
 
-        private sealed class Kind
-        {
-            public GameObject src; public Bounds b; public string name;
-            public bool plain;   // PropAt leaves the paper label ("box_label" material) off
-        }
-
         private static string PlaceProps()
         {
             var barrels = new List<Kind>(); var crates = new List<Kind>();
@@ -755,91 +749,6 @@ namespace LampOilIsland
                 if (Prop(k, new Vector3(x, 0f, zp + 0.1f), 8f * i, true)) placed++;
             }
             return "props: " + placed + " copies of the game's models (" + seen + ")" + (_lantern != null ? ", lanterns from '" + _lantern.name + "'" : ", no lantern model") + "; ";
-        }
-
-        // the renderers that make up an item's look (the first level of detail only)
-        private static List<MeshRenderer> Looks(GameObject g)
-        {
-            var list = new List<MeshRenderer>();
-            LODGroup lg = g.GetComponentInChildren<LODGroup>(true);
-            HashSet<Renderer> lod0 = null;
-            if (lg != null)
-            {
-                LOD[] lods = lg.GetLODs();
-                if (lods != null && lods.Length > 0) lod0 = new HashSet<Renderer>(lods[0].renderers);
-            }
-            foreach (MeshRenderer r in g.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                if (r == null || !r.enabled || !r.gameObject.activeSelf) continue;
-                if (lod0 != null && lg != null && r.transform.IsChildOf(lg.transform) && !lod0.Contains(r)) continue;
-                MeshFilter mf = r.GetComponent<MeshFilter>();
-                if (mf == null || mf.sharedMesh == null) continue;
-                string n = r.name.ToLowerInvariant();
-                if (n.Contains("shadow") || n.Contains("outline") || n.Contains("collider")) continue;
-                list.Add(r);
-            }
-            return list;
-        }
-
-        // the looks' bounds in the item's own frame
-        private static bool VisualBounds(GameObject g, out Bounds b)
-        {
-            b = new Bounds();
-            bool any = false;
-            Matrix4x4 inv = g.transform.worldToLocalMatrix;
-            foreach (MeshRenderer r in Looks(g))
-            {
-                Bounds mb = r.GetComponent<MeshFilter>().sharedMesh.bounds;
-                Matrix4x4 m = inv * r.transform.localToWorldMatrix;
-                for (int k = 0; k < 8; k++)
-                {
-                    Vector3 p = mb.center + Vector3.Scale(mb.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1));
-                    p = m.MultiplyPoint3x4(p);
-                    if (!any) { b = new Bounds(p, Vector3.zero); any = true; } else b.Encapsulate(p);
-                }
-            }
-            return any && b.size.y > 0.01f;
-        }
-
-        // a static copy of the item's look standing on y (building-local), solid if asked
-        private static bool Prop(Kind k, Vector3 pos, float yaw, bool solid)
-        {
-            try
-            {
-                GameObject go = CopyVisual(k.src, _root, pos + new Vector3(0f, -k.b.min.y, 0f), yaw, solid);
-                if (go == null) return false;
-                if (solid)
-                {
-                    var bc = go.AddComponent<BoxCollider>();
-                    bc.center = k.b.center; bc.size = k.b.size;
-                    go.layer = 14;
-                }
-                return true;
-            }
-            catch (Exception e) { _notes += "; a prop failed: " + e.Message; return false; }
-        }
-
-        private static GameObject CopyVisual(GameObject src, Transform parent, Vector3 pos, float yaw, bool solid)
-        {
-            var go = new GameObject("prop " + src.name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = MX(pos, _mirror);
-            go.transform.localRotation = Quaternion.Euler(0f, _mirror ? -yaw : yaw, 0f);
-            Matrix4x4 inv = src.transform.worldToLocalMatrix;
-            foreach (MeshRenderer r in Looks(src))
-            {
-                Matrix4x4 m = inv * r.transform.localToWorldMatrix;
-                var part = new GameObject(r.name);
-                part.transform.SetParent(go.transform, false);
-                part.transform.localPosition = m.MultiplyPoint3x4(Vector3.zero);
-                part.transform.localRotation = m.rotation;
-                part.transform.localScale = m.lossyScale;
-                part.AddComponent<MeshFilter>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh;
-                var mr = part.AddComponent<MeshRenderer>();
-                mr.sharedMaterials = r.sharedMaterials;
-                mr.shadowCastingMode = ShadowCastingMode.On;
-            }
-            return go;
         }
 
         // ------------------------------------------------------------ mesh builder (one mesh per material)

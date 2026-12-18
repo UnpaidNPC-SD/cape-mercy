@@ -11,6 +11,6 @@
     <RootNamespace>LampOilIsland</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\FloeLayout.cs" Link="Shared\FloeLayout.cs" />
+    <Compile Include="..\..\World\FloeLayout.cs" Link="Shared\FloeLayout.cs" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,7 @@
 ---
 paths:
+  - "Buildings/**"
+  - "Props/**"
   - "**/TradeHouse*.cs"
   - "**/Building*.cs"
   - "**/*Plan.cs"

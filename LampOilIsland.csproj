@@ -21,6 +21,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Every .cs in the topic folders (Core, World, Environment, Economy, Buildings, Props, Effects, Landmarks) is compiled
+         automatically (SDK default **\*.cs); see docs/code-map.md. -->
     <!-- The tools folder holds separate programs (e.g. the map generator); they are not part of the mod. -->
     <Compile Remove="tools\**" />
     <None Remove="tools\**" />
