@@ -420,7 +420,7 @@ namespace LampOilIsland
             foreach (Kind k in cols)
             {
                 if (k == null) continue;
-                Quaternion q = lean * LayFlat(k.b);
+                Quaternion q = lean * Quaternion.Euler(0f, 180f, 0f) * LayFlat(k.b);   // user 2026-12-18: the belly faced the seller, turn it to the customers
                 float len = RotBounds(k, q).size.x;
                 for (int row = -1; row <= 1; row++)
                     Sell(k, q, new Vector3(x + len * 0.5f, IceTop - Sink, TrayZ + row * RowStep), false, "tray");
