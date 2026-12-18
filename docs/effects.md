@@ -13,7 +13,7 @@
   particles stripped), its lit "paper" material on the glass slot, a point Light with the game lantern's colour/intensity (the
   report line "lamps:" gives the values found); a camera-facing additive glow (Lighthouse.GlowTexture). TickLamps (Island.Tick):
   [Lamps] OnHour 18 / OffHour 6, FadeMinutes 20, AlwaysOn false (true for testing), Flicker 0.08, only the nearest MaxLights 8
-  real lights within LightDistance 70 m (the rest: flame + glow), Brightness, RangeScale, Glow 0.5, GlowSize 1.1, Model.
+  real lights within LightDistance 140 m (Dev.File; the cfg key is no longer read) (the rest: flame + glow), Brightness, RangeScale, Glow 0.5, GlowSize 1.1, Model.
   Validator side: BuildingKit.Lantern = one PartKind.Lamp box BuildingRules.LanternW/H/D (0.35 x 0.56 x 0.28), material
   "lantern" (not drawn: the game model goes there); LightSpec has Top/Side/Outdoor; LampDrop 0.16 (0.15 hit the GAP band
   under a bracket arm). All 4 houses `-- <house> lamps` NO FAULTS. Places: trading house 2 over the counter (truss 3.75/6.25,
