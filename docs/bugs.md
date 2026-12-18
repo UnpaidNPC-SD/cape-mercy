@@ -7,7 +7,11 @@ Open bugs only. Add confirmed defects here; keep feature ideas and planned impro
 - Incorrect footsteps sounds.
 - Chimney smoke is visible from too far away.
 - The lighthouse and beacons are visible from too far away.
-- Textures disappear on the inner ice floe after saving.
+- Inner ice sheet top turns black after saving (since the game update of 2026-12-18; Unity still 2019.1.10). The outer
+  floes and the inner ice walls (both Standard shader) stay fine; only the top, which uses the game's terrain shader
+  (Nature/Terrain/Standard) on a plain MeshRenderer, breaks. No error in the logs. Suspect: the save now resets state
+  that only real Terrain components restore. Next: dump the top material (shader, _Control/_Splat textures, keywords,
+  renderer state) before and after a save.
 - Purchased items disappear immediately after purchase.
 - The mission board does not work: goods cannot be delivered to other ports.
 - Wind is too weak on the ice field.
