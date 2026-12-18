@@ -675,6 +675,15 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ where is it? (F9)
 
+        // game clock for the F9 report: "HH:MM, day N of the year" (Sun.sun.localTime is in hours)
+        private static string GameClock()
+        {
+            if (Sun.sun == null) return "n/a";
+            float h = Sun.sun.localTime;
+            int hh = Mathf.FloorToInt(h) % 24, mm = Mathf.FloorToInt((h - Mathf.Floor(h)) * 60f);
+            return hh.ToString("00") + ":" + mm.ToString("00") + ", day " + CapeMercySeason.DayOfYear.ToString("F1");
+        }
+
         private static void SayWhere()
         {
             if (FloatingOriginManager.instance == null || Camera.main == null) return;
@@ -689,7 +698,8 @@ namespace LampOilIsland
                 + (_root == null ? " (not built yet)" : "");
             Vector3 loc = me - RealCenter();
             Plugin.Note(text + "  | you are at: " + myLat.ToString("F3") + " N, " + myLon.ToString("F3") + " E"
-                        + "  | island-local x " + loc.x.ToString("F1") + ", z " + loc.z.ToString("F1") + " m");
+                        + "  | island-local x " + loc.x.ToString("F1") + ", z " + loc.z.ToString("F1") + " m"
+                        + "  | game time " + GameClock());
             if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(text, 6f);
         }
     }
