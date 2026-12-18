@@ -64,6 +64,7 @@ namespace LampOilIsland
         // the parts -> meshes under _root (Begin() first), one collider mesh, the lights; returns the triangle count
         private static int BuildModel(Model m)
         {
+            CapeMercyInteriors.Register(m, _mirror);   // the rooms: the weather shuts snow and storm sound out only there (not on porches)
             var moving = new HashSet<Part>();   // swing door leaves: drawn and solid on their own (TradeHouse.Doors.cs)
             foreach (SwingSpec s in m.Swings) moving.Add(s.Leaf);
             foreach (Part p in m.Parts)
