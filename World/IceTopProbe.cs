@@ -26,7 +26,7 @@ namespace LampOilIsland
                 string fp = agg + "|" + detail;
                 if (key || fp != _last)
                 {
-                    Plugin.Note("IceTopProbe" + (key ? " (F11)" : " (changed)") + ": " + agg + " || nearest chunk: " + detail);
+                    Plugin.Note("IceTopProbe t=" + Time.realtimeSinceStartup.ToString("F0") + (key ? " (F11)" : " (changed)") + ": " + agg + " || nearest chunk: " + detail);
                     _last = fp;
                 }
             }

@@ -611,6 +611,13 @@ namespace LampOilIsland
                         SetSplat(topMat, 2, iceCol, iceNrm, itile, cx0, cz0, 0f, 0f, span);
                         SetSplat(topMat, 3, baySnowCol, baySnowNrm, stile * 0.5f, cx0, cz0, 0f, 0f, span);
                         if (snowNrm != null || iceNrm != null) topMat.EnableKeyword("_NORMALMAP");
+                        if (!_probeLogged)  // DIAGNOSTIC (with IceTopProbe): do the textures stick right after SetTexture?
+                        {
+                            _probeLogged = true;
+                            Plugin.Note("IceTopProbe build check: _Control " + (topMat.GetTexture("_Control") != null) + ", _Splat0 " + (topMat.GetTexture("_Splat0") != null)
+                                + ", _Splat2 " + (topMat.GetTexture("_Splat2") != null) + " (source textures: control " + (control != null) + ", snow " + (snowCol != null)
+                                + ", ice " + (iceCol != null) + "), t=" + Time.realtimeSinceStartup.ToString("F1"));
+                        }
                     }
                     else
                     {
@@ -644,6 +651,8 @@ namespace LampOilIsland
                 + (tsh != null ? tsh.name : "Standard (egyszeru)") + "; jegkep: " + (bf != null ? System.IO.Path.GetFileName(bf) : "kodbol")
                 + "; " + sw.ElapsedMilliseconds + " ms";
         }
+
+        private static bool _probeLogged;
 
         // setting one layer of the terrain shader: world-sized repetition from the chunk colour map's UV
         private static void SetSplat(Material m, int i, Texture2D tex, Texture2D nrm, float tile, float cx0, float cz0,
