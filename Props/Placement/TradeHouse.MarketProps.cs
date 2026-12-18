@@ -230,18 +230,20 @@ namespace LampOilIsland
                 Put("salt barrel", none, new Vector3(-3.5f, 0f, bz), true, "");
 
             // ---- the west corner (the seller's gap lies in front of it): a crate of salmon with a crate of eel on it
+            Bounds cornerTop = new Bounds();
             Kind salmonCrate = MkKind("crate salmon (e)");
             if (salmonCrate != null)
             {
                 Bounds sb = RotBounds(salmonCrate, turn);
                 Bounds c = Put("crate salmon (e)", turn, new Vector3(-MkInX + sb.size.x * 0.5f + 0.04f, 0f, -MkInZ + sb.size.z * 0.5f + 0.04f), true, "");
-                Put("crate eel (e)", Quaternion.Euler(0f, 94f, 0f), new Vector3(c.center.x, c.max.y, c.center.z), false, "crate");
+                cornerTop = Put("crate eel (e)", Quaternion.Euler(0f, 94f, 0f), new Vector3(c.center.x, c.max.y, c.center.z), false, "crate");
             }
             else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "crate salmon (e)";
 
-            // ---- a basket of fish on the floor in front of the table (the catch, as in the fish house)
+            // ---- a basket of fish on top of the corner crates (user 2026-12-19: up from the floor)
             Kind basket = MkKind("basket A");
-            Bounds bb = Put("basket A", Quaternion.Euler(0f, -6f, 0f), new Vector3(-5.9f, 0f, -3.4f), true, "");
+            bool up = cornerTop.size.y > 0f;
+            Bounds bb = Put("basket A", Quaternion.Euler(0f, -6f, 0f), up ? new Vector3(cornerTop.center.x, cornerTop.max.y, cornerTop.center.z) : new Vector3(-5.9f, 0f, -3.4f), !up, up ? "crate" : "");
             if (basket != null)
                 for (int j = 0; j < 2 && fish.Count > 0; j++)
                 {
@@ -632,14 +634,6 @@ namespace LampOilIsland
                 }
             }
             else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "crate of firewood";
-
-            // ---- a chopping block (built) with an axe lying on it, by the second row
-            const float BX = 7.2f, BZ = -2.55f, BH = 0.45f, BS = 0.42f;
-            Box(_mTimber, new Vector3(BX, BH * 0.5f, BZ), new Vector3(BS, BH, BS), true, 1f);
-            _mkDone.Add(new Placed { name = "chopping block", b = new Bounds(new Vector3(BX, BH * 0.5f, BZ), new Vector3(BS, BH, BS)), inside = true, on = "" });
-            Kind axe = MkKind("axe");
-            if (axe != null) Put("axe", Quaternion.Euler(0f, 35f, 0f) * LayFlat(axe.b), new Vector3(BX, BH, BZ), false, "block");
-            else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "axe";
         }
     }
 }
