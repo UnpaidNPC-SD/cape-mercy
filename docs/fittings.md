@@ -60,7 +60,7 @@
   OUTER end (x -8.8..-7.75, 1.95..2.9, 7.75..8.8) and 3.4 m of seller floor behind it; shelves 0.5 m deep, top 2.3 (the high
   windows start at 2.5). Stall 0 FISH: TWO ice trays (2.1 x 0.68) on the counter: west = 9 KingCrabModel crabs in two layers (decoration only), east =
   9 fish for sale (columns north fish, salmon, trout, 3 deep, tilted like roof tiles); gutting table (3.2 x 0.6) on the back wall with fish and
-  knives (decoration; the rail of hanging fish was removed, user 2026-12-15), 3 salt barrels, bucket, basket of fish on the corner crates, crate
+  knives (decoration; the rail of hanging fish was removed, user 2026-12-15), 3 salt barrels, bucket, basket of fish on the corner crates (verified in game), crate
   salmon + eel in the west corner. RULE (user, 2026-12-15): behind the counters = decoration only; on the counters (not the crabs)
   and in the aisle = REAL items for sale. No lights but oil lanterns (no coloured ones, not even as decoration); candles only by the crate.
   Stall 1 TOOLS & NAVIGATION, counter: 2 oakum, 2 buckets, axe, hammer, knife, spyglass tiny, compass A/E/M + sun compass,
