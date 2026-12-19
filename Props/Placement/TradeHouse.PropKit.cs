@@ -251,6 +251,17 @@ namespace LampOilIsland
             return q;
         }
 
+        // for landmarks: a static copy of a game item (PROPS_list KEY) under any parent, its bottom at bottom (parent frame)
+        internal static string PlaceGameItem(Transform parent, string key, Quaternion rot, Vector3 bottom)
+        {
+            Kind k = ItemKind(key);
+            if (k == null) return key + " missing";
+            Transform old = _root;
+            _root = parent;
+            try { return PropAt(k, rot, bottom, false, false) ? key : key + " failed"; }
+            finally { _root = old; }
+        }
+
         private sealed class Placed { public string name; public Bounds b; public bool inside; public string on; }
 
         // places the item so that its bottom is at pos.y and its middle at pos.x/z; records it for the check

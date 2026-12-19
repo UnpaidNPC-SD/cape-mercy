@@ -4,7 +4,7 @@ using UnityEngine;
 namespace LampOilIsland
 {
     // The tools of ToolModels.cs in the world. Snow shovels: woodsheds, boathouse, whale station, dock, igloo.
-    // Pickaxes and digging shovels stand only round the wreck (Landmarks\Wreck\WreckTools.cs). Looks only, no colliders.
+    // Pickaxes and digging shovels: round the wreck (Landmarks\Wreck\WreckTools.cs) and at the Thing pit (Landmarks\Thing.cs). Looks only, no colliders.
     internal static partial class TradeHouse
     {
         private const float ShovelLean = 13f;

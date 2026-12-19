@@ -1,4 +1,4 @@
-# The Thing (A dolog) - design, not built yet
+# The Thing (A dolog) - built (Landmarks/Thing.cs), not yet tested in game
 
 Easter egg on the ice sheet: a spider-like head frozen in a block of ice, next to the pit it was cut from.
 Own design, inspired by the "spider-head" idea of the film; not a copy of the film prop. NO animation, nothing moves.
@@ -24,11 +24,10 @@ Placement map: `rajzok\easter_egg_helyek.png` ("idegen" mark).
 - BoxCollider (solid, can be climbed), layer 14 like the ice. Snow systems do not know it (stays clean).
 
 ## Pit and props
-- Rectangular cut in the ice, about 1.6 x 1.2 m and ~0.6 m deep, sharp chopped edges, dark bottom: the block's
-  "mould". Code-made mesh (walls + floor) set into the ice top; the ice sheet itself is not cut, the pit rim is a thin
-  frame over it so it reads as a hole (check visually; fallback: dark inset plane).
-- Abandoned props from PROPS_list: `axe` (stuck at an angle in the ice next to the pit, or lying), `lantern m big`
-  (unlit, on its side), optionally `crate generic goods` a few metres away.
+- The ice sheet is not cut: the hole is a raised rim of chopped ice (inner 1.6 x 1.2 m, rim 0.25 m wide, 0.22 m high,
+  outer slope 0.25 m) round a dark blue floor just over the ice top. Jittered corners, flat-shaded.
+- Abandoned props: the project's own pickaxe (struck into the ice, west) and two digging shovels (ToolModels.cs; one
+  planted south, one lying north), plus the game's `lantern m big` (unlit, on its side, south-east; TradeHouse.PlaceGameItem).
 - Ground height: layer-14 raycast onto the ice (as the wreck and monolith). Inner sheet, no tide handling.
 
 ## Sound
@@ -37,13 +36,15 @@ Placement map: `rajzok\easter_egg_helyek.png` ("idegen" mark).
 - One 3D AudioSource at the block: loop, spatial blend 1, linear roll-off ~6 m (full) .. ~60 m (silent), plays only
   within ~70 m, same pattern as the monolith. Range/volume tuned in game.
 
-## Code plan
-- `Landmarks\Thing.cs` (+ `ThingModel.cs` for the meshes if it grows): `BindConfig`, `Build` (after the ice), `Tick` (sound
-  on/off); called from World\Island.cs like Monolith.
-- Dev.File `[Thing]`: Enabled (true), X 700, Z 700, Bearing, SoundRange, SoundVolume.
-- Report line: position, ice top, sound file found or not.
+## Code
+- `Landmarks\Thing.cs`: `BindConfig`, `Build` (after the ice), `Tick`; called from World\Island.cs after the monolith.
+  Site frame: origin = pit centre on the ice top; block at +2.3, 0, +0.2 (yaw 8). Creature: block-local, own mini mesh
+  builder (lumpy ellipsoids, tapered tubes; every triangle turned away from an "inside" point).
+- Ice: Standard "Transparent" (lighthouse glass recipe), no shadow, BoxCollider layer 14. Creature opaque, 3 materials.
+- Sound: `CapeMercySfx.EasterEggLoop` + `PlayNear` (shared helpers for easter egg loops).
+- Dev.File `[Thing]`: Enabled, X 700, Z 700, Bearing 0, SoundRange 60, SoundVolume 0.8, IceAlpha 0.45.
+- Report line "Cape Mercy the Thing: ..." (position, ice top, triangles, props); load line "easter egg sound ... loaded".
 
-## Build order (each step tested in game)
-1. Pit + ice block + props at 700/700 (placement, look of the pit).
-2. Spider-head inside the block, sticking-out leg (size, readability through the ice).
-3. Sound.
+## Open (first game test)
+- Placement (F9), does the pit read as a hole, is the creature visible through the ice (IceAlpha), leg tip outside,
+  tools/lantern on the ice, sound range.

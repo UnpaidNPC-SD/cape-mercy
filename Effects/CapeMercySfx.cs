@@ -529,5 +529,51 @@ namespace LampOilIsland
                 into.Add(new Loop { src = s, seed = UnityEngine.Random.Range(0f, 100f) });
             }
         }
+
+        // ------------------------------------------------------------ easter egg loops (landmarks call these)
+
+        // a 3D looping source at a landmark; the clip (sfx\EasterEggs\file) is loaded in the background
+        internal static AudioSource EasterEggLoop(Transform parent, Vector3 localPos, string file, float fullWithin, float silentBeyond)
+        {
+            var g = new GameObject(Path.GetFileNameWithoutExtension(file) + " loop");
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = localPos;
+            var s = g.AddComponent<AudioSource>();
+            s.loop = true; s.playOnAwake = false; s.volume = 0f;
+            s.spatialBlend = 1f; s.rolloffMode = AudioRolloffMode.Linear;
+            s.minDistance = fullWithin; s.maxDistance = silentBeyond; s.dopplerLevel = 0f;
+            if (Plugin.Instance != null) Plugin.Instance.StartCoroutine(LoadEasterEgg(s, file));
+            return s;
+        }
+
+        // plays the loop only while the camera is within range + 10 m (saves CPU)
+        internal static void PlayNear(AudioSource s, float range, float volume)
+        {
+            if (s == null || s.clip == null) return;
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            if (Vector3.Distance(cam.transform.position, s.transform.position) < range + 10f)
+            {
+                s.volume = volume;
+                if (!s.isPlaying) s.Play();
+            }
+            else if (s.isPlaying) { s.Stop(); s.volume = 0f; }
+        }
+
+        private static IEnumerator LoadEasterEgg(AudioSource s, string file)
+        {
+            string path = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(CapeMercySfx).Assembly.Location), "CapeMercy"), "sfx"), Path.Combine("EasterEggs", file));
+            if (!File.Exists(path)) { Plugin.Note("easter egg sound: file missing: " + path); yield break; }
+            using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri, AudioType.OGGVORBIS))
+            {
+                yield return req.SendWebRequest();
+                if (!string.IsNullOrEmpty(req.error)) { Plugin.Note("easter egg sound " + file + " not loaded: " + req.error); yield break; }
+                AudioClip clip = DownloadHandlerAudioClip.GetContent(req);
+                if (clip == null || clip.length < 0.1f) { Plugin.Note("easter egg sound " + file + " empty"); yield break; }
+                clip.name = file;
+                if (s != null) s.clip = clip;
+                Plugin.Note(string.Format("easter egg sound {0} loaded: {1:F1} s, looping, audible within {2:F0} m", file, clip.length, s != null ? s.maxDistance : 0f));
+            }
+        }
     }
 }
