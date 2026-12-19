@@ -31,11 +31,11 @@ namespace LampOilIsland
             new Curtain { Az =  20f, Span = 130f, Rf = 0.38f, Elev = 0f,  Height = 1.00f, Phase = 6.8f, GateLo = 0.80f, GateHi = 1.00f, Corona = 1f },
         };
 
-        private static readonly Color Green = new Color(0.25f, 1.00f, 0.52f);
-        private static readonly Color Teal = new Color(0.15f, 0.95f, 0.82f);
-        private static readonly Color Purple = new Color(0.85f, 0.25f, 0.80f);
-        private static readonly Color Red = new Color(0.85f, 0.15f, 0.20f);
-        private static readonly Color GlowColor = new Color(0.28f, 1.00f, 0.66f);
+        private static readonly Color Green = new Color(0.05f, 0.80f, 0.32f);
+        private static readonly Color Teal = new Color(0.00f, 0.68f, 0.66f);
+        private static readonly Color Purple = new Color(0.60f, 0.08f, 0.72f);
+        private static readonly Color Red = new Color(0.75f, 0.04f, 0.16f);
+        private static readonly Color GlowColor = new Color(0.15f, 1.00f, 0.65f);
 
         private static ConfigEntry<float> CfgBrightness, CfgWidth, CfgRadius, CfgGlowStrength;
         private static GameObject _root;
@@ -49,7 +49,7 @@ namespace LampOilIsland
 
         internal static void BindConfig(ConfigFile f)
         {
-            CfgBrightness = f.Bind("Aurora", "Brightness", 0.8f, "Brightness of the curtains (1 = first design; 0.8 after the first game test).");
+            CfgBrightness = f.Bind("Aurora", "Brightness", 0.6f, "Opacity of the curtains (1 = first design; lowered to 0.6 after game tests: too light).");
             CfgWidth = f.Bind("Aurora", "WidthFactor", 1.2f, "Horizontal width of the curtains (1 = first design; 1.2 after the first game test).");
             CfgRadius = f.Bind("Aurora", "SkyRadiusM", 1500f, "Distance of the main curtain (capped to 40% of the camera's far plane).");
             CfgGlowStrength = f.Bind("Aurora", "GlowIntensity", 0.18f, "Experimental glow: intensity of the green light at full aurora.");
