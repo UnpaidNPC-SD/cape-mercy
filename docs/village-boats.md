@@ -19,7 +19,7 @@
   open windy slope behind (SW of) the fish house, each along the slope's contour (yaw 42..51) so it stands level.
   Layout picture: `dotnet run --project tools\BuildingCheck -- villagemap` -> rajzok\falu_terkep.png (heights, contours,
   houses, racks; tools\BuildingCheck\racks.txt = "net|fish x,z,yaw" lines to try other layouts; `grid` prints heights/slopes).
-- NEW (to be tested) CRAB POT + KING CRAB (user: "an old-style crab pot, it will be decoration; then a crab model, e.g. a king
+- CRAB POT verified in game; KING CRAB not placed (not tested) (user: "an old-style crab pot, it will be decoration; then a crab model, e.g. a king
   crab"): pure C# triangle models like the whaleboat (WhaleBoatModel.Mesh is now internal and shared). CrabTrapModel.cs: wooden
   lath pot 0.90 x 0.56 x 0.44 m (sills, floor laths, 3 bent bows, 13 laths with ~3 cm gaps, a 3-lath door with battens + leather
   hinge + turn-button, net funnel heads at both ends with rope rings, 2 ballast stones, rope bridle; TrapOptions Rope = coiled pot
@@ -29,7 +29,7 @@
   `-- kingcrab` -> rajzok\kiralyrak.png (ModelPicture = the whaleboat's 6-view drawer, now shared). Game: TradeHouse.SmallModels.cs
   TriModel(parent, name, tris, pos, rot, mat, tile, shadows) = reusable; CrabDecor from BuildVillage. TEMPORARY places inside the
   net racks' arc [MOVED 2026-12-13, user: not wanted there]: now two heaps on the dock ice ([Village] CrabTraps3 / KingCrabs2 = empty, no crab; x -141 and -103, z ~140, between the lantern posts and the ice edge).
-  NEW (to be tested) brick-bond heaps (user: never 3 high; 2 rows only if each upper pot rests on two lower ones; drawing
+  Brick-bond heaps verified in game (upper pots sit right, ropes/buoys clear) (user: never 3 high; 2 rows only if each upper pot rests on two lower ones; drawing
   rajzok\rakcsapda_elrendezes.svg): CrabTraps3 = one entry per pot "x,z,yaw,level,gear"; level 1 = upper row, H - 3 mm up, in
   the valley between two lower pots side by side (pitch 0.58 m); gear = rope + buoy on its +z side, only free-standing pots
   (heap 1: 4 + 3 + 2 free, heap 2: 3 + 2 + 3 free). KingCrabs "x,z,heading", KingCrabScale 1. One box collider per pot;
