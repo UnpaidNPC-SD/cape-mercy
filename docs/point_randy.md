@@ -1,6 +1,6 @@
 # Point Randy (easter egg) – design
 
-Status: DESIGN APPROVED (2026-12-19), no code yet.
+Status: DESIGN APPROVED (2026-12-19). Read-only probe built (Landmarks/PointRandySurvey.cs), waiting for a game test.
 
 ## Idea
 Randy Marsh (South Park) frozen in the snow, sitting, a snow globe on his head. Reference: the "frozen in the snow"

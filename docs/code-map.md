@@ -45,6 +45,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 
 ## Economy (docs/economy.md, shop-items.md)
 - CapeMercyPort.cs: port, goods, prices, LedgerButton. LanternRefill.cs: lamp oil barrel -> lantern bottles. ShopSurvey.cs: read-only shop survey.
+- Landmarks/PointRandySurvey.cs: read-only NPC part probe for Point Randy (BepInEx\CapeMercy_npc_survey.txt, start + F9).
 
 ## Buildings (docs/buildings.md, village-boats.md)
 - Plans/ (pure C#, also compiled by tools\BuildingCheck): BuildingRules.cs (every threshold), BuildingCheck.cs (the checks),
