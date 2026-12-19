@@ -45,8 +45,8 @@ namespace LampOilIsland
             {
                 Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                     "snow globe: height {0:0} mm, base {1:0} mm, glass {2:0} mm; diorama space {3:0} mm wide x {4:0} mm high, stands at y {5:0.0} mm",
-                    SnowGlobeModel.Height * 1000, 0.152 * 1000, SnowGlobeModel.R * 2000, SnowGlobeModel.UsableR * 2000, SnowGlobeModel.UsableH * 1000, SnowGlobeModel.MountY * 1000));
-                return ModelPicture(dir, SnowGlobeModel.Build(), 2000, new V3(0, 0.08, 0), "hogomb.png", "snow globe", 420);
+                    SnowGlobeModel.Height * 1000, SnowGlobeModel.BaseR * 2000, SnowGlobeModel.R * 2000, SnowGlobeModel.UsableR * 2000, SnowGlobeModel.UsableH * 1000, SnowGlobeModel.MountY * 1000));
+                return ModelPicture(dir, SnowGlobeModel.Build(), 1040, new V3(0, 0.153, 0), "hogomb.png", "snow globe", 420);
             }
             if (Array.IndexOf(args, "bench") >= 0)
                 return ModelPicture(dir, BenchModel.Build(), 420, new V3(0, 0.47, 0), "pad.png", "bench", 520);

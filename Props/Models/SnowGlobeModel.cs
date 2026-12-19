@@ -13,13 +13,18 @@ namespace LampOilIsland
     // ==========================================================================================
     internal static class SnowGlobeModel
     {
-        public const double BaseH = 0.044;              // top of the wooden base
-        public const double CollarTop = 0.052;          // top of the brass collar (hides the glass rim)
-        public const double R = 0.065;                  // glass radius
-        public const double CenterY = BaseH + 0.050;    // glass centre
-        public const double MountY = 0.0605;            // snow floor top in the middle: the diorama stands here
-        public const double Margin = 0.004;             // free gap between the diorama and the glass
-        public const double UsableR = 0.035;            // diorama footprint radius
+        // The shape is laid out for a Ø130 glass (the d.. values and the profile numbers below); all of it is scaled by
+        // S, so GlassD is the one number that sets the size.
+        public const double GlassD = 0.250;             // glass diameter
+        private const double S = GlassD / 0.130;
+        private const double dBaseH = 0.044, dCollarTop = 0.052, dR = 0.065, dCenterY = dBaseH + 0.050, dMountY = 0.0605;
+
+        public const double BaseR = 0.076 * S;          // base radius (the widest part)
+        public const double R = dR * S;                 // glass radius
+        public const double CenterY = dCenterY * S;     // glass centre
+        public const double MountY = dMountY * S;       // snow floor top in the middle: the diorama stands here
+        public const double Margin = 0.004 * S;         // free gap between the diorama and the glass
+        public const double UsableR = 0.035 * S;        // diorama footprint radius
         public const int Sides = 32;
 
         public static double Height { get { return CenterY + R; } }
@@ -43,26 +48,26 @@ namespace LampOilIsland
             // brass collar: holds the glass, its inner lip covers the cut rim of the dome
             Lathe(m, "brass", new[]
             {
-                P(0.050, 0.044), P(0.051, 0.047), P(0.049, CollarTop), P(0.046, CollarTop), P(0.043, 0.049),
+                P(0.050, 0.044), P(0.051, 0.047), P(0.049, dCollarTop), P(0.046, dCollarTop), P(0.043, 0.049),
             });
 
             // snow floor: a low mound, highest in the middle (MountY)
-            Lathe(m, "snow", new[] { P(0.050, 0.052), P(0.046, 0.0545), P(0.035, 0.0575), P(0.018, 0.0600), P(0, MountY) });
+            Lathe(m, "snow", new[] { P(0.050, 0.052), P(0.046, 0.0545), P(0.035, 0.0575), P(0.018, 0.0600), P(0, dMountY) });
 
             // glass dome: the sphere above the base top, cut flat at BaseH
-            double cut = Math.Asin((BaseH - CenterY) / R);                  // angle of the cut plane (negative)
+            double cut = Math.Asin((dBaseH - dCenterY) / dR);              // angle of the cut plane (negative)
             const int rings = 16;
             var arc = new double[rings + 1][];
             for (int i = 0; i <= rings; i++)
             {
                 double a = cut + (Math.PI / 2 - cut) * i / rings;
-                arc[i] = P(R * Math.Cos(a), CenterY + R * Math.Sin(a));
+                arc[i] = P(dR * Math.Cos(a), dCenterY + dR * Math.Sin(a));
             }
             Lathe(m, "glass", arc);
 
             // brass name plate on the front of the cove, tilted back a little like the cove
             V3 up = new V3(0, 1, -0.10).Norm, fr = V3.Cross(V3.X, up).Norm;
-            m.Box("brass", new V3(0, 0.026, 0.0668), V3.X, up, fr, 0.020, 0.0065, 0.0012);
+            m.Box("brass", new V3(0, 0.026, 0.0668) * S, V3.X, up, fr, 0.020 * S, 0.0065 * S, 0.0012 * S);
             return m.T;
         }
 
@@ -74,7 +79,7 @@ namespace LampOilIsland
         {
             for (int k = 0; k + 1 < prof.Length; k++)
             {
-                double r0 = prof[k][0], y0 = prof[k][1], r1 = prof[k + 1][0], y1 = prof[k + 1][1];
+                double r0 = prof[k][0] * S, y0 = prof[k][1] * S, r1 = prof[k + 1][0] * S, y1 = prof[k + 1][1] * S;
                 double nr = y1 - y0, ny = -(r1 - r0);
                 for (int i = 0; i < Sides; i++)
                 {
