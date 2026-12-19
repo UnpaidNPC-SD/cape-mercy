@@ -49,7 +49,6 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Not started.
 
 ### Igloos (igluk)
-- Group of three on the ice at the F9 spot: place and spacing confirmed in game. Open: look, smoke, colliders (docs/igloo.md).
 
 ### Point Randy
 - Not started.
