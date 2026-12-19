@@ -75,7 +75,8 @@ namespace LampOilIsland
             CfgUseClimate = cfg.Bind("Season", "FollowClimateMod", true,
                 "If the Climate mod (com.raddude.climate) is installed, use its 'Days In A Year' setting.");
             CfgForceSnow = cfg.Bind("Season", "ForceSnow", -1f,
-                "For testing: -1 = by the date; 0..1 = fixed snow cover (0 = summer, 1 = winter).");
+                "For testing: -1 = by the date; 0..1 = fixed snow cover (0 = summer, 1 = winter). Back to -1 at every game start.");
+            CfgForceSnow.Value = -1f;   // a test switch must not stay on: a left-over 0 removed all the snow of the island
             CfgDayOffset = cfg.Bind("Season", "TestDayOffset", 0,
                 "For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date.");
             CfgKey = Dev.File.Bind("Season", "ReportKey", KeyCode.F7,

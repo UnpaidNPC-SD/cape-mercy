@@ -50,7 +50,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 
 ### Point Randy (docs/point_randy.md)
 - Design approved: frozen sitting Randy from the game's modular NPC parts, sunk in snow; snow globe on the head later.
-- First version built (two outfits A/B): user picks one; then tune pose/colours, icicles, snow globe.
+- Figure on the rock in game: judge pose/colours, then icicles, snow globe.
 
 ### Tricycle (tricikli)
 - Not started.
