@@ -1,7 +1,8 @@
 # Point Randy (easter egg) – design
 
 Status: in game (Landmarks/PointRandy.cs): one figure (rs_merchant_fa outfit, picked by the user), no hat, sitting on
-the rock at x -211.4, z -435.3, no snow mound; next: judge pose / colours, then icicles and snow globe.
+the rock at x -211.4, z -435.3, faces 193 deg, no snow mound. Clothes: material is Standard + texture NPC_Medi, so the
+colour patches are repainted in a texture copy (upper body and legs separately). Next: judge colours, icicles, snow globe.
 
 ## Idea
 Randy Marsh (South Park) frozen in the snow, sitting, a snow globe on his head. Reference: the "frozen in the snow"

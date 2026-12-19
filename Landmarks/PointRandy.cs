@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using BepInEx;
 using BepInEx.Configuration;
 using UnityEngine;
 
@@ -34,7 +36,7 @@ namespace LampOilIsland
             _enabled = cfg.Bind("PointRandy", "Enabled", true, "Build the frozen man of Point Randy.");
             _x = cfg.Bind("PointRandy", "X", -211.4f, "Island-local position.");
             _z = cfg.Bind("PointRandy", "Z", -435.3f, "Island-local position.");
-            _bearing = cfg.Bind("PointRandy", "Bearing", 0f, "Direction he looks (0 = north).");
+            _bearing = cfg.Bind("PointRandy", "Bearing", 193f, "Direction he looks (0 = north).");
         }
 
         // after the ice and the rocks are built (he sits on the highest thing near the spot)
@@ -116,7 +118,7 @@ namespace LampOilIsland
             foreach (Collider c in body.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
 
             var wanted = new HashSet<string>(Common.Concat(Outfit));
-            var mats = new Dictionary<Material, Material>();   // the NPC's own material -> our frosted copy
+            var mats = new Dictionary<string, Material>();   // one repainted copy for the upper body, one for the legs
             string used = "";
             int on = 0;
             foreach (Renderer r in body.GetComponentsInChildren<Renderer>(true))
@@ -126,13 +128,15 @@ namespace LampOilIsland
                 if (!use) continue;
                 for (Transform p = r.transform.parent; p != null && p != body.transform; p = p.parent) p.gameObject.SetActive(true);
                 r.enabled = true;
-                Material own = r.sharedMaterial, frosted = null;
-                if (own != null && !mats.TryGetValue(own, out frosted))
+                Material own = r.sharedMaterial;
+                if (own != null)
                 {
-                    mats[own] = frosted = Frozen(own);
-                    used += " '" + own.name + "' (" + own.shader.name + ", texture " + (own.HasProperty("_MainTex") && own.mainTexture != null ? own.mainTexture.name : "-") + ")";
+                    bool legs = r.name.StartsWith("Chr_Leg", StringComparison.Ordinal) || r.name.StartsWith("Chr_Hips", StringComparison.Ordinal);
+                    string key = (legs ? "legs " : "upper ") + own.GetInstanceID();
+                    Material painted;
+                    if (!mats.TryGetValue(key, out painted)) mats[key] = painted = Repainted(own, legs, ref used);
+                    r.sharedMaterial = painted;
                 }
-                if (frosted != null) r.sharedMaterial = frosted;
                 var smr = r as SkinnedMeshRenderer;
                 if (smr != null) smr.updateWhenOffscreen = true;
                 on++;
@@ -142,22 +146,53 @@ namespace LampOilIsland
             return on + "/" + wanted.Count + " parts, materials:" + used + (missing.Length > 0 ? ", missing bones:" + missing : "");
         }
 
-        private static Material Frozen(Material source)
+        // The NPC material is a plain textured one: the clothes are flat colour patches in its picture. We repaint those
+        // patches in a copy of the picture (patch colours = the colour values of the game's modular character material).
+        private static Material Repainted(Material own, bool legs, ref string used)
         {
-            var m = new Material(source) { name = "cape mercy point randy" };
-            Paint(m, "_Color_Hair", new Color(0.03f, 0.025f, 0.025f), 0.08f);
-            Paint(m, "_Color_Skin", new Color(0.82f, 0.66f, 0.60f), 0.35f);
-            Paint(m, "_Color_Stubble", new Color(0.66f, 0.52f, 0.48f), 0.35f);
-            Paint(m, "_Color_Primary", new Color(0.10f, 0.22f, 0.55f), 0.18f);    // jacket
-            Paint(m, "_Color_Secondary", new Color(0.08f, 0.16f, 0.40f), 0.18f);
-            Paint(m, "_Color_Leather_Primary", new Color(0.18f, 0.27f, 0.42f), 0.18f);
-            Paint(m, "_Color_Leather_Secondary", new Color(0.14f, 0.18f, 0.28f), 0.18f);
-            return m;
-        }
+            var m = new Material(own) { name = "cape mercy point randy" + (legs ? " legs" : "") };
+            if (m.HasProperty("_Color")) m.color = new Color(0.90f, 0.95f, 1f);   // a touch of frost
+            var src = own.HasProperty("_MainTex") ? own.mainTexture : null;
+            if (src == null) return m;
 
-        private static void Paint(Material m, string prop, Color c, float frost)
-        {
-            if (m.HasProperty(prop)) m.SetColor(prop, Color.Lerp(c, new Color(0.80f, 0.90f, 1f), frost));
+            // the game's textures are not readable: copy through a render texture
+            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var before = RenderTexture.active;
+            Graphics.Blit(src, rt);
+            RenderTexture.active = rt;
+            var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true) { name = "cape mercy randy clothes", filterMode = src.filterMode, wrapMode = src.wrapMode };
+            tex.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(rt);
+            Color32[] px = tex.GetPixels32();
+            if (!legs) File.WriteAllBytes(Path.Combine(Paths.BepInExRootPath, "CapeMercy_randy_atlas.png"), tex.EncodeToPNG());
+
+            var from = new[] { new Color(0.844f, 0.971f, 1.000f), new Color(0.397f, 0.453f, 0.327f), new Color(0.311f, 0.179f, 0.051f) };
+            var to = new Color32[]
+            {
+                legs ? new Color(0.13f, 0.19f, 0.32f) : new Color(0.14f, 0.30f, 0.62f),   // shirt -> blue jacket / jeans
+                new Color(0.09f, 0.18f, 0.40f),                                          // green trim -> dark blue
+                new Color(0.05f, 0.04f, 0.04f)                                           // brown hair -> black
+            };
+            var hits = new int[from.Length];
+            for (int i = 0; i < px.Length; i++)
+            {
+                Color c = px[i];
+                for (int k = 0; k < from.Length; k++)
+                {
+                    float dr = c.r - from[k].r, dg = c.g - from[k].g, db = c.b - from[k].b;
+                    if (dr * dr + dg * dg + db * db > 0.006f) continue;
+                    px[i] = to[k];
+                    hits[k]++;
+                    break;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true);
+            m.mainTexture = tex;
+            used += " '" + own.name + "'" + (legs ? " legs" : " upper") + " " + src.width + "x" + src.height
+                + " repainted shirt/trim/hair " + hits[0] + "/" + hits[1] + "/" + hits[2] + " px";
+            return m;
         }
 
         // Sitting on a rock, shins hanging, slumped forward. Directions are in the seat's own space (z = forward), so the pose does
