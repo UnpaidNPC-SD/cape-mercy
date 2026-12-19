@@ -16,7 +16,7 @@ namespace LampOilIsland
     internal static class CapeMercyAuroraFx
     {
         private const int Cols = 97;
-        private static readonly float[] RowV = { 0f, 0.2f, 0.55f, 1f };
+        private static readonly float[] RowV = { 0f, 0.09f, 0.55f, 0.72f, 0.84f, 1f };   // short steps: purple fringe and red tops stay narrow, no wide muddy blend
 
         // per curtain: azimuth centre, span (deg), radius factor, base elevation add (deg), height factor, phase, activity gate
         private struct Curtain { internal float Az, Span, Rf, Elev, Height, Phase, GateLo, GateHi, Corona; }
@@ -52,7 +52,7 @@ namespace LampOilIsland
             CfgBrightness = f.Bind("Aurora", "Brightness", 0.6f, "Opacity of the curtains (1 = first design; lowered to 0.6 after game tests: too light).");
             CfgWidth = f.Bind("Aurora", "WidthFactor", 1.2f, "Horizontal width of the curtains (1 = first design; 1.2 after the first game test).");
             CfgRadius = f.Bind("Aurora", "SkyRadiusM", 1500f, "Distance of the main curtain (capped to 40% of the camera's far plane).");
-            CfgGlowStrength = f.Bind("Aurora", "GlowIntensity", 0.18f, "Experimental glow: intensity of the green light at full aurora.");
+            CfgGlowStrength = f.Bind("Aurora", "GlowIntensity", 0.55f, "Experimental glow: intensity of the green light at full aurora.");
         }
 
         /// <summary>Draws the aurora: intensity 0..1, activity 0..1, glow on/off. Intensity 0 hides everything.</summary>
@@ -130,10 +130,11 @@ namespace LampOilIsland
                     // green and teal dominate (slowly drifting patches); purple and red stay only as accents
                     Color body = Color.Lerp(Green, Teal, 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * (1.1f * s + 0.04f * t) + ph));
                     Color c;
-                    if (j == 0) c = Color.Lerp(body, Purple, fringe * 0.5f);
+                    if (j == 0) c = Color.Lerp(body, Purple, fringe * 0.7f);
                     else if (j == 1) c = body;
-                    else if (j == 2) c = Color.Lerp(body * 0.8f, Red, redTop * 0.15f);
-                    else c = Color.Lerp(body * 0.5f, Red, redTop * 0.55f);
+                    else if (j == 2) c = body * 0.85f;
+                    else if (j == 3) c = body * 0.65f;
+                    else c = Color.Lerp(body * 0.5f, Red, redTop * 0.85f);
                     c.a = a;
                     _c[n] = c;
                 }
@@ -194,18 +195,36 @@ namespace LampOilIsland
                 mr.lightProbeUsage = LightProbeUsage.Off;
                 mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
             }
-            // experimental glow: light coming from the northern sky, slanting down
+            // experimental glow: light from the northern sky, steep so the snow facing any way catches it
             var lg = new GameObject("aurora glow");
             lg.transform.SetParent(_root.transform, false);
-            lg.transform.rotation = Quaternion.Euler(35f, 180f, 0f);
+            lg.transform.rotation = Quaternion.Euler(65f, 180f, 0f);
             _glow = lg.AddComponent<Light>();
             _glow.type = LightType.Directional;
             _glow.color = GlowColor;
             _glow.shadows = LightShadows.None;
             _glow.intensity = 0f;
             _glow.enabled = false;
+            Diagnose(cm);
             Plugin.Note("Aurora: curtains built (" + Plan.Length + " ribbons, shader " + add.name + ").");
             return true;
+        }
+
+        // Why can the curtains look washed out? One log block: colour space, camera effects, the other aurora in the sky (Better Storm).
+        private static void Diagnose(Camera cm)
+        {
+            string fx = "";
+            if (cm != null)
+                foreach (MonoBehaviour b in cm.GetComponents<MonoBehaviour>())
+                    if (b != null && b.enabled) fx += " " + b.GetType().Name;
+            Plugin.Note("Aurora diag: colour space " + QualitySettings.activeColorSpace + ", HDR " + (cm != null && cm.allowHDR) + ", camera scripts:" + fx);
+            foreach (Renderer r in UnityEngine.Object.FindObjectsOfType<Renderer>())
+            {
+                if (r == null || r.sharedMaterial == null || r.name.IndexOf("aurora", StringComparison.OrdinalIgnoreCase) < 0 || r.name.StartsWith("curtain")) continue;
+                Material m = r.sharedMaterial;
+                string col = m.HasProperty("_TintColor") ? m.GetColor("_TintColor").ToString() : m.HasProperty("_Color") ? m.color.ToString() : "?";
+                Plugin.Note("Aurora diag: other renderer '" + r.name + "' enabled " + r.enabled + ", colour " + col);
+            }
         }
 
         // Streaked curtain texture: u = along the ribbon (rays, repeats), v = height (sharp lower edge, soft top). White, shape in alpha: colour is per vertex.
