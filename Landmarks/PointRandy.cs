@@ -75,34 +75,30 @@ namespace LampOilIsland
             if (!_pending || _site == null || Time.time < _nextTry) return;
             _nextTry = Time.time + 5f;
             GameObject template = Template();
-            Material skin = CharacterMaterial();
-            if (template == null || skin == null)
+            if (template == null)
             {
-                if (++_tries == 60) { _pending = false; Plugin.Note("WARNING: Point Randy: no NPC template or character material found."); }
+                if (++_tries == 60) { _pending = false; Plugin.Note("WARNING: Point Randy: no NPC template found."); }
                 return;
             }
             _pending = false;
-            string a = Figure(template, skin);
+            string a = Figure(template);
             Plugin.Note("Cape Mercy Point Randy: built from '" + template.transform.root.name + "': " + a + ".");
         }
 
+        // best: the merchant who really wears this outfit (his materials are then the right ones), else any loaded NPC
         private static GameObject Template()
         {
             return Resources.FindObjectsOfTypeAll<Animator>()
                 .Select(an => an.gameObject)
                 .Where(g => g.name.StartsWith("Modular NPC", StringComparison.Ordinal))
-                .FirstOrDefault(g => g.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r => r.name == "Chr_Torso_Male_27"));
-        }
-
-        private static Material CharacterMaterial()
-        {
-            var all = Resources.FindObjectsOfTypeAll<Material>()
-                .Where(m => m.shader != null && m.shader.name == "SyntyStudios/CustomCharacter").ToList();
-            return all.FirstOrDefault(m => m.name.StartsWith("NPC Medi", StringComparison.Ordinal)) ?? all.FirstOrDefault();
+                .Where(g => g.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r => r.name == "Chr_Torso_Male_27"))
+                .OrderByDescending(g => (g.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .Any(r => r.name == "Chr_Torso_Male_27" && r.gameObject.activeSelf) ? 2 : 0) + (g.activeInHierarchy ? 1 : 0))
+                .FirstOrDefault();
         }
 
         // ------------------------------------------------------------ the sitting figure
-        private static string Figure(GameObject template, Material source)
+        private static string Figure(GameObject template)
         {
             var seat = new GameObject("randy");
             seat.transform.SetParent(_site, false);
@@ -120,7 +116,8 @@ namespace LampOilIsland
             foreach (Collider c in body.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(c);
 
             var wanted = new HashSet<string>(Common.Concat(Outfit));
-            Material mat = Frozen(source);
+            var mats = new Dictionary<Material, Material>();   // the NPC's own material -> our frosted copy
+            string used = "";
             int on = 0;
             foreach (Renderer r in body.GetComponentsInChildren<Renderer>(true))
             {
@@ -129,14 +126,20 @@ namespace LampOilIsland
                 if (!use) continue;
                 for (Transform p = r.transform.parent; p != null && p != body.transform; p = p.parent) p.gameObject.SetActive(true);
                 r.enabled = true;
-                r.sharedMaterial = mat;
+                Material own = r.sharedMaterial, frosted = null;
+                if (own != null && !mats.TryGetValue(own, out frosted))
+                {
+                    mats[own] = frosted = Frozen(own);
+                    used += " '" + own.name + "' (" + own.shader.name + ", texture " + (own.HasProperty("_MainTex") && own.mainTexture != null ? own.mainTexture.name : "-") + ")";
+                }
+                if (frosted != null) r.sharedMaterial = frosted;
                 var smr = r as SkinnedMeshRenderer;
                 if (smr != null) smr.updateWhenOffscreen = true;
                 on++;
             }
             holder.SetActive(true);
             string missing = Pose(seat.transform, body.transform);
-            return on + "/" + wanted.Count + " parts" + (missing.Length > 0 ? ", missing bones:" + missing : "");
+            return on + "/" + wanted.Count + " parts, materials:" + used + (missing.Length > 0 ? ", missing bones:" + missing : "");
         }
 
         private static Material Frozen(Material source)
