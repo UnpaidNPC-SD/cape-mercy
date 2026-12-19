@@ -14,6 +14,8 @@ namespace LampOilIsland
     {
         private static readonly int[] Slots = { 341, 340, 339, 338, 337 };
         private static int _slot = -1;
+        // the sheet is on the item's local -Z side (+Y = top of the picture): turn that side up, the wide side along the table
+        private static readonly Quaternion FlatOnTable = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(90f, 0f, 0f);
         private const string SaveKey = "CapeMercy.Chart";
         private static GameObject _holder, _item;
         private static bool _placed;
@@ -95,7 +97,7 @@ namespace LampOilIsland
             if (GameState.modData.TryGetValue(SaveKey, out v) && v == "1") { Plugin.Note("chart: already found in this save, not placed again."); return; }
 
             Transform s = WreckTable.Spot;
-            GameObject go = UnityEngine.Object.Instantiate(_item, s.position + s.up * 0.03f, s.rotation * _item.transform.localRotation);
+            GameObject go = UnityEngine.Object.Instantiate(_item, s.position + s.up * 0.03f, s.rotation * FlatOnTable);
             go.name = _item.name;
             go.SetActive(true);
             ShipItem item = go.GetComponent<ShipItem>();

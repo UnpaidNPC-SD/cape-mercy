@@ -67,5 +67,6 @@ Two kinds of buying in the game:
   floes), made by tools\ChartGen\make_chart.py (game font IMMORTAL, style of "map local E" / "map alankh").
 - Item slot: first free of 341..337 (saves keep it, never reorder; 216 is taken by another mod): a copy of a local map item (ShipItemFoldable, material "map item local E"
   preferred) with our picture as _MainTex and _EmissionMap (texture/material DontUnloadUnusedAsset).
+- Pitfall: the map sheet faces the item's local -Z (not its prefab rotation, that is the scene's); WreckChart.FlatOnTable.
 - Placed once per save: GameState.modData "CapeMercy.Chart" = "1" after placing (5 s after the save is loaded).
 - To check in the game: lies flat on the table, unfolds, picture sharp and right way up, save + load (not black, no duplicate).
