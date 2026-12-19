@@ -208,6 +208,7 @@ namespace LampOilIsland
                 subs.Add(idx);
             }
             var mesh = new Mesh { name = "snow globe " + id };
+            if (v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;   // big dioramas (tree, crab)
             mesh.SetVertices(v); mesh.SetNormals(n);
             mesh.subMeshCount = subs.Count;
             for (int s = 0; s < subs.Count; s++) mesh.SetTriangles(subs[s], s);

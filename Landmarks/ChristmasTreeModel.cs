@@ -23,7 +23,8 @@ namespace LampOilIsland
         public int Lanterns = 18, Buoys = 16;                            // hung decorations (the other ribs stay bare)
         public double Drop1 = 0.21, Drop2 = 0.34, DropTip = 0.32;     // Bezier drops per m of rib: steeply down from the log, the end levels out
         public double RopeLen = 0.08;                                    // rope from the rib's underside to the hung thing's top
-        public bool Preview;                                             // lantern stand-in boxes (BuildingCheck picture)
+        public bool Preview;                                             // lantern stand-in boxes (BuildingCheck picture, snow globe)
+        public int RibRing = 8, RibSeg = 18;                             // rib mesh detail: sides round, steps along (snow globe: fewer)
     }
 
     internal sealed class ChristmasTreeInfo
@@ -45,7 +46,6 @@ namespace LampOilIsland
     internal static class ChristmasTreeModel
     {
         public const double LanternW = 0.23, LanternH = 0.46, BuoyR = 0.085, BuoyH = 0.61;
-        const int Ring = 8, Seg = 18;
         public static readonly string[] LanternKeys = { "lantern e red", "lantern e green", "lantern e yellow" };
 
         sealed class Hung { public V3 top; public double r, h; public string what; }
@@ -54,6 +54,7 @@ namespace LampOilIsland
         public static List<BoatTri> Build(ChristmasTreeOptions o, out ChristmasTreeInfo info)
         {
             if (o == null) o = new ChristmasTreeOptions();
+            int Ring = o.RibRing, Seg = o.RibSeg;
             info = new ChristmasTreeInfo();
             var m = new WhaleBoatModel.Mesh();
             Func<double, double> trunkR = y => o.TrunkR0 + (o.TrunkR1 - o.TrunkR0) * Math.Max(0, Math.Min(1, y / o.TrunkH));

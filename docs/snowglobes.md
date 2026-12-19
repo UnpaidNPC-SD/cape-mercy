@@ -8,16 +8,17 @@ Current state only; history = git.
 - Kinds and dioramas: Props/Models/SnowGlobeDioramas.cs (pure C#). `All` = kind, title, FIXED item slot (saves keep it):
   449 empty, 448 monolith, 447 lighthouse, 446 king crab on a crab pot, 444 igloo, 443 wreck (very simple 3-masted brig: hull from
   the ice up, deck, 3 bare masts with yards, bowsprit, ice ridge; 1:280, the hull length sets the scale), 442 the Thing
-  (ice block only, dark blot on its front, one leg out of the side, ice chips). 445 = free (whale bones dropped by the
-  user before release; a test save holding a 445 globe loses it). Each diorama is built at real size
+  (ice block only, dark blot on its front, one leg out of the side, ice chips). 445 = bone Christmas tree (the market
+  square tree, ChristmasTreeModel with coarser ribs RibRing 5 / RibSeg 8, lanterns as coloured boxes, no lights; 1:71,
+  ~18k triangles; was the whale bones, dropped before release). Each diorama is built at real size
   (y 0 = its ground, front +z) and `Fit` shrinks it into the free space and stands it on the snow floor (scale in the
   log / picture output, 1:8 .. 1:280). Drawings: `-CheckArgs globe` (all) or `globe,<id>` -> rajzok/hogomb_<id>.png.
   Colours: `Look` (also used by the picture). No lights in the dioramas (user's choice).
 - Game item: Props/Collectables/SnowGlobe.cs. One item per kind, copies of item 138 "model ship junk (small)" (plain
   ShipItem), looks replaced by one mesh with a submesh per material on the item's root renderer (GoPointerButton needs a
   Renderer there), children removed, the template's BoxCollider kept and resized. Mass 1.2, value 900 (all kinds);
-  inventoryScale shrunk by 130/GlassD. A taken slot -> that kind is not made (log ERROR). Heaviest: king crab ~12k
-  triangles (fine below 65k vertices per mesh).
+  inventoryScale shrunk by 130/GlassD. A taken slot -> that kind is not made (log ERROR). Heaviest: Christmas tree
+  ~18k, king crab ~12k triangles; 3 vertices per triangle, so over 65000 vertices the mesh switches to 32-bit indices.
 - Glass: Lighthouse.GlassMaterial (Standard fade, see effects.md), alpha 0.13; the inside of the far wall drawn first.
 - Test: [Test] SpawnSnowGlobeKey = J (internal cfg) spawns the NEXT kind in front of the player each press (sold, saved).
 - Item physics (game): ShipItem.Awake makes its root collider a trigger; ItemRigidbody (a separate object) copies that
@@ -33,4 +34,5 @@ Current state only; history = git.
   glass), local space, damped, sinking 1.6 cm/s with swirl, they settle on a collision plane at the snow floor, fade at
   6-9 s. Made on the first shake, reused. No on-screen "shake" hint (the game has no hint text for held items).
   Watch: DeftHands also uses right click on some held items.
-- Next: a new kind for slot 445 (user's idea), how to obtain (find / buy: user decides).
+- NEW (not deployed): the bone Christmas tree globe (drawing shown).
+- Next: how to obtain (find / buy: user decides).

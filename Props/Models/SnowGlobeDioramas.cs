@@ -23,13 +23,14 @@ namespace LampOilIsland
         const int Sides = 24;
         const double Sink = 0.002;   // the diorama's ground goes this far into the snow floor (the floor is not quite flat)
 
-        // 445 was the whale bones (dropped before release): free for a new kind
+        // 445 was the whale bones (dropped before release), now the bone Christmas tree
         public static readonly GlobeKind[] All =
         {
             new GlobeKind("empty", "snow globe", 449, null),
             new GlobeKind("monolith", "snow globe: The Monolith", 448, Monolith),
             new GlobeKind("lighthouse", "snow globe: Cape Mercy Light", 447, Lighthouse),
             new GlobeKind("kingcrab", "snow globe: King Crab", 446, KingCrab),
+            new GlobeKind("xmastree", "snow globe: Bone Christmas Tree", 445, XmasTree),
             new GlobeKind("igloo", "snow globe: Igloo", 444, Igloo),
             new GlobeKind("wreck", "snow globe: The Wreck", 443, Wreck),
             new GlobeKind("thing", "snow globe: The Thing", 442, ThingBlock),
@@ -78,6 +79,12 @@ namespace LampOilIsland
                 case "stone": hex = "#77787a"; gloss = 0.1f; return true;
                 case "buoy": hex = "#a8322a"; gloss = 0.3f; return true;
                 case "joint": hex = "#b7c3cc"; gloss = 0.1f; return true;
+                case "log": hex = "#6e4a2c"; gloss = 0.12f; return true;
+                case "logend": hex = "#c9a36e"; gloss = 0.1f; return true;
+                case "buoy2": hex = "#e8e2d4"; gloss = 0.3f; return true;
+                case "lanred": hex = "#d63a30"; gloss = 0.3f; return true;
+                case "langreen": hex = "#3fa046"; gloss = 0.3f; return true;
+                case "lanyellow": hex = "#f2c230"; gloss = 0.3f; return true;
                 case "hull": hex = "#2e2620"; gloss = 0.12f; return true;
                 case "deck": hex = "#6b5a45"; gloss = 0.1f; return true;
                 case "spar": hex = "#3b3027"; gloss = 0.12f; return true;
@@ -212,6 +219,18 @@ namespace LampOilIsland
             t = Turn(t, 15, V3.Zero);
             t.AddRange(Turn(KingCrabModel.Build(1.0), -90, new V3(0, CrabTrapModel.H - 0.10, 0.02)));
             return t;
+        }
+
+        // the whale-rib Christmas tree of the market square (ChristmasTreeModel, same tree), coarser ribs (the globe mesh
+        // must stay under 65k vertices), the paper lanterns as plain coloured boxes (no lights)
+        private static List<BoatTri> XmasTree()
+        {
+            ChristmasTreeInfo info;
+            var t = ChristmasTreeModel.Build(new ChristmasTreeOptions { Preview = true, RibRing = 5, RibSeg = 8 }, out info);
+            var r = new List<BoatTri>(t.Count);
+            foreach (BoatTri b in t)   // the log's foot under the ground is not needed
+                if (b.A.y > -0.05 || b.B.y > -0.05 || b.C.y > -0.05) r.Add(b);
+            return r;
         }
 
         // the frozen brig, very simple (hull ~30 m from docs/wreck.md; masts placed as the wreck looks in game: evenly spaced, the middle one tallest): the hull from the
