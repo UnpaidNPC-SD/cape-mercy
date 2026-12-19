@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -81,6 +82,12 @@ namespace LampOilIsland
             d[_slot] = go;
             Plugin.Note("snow globe: item " + _slot + " made from '" + src.name + "' (" + kids + " template part(s) removed, "
                 + mats.Length + " materials, glass " + _glassHow + ").");
+        }
+
+        internal static bool IsGlobe(ShipItem item)
+        {
+            SaveablePrefab sp = item != null ? item.GetComponent<SaveablePrefab>() : null;
+            return sp != null && _slot >= 0 && sp.prefabIndex == _slot;
         }
 
         // [Test] key: one empty globe in front of the player, the same way the barrel is spawned
@@ -213,4 +220,14 @@ namespace LampOilIsland
         }
     }
 
+    // The hammer nails down only big items and wall attachments; a snow globe is neither, so it is added here (making it
+    // "big" would change how it is carried). The game saves the nailed state itself.
+    [HarmonyPatch(typeof(ShipItemHammer), "CanNail")]
+    internal static class SnowGlobeNailPatch
+    {
+        private static void Postfix(ShipItem __0, ref bool __result)
+        {
+            if (!__result && SnowGlobe.IsGlobe(__0) && __0.sold) __result = true;
+        }
+    }
 }

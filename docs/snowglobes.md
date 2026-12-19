@@ -14,5 +14,6 @@ Current state only; history = git.
   Box/Mesh/Capsule collider and holds the Rigidbody; the item follows it. Pitfall: keep the pivot in the MIDDLE of the item
   (the mesh is shifted down by Height/2) and keep the template's own BoxCollider, only resized (barrel style). With both,
   the user confirmed good physics (at the first, 16 cm size); before, it spun / flew off when put down.
-- NEW (to be tested): the 25 cm size (held, put down, inventory), save/load keeps it.
+- Hammer: SnowGlobeNailPatch (ShipItemHammer.CanNail) lets it be nailed down (vanilla: only big / wall items).
+- NEW (to be tested): nailing with the hammer, the 25 cm size (held, put down, inventory), save/load keeps it.
 - Next: dioramas (monolith first), shake snow (effects code), how to obtain (find / buy: user decides).
