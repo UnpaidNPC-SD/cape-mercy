@@ -34,6 +34,7 @@
 - Clear sky: `ApplyClearSky` in a Weather.ApplyParticles prefix (also called from the F5 prefix); idempotent, inside the region only.
 - Picture: 5 arc ribbons north + 2 corona ribbons overhead (activity > 0.75), meshes rebuilt per frame, follow the camera; radius
   min(SkyRadiusM 1500, far plane x 0.35). Sprites/Default (NO fog: fogged shaders hid it), queue 2850: after the star sky (2800), before clouds. Green body, purple fringe and red tops by activity.
+- Colours: green/teal body (drifting patches) dominates; purple fringe (max 50%) and red tops (max 55%) are accents only (user wish).
 - Glow (no longer experimental, tested OK): `[Aurora] Glow` (Dev.User, default ON): one green directional light from the north, GlowIntensity 0.18.
 - After game test 1: Brightness 0.8, WidthFactor 1.2 (horizontal), softer stripes (low-frequency, low-contrast ray texture).
 - Monolith trigger (verified in game): entering the 25 m circle (`[Aurora] TriggerRadiusM`) round the real monolith spot (`Monolith.TryGetSpot`, i.e. `[Monolith] X/Z`, off when the monolith is disabled) calls Trigger("monolith") (CapeMercyAurora.ZoneTick).

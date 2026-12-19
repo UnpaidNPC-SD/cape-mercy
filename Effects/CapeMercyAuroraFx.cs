@@ -31,10 +31,11 @@ namespace LampOilIsland
             new Curtain { Az =  20f, Span = 130f, Rf = 0.38f, Elev = 0f,  Height = 1.00f, Phase = 6.8f, GateLo = 0.80f, GateHi = 1.00f, Corona = 1f },
         };
 
-        private static readonly Color Green = new Color(0.30f, 1.00f, 0.50f);
+        private static readonly Color Green = new Color(0.25f, 1.00f, 0.52f);
+        private static readonly Color Teal = new Color(0.15f, 0.95f, 0.82f);
         private static readonly Color Purple = new Color(0.85f, 0.25f, 0.80f);
         private static readonly Color Red = new Color(0.85f, 0.15f, 0.20f);
-        private static readonly Color GlowColor = new Color(0.35f, 1.00f, 0.55f);
+        private static readonly Color GlowColor = new Color(0.28f, 1.00f, 0.66f);
 
         private static ConfigEntry<float> CfgBrightness, CfgWidth, CfgRadius, CfgGlowStrength;
         private static GameObject _root;
@@ -126,11 +127,13 @@ namespace LampOilIsland
                     int n = i * RowV.Length + j;
                     _v[n] = new Vector3(hx, r * Mathf.Tan(e), hz);
                     _uv[n] = new Vector2(s * uRep + uDrift, v);
+                    // green and teal dominate (slowly drifting patches); purple and red stay only as accents
+                    Color body = Color.Lerp(Green, Teal, 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * (1.1f * s + 0.04f * t) + ph));
                     Color c;
-                    if (j == 0) c = Color.Lerp(Green, Purple, fringe);
-                    else if (j == 1) c = Green;
-                    else if (j == 2) c = Color.Lerp(Green * 0.8f, Red, redTop * 0.45f);
-                    else c = Color.Lerp(Green * 0.5f, Red, redTop);
+                    if (j == 0) c = Color.Lerp(body, Purple, fringe * 0.5f);
+                    else if (j == 1) c = body;
+                    else if (j == 2) c = Color.Lerp(body * 0.8f, Red, redTop * 0.15f);
+                    else c = Color.Lerp(body * 0.5f, Red, redTop * 0.55f);
                     c.a = a;
                     _c[n] = c;
                 }
