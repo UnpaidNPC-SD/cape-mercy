@@ -108,7 +108,7 @@ namespace LampOilIsland
             if (GameState.modData.TryGetValue(SaveKey, out v) && v == "1") { Plugin.Note("chart: already found in this save, not placed again."); return; }
 
             Transform s = WreckTable.Spot;
-            GameObject go = UnityEngine.Object.Instantiate(_item, s.position + s.up * 0.03f, s.rotation * FlatOnTable);
+            GameObject go = UnityEngine.Object.Instantiate(_item, s.position + s.up * 0.03f - s.forward * 0.13f, s.rotation * FlatOnTable);
             go.name = _item.name;
             go.SetActive(true);
             ShipItem item = go.GetComponent<ShipItem>();

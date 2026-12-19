@@ -65,7 +65,7 @@ namespace LampOilIsland
             Transform table = WreckTable.Spot;
             Spot w;
             if (table != null && (!_spots.TryGetValue("wreck", out w) || w.Parent != table))
-                Set("wreck", table, new Vector3(0f, 0f, 0.5f), 0f);   // on the table, beside the chart
+                Set("wreck", table, new Vector3(0f, 0f, 0.47f), 0f);   // on the table, beside the chart
 
             Transform seat = PointRandy.Seat;
             if (seat == null || _randyTop != null || (seat.position - player).sqrMagnitude > Near * Near) return;
@@ -77,7 +77,8 @@ namespace LampOilIsland
             if (head == null) head = seat;
             var go = new GameObject("randy head rest") { layer = 14 };   // the figure has no colliders: something to stand on
             go.transform.SetParent(seat, false);
-            go.transform.position = new Vector3(head.position.x, top, head.position.z);
+            // the head is slumped forward: in front of the bone and a little below the highest point (seen in the game)
+            go.transform.position = new Vector3(head.position.x, top - 0.08f, head.position.z) + seat.forward * 0.15f;
             var c = go.AddComponent<BoxCollider>();
             c.center = new Vector3(0f, -0.02f, 0f);
             c.size = new Vector3(0.24f, 0.04f, 0.24f);
