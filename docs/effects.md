@@ -38,7 +38,7 @@
 - Glow (no longer experimental, tested OK): `[Aurora] Glow` (Dev.User, default ON): one green directional light from the north, 65 deg from the north; sliders `GlowIntensity`, `ColorTeal`, `ColorAccents` (Dev.User).
 - After game test 1: Brightness 0.8, WidthFactor 1.2 (horizontal), softer stripes (low-frequency, low-contrast ray texture).
 - Monolith trigger (verified in game): entering the 25 m circle (`[Aurora] TriggerRadiusM`) round the real monolith spot (`Monolith.TryGetSpot`, i.e. `[Monolith] X/Z`, off when the monolith is disabled) calls Trigger("monolith") (CapeMercyAurora.ZoneTick).
-- Natural aurora night verified in game (sky clears, aurora visible). Still to watch: the real 0.3 frequency and timing, restore of the sky afterwards.
+- Natural aurora night verified in game (sky clears, aurora visible, sky restores afterwards). Still to watch: the real 0.3 frequency and timing.
 
 ## Fireplace fires (TradeHouse.Fire.cs, 2026-12-15, DONE: user game test OK)
 - Inn, market hall, trading house: DECORATION only; burns only while the camera is inside that building (floor parts' outline, for the frame rate) (user's choice: no cooking, no fuel, nothing saved). The dwellings' fireplaces are solid blocks, no fire.
