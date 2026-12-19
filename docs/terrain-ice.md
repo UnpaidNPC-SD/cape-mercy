@@ -92,8 +92,8 @@
   ice move, the game's wave weights and the WaveCalm factors. "no data" = Crest has no waves that far from the camera.
 - Ice tide (IceTide.cs, [Ice] FollowTide, TideStepM 0.03): only "Cape Mercy ice floes" follow Crest SeaLevel in steps. The
   inner sheet "Cape Mercy ice (uszo)", the wreck and the beacon towers stay (the sheet top is 1.0-1.2 m above the still sea,
-  more than the +0.35 m high tide, so no lift is needed). PITFALL: in the first test the sea level stayed +0.00 m, so nothing moved. Simple Tides
-  may not drive Crest SeaLevel; not yet checked.
+  more than the +0.35 m high tide, so no lift is needed). Tested in game: OK (floes follow, inner sheet stays).
+  PITFALL if nothing moves: the sea level stays +0.00 m (Simple Tides may not drive Crest SeaLevel).
 - Dock strip shore-fast (IslandIce.cs): "Cape Mercy ice (shore-fast)", rectangle x -264..44, z 0..180 (4 m grid). Walls
   ("tidal cracks") on the edge where it meets the floating ice. E/W sides meant to be on land; not yet checked in game.
 - Wave calm (WaveCalm.cs, [Environment] CalmWaves, CalmSwellMult 0.15, CalmWindWavesMult 0.4, full calm to the inner ice sheet edge
