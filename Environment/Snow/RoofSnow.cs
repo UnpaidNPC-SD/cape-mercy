@@ -46,10 +46,10 @@ namespace LampOilIsland
             var uv = new List<Vector2>();
             var lift = new List<float>();
             var tris = new List<int>();
-            System.Func<Vector3, Vector3, float, int> vert = (p, normal, up) =>
+            System.Func<Vector3, Vector3, float, Vector2, int> vert = (p, normal, up, at) =>
             {
                 pos.Add(p); nrm.Add(normal); lift.Add(up);
-                uv.Add(new Vector2((p.x + (up < 0.5f ? p.y : 0f)) / TileM, p.z / TileM));
+                uv.Add(at / TileM);
                 return pos.Count - 1;
             };
 
@@ -59,7 +59,7 @@ namespace LampOilIsland
             {
                 if (n[t[k]].y < MinUp) continue;
                 int first = pos.Count;
-                for (int c = 0; c < 3; c++) tris.Add(vert(v[t[k + c]], n[t[k + c]], 1f));
+                for (int c = 0; c < 3; c++) { Vector3 p = v[t[k + c]]; tris.Add(vert(p, n[t[k + c]], 1f, new Vector2(p.x, p.z))); }
                 for (int c = 0; c < 3; c++)
                 {
                     int a = first + c, b = first + (c + 1) % 3;
@@ -76,7 +76,11 @@ namespace LampOilIsland
                 if (e == null) continue;
                 Vector3 a = pos[e[0]], b = pos[e[1]];
                 Vector3 side = Vector3.Cross(b - a, Vector3.up).normalized;      // outwards
-                int at = vert(a, side, 1f), ab = vert(a, side, 0f), bb = vert(b, side, 0f), bt = vert(b, side, 1f);
+                // the rim has its own picture coordinates (along the edge, up): the top view's would smear into stripes
+                Vector3 along = (b - a).normalized;
+                float ua = Vector3.Dot(a, along), ub = Vector3.Dot(b, along), h = WinterDepthM;
+                int at = vert(a, side, 1f, new Vector2(ua, h)), ab = vert(a, side, 0f, new Vector2(ua, 0f));
+                int bb = vert(b, side, 0f, new Vector2(ub, 0f)), bt = vert(b, side, 1f, new Vector2(ub, h));
                 tris.Add(at); tris.Add(ab); tris.Add(bb);
                 tris.Add(at); tris.Add(bb); tris.Add(bt);
             }
@@ -84,7 +88,9 @@ namespace LampOilIsland
             var r = new Rec { basePos = pos.ToArray(), work = new Vector3[pos.Count], lift = lift.ToArray() };
             r.mesh = new Mesh { name = "cape mercy roof snow" };
             if (pos.Count > 65000) r.mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            r.mesh.vertices = r.basePos;
+            // tangents are taken at full depth: a rim of zero height would give broken ones
+            for (int i = 0; i < r.work.Length; i++) r.work[i] = r.basePos[i] + Vector3.up * (r.lift[i] * WinterDepthM);
+            r.mesh.vertices = r.work;
             r.mesh.SetNormals(nrm);
             r.mesh.SetUVs(0, uv);
             r.mesh.SetTriangles(tris, 0);
