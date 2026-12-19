@@ -26,6 +26,7 @@
     <Compile Include="..\..\Props\Models\WhaleBoatModel.cs" Link="Shared\WhaleBoatModel.cs" />
     <Compile Include="..\..\Props\Models\CrabTrapModel.cs" Link="Shared\CrabTrapModel.cs" />
     <Compile Include="..\..\Props\Models\ToolModels.cs" Link="Shared\ToolModels.cs" />
+    <Compile Include="..\..\Props\Models\BenchModel.cs" Link="Shared\BenchModel.cs" />
     <Compile Include="..\..\Props\Models\KingCrabModel.cs" Link="Shared\KingCrabModel.cs" />
     <Compile Include="..\..\Landmarks\BeaconModel.cs" Link="Shared\BeaconModel.cs" />
   </ItemGroup>

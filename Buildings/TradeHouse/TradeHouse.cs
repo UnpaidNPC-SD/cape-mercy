@@ -98,6 +98,8 @@ namespace LampOilIsland
             Begin(root, "Cape Mercy trading house", new Vector3(x, floor, z), yaw, false);
             int tris = BuildModel(m);
             string fit = TradeRoomFittings();
+            // a bench on the porch against the front wall, between window 2 and window 3, facing the bay
+            PlaceBench(_root, new Vector3(1.125f, 0f, (float)(TradeHousePlan.Wd / 2) + 0.30f), 0f);
             string check = CheckModel(m, root);
             return "trading house (rule-based): at x " + x.ToString("F0") + ", z " + z.ToString("F0") + ", front bearing " + yaw.ToString("F0") + ", floor " + floor.ToString("F2")
                    + " m (" + low + "); " + m.Parts.Count + " parts, " + tris + " triangles; " + string.Join("; ", m.Notes.ToArray()) + "; " + check

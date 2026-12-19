@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "tools") { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "tools" || a == "bench") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -41,6 +41,8 @@ namespace LampOilIsland
             if (Array.IndexOf(args, "whaleboat") >= 0) return BoatPicture(dir);
             if (Array.IndexOf(args, "crabtrap") >= 0)
                 return ModelPicture(dir, CrabTrapModel.Build(new TrapOptions()), 300, new V3(0.05, 0.2, 0.2), "rakcsapda.png", "crab trap");
+            if (Array.IndexOf(args, "bench") >= 0)
+                return ModelPicture(dir, BenchModel.Build(), 420, new V3(0, 0.47, 0), "pad.png", "bench", 520);
             if (Array.IndexOf(args, "tools") >= 0)
             {
                 // pickaxe, digging shovel, snow shovel side by side
