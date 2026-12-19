@@ -12,6 +12,8 @@ Current state only; history = git.
 - Item physics (game): ShipItem.Awake makes its root collider a trigger; ItemRigidbody (a separate object) copies that
   Box/Mesh/Capsule collider and holds the Rigidbody; the item follows it. Pitfall: keep the pivot in the MIDDLE of the item
   (the mesh is shifted down by Height/2); with the pivot at the bottom the globe spun in the air when put down and pushed
-  the player. The log line "snow globe: template ..." lists the template's parts.
+  the player (NOT confirmed: the template's own box is also off-centre, c(0,0.236,0), and the bug stayed). The template's
+  BoxCollider is now kept and resized (barrel style). TEST probe SnowGlobeProbe (test-key globes only) logs "globe probe"
+  lines for 20 s: held, body kinematic/speed/spin, what the body overlaps. Remove it once the cause is known. The log line "snow globe: template ..." lists the template's parts.
 - NEW (to be tested): look of glass/brass/wood, pick-up, save/load keeps it.
 - Next: dioramas (monolith first), shake snow (effects code), how to obtain (find / buy: user decides).

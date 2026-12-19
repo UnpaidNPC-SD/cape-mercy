@@ -47,7 +47,14 @@ namespace LampOilIsland
             // drop the template's looks and shape: child parts and every collider
             int kids = go.transform.childCount;
             for (int i = kids - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(go.transform.GetChild(i).gameObject);
-            foreach (Collider c in go.GetComponents<Collider>()) UnityEngine.Object.DestroyImmediate(c);
+            // keep the template's own BoxCollider (like the lamp oil barrel does), only resize it; drop any other collider
+            BoxCollider box = null;
+            foreach (Collider c in go.GetComponents<Collider>())
+            {
+                if (box == null && c is BoxCollider) { box = (BoxCollider)c; continue; }
+                UnityEngine.Object.DestroyImmediate(c);
+            }
+            if (box == null) box = go.AddComponent<BoxCollider>();
 
             Material[] mats;
             go.GetComponent<MeshFilter>().sharedMesh = BuildMesh(SnowGlobeModel.Build(), out mats);
@@ -56,7 +63,6 @@ namespace LampOilIsland
             mr.shadowCastingMode = ShadowCastingMode.On;
 
             // one box round the base and the dome (the item is picked up and lies on tables by this)
-            var box = go.AddComponent<BoxCollider>();
             box.center = Vector3.zero;   // the pivot is the middle of the globe (see BuildMesh)
             box.size = new Vector3(0.150f, (float)SnowGlobeModel.Height, 0.150f);
 
@@ -90,6 +96,7 @@ namespace LampOilIsland
             SaveablePrefab sp = go.GetComponent<SaveablePrefab>();
             if (sp != null) sp.RegisterToSave();
             Plugin.Note("snow globe: spawned (registered for saving=" + (sp != null) + ").");
+            go.AddComponent<SnowGlobeProbe>();   // test only: logs its physics for 20 s
         }
 
         // ------------------------------------------------------------ looks
@@ -201,6 +208,71 @@ namespace LampOilIsland
         private static string Key(string mat, V3 p)
         {
             return mat + ":" + Math.Round(p.x * 1e5) + "," + Math.Round(p.y * 1e5) + "," + Math.Round(p.z * 1e5);
+        }
+    }
+
+    // TEST: logs the spawned globe's physics body twice a second for 20 s (held?, kinematic, speed, spin, what it
+    // overlaps), to find why it flew off and spun. Only on globes spawned by the test key, not on saved ones.
+    internal sealed class SnowGlobeProbe : MonoBehaviour
+    {
+        private const System.Reflection.BindingFlags All = System.Reflection.BindingFlags.Instance
+            | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        private float _t0, _next;
+
+        private void Start() { _t0 = Time.time; }
+
+        private void Update()
+        {
+            if (Time.time < _next) return;
+            _next = Time.time + 0.5f;
+            if (Time.time - _t0 > 20f) { Plugin.Note("globe probe: done."); Destroy(this); return; }
+            try { Plugin.Note("globe probe " + (Time.time - _t0).ToString("F1") + "s: " + Sample()); }
+            catch (Exception e) { Plugin.Note("globe probe ERROR: " + e.Message); Destroy(this); }
+        }
+
+        private string Sample()
+        {
+            ShipItem si = GetComponent<ShipItem>();
+            object held = Field(si, "held");
+            Transform bodyT = Field(si, "itemRigidbody") as Transform;
+            var sb = new System.Text.StringBuilder();
+            sb.Append("held=" + (held != null && !held.Equals(null) ? held.ToString() : "no"));
+            Rigidbody own = GetComponent<Rigidbody>();
+            if (own != null) sb.Append(" ownRb kin=" + own.isKinematic + " v=" + own.velocity.magnitude.ToString("F2"));
+            if (bodyT == null) return sb.Append(" body=none").ToString();
+            Rigidbody rb = bodyT.GetComponent<Rigidbody>();
+            sb.Append(" body layer " + bodyT.gameObject.layer + " d=" + (bodyT.position - transform.position).magnitude.ToString("F2"));
+            if (rb != null)
+                sb.Append(" kin=" + rb.isKinematic + " grav=" + rb.useGravity + " mass=" + rb.mass.ToString("F2") + " v=" + rb.velocity.ToString("F2")
+                    + " w=" + rb.angularVelocity.magnitude.ToString("F1") + " com=" + rb.centerOfMass.ToString("F3")
+                    + " I=" + rb.inertiaTensor.ToString("F4"));
+            foreach (Collider c in bodyT.GetComponents<Collider>())
+            {
+                sb.Append(" | col " + c.GetType().Name + " trig=" + c.isTrigger + " en=" + c.enabled);
+                BoxCollider b = c as BoxCollider;
+                if (b == null) continue;
+                sb.Append(" c" + b.center.ToString("F3") + " s" + b.size.ToString("F3"));
+                Vector3 half = Vector3.Scale(b.size, bodyT.lossyScale) * 0.5f;
+                foreach (Collider o in Physics.OverlapBox(bodyT.TransformPoint(b.center), half, bodyT.rotation, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (o.transform == bodyT || o.transform.IsChildOf(transform)) continue;
+                    sb.Append(" HIT '" + o.name + "' layer " + o.gameObject.layer
+                        + (o.attachedRigidbody != null ? " rb '" + o.attachedRigidbody.name + "'" : "")
+                        + (o.transform.root != null ? " root '" + o.transform.root.name + "'" : ""));
+                }
+            }
+            foreach (Transform t in bodyT) sb.Append(" | sub '" + t.name + "'");
+            return sb.ToString();
+        }
+
+        private static object Field(object o, string name)
+        {
+            for (Type t = o.GetType(); t != null; t = t.BaseType)
+            {
+                var f = t.GetField(name, All | System.Reflection.BindingFlags.DeclaredOnly);
+                if (f != null) return f.GetValue(o);
+            }
+            return null;
         }
     }
 }
