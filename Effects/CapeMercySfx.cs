@@ -207,7 +207,7 @@ namespace LampOilIsland
             bool outside = d > IslandIce.CfgRadius.Value * 0.9f;
 
             // only in Cape Mercy's own area: everything fades out over the last 600 m of the floe field (5 km radius)
-            float fieldR = Mathf.Max(IslandIce.CfgRadius.Value + 200f, IceFloes.CfgOuterR.Value);
+            float fieldR = Mathf.Max(IslandIce.CfgRadius.Value + 200f, IceFloes.CurrentReach);
             float here = 1f - Smooth(fieldR - 600f, fieldR, d);
             float quiet = (1f - land) * here;
             _tEdge = edgeW * quiet;

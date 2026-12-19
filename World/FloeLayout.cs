@@ -56,6 +56,12 @@ namespace LampOilIsland
         public float PackLevel = 0.40f;     // lower = more of the field is packed ice, higher = more open water
         public float ClearR = 500f;         // keep this far from other islands' ports
         public List<FV2> Others = new List<FV2>();
+        // layout seed: 0 = the original fixed layout; any other value moves the noise fields and the candidate order
+        public uint Seed = 0;
+        // no floe may reach into these circles (x, y = radius, z): boats' hulls
+        public List<FV3> Keep = new List<FV3>();
+        // derived from Seed (FloeLayout.Prepare)
+        internal float Ox, Oz; internal int Si, Sj; internal uint Sh;
         public Func<float, float, float> InnerEdgeR;   // radius of the inner ice sheet's edge in the direction of (x, z)
         public Func<float, float> ChannelCenter;       // x of the channel's centre line at z (north side)
     }
@@ -150,7 +156,8 @@ namespace LampOilIsland
             float inner = p.InnerEdgeR(x, z);
             float w = Side(x, z, p.RidgeBearing), s = Side(x, z, p.CalmBearing);
             float r = p.RidgeBias * (w - 0.35f) - p.CalmBias * (s - 0.25f);
-            r += 2.2f * (Fbm(x / 1300f + 11f, z / 1300f - 4f) - 0.5f) + 1.0f * (Fbm(x / 380f - 7f, z / 380f + 2f) - 0.5f);
+            float nx = x + p.Ox, nz = z + p.Oz;
+            r += 2.2f * (Fbm(nx / 1300f + 11f, nz / 1300f - 4f) - 0.5f) + 1.0f * (Fbm(nx / 380f - 7f, nz / 380f + 2f) - 0.5f);
             r += 0.35f * w * Clamp01(1f - (d - inner) / 700f);    // pressed against the inner ice on the ridged side
             return r;
         }
@@ -165,7 +172,8 @@ namespace LampOilIsland
             if (d > reach) return 0f;
             float w = Side(x, z, p.RidgeBearing), s = Side(x, z, p.CalmBearing);
             // packed ice fields and open water between them, with fairly sharp edges
-            float v = Fbm(x / 950f + 5f, z / 950f - 3f) + 0.35f * (Fbm(x / 330f - 2f, z / 330f + 7f) - 0.5f);
+            float nx = x + p.Ox, nz = z + p.Oz;
+            float v = Fbm(nx / 950f + 5f, nz / 950f - 3f) + 0.35f * (Fbm(nx / 330f - 2f, nz / 330f + 7f) - 0.5f);
             v += 0.18f * Clamp01(1f - (d - inner) / 400f);         // piled up next to the inner ice
             v += 0.12f * w * Clamp01(1f - (d - inner) / 1500f);    // the pack pressed onto the ridged side
             v -= 0.05f * s;                                         // the calm side is a bit more open
@@ -181,8 +189,8 @@ namespace LampOilIsland
             // long open leads of varying width (cracks of the whole pack)
             if (p.Leads > 0f)
             {
-                float l1 = Line(x, z, 1700f, 3.1f), w1 = p.Leads * (0.010f + 0.035f * Fbm(x / 900f, z / 900f + 4f));
-                float l2 = Line(x, z, 750f, 8.7f), w2 = p.Leads * (0.004f + 0.018f * Fbm(x / 600f + 6f, z / 600f));
+                float l1 = Line(nx, nz, 1700f, 3.1f), w1 = p.Leads * (0.010f + 0.035f * Fbm(nx / 900f, nz / 900f + 4f));
+                float l2 = Line(nx, nz, 750f, 8.7f), w2 = p.Leads * (0.004f + 0.018f * Fbm(nx / 600f + 6f, nz / 600f));
                 dens *= Clamp01((1f - w1 - l1) / 0.012f) * Clamp01((1f - w2 - l2) / 0.010f);
             }
             return Clamp01(dens) * Math.Max(0f, p.Density);
@@ -200,7 +208,7 @@ namespace LampOilIsland
             float d = (float)Math.Sqrt(x * x + z * z);
             float inner = p.InnerEdgeR(x, z);
             float calm = Side(x, z, p.CalmBearing), w = Side(x, z, p.RidgeBearing);
-            float s = Lerp(16f, 52f, Smooth((Fbm(x / 700f + 21f, z / 700f - 17f) - 0.3f) / 0.4f));
+            float s = Lerp(16f, 52f, Smooth((Fbm((x + p.Ox) / 700f + 21f, (z + p.Oz) / 700f - 17f) - 0.3f) / 0.4f));
             s *= 1f + 1.1f * (float)Math.Pow(calm, 1.5);      // big calm floes in the south
             s *= 1f - 0.2f * w;                                 // the ridged side is broken up more
             float outward = Clamp01((d - inner) / Math.Max(1f, p.OuterR - inner));
@@ -210,9 +218,32 @@ namespace LampOilIsland
 
         private const float CandStep = 20f, Bin = 50f;
 
+        // how far the field reaches towards the north (m from the island centre)
+        internal static float Reach(FloeParams p)
+        {
+            float inner = p.InnerEdgeR != null ? p.InnerEdgeR(0f, 1f) : 0f;
+            return inner + (p.OuterR - inner) * Clamp01(p.Extent);
+        }
+
+        // the seed's offsets (seed 0 = none = the original layout)
+        internal static void Prepare(FloeParams p)
+        {
+            if (p.Seed == 0) { p.Ox = p.Oz = 0f; p.Si = p.Sj = 0; p.Sh = 0; return; }
+            uint h = p.Seed * 0x9E3779B1u; h ^= h >> 15; h *= 0x85EBCA6Bu; h ^= h >> 13;
+            p.Sh = h == 0 ? 1u : h;
+            // noise offsets up to +-150 km (the noise scales are 210..1700 m: still exact enough in float)
+            p.Ox = ((h & 0xFFFF) / 65535f - 0.5f) * 300000f;
+            p.Oz = (((h >> 16) & 0xFFFF) / 65535f - 0.5f) * 300000f;
+            uint g = h * 0xC2B2AE35u; g ^= g >> 16;
+            p.Si = (int)(g & 0x3FFFF) - 0x20000; p.Sj = (int)((g >> 14) & 0x3FFFF) - 0x20000;
+        }
+
         internal static List<FloeSpot> Place(FloeParams p, out string stats)
         {
-            float R = p.OuterR;
+            Prepare(p);
+            int kept = 0;
+            // a smaller (summer) field needs no candidates beyond its reach (the inner sheet edge is < 1.7 km)
+            float R = Math.Min(p.OuterR, 1700f + p.OuterR * Clamp01(p.Extent));
             // 1) seed points: candidates on a jittered 15 m grid in random order, each keeps a size-dependent distance
             //    (Poisson discs of varying size -> mixed floe sizes)
             var cand = new List<KeyValuePair<float, int>>();
@@ -224,7 +255,7 @@ namespace LampOilIsland
                     float x = (i + 0.5f) * CandStep, z = (j + 0.5f) * CandStep;
                     float d2 = x * x + z * z;
                     if (d2 > (R + 60f) * (R + 60f) || d2 < 900f * 900f) continue;
-                    cand.Add(new KeyValuePair<float, int>(H(i * 3 + 101, j * 7 - 55), (j + nc) * side + (i + nc)));
+                    cand.Add(new KeyValuePair<float, int>(H(i * 3 + 101 + p.Si, j * 7 - 55 + p.Sj), (j + nc) * side + (i + nc)));
                 }
             cand.Sort((a, b) => a.Key.CompareTo(b.Key));
             var px = new List<float>(); var pz = new List<float>(); var ps = new List<float>();
@@ -236,10 +267,10 @@ namespace LampOilIsland
             foreach (var c in cand)
             {
                 int i = c.Value % side - nc, j = c.Value / side - nc;
-                float x = (i + H(i + 7, j + 3)) * CandStep, z = (j + H(i - 5, j + 11)) * CandStep;
+                float x = (i + H(i + 7 + p.Si, j + 3 + p.Sj)) * CandStep, z = (j + H(i - 5 + p.Si, j + 11 + p.Sj)) * CandStep;
                 float d = (float)Math.Sqrt(x * x + z * z);
                 if (d < p.InnerEdgeR(x, z) + 15f) continue;
-                float s = Size(p, x, z) * Lerp(0.55f, 1.6f, (float)Math.Pow(H(i * 5 + 13, j * 3 - 29), 1.3));
+                float s = Size(p, x, z) * Lerp(0.55f, 1.6f, (float)Math.Pow(H(i * 5 + 13 + p.Si, j * 3 - 29 + p.Sj), 1.3));
                 bool ok = true;
                 int reach = (int)Math.Ceiling((s + maxS) * 0.85f / Bin);
                 int bi = (int)Math.Floor(x / Bin), bj = (int)Math.Floor(z / Bin);
@@ -269,8 +300,8 @@ namespace LampOilIsland
             {
                 float x = px[k], z = pz[k], s = ps[k];
                 float dens = Density(p, x, z);
-                uint hh = (uint)(k * 2654435761u) ^ 0x68E31DA4u;
-                float rp = H(k * 13 + 7, k * 5 - 3);
+                uint hh = (uint)(k * 2654435761u) ^ 0x68E31DA4u ^ p.Sh;
+                float rp = H(k * 13 + 7 + p.Si, k * 5 - 3 + p.Sj);
                 if (rp >= dens) continue;
                 // cell: an irregular 7-gon of about radius s (limits lonely cells), cut by the power bisectors of the neighbours
                 var poly = new List<FV2>(8);
@@ -306,7 +337,7 @@ namespace LampOilIsland
                 // lanes: narrow in the packed fields, wide where it is loose; irregular along the edges
                 float w = Side(x, z, p.RidgeBearing);
                 float gap = Lerp(p.GapMax, p.GapMin, (float)Math.Pow(Clamp01(dens), 0.6));
-                gap = p.GapMin + (gap - p.GapMin) * (0.4f + 1.2f * Fbm(x / 210f + 13f, z / 210f - 6f)) * (1f - 0.5f * w);
+                gap = p.GapMin + (gap - p.GapMin) * (0.4f + 1.2f * Fbm((x + p.Ox) / 210f + 13f, (z + p.Oz) / 210f - 6f)) * (1f - 0.5f * w);
                 var rng = new Rng(hh);
                 var inset = new float[poly.Count];
                 for (int e = 0; e < inset.Length; e++) inset[e] = 0.5f * gap * rng.Range(0.5f, 1.6f);
@@ -324,16 +355,23 @@ namespace LampOilIsland
                     if (Math.Sqrt(v.x * v.x + v.z * v.z) < p.InnerEdgeR(v.x, v.z) + 12f) { bad = true; break; }
                 foreach (FV2 o in p.Others)
                     if (Math.Sqrt((o.x - c.x) * (o.x - c.x) + (o.z - c.z) * (o.z - c.z)) < p.ClearR + s * 1.2f) { bad = true; break; }
+                if (!bad && p.Keep.Count > 0)
+                {
+                    float fr = 0f;
+                    foreach (FV2 v in shrunk) fr = Math.Max(fr, (float)Math.Sqrt((v.x - c.x) * (v.x - c.x) + (v.z - c.z) * (v.z - c.z)));
+                    foreach (FV3 kp in p.Keep)
+                        if (Math.Sqrt((kp.x - c.x) * (kp.x - c.x) + (kp.z - c.z) * (kp.z - c.z)) < kp.y + fr) { bad = true; kept++; break; }
+                }
                 if (bad) continue;
 
                 var fl = new FloeSpot
                 {
                     x = c.x, z = c.z, r = (float)Math.Sqrt(Area(shrunk) / PI), poly = shrunk, gap = gap,
-                    calm = Side(c.x, c.z, p.CalmBearing), hash = hh, seed = (k * 0.618f) % 97f,
+                    calm = Side(c.x, c.z, p.CalmBearing), hash = hh, seed = (k * 0.618f + (p.Sh & 0xFFF) * 0.37f) % 97f,
                     rough = Rough(p, c.x, c.z),
                 };
                 float pr = p.RidgeBearing * PI / 180f;
-                fl.ridgeAng = (float)Math.Atan2(Math.Cos(pr), Math.Sin(pr)) + PI * 0.5f + (Fbm(c.x / 600f + 2f, c.z / 600f - 9f) - 0.5f) * 2.4f;
+                fl.ridgeAng = (float)Math.Atan2(Math.Cos(pr), Math.Sin(pr)) + PI * 0.5f + (Fbm((c.x + p.Ox) / 600f + 2f, (c.z + p.Oz) / 600f - 9f) - 0.5f) * 2.4f;
                 list.Add(fl);
             }
 
@@ -360,7 +398,8 @@ namespace LampOilIsland
             double alla = area[0] + area[1] + area[2];
             stats = list.Count + " floes (of " + px.Count + " cells): large/smooth " + cnt[0] + ", broken " + cnt[1] + ", ridged " + cnt[2]
                 + "; ice area " + (alla / 1e6).ToString("F1") + " km2 = large " + Pct(area[0], alla) + ", broken " + Pct(area[1], alla)
-                + ", ridged " + Pct(area[2], alla);
+                + ", ridged " + Pct(area[2], alla) + "; seed " + p.Seed + ", reach " + Reach(p).ToString("F0") + " m (north)"
+                + (p.Keep.Count > 0 ? ", " + kept + " floes left out round " + p.Keep.Count + " boats" : "");
             return list;
         }
 

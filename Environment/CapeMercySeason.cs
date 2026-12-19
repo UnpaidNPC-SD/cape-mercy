@@ -183,8 +183,29 @@ namespace LampOilIsland
             int season; float progress, seasonLen; int seasonDay;
             Locate(d, YearLength, out season, out progress, out seasonLen, out seasonDay);
             ClimateSeason = SeasonName(season) + " " + seasonDay + "/" + Mathf.RoundToInt(seasonLen);
+            Phase phase;
+            Snow = SnowOf(season, progress, out phase);
+            Current = phase;
+        }
 
-            float snow; Phase phase;
+        /// <summary>The ice floe field's clock: the snow cover by the GAME's date (test offset and ForceSnow count, the F8
+        /// timelapse does not) and the ice year, which starts in the middle of summer (smallest field).</summary>
+        internal static void IceClock(out float snow, out int iceYear)
+        {
+            int year = ReadYearLength();
+            float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
+            float abs = (GameState.day + (CfgDayOffset != null ? CfgDayOffset.Value : 0)) + Mathf.Clamp(hour, 0f, 24f) / 24f;
+            int season; float progress, len; int sd;
+            Locate(Mod(abs, year), year, out season, out progress, out len, out sd);
+            Phase ph;
+            snow = CfgOn == null ? 1f : SnowOf(season, progress, out ph);
+            float summerMid = year == 365 ? 218f : 2.5f * year / 4f;
+            iceYear = Mathf.FloorToInt((abs - summerMid) / year);
+        }
+
+        private static float SnowOf(int season, float progress, out Phase phase)
+        {
+            float snow;
             switch (season)
             {
                 case 0: snow = 1f; phase = Phase.Winter; break;
@@ -200,8 +221,7 @@ namespace LampOilIsland
             }
             if (!CfgOn.Value) { snow = 1f; phase = Phase.Winter; }
             if (CfgForceSnow.Value >= 0f) snow = Mathf.Clamp01(CfgForceSnow.Value);
-            Snow = snow;
-            Current = phase;
+            return snow;
         }
 
         // Season index (0 Winter, 1 Spring, 2 Summer, 3 Autumn), progress 0..1 inside it, its length,

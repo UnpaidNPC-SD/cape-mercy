@@ -28,6 +28,7 @@ namespace LampOilIsland
         {
             string dir = Directory.GetCurrentDirectory();
             var p = new FloeParams { InnerEdgeR = InnerEdgeR, ChannelCenter = ChannelCenter };
+            string suffix = "";
             for (int a = 0; a < args.Length; a++)
             {
                 Func<float> F = () => float.Parse(args[++a], System.Globalization.CultureInfo.InvariantCulture);
@@ -35,6 +36,16 @@ namespace LampOilIsland
                 else if (args[a] == "density") p.Density = F();
                 else if (args[a] == "size") p.SizeScale = F();
                 else if (args[a] == "leads") p.Leads = F();
+                else if (args[a] == "seed") { p.Seed = uint.Parse(args[++a], System.Globalization.CultureInfo.InvariantCulture); suffix += "_seed" + p.Seed; }
+                else if (args[a] == "step")
+                {
+                    // the game's seasonal steps (IceFloes.ParamsFor): 0 = summer (2700 m, density x0.5) .. 4 = winter (5000 m)
+                    int st = Math.Max(0, Math.Min(4, int.Parse(args[++a], System.Globalization.CultureInfo.InvariantCulture)));
+                    float t = st / 4f, radius = 2700f + (p.OuterR - 2700f) * t;
+                    p.Extent = (radius - SheetR) / (p.OuterR - SheetR);
+                    p.Density *= 0.5f + 0.5f * t;
+                    suffix += "_step" + st;
+                }
                 else if (args[a] != "debug") dir = args[a];
             }
             if (!Directory.Exists(Path.Combine(dir, "rajzok"))) { Console.WriteLine("run it from the project folder (rajzok not found)"); return 2; }
@@ -122,7 +133,7 @@ namespace LampOilIsland
             for (int i = 0; i < 4; i++)
                 if (zooms[i] != null) { Oblique = i == 3; RenderNew(floes, zooms[i][0], zooms[i][1], zooms[i][2], 497, i * 501, 1012, false); }
 
-            string png = Path.Combine(dir, "rajzok", "jegtablak.png");
+            string png = Path.Combine(dir, "rajzok", "jegtablak" + suffix + ".png");
             File.WriteAllBytes(png, Png(img, W, Hh));
             Console.WriteLine("picture: " + png);
             return 0;

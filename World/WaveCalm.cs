@@ -41,7 +41,7 @@ namespace LampOilIsland
             // Full calm out to the edge of the inner ice sheet (its edge wobbles +-10 %), then fading out to the edge of the floe field.
             float inner = _cfgInner.Value, outer = _cfgOuter.Value;
             if (IslandIce.CfgRadius != null) inner = IslandIce.CfgRadius.Value * 1.1f;
-            if (IceFloes.CfgOuterR != null) outer = IceFloes.CfgOuterR.Value;
+            if (IceFloes.CfgOn != null && IceFloes.CfgOn.Value) outer = IceFloes.CurrentReach;
             outer = Mathf.Max(outer, inner + 1f);
             float t = Mathf.Clamp01((d.magnitude - inner) / (outer - inner));
             t = t * t * (3f - 2f * t); // 0 = full calm, 1 = normal

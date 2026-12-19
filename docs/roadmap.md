@@ -20,20 +20,11 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Done (terrain, dock, lighthouse).
 
 ## Climate / seasons (docs/seasons.md)
-- Planned (detailed plan approved 2026-12-19, not started): ice floe field per save and per season.
-  1. modData "CapeMercy.Floes" = "1|seed|iceYear|step" = the BUILT state, written at every build. Seed 0 = today's fixed layout.
-     Layout seed = Hash(saveSeed, iceYear) into FloeLayout's H() + a domain offset for Noise/Fbm. Ice year starts mid-summer (smallest field).
-  2. 5 steps from CapeMercySeason.Snow (hysteresis 0.05, without the F8 lapse): radius 5000/4400/3800/3200/2700 m via Extent,
-     density x1.0 .. x0.5. Config: Seasonal, SummerRadius, SummerDensity, SeasonSteps, RebuildDistance, NewLayoutEachYear, FixedSeed.
-  3. DECISION (user 2026-12-19): on load the SAVED state is rebuilt exactly (a player standing on a floe stays safe); the field
-     catches up with the date only at runtime, when player + camera are 8 km+ away. No key = new random seed + current state.
-     Runtime rebuild: Place + AddFloe on a worker thread, Unity meshes a few chunks per frame, destroy old meshes, cache
-     materials, IceTide.Rebind(). New states keep boats' hulls clear (+15 m, FloeParams.Keep).
-  4. CapeMercySfx / WaveCalm use IceFloes.CurrentReach instead of CfgOuterR. FloePreview gets --seed / --step.
-  Check: is the island root rebuilt when another save is loaded without quitting? Which game component marks a boat?
-  WaveMeter "floe field N" (2.5 km) is near the summer edge.
+- Seasonal floe field per save: BUILT 2026-12-19, NOT deployed / game-tested (docs/terrain-ice.md "SEASONAL floe field").
+  Test: new save -> log "ice floe field (new field ...; seed N ...)"; save + reload -> "restored from the save", same seed/step;
+  F11 steps winter -> summer at once; TestDayOffset to summer + sail 8 km away -> "rebuilding the field"; no hitch, boats clear.
+  Open: hum/crack sounds at the summer edge; WaveMeter "floe field N" (2.5 km) is near the summer edge.
   Not changing: the inner ice sheet (1.26 km), the channel, dock, beacons, wreck, the 8 km region.
-  Open: check the hum/crack sounds follow the field size.
 - Village paths done (8 paths, game-tested).
 - Done: snow depth follows the season (20 cm summer, 60 cm winter), F8 timelapse test. Open: offline depth table in SnowPreview.
 - Weather overview and current documents: docs/weather.md. Experimental Gjoa Haven climate model details and open in-game checks: docs/weather-plan.md and docs/weather-report.md.

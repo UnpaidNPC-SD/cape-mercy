@@ -25,6 +25,20 @@
   uv 0..1 onto the first..last texel centre; the old uv shifted the map up to 1 m at chunk edges). Ridges moved a little.
   Side effect: the moved ridges put a 3 m wedge onto the bay's dock strip (user's screenshots) -> IslandIce.DockZone (x -260..40, z 90..177,
   soft edges) = no pressure ridges there (the control map's 'dock' uses the same function). Old Terrain version: IslandIce.cs.terrain.bak.
+- SEASONAL floe field (2026-12-19, built, not yet game-tested): IceFloes "seasonal state". Save key GameState.modData
+  "CapeMercy.Floes" = "1|seed|iceYear|step|steps" = the BUILT state (written at every build and every 10 s). On load the saved
+  state is rebuilt EXACTLY (user's decision); no key = new random seed + the date's state, boats (BoatRefs collider bounds +
+  BoatClearance 15 m) and the player kept clear (FloeParams.Keep). Runtime: when the date asks for another step / ice year and
+  player + camera are RebuildDistance 8 km+ away, Place + AddFloe run on a worker thread, ChunksPerFrame 2 chunks of Unity
+  meshes per frame into an inactive "(building)" parent, then the old field and its meshes are destroyed (IceTide re-finds the
+  new parent by name; it is born at IceTide.Offset). Steps (SeasonSteps 5) from CapeMercySeason.IceClock (game date + TestDayOffset
+  + ForceSnow, NOT the F8 timelapse; hysteresis 0.6 step): radius SummerRadius 2700 .. FieldRadius 5000 via Extent, density
+  x SummerDensity 0.5 .. x1. Ice year starts mid-summer. FloeLayout seed 0 = original layout (FixedSeed -1 = per save);
+  the seed moves the noise fields (+-150 km offset) and the candidate hashes. F11 (TestKey): winter -> summer steps, then by
+  the date, rebuilt at once (the test step is written to the save too). Sounds / WaveCalm use IceFloes.CurrentReach.
+  Loading another save while the island stays: caught by the currentlyLoading edge / modData reference change.
+  Preview: `dotnet run --project tools\FloePreview -- seed 12345 step 0` -> rajzok\jegtablak_seed12345_step0.png
+  (seed 12345: winter 5733 floes 8.6 km2, summer 659 floes 1.4 km2).
 - Outer ice floe field (IceFloes.cs): ~4100 static, FLOATING floes; size mix from the user: 50% large
   (34-68 m radius), 20% medium (17-30), 30% small (6-14), shrinking outwards to 40%. Own mesh: snow top,
   Ice002 side and bottom, 2.8 m thick, 0.5 m above water, out to 5 km, 600 m chunks with MeshColliders.
