@@ -61,7 +61,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Placement/TradeHouse.PropKit.cs: the ONE shared way to place game props: `Kind`, `ItemKind(key)`, `Looks`, `VisualBounds`, `Prop`,
   `CopyVisual`, `PropAt` (+ `WithoutLabel`), `PutItem` + `Placed`, poses `RotBounds` / `TableUpright` / `LayFlat` / `HangDown`, `Overlap`.
 - Placement/TradeHouse.<X>Props.cs: one building's fittings each: Trade, Inn, Market, Fish (+ `CheckFittings`, barrel pyramid), Whale, Boat.
-- Models/ (custom geometry only): CrabTrapModel, KingCrabModel, ToolModels (pickaxe, shovels; not placed yet), WhaleBoatModel (pure C#, drawn by tools\BuildingCheck);
+- Models/ (custom geometry only): CrabTrapModel, KingCrabModel, ToolModels (pickaxe, shovels; placed by TradeHouse.ToolProps.cs and Landmarks/Wreck/WreckTools.cs), WhaleBoatModel (pure C#, drawn by tools\BuildingCheck);
   TradeHouse.SmallModels.cs (`TriModel`: crab pot, king crab in game), TradeHouse.WhaleBoat.cs (whaleboat in game).
 
 ## Effects (docs/effects.md)

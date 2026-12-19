@@ -74,3 +74,4 @@
   inside the hull. Pitfall: keep the outline convex; a notch makes the offset rows cross.
   Verified in game: the ice sheet running through the hull (visible in the hold) is accepted; no ice cut wanted.
 - STERN NAME (WreckName.cs, verified in game): "Error" hand-painted in white on the highest flat aft-facing panel of the stern centreline (rays from aft, run >= 0.45 m, width check). Letters = brush strokes painted into a texture at runtime (bristles, taper, wobble) + peeled spots and grime; Standard cutout quad 3 cm off the panel. Report: 'stern name ...' (panel y, width, letter height).
+- DIGGING TOOLS (WreckTools.cs, to be tested): pickaxes + shovels (ToolModels.cs) round the hull after the ridge, two digging places; user: these two ONLY at the wreck. Snow shovels elsewhere: TradeHouse.ToolProps.cs.

@@ -86,6 +86,7 @@ namespace LampOilIsland
             // A shallow arched entry and dark backing make the building visibly closed.
             AddEntrance(go.transform, ice, dark);
             AddVent(go.transform, dark);
+            TradeHouse.PlantSnowShovel(go.transform, new Vector3(1.15f, 0f, OuterRadius + 0.35f), 20f);
             try { TradeHouse.ChimneySmoke(go.transform, new Vector3(0f, Height + 0.015f, 0f), 0.45f); }
             catch (Exception e) { Plugin.NoteOnce("Igloo smoke could not be built: " + e.Message); }
 

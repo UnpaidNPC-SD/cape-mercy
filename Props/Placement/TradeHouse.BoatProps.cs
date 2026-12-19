@@ -64,6 +64,11 @@ namespace LampOilIsland
             }
             _b.Flush(_root);
 
+            // ---- a snow shovel leaning on the north walkway's wall, near the gate
+            const float SsX = 4.6f;
+            LeanSnowShovel(new Vector3(SsX, 0f, BZin - ShovelFoot), 180f);
+            done.Add(new Placed { name = "snow shovel", b = new Bounds(new Vector3(SsX, 0.66f, BZin - 0.19f), new Vector3(0.44f, 1.32f, 0.38f)), inside = true, on = "" });
+
             // ---- the game's items
             if (PrefabsDirectory.instance != null)
             {

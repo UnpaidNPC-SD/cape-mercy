@@ -578,6 +578,7 @@ namespace LampOilIsland
                     }
                     notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, new Vector2(x, z), _cfgHeading.Value, along, cR, cL,
                         _cfgList.Value >= 0f ? -1f : 1f, _cfgRidgeH.Value, _cfgRidgeW.Value, 5));
+                    notes.Add(WreckTools.Build(_wreck.transform, new Vector2(x, z), _cfgHeading.Value, along, cR, cL));
                 }
                 catch (Exception re) { notes.Add("ridge ERROR: " + re.Message); }
             }

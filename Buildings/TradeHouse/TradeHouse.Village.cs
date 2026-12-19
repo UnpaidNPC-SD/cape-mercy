@@ -113,6 +113,7 @@ namespace LampOilIsland
             rep += ", " + _wells.Count + " well(s): " + well;
             rep += ", " + UpturnedBoats(ter, island);
             rep += ", " + CrabDecor(ter, island);
+            rep += ", " + DockShovels(ter, island);
             return rep + "; " + sw.ElapsedMilliseconds + " ms";
         }
 
@@ -341,6 +342,10 @@ namespace LampOilIsland
                 Pole(_mTimber, new Vector3(lx, gy + 0.07f, lz - 0.3f), new Vector3(lx + 0.05f, gy + 0.07f, lz + 0.3f), 0.07f, 7);
             }
             _b.Flush(_root);
+            // a snow shovel leaning on the outside of the west side wall
+            const float Sx = 0.15f;
+            float sy = GroundRel(ter, island, new Vector3(-hw - ShovelFoot, 0f, Sx), 1.15f);
+            LeanSnowShovel(new Vector3(-hw - 0.02f - ShovelFoot, sy, Sx), -90f);
             // the game's hatchet lying on the chopping block
             if (_hatchet != null)
                 PropAt(_hatchet, Quaternion.Euler(0f, 40f + s.yaw * 0.37f, 0f) * LayFlat(_hatchet.b), new Vector3(0.9f, g + 0.45f, hd + 0.9f), false, false);
