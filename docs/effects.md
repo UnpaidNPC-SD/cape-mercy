@@ -127,3 +127,4 @@
 - Tree lanterns below 6 m (and every third above, and the top one) have a real Light, the rest flame + coloured glow only. 11 presents (static copies of the game's boxes, solid)
   stand round the log (GiftKeys / GiftAt). The coloured
   lanterns are an exception to fittings.md "no coloured lights". Place: [ChristmasTree] X / Z (default market square -96, 121).
+- Verified in game: the tree (size, ribs, decorations), its lantern light and the presents.
