@@ -221,3 +221,4 @@
   rope coils, barrels/crates. Place: user's F9 "right next to the ice" (45.020 N, -3.005 E): [Boathouse] X -44,
   Z 179.5, GateBearing 300 (WNW, the shore normal), FloorHeight 2.0. (IslandIce.OpenAt was null at build time, so
   the report's open-water check stays empty.)
+- Porch bench (PlaceBench, TradeHouse.cs): against the front wall between windows 2 and 3, facing out; verified in game.
