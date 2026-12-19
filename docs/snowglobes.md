@@ -9,5 +9,9 @@ Current state only; history = git.
   and colliders removed, one BoxCollider. Mass 1.2, value 900. Slot: first free of 449..446 (440-449 kept for globes).
 - Glass: Lighthouse.GlassMaterial (Standard fade, see effects.md), alpha 0.13; the inside of the far wall drawn first.
 - Test: [Test] SpawnSnowGlobeKey = J (internal cfg) spawns one in front of the player (sold, registered for saving).
+- Item physics (game): ShipItem.Awake makes its root collider a trigger; ItemRigidbody (a separate object) copies that
+  Box/Mesh/Capsule collider and holds the Rigidbody; the item follows it. Pitfall: keep the pivot in the MIDDLE of the item
+  (the mesh is shifted down by Height/2); with the pivot at the bottom the globe spun in the air when put down and pushed
+  the player. The log line "snow globe: template ..." lists the template's parts.
 - NEW (to be tested): look of glass/brass/wood, pick-up, save/load keeps it.
 - Next: dioramas (monolith first), shake snow (effects code), how to obtain (find / buy: user decides).

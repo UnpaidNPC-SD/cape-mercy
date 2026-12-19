@@ -43,6 +43,7 @@ namespace LampOilIsland
             go.name = _slot + " snow globe";
             go.transform.localScale = Vector3.one;
 
+            Plugin.Note("snow globe: template " + Describe(src));
             // drop the template's looks and shape: child parts and every collider
             int kids = go.transform.childCount;
             for (int i = kids - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(go.transform.GetChild(i).gameObject);
@@ -56,7 +57,7 @@ namespace LampOilIsland
 
             // one box round the base and the dome (the item is picked up and lies on tables by this)
             var box = go.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, (float)SnowGlobeModel.Height / 2f, 0f);
+            box.center = Vector3.zero;   // the pivot is the middle of the globe (see BuildMesh)
             box.size = new Vector3(0.150f, (float)SnowGlobeModel.Height, 0.150f);
 
             ShipItem si = go.GetComponent<ShipItem>();
@@ -113,7 +114,29 @@ namespace LampOilIsland
             return r;
         }
 
-        // one mesh, a submesh per material; normals smoothed across edges under 40 deg (round base, round dome)
+        // what the template item is made of (components, colliders, children), for the log
+        private static string Describe(GameObject g)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("'" + g.name + "' layer " + g.layer + " scale " + g.transform.localScale + ":");
+            foreach (Component c in g.GetComponents<Component>()) sb.Append(" " + (c != null ? c.GetType().Name : "null"));
+            foreach (Collider c in g.GetComponentsInChildren<Collider>(true))
+                sb.Append(" | collider " + c.GetType().Name + " on '" + c.name + "' bounds " + c.bounds.size.ToString("F3")
+                    + (c is BoxCollider ? " box c" + ((BoxCollider)c).center.ToString("F3") + " s" + ((BoxCollider)c).size.ToString("F3") : ""));
+            foreach (Transform t in g.transform)
+                sb.Append(" | child '" + t.name + "' tag " + t.tag + " layer " + t.gameObject.layer + " pos " + t.localPosition.ToString("F3"));
+            PickupableItem pi = g.GetComponent<PickupableItem>();
+            if (pi != null) sb.Append(" | hold " + pi.holdDistance + "/" + pi.holdHeight + " rot " + pi.heldRotationOffset);
+            ShipItem si = g.GetComponent<ShipItem>();
+            if (si != null) sb.Append(" | inventory scale " + si.inventoryScale + " rot " + si.inventoryRotation + "/" + si.inventoryRotationX);
+            Rigidbody rb = g.GetComponent<Rigidbody>();
+            if (rb != null) sb.Append(" | rigidbody kinematic " + rb.isKinematic + " gravity " + rb.useGravity + " mass " + rb.mass);
+            return sb.ToString();
+        }
+
+        // one mesh, a submesh per material; normals smoothed across edges under 40 deg (round base, round dome).
+        // Shifted down by half the height: the pivot is the middle of the globe, like the game's own items (a pivot at
+        // the bottom puts the body's centre of mass 8 cm off the point the hand holds -> it spun when put down)
         private static Mesh BuildMesh(List<BoatTri> tris, out Material[] mats)
         {
             var order = new List<string>();
@@ -157,7 +180,7 @@ namespace LampOilIsland
                             foreach (V3 fn in corner[Key(m, p)]) if (V3.Dot(fn, t.N) > 0.766) sum = sum + fn;
                             V3 nn = sum.Len > 1e-9 ? sum.Norm : t.N;
                             if (pass == 0) nn = -nn;
-                            v.Add(new Vector3((float)p.x, (float)p.y, (float)p.z));
+                            v.Add(new Vector3((float)p.x, (float)(p.y - SnowGlobeModel.Height / 2), (float)p.z));
                             n.Add(new Vector3((float)nn.x, (float)nn.y, (float)nn.z));
                         }
                         // (A, B, C) shows towards Cross(B - A, C - A) (see TradeHouse.TriModel); reversed for the inside
