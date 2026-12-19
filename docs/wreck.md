@@ -66,7 +66,9 @@
 - Round 8 (to be tested): the 2 m sink flooded the hold (sea inside, crates in the dark). Now key [Wreck] WaterlineVsIceM -0.75 (hull deeper than the first 0.4 over ice, but the deck stays above the sea). WreckCargo lays a dark plank floor at island-local y 0.25 (just over the sea), 4 warm point lights under the deck, crates only on that floor where they fit under the deck. Ice cut = triangles removed inside the hull outline (+0.3 m), not vertices moved; ridge min width 3.8 m covers the hole edge.
 
 - Round 9: ice cut follows the hull at ice level only (stern hole was too wide); hold lights removed; cargo no longer reparented under shiftingWorld (items spawn at the root like the barrel, so labels work).
-- Round 11 (to be tested): water still showed at the sides and the stern. The ridge now starts at the ICE CONTACT line, its mound is kept
-  under the hull by the measured width profile (heights -0.3/0.05/0.4/0.9/1.5 over the ice, 0.1 m clear), a tuck ring 0.3 m under the ice
-  just outside the hull closes the join, and a double-sided skirt runs from it down to island y -0.8 (a crack shows snow, not sea).
+- Round 12 (to be tested): user: back to the first idea, NO ice cut (ice may run into the hull), ridge round it. CutIce, the tuck ring,
+  skirt and overhang caps are gone. Ridge model faults fixed: point clusters + zero width at the tips (folds/hole at the stern), notches
+  in the measured outline (offset rows crossed), winding decided by one vertex normal. Now: convex hull of the contact points (0.05/0.4 m
+  over the ice), resampled evenly (160 points), outward normal checked against the middle, winding from the real face, inner edge 0.4 m
+  inside the hull. Pitfall: keep the outline convex; a notch makes the offset rows cross.
 - STERN NAME (WreckName.cs, to be tested): "Error" hand-painted in white on the highest flat aft-facing panel of the stern centreline (rays from aft, run >= 0.45 m, width check). Letters = brush strokes painted into a texture at runtime (bristles, taper, wobble) + peeled spots and grime; Standard cutout quad 3 cm off the panel. Report: 'stern name ...' (panel y, width, letter height).
