@@ -4,6 +4,8 @@ One section per topic. Open tasks only, no progress log (history = git commit me
 
 Bugs are tracked separately in [docs/bugs.md](bugs.md).
 
+- Cape Mercy chart item: picture done (CapeMercy\cm_chart.png), item not built yet; plan in docs/shop-items.md.
+
 ## Buildings / village (docs/buildings.md, fittings.md, village-boats.md)
 - Swing doors: all 10 walk-in doors (13 leaves) confirmed in the game (walking and carried items) (docs/buildings.md).
 - Game tests done: whale station, market hall, harbour layout, village houses.

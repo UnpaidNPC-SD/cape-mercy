@@ -60,3 +60,16 @@ Two kinds of buying in the game:
 - Harbour stock and prices (ShopSurvey, F9)
 - Energy and health values per food (energyPerBite, vitamins, health)
 - Where bread, buns and slices are sold or made
+
+## Cape Mercy chart (map item) - PLANNED, picture done
+- Picture: CapeMercy\cm_chart.png (2048 RGBA, torn transparent edge, north up, +-1650 m; land + inner ice sheet only, no
+  floes). Made by tools\ChartGen\make_chart.py (game font IMMORTAL, style of "map local E" / "map alankh").
+- How the game's maps work: ShipItemFoldable prefabs; the sheet's material "map item local X" has _MainTex = the map
+  picture and _EmissionMap = "map local M" (all of them). Vanilla maps: items 116-119, 139 (ocean map 115).
+- Plan: (1) csproj copies cm_chart.png with the other CapeMercy files. (2) Like the barrel (Plugin.RegisterInDirectory,
+  slot 215): before PrefabsDirectory.Start, Instantiate an inactive copy of a local map (116..119, pick the one whose
+  material is "map item local E"), new Material from its own with _MainTex (and _EmissionMap) = our texture
+  (Keep() it: DontUnloadUnusedAsset, see the ice pitfall), set ShipItem name "Cape Mercy chart", value/price, put it into a
+  free slot (216; check it is empty, log an error otherwise). Saves keep the slot index, so the slot must never change.
+  (3) Sell it as a single shop item in the trade house (ShopItemSpawner, like the bar items), and optionally lay one
+  copy on the harbour-master's table. (4) Test: buy, unfold, look closely, save + load (picture stays, not black).
