@@ -66,6 +66,7 @@ lanterns from it. Design: CAPE_MERCY_design.md.
 | docs/lighthouse.md | lighthouse |
 | docs/economy.md | port, trade, ledger, lamp oil barrel |
 | docs/wreck.md | the wreck |
+| docs/thing.md | The Thing easter egg (frozen spider-head) |
 | docs/props.md | prop catalogue, showroom |
 | docs/shop-items.md | shop items, food, drink, what the player can buy or consume |
 | docs/config.md | cfg file, GUID, Dev.File / Dev.User settings |

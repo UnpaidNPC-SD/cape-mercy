@@ -58,7 +58,8 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Not started.
 
 ### The Thing (A dolog)
-- Not started.
+- Designed (docs/thing.md), not built: spider-head frozen in an ice block beside its cut-out pit at x 700, z 700,
+  one leg sticking out, axe + lantern left behind, looping The_thing_sfx.ogg. No animation.
 
 ### Monolith (monolit)
 - Built (docs/monolith.md): black slab 2.2 x 4.9 x 0.54 m at x -981.8, z 98.0, looping hum within 65 m. Verified in game.
