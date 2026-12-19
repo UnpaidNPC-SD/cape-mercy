@@ -28,6 +28,7 @@ namespace LampOilIsland
             if (Physics.Raycast(root.TransformPoint(new Vector3(x, 80f, z)), -root.up, out h, 200f, 1 << 14, QueryTriggerInteraction.Ignore)) gy = root.InverseTransformPoint(h.point).y;
             else gy = GroundAt(root.GetComponentInChildren<Terrain>(), root, x, z);
 
+            SnowGlobeSpots.Set("xmastree", root, new Vector3(x, gy, z + 1.0f), 0f);   // under the tree
             ChristmasTreeInfo info;
             List<BoatTri> tris = ChristmasTreeModel.Build(new ChristmasTreeOptions(), out info);
             SmallModelMaterials();

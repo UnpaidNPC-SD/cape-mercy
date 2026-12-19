@@ -23,16 +23,16 @@ namespace LampOilIsland
         const int Sides = 24;
         const double Sink = 0.002;   // the diorama's ground goes this far into the snow floor (the floor is not quite flat)
 
+        // 449 was the empty test globe (dropped): free
         // 445 was the whale bones (dropped before release), now the bone Christmas tree
         public static readonly GlobeKind[] All =
         {
-            new GlobeKind("empty", "snow globe", 449, null),
             new GlobeKind("monolith", "snow globe: The Monolith", 448, Monolith),
             new GlobeKind("lighthouse", "snow globe: Cape Mercy Light", 447, Lighthouse),
-            new GlobeKind("kingcrab", "snow globe: King Crab", 446, KingCrab),
+            new GlobeKind("kingcrab", "snow globe: Grand Opening", 446, KingCrab),
             new GlobeKind("xmastree", "snow globe: Bone Christmas Tree", 445, XmasTree),
             new GlobeKind("igloo", "snow globe: Igloo", 444, Igloo),
-            new GlobeKind("wreck", "snow globe: The Wreck", 443, Wreck),
+            new GlobeKind("wreck", "snow globe: Error", 443, Wreck),
             new GlobeKind("thing", "snow globe: The Thing", 442, ThingBlock),
         };
 

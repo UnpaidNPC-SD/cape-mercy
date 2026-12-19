@@ -40,6 +40,8 @@ namespace LampOilIsland
         }
 
         // the stone he sits on must not be buried (hidden) by the winter snow, or he hangs in the air
+        internal static Transform Seat;   // the built figure (SnowGlobeSpots puts a globe on its head)
+
         internal static bool KeepsRock(float x, float z)
         {
             if (_enabled == null || !_enabled.Value) return false;
@@ -151,6 +153,7 @@ namespace LampOilIsland
             }
             holder.SetActive(true);
             string missing = Pose(seat.transform, body.transform);
+            Seat = seat.transform;
             return on + "/" + wanted.Count + " parts, materials:" + used + (missing.Length > 0 ? ", missing bones:" + missing : "");
         }
 

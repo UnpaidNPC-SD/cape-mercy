@@ -56,6 +56,7 @@ namespace LampOilIsland
             BuildDome(blocks, joints);
             BuildPorch(blocks, joints, door);
             var centre = new Vector3(_x.Value, 0f, _z.Value);
+            SnowGlobeSpots.Set("igloo", island, new Vector3(centre.x, IceTop(island, centre.x, centre.z), centre.z), _bearing.Value);   // between the three
             for (int i = 0; i < Count; i++)
             {
                 float slot = _bearing.Value + i * 360f / Count;

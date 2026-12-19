@@ -51,6 +51,8 @@ namespace LampOilIsland
             float ice = IceTop(_x.Value, _z.Value);
             float w = _width.Value, h = _height.Value, t = _thick.Value, sink = _sink.Value;
 
+            SnowGlobeSpots.Set("monolith", island, new Vector3(_x.Value, ice, _z.Value)
+                + Quaternion.Euler(0f, _bearing.Value, 0f) * new Vector3(0f, 0f, t * 0.5f + 0.45f), _bearing.Value);   // at its foot
             var go = new GameObject("Cape Mercy monolith");
             go.transform.SetParent(island, false);
             go.transform.localPosition = new Vector3(_x.Value, ice - sink, _z.Value);

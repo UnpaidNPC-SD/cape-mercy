@@ -248,6 +248,8 @@ namespace LampOilIsland
 
             // a bench on the levelled pad towards the user's F9 spot, its back 0.5 m from the plinth, looking straight out (bearing 258)
             TradeHouse.PlaceBench(root, new Vector3(-172.0f, baseY, -69.1f), 258f);
+            SnowGlobeSpots.Set("lighthouse", root, new Vector3(-172.0f, baseY, -69.1f)
+                + Quaternion.Euler(0f, 258f, 0f) * new Vector3(0.45f, (float)BenchModel.SeatH, 0.05f), 258f);
 
             string light = _cfgLight.Value ? BuildLight(go.transform) : "light switched off";
 

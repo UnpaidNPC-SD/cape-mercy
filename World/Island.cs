@@ -102,6 +102,7 @@ namespace LampOilIsland
                 try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
                 try { Monolith.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the monolith: " + e); }
                 try { PointRandy.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in Point Randy: " + e); }
+                try { SnowGlobeSpots.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the snow globe places: " + e); }
                 try { Thing.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the Thing: " + e); }
                 try { IceFloes.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal floe field: " + e); }
                 // after the wreck: a wreck built this frame is found with the ice's current move

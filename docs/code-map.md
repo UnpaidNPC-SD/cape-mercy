@@ -65,6 +65,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Placement/TradeHouse.<X>Props.cs: one building's fittings each: Trade, Inn, Market, Fish (+ `CheckFittings`, barrel pyramid), Whale, Boat.
 - Models/ (custom geometry only): CrabTrapModel, KingCrabModel, ToolModels (pickaxe, shovels; placed by TradeHouse.ToolProps.cs and Landmarks/Wreck/WreckTools.cs), WhaleBoatModel (pure C#, drawn by tools\BuildingCheck);
   SnowGlobeModel (empty snow globe) + SnowGlobeDioramas (kinds, slots, dioramas, `Fit`; `-CheckArgs globe[,<id>]`; game item: Props/Collectables/SnowGlobe.cs `Register`, `SpawnInFront`); TradeHouse.SmallModels.cs (`TriModel`: crab pot, king crab in game), TradeHouse.WhaleBoat.cs (whaleboat in game).
+- Props/Collectables/SnowGlobeSpots.cs: where the collectible globes lie in the world (put out near the player, saved on first pick up).
 
 ## Effects (docs/effects.md)
 - CapeMercySfx.cs: sounds. TradeHouse.Lamps / .LitWindows / .Smoke / .SmokeZigzag (default chimney smoke) / .Fire (fireplace fires).

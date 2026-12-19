@@ -102,6 +102,20 @@ namespace LampOilIsland
         }
 
         // [Test] key: the next kind of globe in front of the player, the same way the barrel is spawned
+        // one globe of a kind at a place, bought (so it can be picked up) but not yet in the save (SnowGlobeSpots)
+        internal static ShipItem Spawn(string id, Vector3 pos, Quaternion rot)
+        {
+            GlobeKind k = SnowGlobeDioramas.Find(id);
+            GameObject proto;
+            if (k == null || !_items.TryGetValue(k.Slot, out proto) || proto == null) return null;
+            GameObject go = UnityEngine.Object.Instantiate(proto, pos, rot);
+            go.name = proto.name;
+            go.SetActive(true);
+            ShipItem item = go.GetComponent<ShipItem>();
+            if (item != null) item.sold = true;
+            return item;
+        }
+
         internal static void SpawnInFront()
         {
             if (_items.Count == 0 || PrefabsDirectory.instance == null) { Plugin.Note("snow globe: not available yet."); return; }
@@ -109,7 +123,7 @@ namespace LampOilIsland
             if (cam == null) { Plugin.Note("snow globe: no player camera."); return; }
             var slots = new List<int>(_items.Keys);
             slots.Sort();
-            slots.Reverse();   // 449 (empty) first
+            slots.Reverse();   // highest slot first
             GameObject proto = _items[slots[_nextSpawn++ % slots.Count]];
             Vector3 fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             Vector3 pos = cam.transform.position + cam.transform.forward * 1.0f + Vector3.up * 0.1f;

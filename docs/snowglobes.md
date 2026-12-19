@@ -6,7 +6,7 @@ Current state only; history = git.
   (the picture draws the glass see-through). Size is set by GlassD = Ø250 (everything scales with it): about 306 mm high,
   base Ø292; diorama space about Ø135 x 160 mm, standing on MountY.
 - Kinds and dioramas: Props/Models/SnowGlobeDioramas.cs (pure C#). `All` = kind, title, FIXED item slot (saves keep it):
-  449 empty, 448 monolith, 447 lighthouse, 446 king crab on a crab pot, 444 igloo, 443 wreck (very simple 3-masted brig: hull from
+  448 monolith, 447 lighthouse, 446 king crab on a crab pot, 444 igloo, 443 wreck (very simple 3-masted brig: hull from
   the ice up, deck, 3 bare masts with yards, bowsprit, ice ridge; 1:280, the hull length sets the scale), 442 the Thing
   (ice block only, dark blot on its front, one leg out of the side, ice chips). 445 = bone Christmas tree (the market
   square tree, ChristmasTreeModel with coarser ribs RibRing 5 / RibSeg 8, lanterns as coloured boxes, no lights; 1:71,
@@ -35,4 +35,9 @@ Current state only; history = git.
   6-9 s. Made on the first shake, reused. No on-screen "shake" hint (the game has no hint text for held items).
   Watch: DeftHands also uses right click on some held items.
 - Verified in game: the bone Christmas tree globe.
-- User: all kinds done; collectibles only (found, never sold). Next: names and hiding places (to agree).
+- Collectibles only, never sold (user). Kinds now: monolith, lighthouse, kingcrab "Grand Opening", xmastree, igloo,
+  wreck "Error", thing; the empty test globe (449) is dropped.
+- Places: Props/Collectables/SnowGlobeSpots.cs. lighthouse = its bench; kingcrab = on Point Randy's head (small invisible
+  collider); xmastree = under the tree; igloo = between the three; wreck = chart table beside the map; thing = in front
+  of the ice block; monolith = at its foot. Not in the save until first picked up (modData "CapeMercy.Globe.<id>").
+  NEW (deployed, to be tested).

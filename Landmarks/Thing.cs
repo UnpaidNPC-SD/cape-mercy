@@ -48,6 +48,7 @@ namespace LampOilIsland
             Transform block = Block(t);
             int creatureTris = Creature(block);
             string props = Props(t);
+            SnowGlobeSpots.Set("thing", t, new Vector3(2.0f, 0f, -0.85f), 180f);   // in front of the block, by the lantern
 
             _src = CapeMercySfx.EasterEggLoop(block, new Vector3(0f, BlockH * 0.5f, 0f), "The_thing_sfx.ogg", 6f, Mathf.Max(20f, _range.Value));
 

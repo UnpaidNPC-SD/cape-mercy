@@ -50,7 +50,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
   pot, igloo; deployed, to be tested: wreck, the Thing's ice block. Dropped by the user: beacon, whaleboat, whale bones, lights.
 - Shake snow (right click while held): flake size verified; flakes escaping the glass fixed, deployed, to be tested.
 - Bone Christmas tree globe (slot 445) verified in game.
-- User: all kinds verified; globes are collectibles only (not for sale). Next: names and hiding places (to agree).
+- Collectibles only; placed at their seven spots (deployed, to be tested). Then: remove the J test key.
 
 ### Point Randy (docs/point_randy.md)
 - Design approved: frozen sitting Randy from the game's modular NPC parts, sunk in snow; snow globe on the head later.
