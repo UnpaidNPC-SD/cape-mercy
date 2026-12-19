@@ -71,4 +71,5 @@
   in the measured outline (offset rows crossed), winding decided by one vertex normal. Now: convex hull of the contact points (0.05/0.4 m
   over the ice), resampled evenly (160 points), outward normal checked against the middle, winding from the real face, inner edge 0.4 m
   inside the hull. Pitfall: keep the outline convex; a notch makes the offset rows cross.
-- STERN NAME (WreckName.cs, to be tested): "Error" hand-painted in white on the highest flat aft-facing panel of the stern centreline (rays from aft, run >= 0.45 m, width check). Letters = brush strokes painted into a texture at runtime (bristles, taper, wobble) + peeled spots and grime; Standard cutout quad 3 cm off the panel. Report: 'stern name ...' (panel y, width, letter height).
+  Verified in game: the ice sheet running through the hull (visible in the hold) is accepted; no ice cut wanted.
+- STERN NAME (WreckName.cs, verified in game): "Error" hand-painted in white on the highest flat aft-facing panel of the stern centreline (rays from aft, run >= 0.45 m, width check). Letters = brush strokes painted into a texture at runtime (bristles, taper, wobble) + peeled spots and grime; Standard cutout quad 3 cm off the panel. Report: 'stern name ...' (panel y, width, letter height).
