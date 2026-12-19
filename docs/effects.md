@@ -110,6 +110,6 @@
   bent towards the water (+z). Model `Landmarks/BonePostModel.cs` (shares `BeaconModel.Wd/Th`), game code `Effects/TradeHouse.BonePost.cs`
   (called in Island.cs after the dock). Lamps = normal `MakeLamp` children of the post. Ropes do not swing.
 - Market hall entrance: porch wall lamp (`MarketHallPlan`, like the inn), confirmed in game; no bone post there.
-- All lamps within LightDistance are lit (MaxLights 48, Dev.File), dimming over the last 40 m; a low cap made them switch on/off round the player.
+- All lamps within LightDistance are lit (MaxLights 48, Dev.File), dimming over the last 40 m; a low cap made them switch on/off round the player (confirmed in game: no flicker any more).
 - House lamps (`BuildLamps`) are on. The old dock lantern posts stay removed (`_lampPosts` always empty; `[Lamps] Posts2` ignored).
-- Confirmed in game: the 5 bone posts at the dock (shape, spacing, lamp height). Open: swinging ropes (not planned yet).
+- Confirmed in game: the 5 bone posts at the dock (shape, spacing, lamp height). Open: swinging ropes (not planned yet); light distance 140 m not yet confirmed in game.
