@@ -517,15 +517,24 @@ namespace LampOilIsland
                 Sell(k, Quaternion.identity, new Vector3(x, h * size.y, MkInZ - size.z * 0.5f - 0.05f), false, h == 0 ? "" : "crate");
         }
 
-        // the shop: the area = the whole hall (an unsold item carried out of it flies back); the keeper = the sellers' strip behind the counters
+        // the shop: one area and one keeper per stall (the hall split at the partitions), so the buy / sell window opens at the
+        // stall's own seller. An unsold item carried out of its stall's area flies back.
         private static string MarketShop()
         {
             if (_mkSale.Count == 0) return "";
             try
             {
-                var area = new Bounds(); area.SetMinMax(new Vector3(-MkInX, 0f, -MkInZ), new Vector3(MkInX, 2.4f, MkInZ));
-                var keeper = new Bounds(); keeper.SetMinMax(new Vector3(MkC0[0], 0.9f, -2.6f), new Vector3(MkC1[2], 2f, MkCz - MkCD * 0.5f));
-                ShopCounter("market hall", "Market shop", area, keeper, _mkSale);
+                float[] edge = { -MkInX, -3f, 3f, MkInX };
+                string[] names = { "fish", "tools", "light" };
+                for (int i = 0; i < 3; i++)
+                {
+                    float x0 = i == 0 ? edge[i] : edge[i] + 0.02f, x1 = i == 2 ? edge[i + 1] : edge[i + 1] - 0.02f;
+                    var spawners = _mkSale.FindAll(sp => sp.transform.localPosition.x >= edge[i] && sp.transform.localPosition.x < edge[i + 1]);
+                    var area = new Bounds(); area.SetMinMax(new Vector3(x0, 0f, -MkInZ), new Vector3(x1, 2.4f, MkInZ));
+                    // over the counter top, so a customer can hold an item to the seller
+                    var keeper = new Bounds(); keeper.SetMinMax(new Vector3(MkC0[i], 0.9f, -2.6f), new Vector3(MkC1[i], 2f, MkCz + MkCD * 0.5f + 0.1f));
+                    ShopCounter("market " + names[i], "Market shop (" + names[i] + ")", area, keeper, MarketSellerLocal(i), spawners);
+                }
                 return "; shop: " + _mkSale.Count + " items for sale";
             }
             catch (System.Exception e)

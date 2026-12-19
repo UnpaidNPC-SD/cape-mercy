@@ -61,7 +61,7 @@ namespace LampOilIsland
 
                 var ab = new Bounds(); ab.SetMinMax(new Vector3(ShopAreaX0, ShopAreaY0, ShopAreaZ0), new Vector3(ShopAreaX1, ShopAreaY1, ShopAreaZ1));
                 var kb = new Bounds(); kb.SetMinMax(new Vector3(KeeperX0, ShopAreaY0, KeeperZ0), new Vector3(KeeperX1, ShopAreaY1, KeeperZ1));
-                ShopCounter("inn", "Inn shop", ab, kb, _innSpawners);
+                ShopCounter("inn", "Inn shop", ab, kb, InnKeeperLocal, _innSpawners);
                 AddNpc("innkeeper", "zw_merch_fa", InnKeeperLocal, -90f);   // looks west, at the guests
 
                 return "; shop: " + n + " goods on the bar boards" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
@@ -94,8 +94,9 @@ namespace LampOilIsland
             return spawner;
         }
 
-        // the shop area (unsold items carried out of it fly back) and the keeper's trigger, both in the house frame
-        private static void ShopCounter(string name, string label, Bounds areaBox, Bounds keeperBox, List<ShopItemSpawner> spawners)
+        // the shop area (unsold items carried out of it fly back) and the keeper's trigger, both in the house frame.
+        // seller = the keeper's feet: the game opens the buy / sell window at the Shopkeeper's own position (BuyItemUI.ActivateUI).
+        private static void ShopCounter(string name, string label, Bounds areaBox, Bounds keeperBox, Vector3 seller, List<ShopItemSpawner> spawners)
         {
             var area = new GameObject(name + " shop area");
             area.transform.SetParent(_root, false);
@@ -111,11 +112,12 @@ namespace LampOilIsland
 
             var keeper = new GameObject(name + " keeper");
             keeper.transform.SetParent(_root, false);
+            keeper.transform.localPosition = seller;
             keeper.layer = 2;
             keeper.AddComponent<InnKeeperMarker>().label = label;
             var kb = keeper.AddComponent<BoxCollider>();
             kb.isTrigger = true;
-            kb.center = keeperBox.center; kb.size = keeperBox.size;
+            kb.center = keeperBox.center - seller; kb.size = keeperBox.size;
             var krb = keeper.AddComponent<Rigidbody>();
             krb.isKinematic = true; krb.useGravity = false;
             var link = keeper.AddComponent<InnShopLink>();

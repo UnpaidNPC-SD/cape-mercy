@@ -261,8 +261,8 @@ namespace LampOilIsland
                 SaleRows(done, new[] { "coffee box", "coffee box" }, 1, LedgerX1, CtX1 + 0.03f, ref missing, ref notes);
                 if (_trSale.Count == 0) return "; shop: nothing for sale" + notes;
                 var area = new Bounds(); area.SetMinMax(new Vector3(TrX0, 0f, -TrZ), new Vector3(TrX1, 2.4f, TrZ));
-                var keeper = new Bounds(); keeper.SetMinMax(new Vector3(CtX0, 0.9f, ShFront + 0.05f), new Vector3(CtX1, 2f, CtZ - CtD * 0.5f));
-                ShopCounter("trading house", "Trading house shop", area, keeper, _trSale);
+                var keeper = new Bounds(); keeper.SetMinMax(new Vector3(CtX0, 0.9f, ShFront + 0.05f), new Vector3(CtX1, 2f, CtZ + CtD * 0.5f + 0.1f));
+                ShopCounter("trading house", "Trading house shop", area, keeper, TraderLocal, _trSale);
                 return "; shop: " + _trSale.Count + " items for sale" + notes;
             }
             catch (System.Exception e)
