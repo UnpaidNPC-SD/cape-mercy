@@ -37,7 +37,7 @@ namespace LampOilIsland
         private static readonly Color Red = new Color(0.75f, 0.04f, 0.16f);
         private static readonly Color GlowColor = new Color(0.15f, 1.00f, 0.65f);
 
-        private static ConfigEntry<float> CfgBrightness, CfgWidth, CfgRadius, CfgGlowStrength;
+        private static ConfigEntry<float> CfgBrightness, CfgWidth, CfgRadius, CfgGlowStrength, CfgTeal, CfgAccent;
         private static GameObject _root;
         private static Mesh[] _meshes;
         private static Vector3[] _v;
@@ -52,7 +52,13 @@ namespace LampOilIsland
             CfgBrightness = f.Bind("Aurora", "Brightness", 0.6f, "Opacity of the curtains (1 = first design; lowered to 0.6 after game tests: too light).");
             CfgWidth = f.Bind("Aurora", "WidthFactor", 1.2f, "Horizontal width of the curtains (1 = first design; 1.2 after the first game test).");
             CfgRadius = f.Bind("Aurora", "SkyRadiusM", 1500f, "Distance of the main curtain (capped to 40% of the camera's far plane).");
-            CfgGlowStrength = f.Bind("Aurora", "GlowIntensity", 0.55f, "Experimental glow: intensity of the green light at full aurora.");
+            // player sliders (ConfigurationManager), re-read every frame
+            CfgGlowStrength = Dev.User.Bind("Aurora", "GlowIntensity", 0.55f, new ConfigDescription(
+                "Strength of the aurora glow on the snow, ice and water (0 = none).", new AcceptableValueRange<float>(0f, 2f)));
+            CfgTeal = Dev.User.Bind("Aurora", "ColorTeal", 0.5f, new ConfigDescription(
+                "Main colour of the aurora: 0 = green, 1 = teal (blue-green), 0.5 = drifting patches of both.", new AcceptableValueRange<float>(0f, 1f)));
+            CfgAccent = Dev.User.Bind("Aurora", "ColorAccents", 1f, new ConfigDescription(
+                "Strength of the purple lower fringe and the red tops (0 = none).", new AcceptableValueRange<float>(0f, 1.4f)));
         }
 
         /// <summary>Draws the aurora: intensity 0..1, activity 0..1, glow on/off. Intensity 0 hides everything.</summary>
@@ -87,6 +93,7 @@ namespace LampOilIsland
             {
                 bool on = glow && intensity > 0.01f;
                 _glow.enabled = on;
+                if (on) _glow.color = Color.Lerp(Green, Teal, Mathf.Clamp01(CfgTeal.Value)) + new Color(0.1f, 0.2f, 0.2f, 0f);
                 if (on) _glow.intensity = intensity * CfgGlowStrength.Value * (0.85f + 0.15f * Mathf.Sin(_t * 0.7f));
             }
         }
@@ -102,7 +109,8 @@ namespace LampOilIsland
             mr.enabled = true;
 
             float t = _t, ph = p.Phase;
-            float fringe = Smooth(0.6f, 1f, act), redTop = Smooth(0.4f, 1f, act);
+            float accent = Mathf.Max(0f, CfgAccent.Value), teal = Mathf.Clamp01(CfgTeal.Value), drift = 0.5f - Mathf.Abs(teal - 0.5f);
+                float fringe = Smooth(0.6f, 1f, act) * accent, redTop = Smooth(0.4f, 1f, act) * accent;
             float e0Base = p.Corona > 0f ? 55f : 4f + 10f * act + p.Elev;
             float eSpan = p.Corona > 0f ? 25f : (12f + 22f * act) * p.Height;
             float uRep = 3f + k * 0.7f, uDrift = t * (0.03f + 0.02f * k);
@@ -128,7 +136,7 @@ namespace LampOilIsland
                     _v[n] = new Vector3(hx, r * Mathf.Tan(e), hz);
                     _uv[n] = new Vector2(s * uRep + uDrift, v);
                     // green and teal dominate (slowly drifting patches); purple and red stay only as accents
-                    Color body = Color.Lerp(Green, Teal, 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * (1.1f * s + 0.04f * t) + ph));
+                    Color body = Color.Lerp(Green, Teal, teal + drift * Mathf.Sin(2f * Mathf.PI * (1.1f * s + 0.04f * t) + ph));
                     Color c;
                     if (j == 0) c = Color.Lerp(body, Purple, fringe * 0.7f);
                     else if (j == 1) c = body;
