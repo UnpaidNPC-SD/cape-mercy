@@ -526,6 +526,7 @@ namespace LampOilIsland
             {
                 float[] edge = { -MkInX, -3f, 3f, MkInX };
                 string[] names = { "fish", "tools", "light" };
+                string[] sellers = { "zw_merch_dc3", "zw_merch_grc", "rs_merchant_fa" };
                 for (int i = 0; i < 3; i++)
                 {
                     float x0 = i == 0 ? edge[i] : edge[i] + 0.02f, x1 = i == 2 ? edge[i + 1] : edge[i + 1] - 0.02f;
@@ -533,7 +534,8 @@ namespace LampOilIsland
                     var area = new Bounds(); area.SetMinMax(new Vector3(x0, 0f, -MkInZ), new Vector3(x1, 2.4f, MkInZ));
                     // over the counter top, so a customer can hold an item to the seller
                     var keeper = new Bounds(); keeper.SetMinMax(new Vector3(MkC0[i], 0.9f, -2.6f), new Vector3(MkC1[i], 2f, MkCz + MkCD * 0.5f + 0.1f));
-                    ShopCounter("market " + names[i], "Market shop (" + names[i] + ")", area, keeper, MarketSellerLocal(i), spawners);
+                    GameObject stall = ShopCounter("market " + names[i], "Market shop (" + names[i] + ")", area, keeper, MarketSellerLocal(i), spawners);
+                    ShopHours(stall, AddNpc("market " + names[i], sellers[i], MarketSellerLocal(i), 0f));
                 }
                 return "; shop: " + _mkSale.Count + " items for sale";
             }

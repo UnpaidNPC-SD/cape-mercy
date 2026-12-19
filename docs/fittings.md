@@ -125,4 +125,5 @@
 - Pitfall: the game opens the buy / sell window at the Shopkeeper object's position: it must stand at the seller (ShopCounter
   `seller`), and each stall needs its own ShopArea + keeper.
 - Plan (user): inn + 3 market stalls = real keepers (buy and sell; market closed 18-7, inn always); trading house and fish
-  house = decoration only (the trading house keeps its invisible shop). Now: innkeeper only, waiting for the game test.
+  house = decoration only (the trading house keeps its invisible shop). All six figures are in (static, arms down);
+  market closing = NpcHours. Waiting for the game test.

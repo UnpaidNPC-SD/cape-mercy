@@ -263,6 +263,7 @@ namespace LampOilIsland
                 var area = new Bounds(); area.SetMinMax(new Vector3(TrX0, 0f, -TrZ), new Vector3(TrX1, 2.4f, TrZ));
                 var keeper = new Bounds(); keeper.SetMinMax(new Vector3(CtX0, 0.9f, ShFront + 0.05f), new Vector3(CtX1, 2f, CtZ + CtD * 0.5f + 0.1f));
                 ShopCounter("trading house", "Trading house shop", area, keeper, TraderLocal, _trSale);
+                AddNpc("trader", "Kemy_FA_Custom_Shopkeeper", TraderLocal, 0f);   // decoration (the shop is the trigger above)
                 return "; shop: " + _trSale.Count + " items for sale" + notes;
             }
             catch (System.Exception e)

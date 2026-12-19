@@ -35,7 +35,7 @@ namespace LampOilIsland
             }
         }
 
-        internal sealed class InnKeeperMarker : MonoBehaviour { internal string label; }
+        internal sealed class InnKeeperMarker : MonoBehaviour { internal string label; internal bool closed; }
 
         // the spawners of the bar's goods (InnShopLink registers their items with the shop area, see below)
         private static readonly List<ShopItemSpawner> _innSpawners = new List<ShopItemSpawner>();
@@ -96,7 +96,7 @@ namespace LampOilIsland
 
         // the shop area (unsold items carried out of it fly back) and the keeper's trigger, both in the house frame.
         // seller = the keeper's feet: the game opens the buy / sell window at the Shopkeeper's own position (BuyItemUI.ActivateUI).
-        private static void ShopCounter(string name, string label, Bounds areaBox, Bounds keeperBox, Vector3 seller, List<ShopItemSpawner> spawners)
+        private static GameObject ShopCounter(string name, string label, Bounds areaBox, Bounds keeperBox, Vector3 seller, List<ShopItemSpawner> spawners)
         {
             var area = new GameObject(name + " shop area");
             area.transform.SetParent(_root, false);
@@ -122,6 +122,7 @@ namespace LampOilIsland
             krb.isKinematic = true; krb.useGravity = false;
             var link = keeper.AddComponent<InnShopLink>();
             link.area = shopArea; link.spawners = spawners; link.label = label;
+            return keeper;
         }
 
         // waits until the Cape Mercy port and a game region exist, then makes the Shopkeeper and wires it to the shop area
@@ -175,17 +176,20 @@ namespace LampOilIsland
     }
 
     // log every purchase attempt at the inn bar and in the market hall (so the next test shows in the log whether the click arrived and what happened)
+    // A closed stall (NpcHours) sells nothing: the game's click on an item calls the keeper directly, trigger or not.
     [HarmonyPatch(typeof(Shopkeeper), "TryToSellItem")]
     internal static class InnBuyLogPatch
     {
-        static void Prefix(Shopkeeper __instance, object[] __args)
+        static bool Prefix(Shopkeeper __instance, object[] __args)
         {
             var mark = __instance != null ? __instance.GetComponent<TradeHouse.InnKeeperMarker>() : null;
             if (mark != null)
             {
                 var it = __args != null && __args.Length > 0 ? __args[0] as ShipItem : null;
-                Plugin.Note(mark.label + ": buy attempt for '" + (it != null ? it.name : "?") + "'.");
+                Plugin.Note(mark.label + ": buy attempt for '" + (it != null ? it.name : "?") + "'" + (mark.closed ? " (closed)." : "."));
+                if (mark.closed) { NotificationUi.instance.ShowNotification("The stall is closed"); return false; }
             }
+            return true;
         }
     }
 

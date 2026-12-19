@@ -10,7 +10,7 @@ namespace LampOilIsland
     internal static partial class TradeHouse
     {
         // puts a figure at feet (house frame), looking towards yaw (0 = +z, the house's front). template: preferred NPC root name.
-        private static void AddNpc(string label, string template, Vector3 feet, float yaw)
+        private static GameObject AddNpc(string label, string template, Vector3 feet, float yaw)
         {
             var site = new GameObject("npc " + label);
             site.transform.SetParent(_root, false);
@@ -18,6 +18,36 @@ namespace LampOilIsland
             site.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             var npc = site.AddComponent<NpcFigure>();
             npc.label = label; npc.template = template;
+            return site;
+        }
+
+        // a market seller keeps the game's shop hours: from 18 to 7 the figure is gone and the stall neither sells nor buys
+        private static void ShopHours(GameObject keeper, GameObject figure)
+        {
+            var go = new GameObject(keeper.name + " hours");
+            go.transform.SetParent(_root, false);
+            var h = go.AddComponent<NpcHours>();
+            h.keeper = keeper; h.figure = figure;
+        }
+
+        internal sealed class NpcHours : MonoBehaviour
+        {
+            internal GameObject keeper, figure;
+            private float _next;
+
+            private void Update()
+            {
+                if (Time.time < _next || Sun.sun == null || keeper == null || figure == null) return;
+                _next = Time.time + 1f;
+                bool night = Sun.sun.localTime >= 18f || Sun.sun.localTime < 7f;
+                var mark = keeper.GetComponent<InnKeeperMarker>();
+                if (night == mark.closed) return;
+                // as in the game: nobody vanishes in front of the player's eyes
+                if (night && figure.GetComponentsInChildren<Renderer>().Any(r => r.isVisible)) return;
+                mark.closed = night;
+                figure.SetActive(!night);
+                keeper.GetComponent<BoxCollider>().enabled = !night;   // the object stays: it keeps the goods registered
+            }
         }
 
         // waits for a loaded NPC template, copies it, then puts its feet on the floor once the animator has posed it
@@ -34,23 +64,27 @@ namespace LampOilIsland
                 _next = Time.time + 5f;
                 try
                 {
-                    GameObject src = Template(template);
+                    // the preferred NPC may load a little later than others: wait for it for the first tries
+                    GameObject src = Template(template, _tries >= 3);
                     if (src != null) Build(src);
                     else if (++_tries == 60) { Plugin.Note("WARNING: NPC " + label + ": no NPC template found."); enabled = false; }
                 }
                 catch (Exception e) { Plugin.Note("ERROR: NPC " + label + " was not created: " + e); enabled = false; }
             }
 
-            // best: the preferred NPC, else any loaded man
-            private static GameObject Template(string name)
+            // best: the preferred NPC (man or woman), else (anyMan) any loaded man
+            private static GameObject Template(string name, bool anyMan)
             {
-                return Resources.FindObjectsOfTypeAll<Animator>()
+                var all = Resources.FindObjectsOfTypeAll<Animator>()
                     .Select(a => a.gameObject)
                     .Where(g => g.name.StartsWith("Modular NPC", StringComparison.Ordinal))
                     .Where(g => g.GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                        .Any(r => r.gameObject.activeSelf && r.name.StartsWith("Chr_Torso_Male", StringComparison.Ordinal)))
-                    .OrderByDescending(g => g.transform.parent != null && g.transform.parent.name.StartsWith(name, StringComparison.Ordinal) ? 1 : 0)
-                    .FirstOrDefault();
+                        .Any(r => r.gameObject.activeSelf && r.name.StartsWith("Chr_Torso_", StringComparison.Ordinal)))
+                    .ToArray();
+                GameObject best = all.FirstOrDefault(g => g.transform.parent != null && g.transform.parent.name.StartsWith(name, StringComparison.Ordinal));
+                if (best != null || !anyMan) return best;
+                return all.FirstOrDefault(g => g.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .Any(r => r.gameObject.activeSelf && r.name.StartsWith("Chr_Torso_Male", StringComparison.Ordinal)));
             }
 
             private void Build(GameObject src)
