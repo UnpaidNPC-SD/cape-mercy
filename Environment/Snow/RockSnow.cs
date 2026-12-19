@@ -120,7 +120,7 @@ namespace LampOilIsland
                     if (c.go == null) continue;
                     foreach (StoneRec s in c.stones)
                     {
-                        bool sn = CapeMercySnow.CoverAt(s.x, s.z) > 0.5f;
+                        bool sn = CapeMercySnow.CoverAt(s.x, s.z) > 0.5f && !PointRandy.KeepsRock(s.x, s.z);
                         bool bu = sn && RockSnowGeom.Buried(s.tri, s.gy, depth);
                         if (sn != s.snowy || bu != s.buried) { s.snowy = sn; s.buried = bu; c.dirty = true; }
                         else if (thick && sn) c.dirty = true;

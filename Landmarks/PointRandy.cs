@@ -39,6 +39,14 @@ namespace LampOilIsland
             _bearing = cfg.Bind("PointRandy", "Bearing", 193f, "Direction he looks (0 = north).");
         }
 
+        // the stone he sits on must not be buried (hidden) by the winter snow, or he hangs in the air
+        internal static bool KeepsRock(float x, float z)
+        {
+            if (_enabled == null || !_enabled.Value) return false;
+            float dx = x - _x.Value, dz = z - _z.Value;
+            return dx * dx + dz * dz < 1.8f * 1.8f;
+        }
+
         // after the ice and the rocks are built (he sits on the highest thing near the spot)
         internal static string Build(Transform island)
         {
@@ -195,7 +203,7 @@ namespace LampOilIsland
             return m;
         }
 
-        // Sitting on a rock, shins hanging, slumped forward. Directions are in the seat's own space (z = forward), so the pose does
+        // Sitting on a rock, legs stretched forward, slumped forward. Directions are in the seat's own space (z = forward), so the pose does
         // not depend on the template's rest pose or bone axes.
         private static string Pose(Transform seat, Transform body)
         {
@@ -229,13 +237,13 @@ namespace LampOilIsland
                 string s = i == 0 ? "_L" : "_R";
                 float x = i == 0 ? -1f : 1f;
                 aim("UpperLeg" + s, "LowerLeg" + s, new Vector3(0.22f * x, 0.05f, 1f));
-                aim("LowerLeg" + s, "Ankle" + s, new Vector3(0f, -1f, 0.25f));
+                aim("LowerLeg" + s, "Ankle" + s, new Vector3(0f, -0.8f, 1f));
                 aim("Shoulder" + s, "Elbow" + s, new Vector3(0.25f * x, -1f, 0.2f));
                 aim("Elbow" + s, "Hand" + s, new Vector3(-0.15f * x, -0.55f, 1f));
             }
 
             Transform hips = bone("Hips");
-            if (hips != null) body.position += seat.TransformPoint(new Vector3(0f, 0.12f, 0f)) - hips.position;
+            if (hips != null) body.position += seat.TransformPoint(new Vector3(0f, 0.12f, 0.2f)) - hips.position;
             return missing;
         }
     }

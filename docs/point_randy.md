@@ -22,6 +22,10 @@ scene (user's Reddit screenshot). Place: near x -208, z -410 (easter egg map, se
 - No sitting animation found: bend the bones in code (hips, knees, spine, arms), then bake to ONE static mesh
   (SkinnedMeshRenderer.BakeMesh) – he is frozen, no animation needed.
 
+## Pitfall
+- RockSnow removes stones lower than the snow depth in winter: the seat stone is kept by PointRandy.KeepsRock,
+  otherwise he hangs in the air.
+
 ## Our additions
 - Icy blue-white tint, icicles on moustache and nose, frost on the clothes, snow mound (as the whale skeleton is sunk).
 - Optional: quiet wind / teeth-chattering loop via CapeMercySfx.EasterEggLoop (our own sound, not from the show).

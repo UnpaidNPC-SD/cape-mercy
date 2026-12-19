@@ -79,6 +79,9 @@ namespace LampOilIsland
             CfgForceSnow.Value = -1f;   // a test switch must not stay on: a left-over 0 removed all the snow of the island
             CfgDayOffset = cfg.Bind("Season", "TestDayOffset", 0,
                 "For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date.");
+            // these two are the only settings that can take the snow away: say in the log when they move
+            CfgForceSnow.SettingChanged += (o, e) => Plugin.Note("Season setting changed: ForceSnow = " + CfgForceSnow.Value.ToString(CultureInfo.InvariantCulture));
+            CfgDayOffset.SettingChanged += (o, e) => Plugin.Note("Season setting changed: TestDayOffset = " + CfgDayOffset.Value);
             CfgKey = Dev.File.Bind("Season", "ReportKey", KeyCode.F7,
                 "For testing: this key writes the current season into the log (None = off).");
             CfgLapseKey = Dev.File.Bind("Season", "TimelapseKey", KeyCode.F8,
