@@ -97,7 +97,9 @@ namespace LampOilIsland
                 body.name = "cape mercy npc";
                 body.transform.localPosition = Vector3.zero;
                 body.transform.localRotation = Quaternion.identity;
-                body.transform.localScale = src.transform.lossyScale;
+                // some assets carry a foreign scale (zw_merch_grc: 1.8, a giant): keep only a near-human one
+                float scale = src.transform.lossyScale.y;
+                body.transform.localScale = Vector3.one * (scale > 0.8f && scale < 1.15f ? scale : 1f);
                 foreach (MonoBehaviour mb in body.GetComponentsInChildren<MonoBehaviour>(true).Reverse()) if (mb != null) DestroyImmediate(mb);
                 foreach (Collider c in body.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
                 foreach (Rigidbody rb in body.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);

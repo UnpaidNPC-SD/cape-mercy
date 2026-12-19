@@ -526,7 +526,7 @@ namespace LampOilIsland
             {
                 float[] edge = { -MkInX, -3f, 3f, MkInX };
                 string[] names = { "fish", "tools", "light" };
-                string[] sellers = { "zw_merch_dc3", "zw_merch_grc", "rs_merchant_fa" };
+                string[] sellers = { "zw_merch_dc3", "BOAT NPC dhow small", "rs_merchant_fa" };
                 for (int i = 0; i < 3; i++)
                 {
                     float x0 = i == 0 ? edge[i] : edge[i] + 0.02f, x1 = i == 2 ? edge[i + 1] : edge[i + 1] - 0.02f;
