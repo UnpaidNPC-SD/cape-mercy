@@ -239,15 +239,37 @@ namespace LampOilIsland
         internal int unresolved, resolved;
         internal string note = "";
 
-        internal static string FindFile()
+        // The fresh F10 capture wins only if it holds the configured boat ('BOAT <boat> (..)'): an F10 near another boat
+        // (e.g. the cog 'medi small') must not replace the brig. Otherwise the repo copy next to the DLL is used.
+        internal static string FindFile(string boat = null)
         {
             string a = Path.Combine(BepInEx.Paths.BepInExRootPath, "CapeMercy_wreck_model.bin");
-            if (File.Exists(a)) return a;
+            if (File.Exists(a))
+            {
+                string got = BoatOf(a);
+                if (string.IsNullOrEmpty(boat) || (got != null && got.StartsWith("BOAT " + boat + " ", StringComparison.OrdinalIgnoreCase))) return a;
+                Plugin.Note("wreck: the F10 capture holds '" + got + "', not 'BOAT " + boat + "': ignored, using the repo model");
+            }
             string b = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(WreckModel).Assembly.Location), "CapeMercy"), "wreck"), "model.bin");
             return File.Exists(b) ? b : null;
         }
 
         private static Vector3[] RdV(BinaryReader r) { int n = r.ReadInt32(); var a = new Vector3[n]; for (int i = 0; i < n; i++) a[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); return a; }
+
+        private static string BoatOf(string file)
+        {
+            try
+            {
+                using (var fs = new FileStream(file, FileMode.Open, FileAccess.Read))
+                using (var gz = new GZipStream(fs, CompressionMode.Decompress))
+                using (var r = new BinaryReader(gz))
+                {
+                    if (r.ReadInt32() != WreckCapture.Magic || r.ReadInt32() != WreckCapture.Version) return null;
+                    return r.ReadString();
+                }
+            }
+            catch (Exception) { return null; }
+        }
 
         internal static WreckModel Load(string file)
         {

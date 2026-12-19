@@ -163,7 +163,7 @@ namespace LampOilIsland
             WreckModel model = null; string modelNote = "";
             if (_cfgFromFile.Value)
             {
-                string mf0 = WreckModel.FindFile();
+                string mf0 = WreckModel.FindFile(_cfgBoat.Value);
                 if (mf0 != null)
                 {
                     try
