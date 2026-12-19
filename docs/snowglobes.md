@@ -27,7 +27,7 @@ Current state only; history = git.
 - Hammer: SnowGlobeNailPatch (ShipItemHammer.CanNail) lets it be nailed down (vanilla: only big / wall items).
 - Game round 1 (dioramas deployed): flake size good, but flakes flew out of the glass -> GlobeSnowKeeper (same file)
   puts any flake past 0.86 R back on that sphere each frame and kills its outward speed; start speed lowered.
-- NEW (not deployed): wreck and Thing globes, the flake keeper.
+- NEW (deployed, to be tested): wreck and Thing globes, the flake keeper.
 - Shake: right click with a globe in the hand (SnowGlobeShakePatch, ShipItem.OnAltActivate postfix; free for bought
   items). Effects/GlobeSnow.cs: one burst of 160 flakes (snowfall flake texture/material, render queue 2990 = before the
   glass), local space, damped, sinking 1.6 cm/s with swirl, they settle on a collision plane at the snow floor, fade at

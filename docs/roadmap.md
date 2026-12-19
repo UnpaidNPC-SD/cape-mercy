@@ -47,8 +47,8 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 
 ### Collectables (snow globes) (docs/snowglobes.md)
 - Empty globe (25 cm glass, hammer-nailable) verified in game. Dioramas in game: monolith, lighthouse, king crab on
-  pot, igloo; made, not deployed: wreck, the Thing's ice block. Dropped by the user: beacon, whaleboat, whale bones, lights.
-- Shake snow (right click while held): flake size verified; flakes escaping the glass fixed, not deployed.
+  pot, igloo; deployed, to be tested: wreck, the Thing's ice block. Dropped by the user: beacon, whaleboat, whale bones, lights.
+- Shake snow (right click while held): flake size verified; flakes escaping the glass fixed, deployed, to be tested.
 - Next: a new kind for slot 445 (user will say), how to obtain (find / buy: user decides).
 
 ### Point Randy (docs/point_randy.md)
