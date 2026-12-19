@@ -49,7 +49,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Empty globe (25 cm glass, hammer-nailable) verified in game. Dioramas in game: monolith, lighthouse, king crab on
   pot, igloo; deployed, to be tested: wreck, the Thing's ice block. Dropped by the user: beacon, whaleboat, whale bones, lights.
 - Shake snow (right click while held): flake size verified; flakes escaping the glass fixed, deployed, to be tested.
-- Bone Christmas tree globe (slot 445) made, not deployed.
+- Bone Christmas tree globe (slot 445) deployed, to be tested.
 - Next: how to obtain (find / buy: user decides).
 
 ### Point Randy (docs/point_randy.md)
