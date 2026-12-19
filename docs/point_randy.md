@@ -1,6 +1,7 @@
 # Point Randy (easter egg) – design
 
-Status: DESIGN APPROVED (2026-12-19). Probe done (parts loaded and recolourable); next: first version in game.
+Status: first version in game (Landmarks/PointRandy.cs, cfg [PointRandy]): two outfits A (west, zw_merch_fa) and B (east,
+rs_merchant_fa), no hat; waiting for the user to pick one and judge pose, colours, mound.
 
 ## Idea
 Randy Marsh (South Park) frozen in the snow, sitting, a snow globe on his head. Reference: the "frozen in the snow"

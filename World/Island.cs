@@ -68,6 +68,7 @@ namespace LampOilIsland
             Igloo.BindConfig(cfg);
             Monolith.BindConfig(cfg);
             Thing.BindConfig(cfg);
+            PointRandy.BindConfig(cfg);
             Beacon.BindConfig(cfg);
             TradeHouse.BindConfig(cfg);
             IslandIce.BindConfig(cfg);
@@ -100,6 +101,7 @@ namespace LampOilIsland
                 try { CapeMercySfx.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice sounds: " + e); }
                 try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
                 try { Monolith.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the monolith: " + e); }
+                try { PointRandy.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in Point Randy: " + e); }
                 try { Thing.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the Thing: " + e); }
                 try { IceFloes.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal floe field: " + e); }
                 // after the wreck: a wreck built this frame is found with the ice's current move
@@ -646,6 +648,8 @@ namespace LampOilIsland
             try { Plugin.Note("Cape Mercy " + Thing.Build(_root.transform) + "."); }
             catch (Exception e) { Plugin.Note("ERROR: the Thing was not built: " + e); }
             // the igloo: after the ice too
+            try { Plugin.Note("Cape Mercy " + PointRandy.Build(_root.transform) + "."); }
+            catch (Exception e) { Plugin.Note("ERROR: Point Randy was not built: " + e); }
             try { Plugin.Note("Cape Mercy " + Igloo.Build(_root.transform) + "."); }
             catch (Exception e) { Plugin.Note("ERROR: the igloo was not built: " + e); }
             try { Plugin.Note("Cape Mercy " + CapeMercyEnv.BuildWaveShelter(_root.transform) + ".");  }
