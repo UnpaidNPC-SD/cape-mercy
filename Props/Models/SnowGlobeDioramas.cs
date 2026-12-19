@@ -27,13 +27,13 @@ namespace LampOilIsland
         // 445 was the whale bones (dropped before release), now the bone Christmas tree
         public static readonly GlobeKind[] All =
         {
-            new GlobeKind("monolith", "snow globe: The Monolith", 448, Monolith),
-            new GlobeKind("lighthouse", "snow globe: Cape Mercy Light", 447, Lighthouse),
-            new GlobeKind("kingcrab", "snow globe: Grand Opening", 446, KingCrab),
-            new GlobeKind("xmastree", "snow globe: Bone Christmas Tree", 445, XmasTree),
-            new GlobeKind("igloo", "snow globe: Igloo", 444, Igloo),
-            new GlobeKind("wreck", "snow globe: Error", 443, Wreck),
-            new GlobeKind("thing", "snow globe: The Thing", 442, ThingBlock),
+            new GlobeKind("monolith", "The Monolith", 448, Monolith),
+            new GlobeKind("lighthouse", "Cape Mercy Light", 447, Lighthouse),
+            new GlobeKind("kingcrab", "Grand Opening", 446, KingCrab),
+            new GlobeKind("xmastree", "Bone Christmas Tree", 445, XmasTree),
+            new GlobeKind("igloo", "Igloo", 444, Igloo),
+            new GlobeKind("wreck", "Error", 443, Wreck),
+            new GlobeKind("thing", "The Thing", 442, ThingBlock),
         };
 
         public static GlobeKind Find(string id)
