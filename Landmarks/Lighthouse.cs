@@ -440,15 +440,17 @@ namespace LampOilIsland
         internal static Material GlassMaterial(out string how)
         {
             var m = Plain("lantern glass", new Color(0.55f, 0.65f, 0.7f, 0.22f), 0f, 0.95f);
-            m.SetFloat("_Mode", 3f);
-            m.SetInt("_SrcBlend", (int)BlendMode.One);
+            // Fade, not Transparent: premultiplied glass adds the whole fog colour and sky reflection on top of the
+            // already fogged background, so far windows glow at dusk. Plain alpha blend weighs both by the alpha.
+            m.SetFloat("_Mode", 2f);
+            m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
             m.SetInt("_ZWrite", 0);
             m.DisableKeyword("_ALPHATEST_ON");
-            m.DisableKeyword("_ALPHABLEND_ON");
-            m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.EnableKeyword("_ALPHABLEND_ON");
             m.renderQueue = 3000;
-            how = "Standard transparent";
+            how = "Standard fade";
             return m;
         }
 
