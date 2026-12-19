@@ -32,7 +32,7 @@ namespace LampOilIsland
 
         internal static void BindConfig()
         {
-            CfgOn = Dev.User.Bind("ArcticSun", "Enabled", true,
+            CfgOn = Dev.User.Bind("ArcticSun", "Enabled", false,
                 "Around Cape Mercy the sun does not set in summer and shows for only about 3 hours in winter.");
             CfgKey = Dev.File.Bind("ArcticSun", "TestKey", KeyCode.F4,
                 "For testing: steps calendar -> forced summer -> forced winter -> off (None = off).");
