@@ -1,6 +1,6 @@
 # Point Randy (easter egg) – design
 
-Status: DESIGN APPROVED (2026-12-19). Read-only probe built (Landmarks/PointRandySurvey.cs), waiting for a game test.
+Status: DESIGN APPROVED (2026-12-19). Probe done (parts loaded and recolourable); next: first version in game.
 
 ## Idea
 Randy Marsh (South Park) frozen in the snow, sitting, a snow globe on his head. Reference: the "frozen in the snow"
@@ -26,7 +26,12 @@ scene (user's Reddit screenshot). Place: near x -208, z -410 (easter egg map, se
 - Later: the snow globe on the head bone (glass sphere – check which transparent shader the game has; base cylinder;
   text drawn on a generated texture; tiny scene + snowflakes inside).
 
-## Open questions (need a one-off in-game probe)
-1. Are the Chr_* parts loaded when Cape Mercy is built (Resources.FindObjectsOfTypeAll), or must level24 be loaded?
-2. Can hair / skin / clothes colours be changed through material properties?
-3. Which part numbers give black hair + moustache + jacket + trousers? (dump names, then pick)
+## Probe result (2026-12-19, CapeMercy_npc_survey.txt)
+- Characters ("Modular NPC" + Animator) are loaded without visiting a port: BOAT NPC * and island port dudes in scene
+  'the ocean', zw_merch_* as assets. Use one of these as the template.
+- All Chr_* meshes are NOT readable: do not merge/bake. Instantiate the whole character, disable the Animator, pose the
+  bones and keep the SkinnedMeshRenderers.
+- Colours: shader SyntyStudios/CustomCharacter has _Color_Primary/_Secondary/_Leather_*/_Hair/_Skin/_Stubble/_Eyes
+  (copy the material, then set). Parts: Chr_Hair_01-38, Chr_FacialHair_Male_01-18, Chr_Head_Male_00-22.
+- Bones: Root/Hips/Spine_01..03/Neck, Clavicle_L/R, Shoulder_L/R (leg and arm bone names: read from the copy).
+- Open: which torso/legs/hair/moustache numbers look most like Randy (try in game).

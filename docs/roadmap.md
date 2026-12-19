@@ -50,7 +50,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 
 ### Point Randy (docs/point_randy.md)
 - Design approved: frozen sitting Randy from the game's modular NPC parts, sunk in snow; snow globe on the head later.
-- Probe deployed: waiting for a game run, then read BepInEx\CapeMercy_npc_survey.txt.
+- Probe done: build the first sitting figure (copy an NPC, pose, recolour), x -208, z -410.
 
 ### Tricycle (tricikli)
 - Not started.
