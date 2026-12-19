@@ -112,4 +112,4 @@
 - Market hall entrance: porch wall lamp (`MarketHallPlan`, like the inn), confirmed in game; no bone post there.
 - All lamps within LightDistance are lit (MaxLights 48, Dev.File), dimming over the last 40 m; a low cap made them switch on/off round the player.
 - House lamps (`BuildLamps`) are on. The old dock lantern posts stay removed (`_lampPosts` always empty; `[Lamps] Posts2` ignored).
-- Open: game test; swinging ropes.
+- Confirmed in game: the 5 bone posts at the dock (shape, spacing, lamp height). Open: swinging ropes (not planned yet).
