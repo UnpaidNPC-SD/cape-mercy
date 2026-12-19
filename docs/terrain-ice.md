@@ -34,7 +34,8 @@
   new parent by name; it is born at IceTide.Offset). Steps (SeasonSteps 5) from CapeMercySeason.IceClock (game date + TestDayOffset
   + ForceSnow, NOT the F8 timelapse; hysteresis 0.6 step): radius SummerRadius 2700 .. FieldRadius 5000 via Extent, density
   x SummerDensity 0.5 .. x1. Ice year starts mid-summer. FloeLayout seed 0 = original layout (FixedSeed -1 = per save);
-  the seed moves the noise fields (+-150 km offset) and the candidate hashes. F11 (TestKey): winter -> summer steps, then by
+  the seed moves the noise fields (+-150 km offset) and the candidate hashes. The layout seed mixes save seed, ice year AND
+  step: every step has its own layout (user), the same step in one ice year (autumn / spring) repeats it. F11 (TestKey): winter -> summer steps, then by
   the date, rebuilt at once (the test step is written to the save too). Sounds / WaveCalm use IceFloes.CurrentReach.
   The depth capture (CapeMercyEnv) sees the floes (layer 14: shore foam round them), so every field swap renews it
   (RefreshWaveShelter destroys and rebuilds the cache object); not yet game-tested.

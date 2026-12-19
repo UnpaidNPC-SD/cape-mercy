@@ -183,7 +183,8 @@ namespace LampOilIsland
         private static uint LayoutSeed(FloeState s)
         {
             if (s.Seed == 0) return 0;
-            uint h = s.Seed ^ ((uint)s.Year * 0x27D4EB2Du);
+            // every season step has its own layout (drift ice moves); the same step in the same ice year gives it again
+            uint h = s.Seed ^ ((uint)s.Year * 0x27D4EB2Du) ^ ((uint)(s.Step + 1) * 0x9E3779B1u);
             h ^= h >> 16; h *= 0x7FEB352Du; h ^= h >> 15;
             return h == 0 ? 1u : h;
         }
