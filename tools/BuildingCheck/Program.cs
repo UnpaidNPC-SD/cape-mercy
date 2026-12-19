@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "tools" || a == "bench") { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "tools" || a == "bench" || a == "globe") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -41,6 +41,13 @@ namespace LampOilIsland
             if (Array.IndexOf(args, "whaleboat") >= 0) return BoatPicture(dir);
             if (Array.IndexOf(args, "crabtrap") >= 0)
                 return ModelPicture(dir, CrabTrapModel.Build(new TrapOptions()), 300, new V3(0.05, 0.2, 0.2), "rakcsapda.png", "crab trap");
+            if (Array.IndexOf(args, "globe") >= 0)
+            {
+                Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "snow globe: height {0:0} mm, base {1:0} mm, glass {2:0} mm; diorama space {3:0} mm wide x {4:0} mm high, stands at y {5:0.0} mm",
+                    SnowGlobeModel.Height * 1000, 0.152 * 1000, SnowGlobeModel.R * 2000, SnowGlobeModel.UsableR * 2000, SnowGlobeModel.UsableH * 1000, SnowGlobeModel.MountY * 1000));
+                return ModelPicture(dir, SnowGlobeModel.Build(), 2000, new V3(0, 0.08, 0), "hogomb.png", "snow globe", 420);
+            }
             if (Array.IndexOf(args, "bench") >= 0)
                 return ModelPicture(dir, BenchModel.Build(), 420, new V3(0, 0.47, 0), "pad.png", "bench", 520);
             if (Array.IndexOf(args, "tools") >= 0)
@@ -269,6 +276,7 @@ namespace LampOilIsland
                 foreach (BoatTri t in tris)
                 {
                     if (V3.Dot(V3.Cross(t.B - t.A, t.C - t.A), D) <= 1e-12) continue;   // the game shows only this side
+                    if (t.Mat == "glass") continue;                                       // see-through: drawn after the outlines
                     double lum = 0.45 + 0.55 * Math.Max(0, V3.Dot(t.N, light));
                     string hex = BoatCol(t.Mat);
                     int cr = (int)(Convert.ToInt32(hex.Substring(1, 2), 16) * lum), cg = (int)(Convert.ToInt32(hex.Substring(3, 2), 16) * lum), cb = (int)(Convert.ToInt32(hex.Substring(5, 2), 16) * lum);
@@ -286,6 +294,14 @@ namespace LampOilIsland
                             img[o] = (byte)(img[o] * 0.55); img[o + 1] = (byte)(img[o + 1] * 0.55); img[o + 2] = (byte)(img[o + 2] * 0.55);
                         }
                     }
+                // glass: front faces only, blended over what is behind; more opaque towards the rim (Fresnel-like)
+                foreach (BoatTri t in tris)
+                {
+                    if (t.Mat != "glass" || V3.Dot(V3.Cross(t.B - t.A, t.C - t.A), D) <= 1e-12) continue;
+                    double f = 1 - Math.Abs(V3.Dot(t.N, D));
+                    double alpha = 0.10 + 0.60 * f * f * f + (V3.Dot(t.N, (light + D).Norm) > 0.985 ? 0.6 : 0);
+                    GlassTri(img, zb, W, bx, by, cw, ch, ox, oy, sc, R, U, D, t.A, t.B, t.C, Math.Min(0.9, alpha));
+                }
             }
             string png = Path.Combine(dir, "rajzok", file);
             File.WriteAllBytes(png, Png(img, W, H));
@@ -309,6 +325,7 @@ namespace LampOilIsland
                 case "net": return "#8a7a5c"; case "stone": return "#77787a"; case "buoy": return "#a8322a"; case "buoy2": return "#e8e2d4";
                 case "bone": return "#e3dcc6"; case "ropered": return "#a8322a"; case "snow": return "#f2f4f6"; case "oil": return "#1a1208";
                 case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";
+                case "brass": return "#b08a3e"; case "glass": return "#d6e8ee";
                 default: return "#999999";
             }
         }
@@ -398,6 +415,33 @@ namespace LampOilIsland
                     zb[k] = z;
                     int o = ((by + y) * W + bx + x) * 3;
                     img[o] = (byte)cr; img[o + 1] = (byte)cg; img[o + 2] = (byte)cb;
+                }
+        }
+
+        // like Tri, but blends a pale glass tint over the picture and does not write the depth buffer
+        private static void GlassTri(byte[] img, double[] zb, int W, int bx, int by, int cw, int ch, double ox, double oy, double sc, V3 R, V3 U, V3 D,
+                                     V3 a, V3 b, V3 c, double alpha)
+        {
+            double ax = ox + V3.Dot(a, R) * sc - bx, ay = oy - V3.Dot(a, U) * sc - by, az = V3.Dot(a, D);
+            double bxx = ox + V3.Dot(b, R) * sc - bx, byy = oy - V3.Dot(b, U) * sc - by, bz = V3.Dot(b, D);
+            double cx = ox + V3.Dot(c, R) * sc - bx, cy = oy - V3.Dot(c, U) * sc - by, cz = V3.Dot(c, D);
+            double area = (bxx - ax) * (cy - ay) - (byy - ay) * (cx - ax);
+            if (Math.Abs(area) < 1e-9) return;
+            int x0 = Math.Max(0, (int)Math.Floor(Math.Min(ax, Math.Min(bxx, cx)))), x1 = Math.Min(cw - 1, (int)Math.Ceiling(Math.Max(ax, Math.Max(bxx, cx))));
+            int y0 = Math.Max(0, (int)Math.Floor(Math.Min(ay, Math.Min(byy, cy)))), y1 = Math.Min(ch - 1, (int)Math.Ceiling(Math.Max(ay, Math.Max(byy, cy))));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    double px = x + 0.5, py = y + 0.5;
+                    double w0 = ((bxx - px) * (cy - py) - (byy - py) * (cx - px)) / area;
+                    double w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
+                    double w2 = 1 - w0 - w1;
+                    if (w0 < -1e-9 || w1 < -1e-9 || w2 < -1e-9) continue;
+                    if (w0 * az + w1 * bz + w2 * cz <= zb[y * cw + x]) continue;
+                    int o = ((by + y) * W + bx + x) * 3;
+                    img[o] = (byte)(img[o] * (1 - alpha) + 0xd6 * alpha);
+                    img[o + 1] = (byte)(img[o + 1] * (1 - alpha) + 0xe8 * alpha);
+                    img[o + 2] = (byte)(img[o + 2] * (1 - alpha) + 0xee * alpha);
                 }
         }
 

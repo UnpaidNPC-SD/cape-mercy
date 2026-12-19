@@ -64,7 +64,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Models/BenchModel.cs + Placement/TradeHouse.Benches.cs: the shared bench; `PlaceBench(parent, pos, yaw)` (trading house porch, lighthouse; picture: BuildingCheck "bench").
 - Placement/TradeHouse.<X>Props.cs: one building's fittings each: Trade, Inn, Market, Fish (+ `CheckFittings`, barrel pyramid), Whale, Boat.
 - Models/ (custom geometry only): CrabTrapModel, KingCrabModel, ToolModels (pickaxe, shovels; placed by TradeHouse.ToolProps.cs and Landmarks/Wreck/WreckTools.cs), WhaleBoatModel (pure C#, drawn by tools\BuildingCheck);
-  TradeHouse.SmallModels.cs (`TriModel`: crab pot, king crab in game), TradeHouse.WhaleBoat.cs (whaleboat in game).
+  SnowGlobeModel (empty snow globe, `-CheckArgs globe`); TradeHouse.SmallModels.cs (`TriModel`: crab pot, king crab in game), TradeHouse.WhaleBoat.cs (whaleboat in game).
 
 ## Effects (docs/effects.md)
 - CapeMercySfx.cs: sounds. TradeHouse.Lamps / .LitWindows / .Smoke / .SmokeZigzag (default chimney smoke) / .Fire (fireplace fires).
