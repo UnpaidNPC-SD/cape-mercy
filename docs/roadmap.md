@@ -48,8 +48,6 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 ### Collectables (snow globes)
 - Not started.
 
-### Igloos (igluk)
-
 ### Point Randy
 - Not started.
 
