@@ -67,6 +67,7 @@ namespace LampOilIsland
         // ------------------------------------------------------------ blowing snow
         private static void Drift(Transform root, Transform cam, float dt, float shade, bool white, bool test)
         {
+            float dim = shade * shade;                              // unlit streaks must not glow at night
             Vector3 w = Wind.currentWind; w.y = 0f;
             Vector3 dir = w.sqrMagnitude > 0.25f ? w.normalized : Vector3.forward;
             float speed = Mathf.Clamp(w.magnitude * 0.55f, 7f, 16f);
@@ -96,7 +97,7 @@ namespace LampOilIsland
                 e.velocity = vel;
                 e.startLifetime = life;
                 e.startSize = UnityEngine.Random.Range(0.5f, 1.1f) * (white ? 1.6f : 1f);
-                e.startColor = new Color(shade, shade, shade, UnityEngine.Random.Range(0.18f, 0.4f));
+                e.startColor = new Color(dim, dim, dim, UnityEngine.Random.Range(0.18f, 0.4f) * shade);
                 _streak.Emit(e, 1);
                 for (int i = 0; i < 3; i++)
                 {
@@ -104,7 +105,7 @@ namespace LampOilIsland
                     e.position = root.InverseTransformPoint(a + Vector3.up * h + off);
                     e.velocity = vel * UnityEngine.Random.Range(0.9f, 1.15f);
                     e.startSize = UnityEngine.Random.Range(0.015f, 0.04f);
-                    e.startColor = new Color(shade, shade, shade, UnityEngine.Random.Range(0.4f, 0.8f));
+                    e.startColor = new Color(dim, dim, dim, UnityEngine.Random.Range(0.4f, 0.8f) * shade);
                     _grain.Emit(e, 1);
                 }
             }
