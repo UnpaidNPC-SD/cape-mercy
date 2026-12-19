@@ -59,7 +59,9 @@ namespace LampOilIsland
         private static bool[] _precipitationDayStates = new bool[0];
         private static Transform _player;
         private static FieldInfo _fMagnitude, _fBaseWind, _fRotation, _fCloudParticles;
-        private static float _lastShelter = 1f, _lastGameWind, _lastDistance;
+        private static float _lastShelter = 1f, _lastGameWind, _lastDistance, _lastVillageDistance;
+        // middle of the sheltered zone: metres east / north of the island's centre (the mean of the village houses)
+        private static ConfigEntry<float> CfgVillageX, CfgVillageZ;
         private static Vector3 _lastVector;
         private static bool _wasApplied;
 
@@ -93,6 +95,8 @@ namespace LampOilIsland
 
         internal static void BindConfig()
         {
+            CfgVillageX = Dev.File.Bind("Weather", "VillageShelterX", -103f, "Middle of the wind shelter (the village): metres east of the island's centre.");
+            CfgVillageZ = Dev.File.Bind("Weather", "VillageShelterZ", 121f, "Middle of the wind shelter (the village): metres north of the island's centre.");
             CfgModel = Dev.User.Bind("Weather", "ClimateModel", true,
                 "Gjoa Haven climate model inside Cape Mercy: local wind, seasonal clouds, daily cloud states and cloud-linked precipitation. Takes effect at once.");
             CfgToggleKey = Dev.User.Bind("Weather", "ClimateModelKey", KeyCode.F5,
@@ -395,7 +399,7 @@ namespace LampOilIsland
                 + "; combined test " + (_windTestOn && _cloudTestOn ? "ON (cloud density target "
                     + F(_modeledCloudDensity) + ", applied " + F(_lastAppliedCloudDensity) + ")" : "OFF")
                 + (_wasApplied ? ", applied game wind " + F(_lastGameWind) + " units (shelter x" + F(_lastShelter)
-                    + " at " + F(_lastDistance) + " m, vector " + F(_lastVector.x) + "," + F(_lastVector.z) + ")" : ", no wind override active")
+                    + ", village " + F(_lastVillageDistance) + " m, centre " + F(_lastDistance) + " m, vector " + F(_lastVector.x) + "," + F(_lastVector.z) + ")" : ", no wind override active")
                 + (WindTestOn ? "; " + DiamondDustReport(localHour,
                     CapeMercyWeather.ClearSky,
                     CapeMercyWeather.Now.HasFlag(CapeMercyWeather.Situation.DiamondDust)) : "")
@@ -419,10 +423,15 @@ namespace LampOilIsland
                 float distance = delta.magnitude;
                 if (distance >= radius) { _wasApplied = false; return; }
 
+                // the shelter is measured from the village, the outer border of our wind from the region's centre
+                Vector3 village = centre + new Vector3(CfgVillageX.Value, 0f, CfgVillageZ.Value);
+                Vector3 fromVillage = _player.position - village; fromVillage.y = 0f;
+                float villageDistance = fromVillage.magnitude;
+
                 float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
                 Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
                 float shelterBlend = Mathf.SmoothStep(0f, 1f,
-                    Mathf.InverseLerp(FullyShelteredRadiusM, Mathf.Min(ExposedWindRadiusM, radius), distance));
+                    Mathf.InverseLerp(FullyShelteredRadiusM, Mathf.Min(ExposedWindRadiusM, radius), villageDistance));
                 float factor = Mathf.Lerp(s.ShelterFactor, 1f, shelterBlend);
                 float speed = s.ExposedWindMs * factor * GameWindUnitsPerMetrePerSecond;
                 float radians = s.DirectionDeg * Mathf.Deg2Rad;
@@ -441,7 +450,7 @@ namespace LampOilIsland
                 if (_fBaseWind != null) _fBaseWind.SetValue(wind, vector);
                 if (_fRotation != null && vector.sqrMagnitude > 0.0001f)
                     _fRotation.SetValue(null, Quaternion.LookRotation(vector.normalized, Vector3.up));
-                _lastGameWind = vector.magnitude; _lastVector = vector; _lastShelter = factor; _lastDistance = distance; _wasApplied = true;
+                _lastGameWind = vector.magnitude; _lastVector = vector; _lastShelter = factor; _lastDistance = distance; _lastVillageDistance = villageDistance; _wasApplied = true;
             }
             catch (Exception e)
             {
