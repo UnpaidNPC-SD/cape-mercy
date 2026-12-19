@@ -21,8 +21,7 @@ namespace LampOilIsland
     {
         private static ConfigEntry<bool> _cfgCargo; private static ConfigEntry<int> _cfgCargoMax;
         private static ConfigEntry<bool> _cfgOn, _cfgFallen, _cfgFlipBow, _cfgColliders, _cfgSurvey, _cfgRidge;
-        private static ConfigEntry<float> _cfgRidgeH, _cfgRidgeW, _cfgHullFit, _cfgSnowDepth, _cfgSnowCover;
-        private static ConfigEntry<bool> _cfgDeckSnow;
+        private static ConfigEntry<float> _cfgRidgeH, _cfgRidgeW, _cfgHullFit;
         private static ConfigEntry<bool> _cfgSails, _cfgFromFile, _cfgBreak3;
         private static ConfigEntry<string> _cfgSkipCap;
         private static ConfigEntry<float> _cfgBoomY, _cfgSailTear;
@@ -71,9 +70,6 @@ namespace LampOilIsland
             _cfgRidgeH = cfg.Bind(S, "IceRidgeHeight", 2.4f, "Highest point of the ridge at the bow (metres above the ice; lower at the stern).");
             _cfgRidgeW = cfg.Bind(S, "IceRidgeWidth", 5.5f, "Typical width of the ridge outside the hull (metres).");
             _cfgHullFit = cfg.Bind(S, "IceRidgeHullFit", 0.8f, "How wide the hull is AT THE ICE compared to its widest box (0.8 = 80 %); the ridge starts there.");
-            _cfgDeckSnow = cfg.Bind(S, "DeckSnow", true, "Snow lying on the decks.");
-            _cfgSnowDepth = cfg.Bind(S, "DeckSnowDepth", 0.16f, "Deck snow depth in deep winter (metres; deeper on the low side and along the rails, follows the season: bare in summer).");
-            _cfgSnowCover = cfg.Bind(S, "DeckSnowCover", 0.65f, "Share of the deck covered by snow (0..1).");
             _cfgSails = cfg.Bind(S, "TornSails", true, "Two torn sails (gaff main + jib) hang on the masts (code-made cloth, the game's sail material).");
             _cfgBoomY = cfg.Bind(S, "SailBoomY", 8.5f, "Height of the main boom above the source boat's keel (metres); the main sail hangs from the gaff above it.");
             _cfgSailTear = cfg.Bind(S, "SailTear", 0.5f, "How much of the sails is ripped away (0 = nearly whole, 1 = only rags at the top).");
@@ -527,7 +523,7 @@ namespace LampOilIsland
 
             // --- snow material shared by the ice ridge and the deck snow
             Material snowM = null;
-            if (_cfgRidge.Value || _cfgDeckSnow.Value)
+            if (_cfgRidge.Value)
             {
                 try
                 {
@@ -535,7 +531,7 @@ namespace LampOilIsland
                     snowM = IceFloes.SnowMaterial(dd);
                 }
                 catch (Exception se) { notes.Add("snow material ERROR: " + se.Message); }
-                if (snowM == null) notes.Add("ridge/deck snow: no snow material");
+                if (snowM == null) notes.Add("ridge: no snow material");
             }
 
             // --- the ice pressure ridge round the hull
@@ -599,22 +595,6 @@ namespace LampOilIsland
                 notes.Add(WreckName.Build(_root, frame.transform, _wreck.transform, new Vector3(x, iceY, z), _cfgHeading.Value, "Error"));
             }
             catch (Exception ne) { notes.Add("stern name ERROR: " + ne.Message); }
-
-            // --- snow on the decks
-            if (_cfgDeckSnow.Value && snowM != null)
-            {
-                try
-                {
-                    Physics.SyncTransforms();
-                    Vector3 rightSrc = Vector3.Cross(Vector3.up, fwd);          // the ship's right in the source frame
-                    float halfB = 0.5f * (alongX ? B.size.z : B.size.x);
-                    float lowSgn = _cfgList.Value >= 0f ? -1f : 1f;             // low side: port (left) when the list is positive
-                    Transform fr = frame.transform;
-                    notes.Add(WreckSnow.Build(_wreck.transform, fr, snowM, 0.35f, _cfgSnowDepth.Value, _cfgSnowCover.Value,
-                        wp => Mathf.Clamp(lowSgn * Vector3.Dot(fr.InverseTransformPoint(wp) - B.center, rightSrc) / Mathf.Max(0.5f, halfB), -1f, 1f), 3));
-                }
-                catch (Exception de) { notes.Add("deck snow ERROR: " + de.Message); }
-            }
 
             // --- torn sails (code-made cloth with the source boat's own sail material)
             if (_cfgSails.Value && model == null)

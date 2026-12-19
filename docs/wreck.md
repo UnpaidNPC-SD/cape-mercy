@@ -40,13 +40,7 @@
   (hull box x [Wreck] IceRidgeHullFit 0.8, pointed ends). Highest at the bow ([Wreck] IceRidgeHeight 2.4), 0.7 on the low (list) side,
   low at the stern; width IceRidgeWidth 5.5 +-; its inner edge lies under the hull (height capped 0.9 m there, no poking through the
   deck). No ice blocks (the user disliked the dark ones). Report line: "pressure ridge: ...". Tune HullFit / Height / Width by eye.
-  NEW (to be tested) DECK SNOW v2 (WreckSnow.cs): built from the hull's VISIBLE upward faces (solid parts = those with a MeshCollider,
-  no ropes), cut to <=0.35 m triangles, faces under a roof (hull collider above, backfaces on) left out, lifted along world up. Noise
-  patches, deeper on the low side and along the rails; tapers to 0 at drop edges (hatch, deck edge), not at walls (bulwark). Follows
-  the season like RoofSnow (WreckSnowSeason, checks CapeMercySeason.Snow each second): bare in summer. [Wreck] DeckSnowDepth = winter depth.
-  Pitfall: the old grid on the colliders floated and had stair edges; do not go back to it.
-  (normal.y > 0.8) get a thin patchy snow mesh (noise edge, deeper on the low side), 0.02 m over the surface, no collider.
-  [Wreck] DeckSnow, DeckSnowDepth 0.16, DeckSnowCover 0.65. Report: "deck snow: ... ray hits ... triangles". Not yet: snow on rails/yards.
+  NO DECK SNOW: removed on the user's wish (both the grid and the visible-face version looked bad). Do not add it back unasked.
   Game round 5 (user: ridge reaches into the hull, deck snow looked like paper cut-outs): the ridge outline is now MEASURED: rays inwards
   from outside at 0.5/1.1/1.8/2.6 m over the ice (hull colliders), widest taken, 33 stations stern..bow, left/right separately (list);
   the ridge's inner edge starts at that line (low there, crest ~0.5 m out). Deck snow: grid 0.35 m, soft 0.4-wide thinning band instead of a
