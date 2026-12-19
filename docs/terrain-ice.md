@@ -68,6 +68,9 @@
   OwnBlend (postfix of UpdateBlend) writes our look every frame inside the radius and fades to the nearest original
   region over 2 km beyond it. Needed also because BorderExpander (replaces UpdateBlend) writes nothing once a
   blend is complete (teleport to the middle of a region).
+  Day hours (to be tested): DayHoursPatch (Sun.Update) keeps the day palette from 8 h to 16 h around the island.
+  PITFALL: VolufogSet day / dawn saturation must stay 1 (VolufogManager.SetSaturation keeps the strongest sun channel:
+  below 1 the haze flips between cold and warm in one frame).
   Teleport away and back verified in game; the 8-10 km fade while sailing is not yet verified.
 - Arctic region look (CapeMercyEnv.MakeArctic / Tinted; 2026-12-14, tested OK by the user). Our region has its OWN WeatherSet /
   VolufogSet copies and sky materials (Aestrin untouched). CONCEPT (user): steel-blue base, grey-white secondary, warm amber

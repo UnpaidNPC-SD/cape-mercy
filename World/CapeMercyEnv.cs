@@ -298,6 +298,27 @@ namespace LampOilIsland
             Plugin.Note("Cape Mercy: left the island's region (" + d.magnitude.ToString("F0") + " m), look back to '" + back.gameObject.name + "'.");
         }
 
+        // Around the island the warm dawn / dusk palette only comes in before 8 h and after 16 h (the game, stretched by
+        // BorderExpander at our latitude: 9.8 h / 14.2 h). Fades back to the game's own hours like the look does.
+        private const float DayBorderHour = 8f;
+
+        [HarmonyPatch(typeof(Sun), "Update")]
+        private static class DayHoursPatch
+        {
+            private static void Postfix(Sun __instance, ref float ___dawnLerp)
+            {
+                if (_region == null || _regionGo == null || _player == null) return;
+                Vector3 d = _player.position - _regionGo.transform.position;
+                d.y = 0f;
+                float away = Mathf.InverseLerp(CfgRegionRadius.Value, CfgRegionRadius.Value + FadeM, d.magnitude);
+                if (away >= 1f) return;
+                float border = Mathf.Lerp(DayBorderHour, __instance.dayBorder, away);
+                float time = __instance.localTime;
+                ___dawnLerp = time <= 12f ? Mathf.InverseLerp(border, __instance.dawnBorder, time)
+                                          : Mathf.InverseLerp(24f - border, 24f - __instance.dawnBorder, time);
+            }
+        }
+
         private static Region NearestOriginal(Region blended)
         {
             if (_originals == null) _originals = UnityEngine.Object.FindObjectsOfType<Region>();
@@ -476,7 +497,9 @@ namespace LampOilIsland
                 float[] b = f.B;
                 float k = fog * _weatherFog;
                 v.dayDensity = b[0] * k; v.dawnDensity = b[1] * k; v.nightDensity = b[2] * k;
-                v.daySaturation = b[3] * (1f - des); v.dawnSaturation = b[4] * (1f - des); v.nightSaturation = b[5] * (1f - des);
+                // day / dawn saturation MUST stay 1: VolufogManager.SetSaturation keeps the strongest channel of the sun colour and
+                // dims the other two, so our bluish day sun turning amber flipped the haze from cold to warm in one frame
+                v.daySaturation = 1f; v.dawnSaturation = 1f; v.nightSaturation = b[5] * (1f - des);
             }
         }
 
