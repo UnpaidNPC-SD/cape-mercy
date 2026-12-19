@@ -37,13 +37,15 @@ namespace LampOilIsland
             go.transform.localPosition = new Vector3(0f, centreY + radius * 0.15f, 0f);
             ParticleSystem ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var keep = go.AddComponent<GlobeSnowKeeper>();
+            keep.Ps = ps; keep.Centre = new Vector3(0f, -radius * 0.15f, 0f); keep.Radius = radius * 0.86f;
 
             var main = ps.main;
             main.loop = false; main.playOnAwake = false; main.duration = 0.3f;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.scalingMode = ParticleSystemScalingMode.Hierarchy;
             main.startLifetime = new ParticleSystem.MinMaxCurve(6f, 9f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.25f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.03f, 0.12f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.0035f, 0.0075f);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.8f), Color.white);
             main.gravityModifier = 0f;
@@ -54,7 +56,7 @@ namespace LampOilIsland
             em.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)Flakes) });
 
             var sh = ps.shape;
-            sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = radius * 0.5f; sh.radiusThickness = 1f;
+            sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = radius * 0.45f; sh.radiusThickness = 1f;
 
             // the shake throws them out fast; the "water" slows them down, then they sink with a little swirl
             var lim = ps.limitVelocityOverLifetime;
@@ -86,6 +88,38 @@ namespace LampOilIsland
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             r.minParticleSize = 0f;
             return ps;
+        }
+    }
+
+    // Keeps the flakes inside the glass: any flake past the inner glass radius is put back on it and loses its outward speed.
+    // Works only while flakes are alive (one count check per frame otherwise).
+    internal sealed class GlobeSnowKeeper : MonoBehaviour
+    {
+        internal ParticleSystem Ps;
+        internal Vector3 Centre;   // glass centre in the particle system's space
+        internal float Radius;
+        private ParticleSystem.Particle[] _buf;
+
+        private void LateUpdate()
+        {
+            if (Ps == null || Ps.particleCount == 0) return;
+            if (_buf == null || _buf.Length < Ps.main.maxParticles) _buf = new ParticleSystem.Particle[Ps.main.maxParticles];
+            int n = Ps.GetParticles(_buf);
+            float r2 = Radius * Radius;
+            bool changed = false;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 d = _buf[i].position - Centre;
+                float m = d.sqrMagnitude;
+                if (m <= r2) continue;
+                Vector3 o = d / Mathf.Sqrt(m);
+                _buf[i].position = Centre + o * Radius;
+                Vector3 v = _buf[i].velocity;
+                float out_ = Vector3.Dot(v, o);
+                if (out_ > 0f) _buf[i].velocity = v - o * (out_ * 1.5f);
+                changed = true;
+            }
+            if (changed) Ps.SetParticles(_buf, n);
         }
     }
 }

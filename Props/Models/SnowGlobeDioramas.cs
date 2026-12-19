@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace LampOilIsland
@@ -23,15 +23,16 @@ namespace LampOilIsland
         const int Sides = 24;
         const double Sink = 0.002;   // the diorama's ground goes this far into the snow floor (the floor is not quite flat)
 
-        // 443 wreck and 442 the Thing's ice block: planned, not made yet
+        // 445 was the whale bones (dropped before release): free for a new kind
         public static readonly GlobeKind[] All =
         {
             new GlobeKind("empty", "snow globe", 449, null),
             new GlobeKind("monolith", "snow globe: The Monolith", 448, Monolith),
             new GlobeKind("lighthouse", "snow globe: Cape Mercy Light", 447, Lighthouse),
             new GlobeKind("kingcrab", "snow globe: King Crab", 446, KingCrab),
-            new GlobeKind("skeleton", "snow globe: Whale Bones", 445, Skeleton),
             new GlobeKind("igloo", "snow globe: Igloo", 444, Igloo),
+            new GlobeKind("wreck", "snow globe: The Wreck", 443, Wreck),
+            new GlobeKind("thing", "snow globe: The Thing", 442, ThingBlock),
         };
 
         public static GlobeKind Find(string id)
@@ -77,6 +78,12 @@ namespace LampOilIsland
                 case "stone": hex = "#77787a"; gloss = 0.1f; return true;
                 case "buoy": hex = "#a8322a"; gloss = 0.3f; return true;
                 case "joint": hex = "#b7c3cc"; gloss = 0.1f; return true;
+                case "hull": hex = "#2e2620"; gloss = 0.12f; return true;
+                case "deck": hex = "#6b5a45"; gloss = 0.1f; return true;
+                case "spar": hex = "#3b3027"; gloss = 0.12f; return true;
+                case "thingice": hex = "#a9c9d8"; gloss = 0.75f; return true;
+                case "murk": hex = "#56707f"; gloss = 0.6f; return true;
+                case "leg": hex = "#0b0606"; gloss = 0.4f; return true;
                 default: hex = null; return false;
             }
         }
@@ -207,10 +214,134 @@ namespace LampOilIsland
             return t;
         }
 
-        // the whale skeleton half sunk in the snow (the same model as on the island, flat ground)
-        private static List<BoatTri> Skeleton()
+        // the frozen brig, very simple (sizes from docs/wreck.md: hull ~30 m, masts at z 6.6 and -5.5): the hull from the
+        // ice up (y 0 = ice top), deck and bulwarks, two bare masts with yards, a bowsprit, a ring of pressure ice round it.
+        // Bow = +z. No broken mast, no rigging, no sails.
+        private static List<BoatTri> Wreck()
         {
-            return Turn(WhaleSkeletonModel.Build((x, z) => 0, 7), 25, V3.Zero);
+            var m = new WhaleBoatModel.Mesh();
+            const int n = 24;
+            const double L = 14.8, W = 3.7, bul = 0.85, wall = 0.18, low = -0.3;
+            Func<double, double> half = u => u >= 0 ? W * Math.Sqrt(Math.Max(0, 1 - u * u)) : W * (1 - 0.4 * u * u);
+            Func<double, double> deckY = u => 1.7 + 0.35 * u * u + (u < -0.62 ? 0.5 : 0);
+            var st = new double[n + 1];
+            for (int i = 0; i <= n; i++) st[i] = -1 + 2.0 * i / n;
+            for (int i = 0; i < n; i++)
+            {
+                double u0 = st[i], u1 = st[i + 1], z0 = u0 * L, z1 = u1 * L;
+                double w0 = half(u0), w1 = half(u1), t0 = deckY(u0) + bul, t1 = deckY(u1) + bul;
+                double wi0 = Math.Max(0, w0 - wall), wi1 = Math.Max(0, w1 - wall);
+                double d0 = deckY(u0), d1 = deckY(u1);
+                if (u0 < -0.62 && u1 >= -0.62) d1 = d0;   // the quarterdeck step stays at the step
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    V3 o = new V3(s, 0, 0);
+                    // outside: the sides narrow a little towards the ice
+                    m.Quad("hull", new V3(s * w0 * 0.93, low, z0), new V3(s * w1 * 0.93, low, z1), new V3(s * w1, t1, z1), new V3(s * w0, t0, z0), o);
+                    m.Quad("hull", new V3(s * w0, t0, z0), new V3(s * w1, t1, z1), new V3(s * wi1, t1, z1), new V3(s * wi0, t0, z0), V3.Y);
+                    m.Quad("hull", new V3(s * wi0, t0, z0), new V3(s * wi1, t1, z1), new V3(s * wi1, d1, z1), new V3(s * wi0, d0, z0), -o);
+                    m.Quad("deck", new V3(s * wi0, d0, z0), new V3(s * wi1, d1, z1), new V3(0, d1, z1), new V3(0, d0, z0), V3.Y);
+                }
+            }
+            // transom (flat stern) and the quarterdeck front
+            double ws = half(-1), wsi = ws - wall, ts = deckY(-1) + bul;
+            m.Quad("hull", new V3(-ws * 0.93, low, -L), new V3(ws * 0.93, low, -L), new V3(ws, ts, -L), new V3(-ws, ts, -L), -V3.Z);
+            double uq = -0.62, wq = half(uq) - wall;
+            m.Quad("hull", new V3(-wq, deckY(uq + 0.01), uq * L), new V3(wq, deckY(uq + 0.01), uq * L), new V3(wq, deckY(uq - 0.01), uq * L), new V3(-wq, deckY(uq - 0.01), uq * L), V3.Z);
+            // masts with yards, bowsprit
+            foreach (double[] mast in new[] { new[] { 6.6, 19.0 }, new[] { -5.5, 20.5 } })
+            {
+                double z = mast[0], top = mast[1], yd = deckY(z / L);
+                m.Rod("spar", new V3(0, yd - 0.1, z), new V3(0, top, z), 0.32, 0.16, 8);
+                Lathe(m, "spar", new[] { P(0.45, top * 0.58), P(0.45, top * 0.58 + 0.25), P(0, top * 0.58 + 0.25) }, 8);   // top platform
+                foreach (double[] yard in new[] { new[] { 0.36, 6.4 }, new[] { 0.6, 5.0 }, new[] { 0.82, 3.6 } })
+                {
+                    double y = yd + (top - yd) * yard[0];
+                    m.Rod("spar", new V3(-yard[1], y, z + 0.4), new V3(yard[1], y, z + 0.4), 0.11, 0.11, 6);
+                }
+            }
+            double bowY = deckY(1) + bul * 0.5;
+            m.Rod("spar", new V3(0, bowY - 0.6, L - 2.5), new V3(0, bowY + 1.8, L + 5.0), 0.3, 0.12, 8);
+            // pressure ice: a low ridge round the hull, highest at the bow
+            const int k = 40;
+            for (int i = 0; i < k; i++)
+            {
+                double a0 = 2 * Math.PI * i / k, a1 = 2 * Math.PI * (i + 1) / k;
+                V3[] p0 = RidgeAt(a0, L, half), p1 = RidgeAt(a1, L, half);
+                for (int j = 0; j + 1 < p0.Length; j++)
+                {
+                    V3 mid = (p0[j] + p0[j + 1] + p1[j] + p1[j + 1]) / 4;
+                    m.Quad("ice", p0[j], p0[j + 1], p1[j + 1], p1[j], new V3(mid.x, 2, mid.z));
+                }
+            }
+            return m.T;
+        }
+
+        // one cross-section of the ice ridge at angle a round the hull (0 = bow): from under the hull side to the ice
+        private static V3[] RidgeAt(double a, double L, Func<double, double> half)
+        {
+            double sx = Math.Sin(a), cz = Math.Cos(a);
+            double u = cz, w = half(Math.Max(-1, Math.Min(1, u))) * 0.93 * Math.Sign(sx);
+            V3 hullPt = new V3(Math.Abs(sx) < 1e-6 ? 0 : w, 0, u * L);
+            V3 outw = new V3(sx, 0, cz * 0.6).Norm;
+            double h = 1.0 + 1.3 * Math.Max(0, cz) * Math.Max(0, cz) + 0.25 * Math.Sin(a * 7);
+            return new[]
+            {
+                hullPt - outw * 0.3 + V3.Y * (h * 0.7),
+                hullPt + outw * 0.9 + V3.Y * h,
+                hullPt + outw * 2.0 + V3.Y * (h * 0.45),
+                hullPt + outw * 3.0 + V3.Y * (-0.05),
+            };
+        }
+
+        // The Thing: only the chopped ice block (sizes from Thing.cs, 1.2 x 0.8 x 0.9 m), a dark shape showing through its
+        // front, the one leg reaching out of its side, and a few chips of ice round it.
+        private static List<BoatTri> ThingBlock()
+        {
+            var m = new WhaleBoatModel.Mesh();
+            const double hx = 0.6, hz = 0.4, h = 0.9;
+            var rnd = new Random(23);
+            var c = new V3[8];
+            for (int i = 0; i < 8; i++)
+            {
+                double x = (i & 1) == 0 ? -hx : hx, y = (i & 2) == 0 ? 0 : h, z = (i & 4) == 0 ? -hz : hz;
+                c[i] = new V3(x + (rnd.NextDouble() - 0.5) * 0.08, y + (y > 0 ? (rnd.NextDouble() - 0.5) * 0.12 : 0), z);
+            }
+            V3 mid = new V3(0, h / 2, 0);
+            int[][] faces = { new[] { 0, 1, 3, 2 }, new[] { 4, 5, 7, 6 }, new[] { 0, 1, 5, 4 }, new[] { 2, 3, 7, 6 }, new[] { 0, 2, 6, 4 }, new[] { 1, 3, 7, 5 } };
+            foreach (int[] f in faces)
+            {
+                V3 fc = (c[f[0]] + c[f[1]] + c[f[2]] + c[f[3]]) / 4;
+                m.Quad("thingice", c[f[0]], c[f[1]], c[f[2]], c[f[3]], fc - mid);
+            }
+            // the shape inside, seen through the front: a lumpy blot with folded legs
+            V3 hc = new V3(0.1, 0.38, hz + 0.004);
+            for (int i = 0; i < 12; i++)
+            {
+                double a0 = 2 * Math.PI * i / 12, a1 = 2 * Math.PI * (i + 1) / 12;
+                double r0 = 0.12 + 0.03 * Math.Sin(a0 * 3), r1 = 0.12 + 0.03 * Math.Sin(a1 * 3);
+                m.Tri("murk", hc, hc + new V3(Math.Cos(a0) * r0, Math.Sin(a0) * r0 * 0.85, 0), hc + new V3(Math.Cos(a1) * r1, Math.Sin(a1) * r1 * 0.85, 0), V3.Z);
+            }
+            foreach (double deg in new[] { 30.0, 150, 205, 260, 320 })
+            {
+                double a = deg * Math.PI / 180;
+                V3 d = new V3(Math.Cos(a), Math.Sin(a) * 0.8, 0), sd = new V3(-d.y, d.x, 0).Norm;
+                V3 k1 = hc + d * 0.12, k2 = hc + d * 0.24 + new V3(0, 0.05, 0), k3 = hc + d * 0.29 + new V3(0, -0.08, 0);
+                m.Quad("murk", k1 + sd * 0.012, k1 - sd * 0.012, k2 - sd * 0.009, k2 + sd * 0.009, V3.Z);
+                m.Quad("murk", k2 + sd * 0.009, k2 - sd * 0.009, k3 - sd * 0.004, k3 + sd * 0.004, V3.Z);
+            }
+            // the leg out of the +x side, tip ~20 cm out
+            V3 l0 = new V3(0.5, 0.44, 0.0), l1 = new V3(0.68, 0.5, 0.01), l2 = new V3(0.84, 0.38, 0.0);
+            m.Rod("leg", l0, l1, 0.011, 0.008, 6);
+            m.Rod("leg", l1, l2, 0.008, 0.003, 6);
+            // chips of ice
+            foreach (double[] ch in new[] { new[] { -0.85, 0.15, 0.09, 20 }, new[] { 0.75, -0.45, 0.07, 55 }, new[] { -0.3, 0.62, 0.06, 80 } })
+            {
+                double a = ch[3] * Math.PI / 180;
+                V3 ax = new V3(Math.Cos(a), 0, -Math.Sin(a)), az = new V3(Math.Sin(a), 0, Math.Cos(a));
+                m.Box("thingice", new V3(ch[0], ch[2] * 0.6, ch[1]), ax, V3.Y, az, ch[2], ch[2] * 0.6, ch[2] * 0.8);
+            }
+            return Turn(m.T, -12, V3.Zero);
         }
 
         // one igloo (sizes from Igloo.cs): a dome of snow blocks and the arched porch at the front with a dark doorway

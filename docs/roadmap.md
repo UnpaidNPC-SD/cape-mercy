@@ -46,10 +46,10 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Built and verified in game (Landmarks/WhaleSkeleton.cs, west of the bay, half sunk in the snow).
 
 ### Collectables (snow globes) (docs/snowglobes.md)
-- Empty globe (25 cm glass, hammer-nailable) verified in game. Dioramas made (not deployed): monolith, lighthouse,
-  king crab on pot, whale bones, igloo. Dropped by the user: beacon, whaleboat, lights.
-- Shake snow (right click while held) made, not deployed.
-- Next: wreck (very simple) and the Thing's ice block, how to obtain (find / buy: user decides).
+- Empty globe (25 cm glass, hammer-nailable) verified in game. Dioramas in game: monolith, lighthouse, king crab on
+  pot, igloo; made, not deployed: wreck, the Thing's ice block. Dropped by the user: beacon, whaleboat, whale bones, lights.
+- Shake snow (right click while held): flake size verified; flakes escaping the glass fixed, not deployed.
+- Next: a new kind for slot 445 (user will say), how to obtain (find / buy: user decides).
 
 ### Point Randy (docs/point_randy.md)
 - Design approved: frozen sitting Randy from the game's modular NPC parts, sunk in snow; snow globe on the head later.
