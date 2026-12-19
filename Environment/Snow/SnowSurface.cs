@@ -20,6 +20,8 @@ namespace LampOilIsland
         private static Terrain _main, _snow;
         private static TerrainData _std;
         private static bool[] _blocked;
+        private static float[] _edge;          // 0 at a cleared cell .. 1 from EdgeM away: the snow slopes down to the yards
+        private const float GapM = 9f, EdgeM = 3f;   // gaps narrower than 2 x GapM between cleared spots are cleared too
         private static int _seen = -1;
         private static float _nextLook;
 
@@ -65,6 +67,49 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("ERROR in the snow surface: " + e); }
         }
 
+        // is (r, c) a cell of this value with a different one beside it (only these need to stamp their disc)
+        private static bool Rim(bool[] m, int n, int r, int c, bool val)
+        {
+            int k = r * n + c;
+            return m[k] == val && ((c > 0 && m[k - 1] != val) || (c < n - 1 && m[k + 1] != val)
+                                   || (r > 0 && m[k - n] != val) || (r < n - 1 && m[k + n] != val));
+        }
+
+        // every cell within "rad" cells of a cell of value "val" gets that value
+        private static bool[] Spread(bool[] m, int n, bool val, float rad)
+        {
+            var o = (bool[])m.Clone();
+            int d = (int)rad;
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    if (!Rim(m, n, r, c, val)) continue;
+                    for (int i = Math.Max(-d, -r); i <= d && r + i < n; i++)
+                        for (int j = Math.Max(-d, -c); j <= d && c + j < n; j++)
+                            if (i * i + j * j <= rad * rad) o[(r + i) * n + c + j] = val;
+                }
+            return o;
+        }
+
+        private static float[] Edge(bool[] blocked, int n, float rad)
+        {
+            var e = new float[n * n];
+            for (int k = 0; k < e.Length; k++) e[k] = 1f;
+            int d = (int)rad;
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    if (!Rim(blocked, n, r, c, true)) continue;
+                    for (int i = Math.Max(-d, -r); i <= d && r + i < n; i++)
+                        for (int j = Math.Max(-d, -c); j <= d && c + j < n; j++)
+                        {
+                            int k = (r + i) * n + c + j;
+                            e[k] = Math.Min(e[k], Mathf.Sqrt(i * i + j * j) / rad);
+                        }
+                }
+            return e;
+        }
+
         private static void Rebuild()
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -86,6 +131,9 @@ namespace LampOilIsland
                         float x = lp.x + c * stepX, z = lp.z + r * stepZ;
                         _blocked[r * hr + c] = TradeHouse.BlocksAny(x, z) || Lighthouse.Blocks(x, z);
                     }
+                // the yards' rects and circles leave heaps of snow standing between them: grow them, then shrink back
+                _blocked = Spread(Spread(_blocked, hr, true, GapM / stepX), hr, false, GapM / stepX);
+                _edge = Edge(_blocked, hr, EdgeM / stepX);
             }
 
             // read the ground fresh (the houses lower it under themselves after the terrain is made)
@@ -95,7 +143,7 @@ namespace LampOilIsland
                 for (int c = 0; c < hr; c++)
                 {
                     float x = lp.x + c * stepX, z = lp.z + r * stepZ;
-                    float cover = _blocked[r * hr + c] ? 0f : CapeMercySnow.CoverAt(x, z);
+                    float cover = _blocked[r * hr + c] ? 0f : CapeMercySnow.CoverAt(x, z) * _edge[r * hr + c];
                     // full depth at full cover; under the ground below about 45% cover (the edge thins out)
                     float thick = depth * cover - 0.25f * (1f - cover);
                     float pw = CapeMercySnow.PathAt(x, z);
