@@ -5,13 +5,21 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // A closed decorative igloo at the latest F9 location. The dark entrance is a facade;
-    // the roof vent is visual and is also the origin of the shared chimney-smoke effect.
+    // A minimal, closed decorative igloo: a block dome and a short arched porch with a dark doorway.
+    // It cannot be entered. There is no vent model; the shared chimney smoke rises from the crown.
     internal static class Igloo
     {
         private const float OuterRadius = 1.9f;
         private const float Height = 2.1f;
-        private const float VentRadius = 0.10f;
+        private const int Courses = 6;
+        private const float BlockWidth = 0.65f;
+        private const float Groove = 0.04f;       // depth and width of the joints between blocks
+        private const float PorchHalfOuter = 0.60f, PorchHalfInner = 0.45f;
+        private const float PorchSpring = 0.60f;  // height where the porch arch starts
+        private const float PorchBack = 1.20f;    // hidden inside the dome
+        private const float PorchFront = OuterRadius + 0.80f;
+        private const float DoorZ = PorchFront - 0.25f;
+        private const int ArchSteps = 6;
         private static ConfigEntry<bool> _enabled;
         private static ConfigEntry<float> _x, _z, _bearing;
 
@@ -45,120 +53,193 @@ namespace LampOilIsland
             go.transform.localRotation = Quaternion.Euler(0f, _bearing.Value, 0f);
 
             Material ice = MakeIce();
-            Material dark = new Material(ice) { name = "igloo vent and doorway dark" };
+            Material joint = new Material(ice) { name = "igloo ice joints" };
+            joint.color = ice.color * 0.80f;
+            Material dark = new Material(ice) { name = "igloo doorway dark" };
             dark.color = new Color(0.055f, 0.075f, 0.09f, 1f);
-            var groups = new Mesh[4];
-            var verts = new List<Vector3>[4];
-            var tris = new List<int>[4];
-            for (int i = 0; i < 4; i++) { verts[i] = new List<Vector3>(); tris[i] = new List<int>(); }
 
-            // Eight slightly offset courses of wedge-shaped blocks form the dome.
-            const int courses = 8;
-            for (int row = 0; row < courses; row++)
-            {
-                float y0 = Height * row / courses + 0.018f;
-                float y1 = Height * (row + 1) / courses - 0.018f;
-                float r0 = Radius(y0), r1 = Radius(y1);
-                float mid = (r0 + r1) * 0.5f;
-                int count = Mathf.Clamp(Mathf.RoundToInt(2f * Mathf.PI * mid / 0.52f), 5, 28);
-                float step = 2f * Mathf.PI / count;
-                float offset = (row % 2) * step * 0.5f;
-                for (int k = 0; k < count; k++)
-                {
-                    float a0 = k * step + offset + 0.012f;
-                    float a1 = (k + 1) * step + offset - 0.012f;
-                    int shade = Mathf.Abs((row * 17 + k * 13 + (row * k) % 7) % 4);
-                    AddBlock(verts[shade], tris[shade], a0, a1, y0, y1, r0, r1, Mathf.Max(0.08f, r0 - 0.30f), Mathf.Max(0.06f, r1 - 0.30f));
-                }
-            }
-            for (int i = 0; i < groups.Length; i++)
-            {
-                Mesh mesh = new Mesh { name = "igloo ice blocks " + i };
-                mesh.SetVertices(verts[i]); mesh.SetTriangles(tris[i], 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
-                var part = new GameObject("ice blocks " + i);
-                part.transform.SetParent(go.transform, false);
-                part.layer = 14;
-                part.AddComponent<MeshFilter>().sharedMesh = mesh;
-                part.AddComponent<MeshRenderer>().sharedMaterial = i == 0 ? ice : ShadeMaterial(ice, i);
-                part.AddComponent<MeshCollider>().sharedMesh = mesh;
-            }
-
-            // A shallow arched entry and dark backing make the building visibly closed.
-            AddEntrance(go.transform, ice, dark);
-            AddVent(go.transform, dark);
+            var blocks = new Shape();
+            var joints = new Shape();
+            var door = new Shape();
+            BuildDome(blocks, joints);
+            BuildPorch(blocks, joints, door);
+            AddPart(go.transform, "ice blocks", blocks, ice);
+            AddPart(go.transform, "ice joints", joints, joint);
+            AddPart(go.transform, "doorway", door, dark);
+            AddColliders(go.transform);
             TradeHouse.PlantSnowShovel(go.transform, new Vector3(1.15f, 0f, OuterRadius + 0.35f), 20f);
-            try { TradeHouse.ChimneySmoke(go.transform, new Vector3(0f, Height + 0.015f, 0f), 0.45f); }
+            try { TradeHouse.ChimneySmoke(go.transform, new Vector3(0f, Height, 0f), 0.45f); }
             catch (Exception e) { Plugin.NoteOnce("Igloo smoke could not be built: " + e.Message); }
 
             return "igloo: closed ice-block dome at x " + _x.Value.ToString("F1") + ", z " + _z.Value.ToString("F1")
-                + " (F9 point), ground " + ground.ToString("F1") + " m, vent smoke enabled";
+                + " (F9 point), ground " + ground.ToString("F1") + " m, roof smoke enabled";
+        }
+
+        // Flat-shaded mesh data: every face has its own corners, so block edges stay crisp.
+        private sealed class Shape
+        {
+            public readonly List<Vector3> V = new List<Vector3>();
+            public readonly List<int> T = new List<int>();
+
+            // Adds a quad facing "outward", whatever order its corners come in.
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
+            {
+                if (Vector3.Dot(Vector3.Cross(c - a, d - b), outward) < 0f) { Vector3 s = b; b = d; d = s; }
+                int n = V.Count;
+                V.Add(a); V.Add(b); V.Add(c); V.Add(d);
+                T.Add(n); T.Add(n + 1); T.Add(n + 2); T.Add(n); T.Add(n + 2); T.Add(n + 3);
+            }
         }
 
         private static float Radius(float y)
         {
             float t = Mathf.Clamp01(y / Height);
-            return Mathf.Max(VentRadius * 1.35f, OuterRadius * Mathf.Sqrt(Mathf.Max(0f, 1f - t * t)));
+            return OuterRadius * Mathf.Sqrt(Mathf.Max(0f, 1f - t * t));
         }
 
-        private static void AddBlock(List<Vector3> v, List<int> t, float a0, float a1, float y0, float y1, float ro0, float ro1, float ri0, float ri1)
+        // Height of the dome ring "row": equal angle steps, so the courses look equally tall.
+        private static float CourseY(int row) { return Height * Mathf.Sin(0.5f * Mathf.PI * row / Courses); }
+
+        private static Vector3 Ring(float angle, float radius, float y)
         {
-            int n = v.Count;
-            v.Add(new Vector3(ro0 * Mathf.Sin(a0), y0, ro0 * Mathf.Cos(a0)));
-            v.Add(new Vector3(ro0 * Mathf.Sin(a1), y0, ro0 * Mathf.Cos(a1)));
-            v.Add(new Vector3(ro1 * Mathf.Sin(a1), y1, ro1 * Mathf.Cos(a1)));
-            v.Add(new Vector3(ro1 * Mathf.Sin(a0), y1, ro1 * Mathf.Cos(a0)));
-            v.Add(new Vector3(ri0 * Mathf.Sin(a0), y0, ri0 * Mathf.Cos(a0)));
-            v.Add(new Vector3(ri0 * Mathf.Sin(a1), y0, ri0 * Mathf.Cos(a1)));
-            v.Add(new Vector3(ri1 * Mathf.Sin(a1), y1, ri1 * Mathf.Cos(a1)));
-            v.Add(new Vector3(ri1 * Mathf.Sin(a0), y1, ri1 * Mathf.Cos(a0)));
-            Quad(t, n, 0, 1, 2, 3); Quad(t, n, 4, 7, 6, 5);
-            Quad(t, n, 0, 3, 7, 4); Quad(t, n, 1, 5, 6, 2);
-            Quad(t, n, 0, 4, 5, 1); Quad(t, n, 3, 2, 6, 7);
+            return new Vector3(radius * Mathf.Sin(angle), y, radius * Mathf.Cos(angle));
         }
 
-        private static void Quad(List<int> t, int n, int a, int b, int c, int d)
+        private static void BuildDome(Shape blocks, Shape joints)
         {
-            t.Add(n + a); t.Add(n + b); t.Add(n + c); t.Add(n + a); t.Add(n + c); t.Add(n + d);
-        }
-
-        private static void AddEntrance(Transform parent, Material ice, Material dark)
-        {
-            var entry = new GameObject("closed arched entrance");
-            entry.transform.SetParent(parent, false);
-            // The dark arched opening is a flat, non-enterable facade at the dome's north side.
-            var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            panel.name = "dark entrance backing"; panel.transform.SetParent(entry.transform, false);
-            panel.layer = 14;
-            panel.transform.localPosition = new Vector3(0f, 0.49f, OuterRadius - 0.025f);
-            panel.transform.localScale = new Vector3(0.84f, 0.96f, 0.055f);
-            panel.GetComponent<Renderer>().sharedMaterial = dark;
-            for (int s = -1; s <= 1; s += 2)
+            // Closed backing shell just under the block faces: it is what shows in the joints.
+            const int segments = 40, rings = Courses * 2;
+            for (int j = 0; j < rings; j++)
             {
-                var jamb = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                jamb.name = "entry ice jamb"; jamb.transform.SetParent(entry.transform, false);
-                jamb.layer = 14;
-                jamb.transform.localPosition = new Vector3(s * 0.47f, 0.51f, OuterRadius + 0.015f);
-                jamb.transform.localScale = new Vector3(0.22f, 1.08f, 0.28f);
-                jamb.GetComponent<Renderer>().sharedMaterial = ice;
-                jamb.GetComponent<Collider>().enabled = false;
+                float y0 = Height * Mathf.Sin(0.5f * Mathf.PI * j / rings), y1 = Height * Mathf.Sin(0.5f * Mathf.PI * (j + 1) / rings);
+                float r0 = Mathf.Max(0f, Radius(y0) - Groove), r1 = Mathf.Max(0f, Radius(y1) - Groove);
+                for (int k = 0; k < segments; k++)
+                {
+                    float a0 = 2f * Mathf.PI * k / segments, a1 = 2f * Mathf.PI * (k + 1) / segments;
+                    Vector3 p = Ring(a0, r0, y0), q = Ring(a1, r0, y0), r = Ring(a1, r1, y1), s = Ring(a0, r1, y1);
+                    joints.Quad(p, q, r, s, (p + q + r + s) * 0.25f);
+                }
             }
-            var lintel = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            lintel.name = "entry ice arch"; lintel.transform.SetParent(entry.transform, false);
-            lintel.layer = 14;
-            lintel.transform.localPosition = new Vector3(0f, 1.08f, OuterRadius + 0.01f);
-            lintel.transform.localScale = new Vector3(1.13f, 0.22f, 0.28f);
-            lintel.GetComponent<Renderer>().sharedMaterial = ShadeMaterial(ice, 2);
-            lintel.GetComponent<Collider>().enabled = false;
+
+            // Block faces; the last course is one cap, drawn separately.
+            for (int row = 0; row < Courses - 1; row++)
+            {
+                float y0 = CourseY(row) + Groove * 0.5f, y1 = CourseY(row + 1) - Groove * 0.5f;
+                float r0 = Radius(y0), r1 = Radius(y1);
+                int count = Mathf.Max(6, Mathf.RoundToInt(Mathf.PI * (r0 + r1) / BlockWidth));
+                float step = 2f * Mathf.PI / count;
+                float gap = Groove * 0.5f / ((r0 + r1) * 0.5f);
+                for (int k = 0; k < count; k++)
+                {
+                    float a0 = (k + (row % 2) * 0.5f) * step + gap, a1 = a0 + step - 2f * gap;
+                    float am = (a0 + a1) * 0.5f;
+                    // Two facets per block keep the outline round.
+                    DomeFacet(blocks, a0, am, y0, y1, r0, r1);
+                    DomeFacet(blocks, am, a1, y0, y1, r0, r1);
+                }
+            }
+            const int cap = 10;
+            float yc = CourseY(Courses - 1) + Groove * 0.5f, rc = Radius(yc);
+            var top = new Vector3(0f, Height, 0f);
+            for (int k = 0; k < cap; k++)
+            {
+                Vector3 p = Ring(2f * Mathf.PI * k / cap, rc, yc), q = Ring(2f * Mathf.PI * (k + 1) / cap, rc, yc);
+                blocks.Quad(p, q, top, top, p + q + Vector3.up);
+            }
         }
 
-        private static void AddVent(Transform parent, Material dark)
+        private static void DomeFacet(Shape blocks, float a0, float a1, float y0, float y1, float r0, float r1)
         {
-            var vent = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            vent.name = "dark roof vent"; vent.transform.SetParent(parent, false);
-            vent.transform.localPosition = new Vector3(0f, Height + 0.002f, 0f);
-            vent.transform.localScale = new Vector3(VentRadius * 2f, 0.006f, VentRadius * 2f);
-            vent.GetComponent<Renderer>().sharedMaterial = dark;
-            vent.GetComponent<Collider>().enabled = false;
+            Vector3 p = Ring(a0, r0, y0), q = Ring(a1, r0, y0), r = Ring(a1, r1, y1), s = Ring(a0, r1, y1);
+            blocks.Quad(p, q, r, s, p + q + r + s);
+        }
+
+        // Porch cross-section, left foot -> arch -> right foot.
+        private static Vector2[] Arch(float half)
+        {
+            var points = new Vector2[ArchSteps + 3];
+            points[0] = new Vector2(-half, 0f);
+            for (int i = 0; i <= ArchSteps; i++)
+            {
+                float a = Mathf.PI * (1f - (float)i / ArchSteps);
+                points[i + 1] = new Vector2(half * Mathf.Cos(a), PorchSpring + half * Mathf.Sin(a));
+            }
+            points[ArchSteps + 2] = new Vector2(half, 0f);
+            return points;
+        }
+
+        private static Vector3 At(Vector2 p, float z) { return new Vector3(p.x, p.y, z); }
+
+        private static void BuildPorch(Shape blocks, Shape joints, Shape door)
+        {
+            Vector2[] outer = Arch(PorchHalfOuter), inner = Arch(PorchHalfInner);
+            var centre = new Vector2(0f, PorchSpring);
+            for (int i = 0; i < outer.Length - 1; i++)
+            {
+                Vector2 away = (outer[i] + outer[i + 1]) * 0.5f - centre;
+                if (away.y < 0f) away.y = 0f;
+                Vector3 o = away, forward = Vector3.forward;
+                blocks.Quad(At(outer[i], PorchBack), At(outer[i + 1], PorchBack), At(outer[i + 1], PorchFront), At(outer[i], PorchFront), o);
+                blocks.Quad(At(inner[i], DoorZ), At(inner[i + 1], DoorZ), At(inner[i + 1], PorchFront), At(inner[i], PorchFront), -o);
+                // Front ring: a dark joint behind each wedge-shaped stone.
+                joints.Quad(At(inner[i], PorchFront), At(inner[i + 1], PorchFront), At(outer[i + 1], PorchFront), At(outer[i], PorchFront), forward);
+                Vector2 mid = (inner[i] + inner[i + 1] + outer[i] + outer[i + 1]) * 0.25f;
+                float z = PorchFront + Groove;
+                blocks.Quad(At(Vector2.Lerp(inner[i], mid, 0.08f), z), At(Vector2.Lerp(inner[i + 1], mid, 0.08f), z),
+                    At(Vector2.Lerp(outer[i + 1], mid, 0.08f), z), At(Vector2.Lerp(outer[i], mid, 0.08f), z), forward);
+                door.Quad(At(centre, DoorZ), At(inner[i], DoorZ), At(inner[i + 1], DoorZ), At(centre, DoorZ), forward);
+            }
+            door.Quad(At(centre, DoorZ), At(inner[inner.Length - 1], DoorZ), At(inner[0], DoorZ), At(centre, DoorZ), Vector3.forward);
+        }
+
+        private static void AddPart(Transform parent, string name, Shape shape, Material material)
+        {
+            var mesh = new Mesh { name = "igloo " + name };
+            mesh.SetVertices(shape.V); mesh.SetTriangles(shape.T, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var part = new GameObject(name);
+            part.transform.SetParent(parent, false);
+            part.layer = 14;
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        // Two simple convex hulls, separate from the visible mesh: the dome and the porch.
+        private static void AddColliders(Transform parent)
+        {
+            var dome = new Shape();
+            const int segments = 16, rings = 5;
+            for (int j = 0; j < rings; j++)
+            {
+                float y0 = Height * Mathf.Sin(0.5f * Mathf.PI * j / rings), y1 = Height * Mathf.Sin(0.5f * Mathf.PI * (j + 1) / rings);
+                for (int k = 0; k < segments; k++)
+                {
+                    float a0 = 2f * Mathf.PI * k / segments, a1 = 2f * Mathf.PI * (k + 1) / segments;
+                    Vector3 p = Ring(a0, Radius(y0), y0), q = Ring(a1, Radius(y0), y0), r = Ring(a1, Radius(y1), y1), s = Ring(a0, Radius(y1), y1);
+                    dome.Quad(p, q, r, s, p + q + r + s);
+                }
+            }
+            var porch = new Shape();
+            Vector2[] outer = Arch(PorchHalfOuter);
+            float front = PorchFront + Groove;
+            for (int i = 0; i < outer.Length - 1; i++)
+            {
+                Vector2 away = (outer[i] + outer[i + 1]) * 0.5f - new Vector2(0f, PorchSpring);
+                porch.Quad(At(outer[i], PorchBack), At(outer[i + 1], PorchBack), At(outer[i + 1], front), At(outer[i], front), away);
+            }
+            AddHull(parent, "dome collider", dome);
+            AddHull(parent, "porch collider", porch);
+        }
+
+        private static void AddHull(Transform parent, string name, Shape shape)
+        {
+            var mesh = new Mesh { name = "igloo " + name };
+            mesh.SetVertices(shape.V); mesh.SetTriangles(shape.T, 0);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.layer = 14;
+            var hull = go.AddComponent<MeshCollider>();
+            hull.sharedMesh = mesh;
+            hull.convex = true;
         }
 
         private static Material MakeIce()
@@ -167,14 +248,6 @@ namespace LampOilIsland
             var m = new Material(s) { name = "Cape Mercy igloo ice" };
             m.color = new Color(0.63f, 0.72f, 0.79f, 1f);
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.18f);
-            return m;
-        }
-
-        private static Material ShadeMaterial(Material source, int shade)
-        {
-            var m = new Material(source) { name = "igloo ice shade " + shade };
-            float k = shade == 1 ? 0.92f : shade == 2 ? 1.04f : 0.97f;
-            m.color = source.color * k;
             return m;
         }
 
