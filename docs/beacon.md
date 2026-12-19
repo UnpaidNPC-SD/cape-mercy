@@ -1,6 +1,6 @@
 # Whale-rib beacons (channel entrance, one on each side)
 
-Status: built and deployed (commit daa5b3f). Not yet checked in game with a NEW save.
+Status: built and deployed. Lashing round the ribs verified in game; the rest not yet checked with a NEW save.
 
 ## What it is
 - Two beacons at the north channel entrance, one on each ice wall. Each is three flat curved whale ribs leaned against
