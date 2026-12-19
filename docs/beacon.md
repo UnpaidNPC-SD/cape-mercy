@@ -24,7 +24,7 @@ Status: built and deployed (commit daa5b3f). Not yet checked in game with a NEW 
 - Fire: own additive particle system (lobe flicker from Perlin noise), point light (range `LightRange` 25 m, brightness 2).
   The light is only updated within range + 120 m of the camera.
 - Night: `LightAlwaysOn` = true by default, so the fire burns day and night. With false, it lights from `LightOnHour` (19) to `LightOffHour` (6).
-- Far glow: billboard, `GlareSize` 0.5 deg, seen up to `GlareMaxDistance` 715 m, gone at 1.4x (~1 km, the flames too), hidden behind layer-14 hills (0.25 s occlusion check).
+- Far glow: billboard, `GlareSize` 0.5 deg, seen up to `GlareMaxDistance` 715 m, gone at 1.4x (~1 km, the flames too), hidden behind layer-14 hills (0.25 s occlusion check). Range verified in game.
 
 ## Config `[Beacon]`
 Enabled, Offset (11), EntranceBack (10), RibLength (7.4), LightAlwaysOn, LightOnHour, LightOffHour, FireSize (1), LightRange (25),
