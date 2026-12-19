@@ -14,12 +14,13 @@ namespace LampOilIsland
     // ==========================================================================================
     internal sealed class ChristmasTreeOptions
     {
-        public double TrunkH = 4.1, TrunkR0 = 0.19, TrunkR1 = 0.13, Sink = 0.3;
-        public double[] TierY = { 1.62, 2.20, 2.75, 3.27, 3.75 };       // height of each tier's lashing
-        public double[] TierLen = { 1.9, 1.6, 1.3, 1.0, 0.72 };         // rib length (straight, root to tip)
-        public int[] TierN = { 8, 8, 7, 6, 5 };                          // ribs per tier
-        public double TierTurn = 17;                                     // extra turn per tier (deg) besides half a rib gap
-        public double Jitter = 12;                                       // each rib may turn this much (deg) to keep its hung thing clear
+        public double TrunkH = 11.0, TrunkR0 = 0.36, TrunkR1 = 0.13, Sink = 0.5;
+        public int Tiers = 14;
+        public double FirstY = 2.8, LastY = 10.6;                        // height of the lowest / highest lashing (closer upwards)
+        public double FirstLen = 3.5, LastLen = 0.75;                    // rib length (straight, root to tip)
+        public int FirstN = 10, LastN = 5;                               // ribs per tier
+        public double TierTurn = 0.382;                                  // each tier turns this part of a rib gap (golden section: no stacking)
+        public int Lanterns = 18, Buoys = 16;                            // hung decorations (the other ribs stay bare)
         public double Drop1 = 0.21, Drop2 = 0.34, DropTip = 0.32;     // Bezier drops per m of rib: steeply down from the log, the end levels out
         public double RopeLen = 0.08;                                    // rope from the rib's underside to the hung thing's top
         public bool Preview;                                             // lantern stand-in boxes (BuildingCheck picture)
@@ -30,13 +31,13 @@ namespace LampOilIsland
         public sealed class Lantern { public V3 Top, Side; public int Color; }    // Color: 0 red, 1 green, 2 yellow
         public List<Lantern> Lanterns = new List<Lantern>();
         public V3 TopStand;                                                       // where the top lantern's bottom stands
-        public int Ribs, Buoys;
+        public int Ribs, Buoys, Tiers;
         public double Height, Reach, LowestHang = double.MaxValue;
         public List<string> Faults = new List<string>();
 
         public string Report()
         {
-            return "christmas tree: " + Ribs + " ribs in 5 tiers, " + Buoys + " buoys, " + (Lanterns.Count + 1) + " lanterns, trunk "
+            return "christmas tree: " + Ribs + " ribs in " + Tiers + " tiers, " + Buoys + " buoys, " + (Lanterns.Count + 1) + " lanterns, trunk "
                    + Height.ToString("F1") + " m, reach " + Reach.ToString("F2") + " m, lowest hanging thing " + LowestHang.ToString("F2") + " m above the ground";
         }
     }
@@ -48,6 +49,7 @@ namespace LampOilIsland
         public static readonly string[] LanternKeys = { "lantern e red", "lantern e green", "lantern e yellow" };
 
         sealed class Hung { public V3 top; public double r, h; public string what; }
+        sealed class Spot { public V3 top, rad, side, at, along; public double rw, rh; public bool used; }
 
         public static List<BoatTri> Build(ChristmasTreeOptions o, out ChristmasTreeInfo info)
         {
@@ -58,27 +60,28 @@ namespace LampOilIsland
 
             // ---- the log: a slight flare at the foot, a light end grain on top
             var prof = new List<double[]> { new[] { 0.0, o.TrunkR0 + 0.03 }, new[] { o.Sink + 0.15, o.TrunkR0 + 0.01 } };
-            for (int k = 1; k <= 6; k++) { double y = o.TrunkH * k / 6; prof.Add(new[] { o.Sink + y, trunkR(y) }); }
+            for (int k = 1; k <= 10; k++) { double y = o.TrunkH * k / 10; prof.Add(new[] { o.Sink + y, trunkR(y) }); }
             prof.Add(new[] { o.Sink + o.TrunkH, 0.0 });
             CrabTrapModel.Lathe(m, new V3(0, -o.Sink, 0), V3.Y, prof.ToArray(), (s0, s1) => s1 - s0 < 1e-9 ? "logend" : "log", 14);
             info.Height = o.TrunkH;
             info.TopStand = new V3(0, o.TrunkH, 0);
 
             var ribs = new List<V3[]>(); var ribR = new List<double[]>();     // rib centre samples and their radii (overlap check)
-            var hung = new List<Hung>();
-            int lanternNo = 0;
+            var spots = new List<Spot>();
             double turn = 0;
-            for (int t = 0; t < o.TierY.Length; t++)
+            info.Tiers = o.Tiers;
+            for (int t = 0; t < o.Tiers; t++)
             {
-                int n = o.TierN[t];
-                double h = o.TierY[t], L = o.TierLen[t], r0 = trunkR(h);
-                if (t > 0) turn = BestTurn(o, h, L, r0, n, turn + 180.0 / n + o.TierTurn, ribs, ribR, hung);
+                double f = (double)t / (o.Tiers - 1);
+                int n = (int)Math.Round(o.FirstN + (o.LastN - o.FirstN) * f * f);
+                double h = o.FirstY + (o.LastY - o.FirstY) * f * (1.12 - 0.12 * f), L = o.FirstLen + (o.LastLen - o.FirstLen) * f, r0 = trunkR(h);
+                if (t > 0) turn += 360.0 / n * o.TierTurn;
                 // the rope band round the log at this tier
                 CrabTrapModel.Lathe(m, new V3(0, h - 0.07, 0), V3.Y, new[] { new[] { 0.0, r0 + 0.012 }, new[] { 0.02, r0 + 0.022 }, new[] { 0.12, r0 + 0.022 }, new[] { 0.14, r0 + 0.012 } }, (a, b) => "rope", 14);
                 for (int i = 0; i < n; i++)
                 {
                     V3 rad, side; Func<double, V3> pos, tan; Func<double, double> hw, ht;
-                    Path(o, h, L, r0, RibAngle(o, h, L, r0, turn + 360.0 * i / n, i % 2 == 0, ribs, ribR, hung), out rad, out side, out pos, out tan, out hw, out ht);
+                    Path(o, h, L, r0, turn + 360.0 * i / n, out rad, out side, out pos, out tan, out hw, out ht);
 
                     var rings = new V3[Seg + 1][]; var cen = new V3[Seg + 1]; var tg = new V3[Seg + 1]; var rr = new double[Seg + 1];
                     for (int k = 0; k <= Seg; k++)
@@ -116,29 +119,56 @@ namespace LampOilIsland
                         m.Box("rope", c, tt, nn, side, 0.035, ht(u) + 0.015, hw(u) + 0.015);
                     }
 
-                    // the crook: the lowest point of the rib's outer half; a rope knot round it, a rope down
+                    // the crook (lowest point of the rib's outer half): where a decoration can hang
                     double ul = Crook(pos);
-                    V3 cr = pos(ul), ct = tan(ul), cn = V3.Cross(side, ct).Norm;
-                    m.Box("rope", cr, ct, cn, side, 0.025, ht(ul) + 0.012, hw(ul) + 0.012);
-                    V3 hook = cr - V3.Y * (ht(ul) + 0.012), top = hook - V3.Y * o.RopeLen;
-                    m.Rod("rope", hook, top, 0.011, 0.011, 5);
-
-                    bool lantern = i % 2 == 0;
-                    if (lantern)
-                    {
-                        int col = lanternNo++ % 3;
-                        info.Lanterns.Add(new ChristmasTreeInfo.Lantern { Top = top, Side = side, Color = col });
-                        hung.Add(new Hung { top = top, r = LanternW * 0.62, h = LanternH, what = "lantern" });
-                        if (o.Preview) LanternBox(m, top, rad, side, col);
-                    }
-                    else
-                    {
-                        Buoy(m, top);
-                        info.Buoys++;
-                        hung.Add(new Hung { top = top, r = BuoyR, h = BuoyH, what = "buoy" });
-                    }
-                    info.LowestHang = Math.Min(info.LowestHang, top.y - hung[hung.Count - 1].h);
+                    spots.Add(new Spot { top = pos(ul) - V3.Y * (ht(ul) + 0.012 + o.RopeLen), rad = rad, side = side, at = pos(ul), along = tan(ul), rw = hw(ul) + 0.012, rh = ht(ul) + 0.012 });
                 }
+            }
+
+            // ---- the decorations: of the crooks with free room below, each time the one furthest from those already taken
+            var hung = new List<Hung>();
+            int lanternNo = 0;
+            for (int d = 0; d < o.Lanterns + o.Buoys; d++)
+            {
+                bool lantern = info.Buoys >= o.Buoys || (lanternNo < o.Lanterns && d % 2 == 0);
+                var p = lantern ? new Hung { r = LanternW * 0.62, h = LanternH, what = "lantern" } : new Hung { r = BuoyR, h = BuoyH, what = "buoy" };
+                Spot best = null; double bestD = -1;
+                foreach (Spot sp in spots)
+                {
+                    if (sp.used) continue;
+                    p.top = sp.top;
+                    if (Gap(p, ribs, ribR, hung) < 0.03) continue;
+                    // the first decoration: the lowest tier; then spread out (heights count double: the tree is tall)
+                    double dmin = hung.Count == 0 ? 100 - sp.top.y : double.MaxValue;
+                    foreach (Hung q in hung)
+                    {
+                        V3 v = q.top - sp.top;
+                        dmin = Math.Min(dmin, Math.Sqrt(v.x * v.x + 2 * v.y * v.y + v.z * v.z));
+                    }
+                    if (dmin > bestD) { bestD = dmin; best = sp; }
+                }
+                if (best == null) { info.Faults.Add("no free crook for " + p.what + " " + d); continue; }
+                best.used = true; p.top = best.top; hung.Add(p);
+                V3 hook = best.top + V3.Y * o.RopeLen;
+                m.Rod("rope", hook, best.top, 0.011, 0.011, 5);
+                m.Box("rope", best.at, best.along, V3.Cross(best.side, best.along).Norm, best.side, 0.025, best.rh, best.rw);
+                if (lantern)
+                {
+                    // colour: of those still due, the one whose nearest lantern of the same colour is furthest
+                    int col = 0; double far = -1;
+                    for (int c = 0; c < 3; c++)
+                    {
+                        if (info.Lanterns.FindAll(x => x.Color == c).Count >= (o.Lanterns + 2) / 3) continue;
+                        double near = 100;
+                        foreach (ChristmasTreeInfo.Lantern x in info.Lanterns) if (x.Color == c) near = Math.Min(near, (x.Top - best.top).Len);
+                        if (near > far) { far = near; col = c; }
+                    }
+                    lanternNo++;
+                    info.Lanterns.Add(new ChristmasTreeInfo.Lantern { Top = best.top, Side = best.side, Color = col });
+                    if (o.Preview) LanternBox(m, best.top, best.rad, best.side, col);
+                }
+                else { Buoy(m, best.top); info.Buoys++; }
+                info.LowestHang = Math.Min(info.LowestHang, best.top.y - p.h);
             }
             if (o.Preview) LanternBox(m, info.TopStand + V3.Y * LanternH, V3.X, V3.Z, 2);
 
@@ -179,7 +209,7 @@ namespace LampOilIsland
             double[] px = { 0, 0.5 * L, 0.80 * L, L }, py = { 0, -o.Drop1 * L, -o.Drop2 * L, -o.DropTip * L };
             pos = u => root + rd * Bez(px, u) + V3.Y * Bez(py, u);
             tan = u => (rd * BezD(px, u) + V3.Y * BezD(py, u)).Norm;
-            double W = 0.045 + 0.02 * L;
+            double W = 0.045 + 0.018 * L;
             Func<double, double> w = u => W * (1 - 0.5 * u) * Round(u);
             hw = w; ht = u => 0.62 * w(u);
         }
@@ -190,63 +220,6 @@ namespace LampOilIsland
             double ul = 0.5, low = double.MaxValue;
             for (double u = 0.5; u <= 1.0; u += 0.01) { double y = pos(u).y; if (y < low) { low = y; ul = u; } }
             return ul;
-        }
-
-        // The tier's turn (deg) that keeps its hung things furthest from the lower tiers' ribs and hung things (and its ribs
-        // from the lower hung things); among equally good turns the one nearest 'pref' (half a rib gap plus a little twist).
-        static double BestTurn(ChristmasTreeOptions o, double h, double L, double r0, int n, double pref, List<V3[]> ribs, List<double[]> ribR, List<Hung> hung)
-        {
-            double best = pref, bestGap = double.MinValue, gapDeg = 360.0 / n;
-            for (double d = 0; d < gapDeg; d += 2)
-            {
-                double turn = pref + d, worst = double.MaxValue;
-                for (int i = 0; i < n && worst > bestGap; i++)
-                {
-                    V3 rad, side; Func<double, V3> pos, tan; Func<double, double> hw, ht;
-                    worst = Math.Min(worst, RibGap(o, h, L, r0, RibAngle(o, h, L, r0, turn + 360.0 * i / n, i % 2 == 0, ribs, ribR, hung), i % 2 == 0, ribs, ribR, hung));
-                }
-                double score = Math.Min(worst, 0.25) - 0.0005 * Math.Min(d, gapDeg - d);   // above 25 cm clearance: keep near pref
-                if (score > bestGap + 1e-9) { bestGap = score; best = turn; }
-            }
-            return best;
-        }
-
-        // one rib's bearing within +-Jitter of base that keeps it and its hung thing clearest (small turns preferred)
-        static double RibAngle(ChristmasTreeOptions o, double h, double L, double r0, double baseDeg, bool lantern, List<V3[]> ribs, List<double[]> ribR, List<Hung> hung)
-        {
-            if (hung.Count == 0) return baseDeg;
-            double best = baseDeg, bestS = double.MinValue;
-            for (double j = 0; j <= o.Jitter; j += 1)
-                for (int sg = -1; sg <= 1; sg += 2)
-                {
-                    if (j == 0 && sg > 0) continue;
-                    double d = baseDeg + sg * j;
-                    double sc = Math.Min(RibGap(o, h, L, r0, d, lantern, ribs, ribR, hung), 0.15) - 0.001 * j;
-                    if (sc > bestS + 1e-9) { bestS = sc; best = d; }
-                }
-            return best;
-        }
-
-        // the clearance of one rib (bearing deg) and its hung thing from the lower ribs and hung things
-        static double RibGap(ChristmasTreeOptions o, double h, double L, double r0, double deg, bool lantern, List<V3[]> ribs, List<double[]> ribR, List<Hung> hung)
-        {
-            V3 rad, side; Func<double, V3> pos, tan; Func<double, double> hw, ht;
-            Path(o, h, L, r0, deg, out rad, out side, out pos, out tan, out hw, out ht);
-            double ul = Crook(pos);
-            var p = new Hung { top = pos(ul) - V3.Y * (ht(ul) + 0.012 + o.RopeLen) };
-            if (lantern) { p.r = LanternW * 0.62; p.h = LanternH; } else { p.r = BuoyR; p.h = BuoyH; }
-            double worst = Gap(p, ribs, ribR, hung);
-            for (int k = 0; k <= Seg; k += 2)
-            {
-                double u = (double)k / Seg; V3 c = pos(u); double rr = hw(u);
-                foreach (Hung q in hung)
-                {
-                    if (c.y - rr > q.top.y || c.y + rr < q.top.y - q.h) continue;
-                    double dx = c.x - q.top.x, dz = c.z - q.top.z;
-                    worst = Math.Min(worst, Math.Sqrt(dx * dx + dz * dz) - q.r - rr);
-                }
-            }
-            return worst;
         }
 
         // the smallest horizontal clearance of a hung thing from the ribs and hung things it shares heights with

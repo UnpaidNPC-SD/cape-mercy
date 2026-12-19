@@ -81,7 +81,7 @@ namespace LampOilIsland
                 List<BoatTri> tt = ChristmasTreeModel.Build(new ChristmasTreeOptions { Preview = true }, out ti);
                 Console.WriteLine(ti.Report());
                 foreach (string f in ti.Faults) Console.WriteLine("FAULT: " + f);
-                ModelPicture(dir, tt, 88, new V3(0, 2.2, 0), "karacsonyfa.png", "christmas tree", 420);
+                ModelPicture(dir, tt, 80, new V3(0, 5.5, 0), "karacsonyfa.png", "christmas tree", 1040);
                 return ti.Faults.Count > 0 ? 1 : 0;
             }
             if (Array.IndexOf(args, "beacon") >= 0)
