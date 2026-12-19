@@ -579,7 +579,7 @@ namespace LampOilIsland
                             if (dl >= 0f) { wL[i] = Mathf.Max(wL[i], 20f - dl); if (hi < 2) cL[i] = Mathf.Max(cL[i], 20f - dl); }
                         }
                     }
-                    notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, new Vector2(x, z), _cfgHeading.Value, along, wR, wL,
+                    notes.Add(WreckIce.Build(_wreck.transform, _wreck.transform, snowM, new Vector2(x, z), _cfgHeading.Value, along, wR, wL, cR, cL,
                         _cfgList.Value >= 0f ? -1f : 1f, _cfgRidgeH.Value, _cfgRidgeW.Value, 5));
                     // the ice sheet must not show inside the hull: its top is pushed far down under the hull (+ a margin hidden by the ridge)
                     notes.Add(WreckIce.CutIce(_root, _wreck.transform, new Vector2(x, z), _cfgHeading.Value, along, cR, cL, 0.1f));   // cut = the hull at ice level only (not the wider upper works)

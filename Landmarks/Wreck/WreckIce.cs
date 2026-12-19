@@ -11,7 +11,7 @@ namespace LampOilIsland
     {
         // across: positive = the ship's right. Everything in island-local metres.
         internal static string Build(Transform parent, Transform ignore, Material snow, Vector2 centre, float headingDeg,
-                                     float[] alongPos, float[] wRight, float[] wLeft, float lowSide, float maxH, float width, int seed)
+                                     float[] alongPos, float[] wRight, float[] wLeft, float[] cRight, float[] cLeft, float lowSide, float maxH, float width, int seed)
         {
             float cx = centre.x, cz = centre.y;
             float hr = headingDeg * Mathf.Deg2Rad;
@@ -23,7 +23,11 @@ namespace LampOilIsland
             int K = profU.Length, M = alongPos.Length;
 
             // the outline (along, across) = the hull's MEASURED widest extent at the ice, stern (index 0) .. bow (M-1)
+            // Where the hull overhangs the ice a lot (stern counter, bow flare: outer width - width at the ice contact > Overhang),
+            // the ridge starts at the ICE CONTACT line and stays low under the overhang; else it leans on the outermost planks.
+            const float Overhang = 0.8f, UnderCap = 0.45f;
             var outline = new Vector2[N];
+            var under = new float[N];   // how far the overhang reaches out beyond the ridge's inner edge
             for (int i = 0; i < N; i++)
             {
                 float th = i * 2f * Mathf.PI / N;
@@ -35,6 +39,9 @@ namespace LampOilIsland
                 float al = Mathf.Lerp(alongPos[i0], alongPos[i0 + 1], fr);
                 float[] wt = rt ? wRight : wLeft;
                 float w = Mathf.Lerp(wt[i0], wt[i0 + 1], fr);
+                float[] ct = rt ? cRight : cLeft;
+                float wc = Mathf.Lerp(ct[i0], ct[i0 + 1], fr);
+                if (w - wc > Overhang) { under[i] = w - wc; w = wc; }
                 outline[i] = new Vector2(al, rt ? w : -w);   // (along, across)
             }
 
@@ -68,6 +75,7 @@ namespace LampOilIsland
                     Vector2 wp = new Vector2(cx, cz) + fwd * p2.x + right * p2.y;
                     float h = H * profH[k];
                     if (k == 0) h = Mathf.Min(h, 0.9f);              // the inner edge touches the hull: low, no poking into it
+                    if (d < under[i] + 0.3f) h = Mathf.Min(h, UnderCap);   // under the overhang: low, the hull is above it
                     if (k > 0 && k < K - 1)
                         h *= 0.8f + 0.4f * Mathf.PerlinNoise(wp.x * 0.45f + seedX, wp.y * 0.45f + seedZ);
                     float ice = IceAt(parent, ignore, wp.x, wp.y);
@@ -116,7 +124,8 @@ namespace LampOilIsland
             mr.receiveShadows = true;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             return "pressure ridge: " + verts.Count + " vertices, up to " + maxH.ToString("F1") + " m high, about " + width.ToString("F1")
-                + " m wide, hull outline measured " + (alongPos[M - 1] - alongPos[0]).ToString("F1") + " m long";
+                + " m wide, hull outline measured " + (alongPos[M - 1] - alongPos[0]).ToString("F1") + " m long, "
+                + Array.FindAll(under, u => u > 0f).Length + "/" + N + " points start at the ice contact (overhang)";
         }
 
         // Removes the ice sheet's triangles whose middle lies inside the hull outline (+ margin): no ice shows inside the hull.
