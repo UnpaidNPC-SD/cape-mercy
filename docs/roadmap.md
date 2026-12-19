@@ -56,7 +56,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Not started.
 
 ### The Thing (A dolog)
-- Built, not yet tested (docs/thing.md): spider-head frozen in an ice block beside its pit at x 700, z 700, one leg
+- Built (docs/thing.md; pit, sound, no creature shadow verified in game, ice density still to test): spider-head frozen in an ice block beside its pit at x 700, z 700, one leg
   sticking out, pickaxe + 2 shovels + lantern left behind, looping The_thing_sfx.ogg. No animation.
 
 ### Monolith (monolit)

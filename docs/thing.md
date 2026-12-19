@@ -1,4 +1,4 @@
-# The Thing (A dolog) - built (Landmarks/Thing.cs), not yet tested in game
+# The Thing (A dolog) - built (Landmarks/Thing.cs), partly verified in game
 
 Easter egg on the ice sheet: a spider-like head frozen in a block of ice, next to the pit it was cut from.
 Own design, inspired by the "spider-head" idea of the film; not a copy of the film prop. NO animation, nothing moves.
@@ -13,7 +13,7 @@ Placement map: `rajzok\easter_egg_helyek.png` ("idegen" mark).
 ## Spider-head (inside the block)
 - Size from the film form: head ~23 cm, with legs ~60 cm wide and ~35 cm high.
 - Built in code: lumpy, noise-deformed sphere for the head; 6 legs of 3 tapered segments, folded under/around the head;
-  2 thin eye stalks. Wet-looking flesh material (pinkish red, darker blotches by vertex colour, smoothness ~0.7).
+  2 thin eye stalks. Near black, matt, casts no shadow (it would show the shape).
 - Pose: tilted, legs bent as if frozen mid-step. One leg reaches through the block side and sticks out ~15-20 cm
   (the tip is outside the ice, slightly frosted/darker).
 
@@ -40,11 +40,13 @@ Placement map: `rajzok\easter_egg_helyek.png` ("idegen" mark).
 - `Landmarks\Thing.cs`: `BindConfig`, `Build` (after the ice), `Tick`; called from World\Island.cs after the monolith.
   Site frame: origin = pit centre on the ice top; block at +2.3, 0, +0.2 (yaw 8). Creature: block-local, own mini mesh
   builder (lumpy ellipsoids, tapered tubes; every triangle turned away from an "inside" point).
-- Ice: Standard "Transparent" (lighthouse glass recipe), no shadow, BoxCollider layer 14. Creature opaque and near black (user: only its silhouette should show through the ice).
+- Ice: Standard "Transparent" (lighthouse glass recipe), no shadow, BoxCollider layer 14. Creature opaque, near black, no shadow (user: only its silhouette should show through the ice).
 - Sound: `CapeMercySfx.EasterEggLoop` + `PlayNear` (shared helpers for easter egg loops).
 - Dev.File `[Thing]`: Enabled, X 700, Z 700, Bearing 0, SoundRange 60, SoundVolume 0.8, IceAlpha 0.99.
 - Report line "Cape Mercy the Thing: ..." (position, ice top, triangles, props); load line "easter egg sound ... loaded".
 
-## Open (game test: pit and sound OK; ice now textured, IceAlpha 0.99 - waiting for test)
-- Placement (F9), does the pit read as a hole, is the creature visible through the ice (IceAlpha), leg tip outside,
-  tools/lantern on the ice, sound range.
+## Verified in game
+- Pit, leg sticking out, sound range, creature without shadow.
+
+## Not yet verified
+- Ice texture and density (IceAlpha 0.99): only a faint silhouette should show.
