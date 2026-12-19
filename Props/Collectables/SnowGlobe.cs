@@ -232,4 +232,23 @@ namespace LampOilIsland
             if (!__result && SnowGlobe.IsGlobe(__0) && __0.sold) __result = true;
         }
     }
+
+    // Right click (alt) with a globe in the hand shakes it: snow whirls up inside (GlobeSnow, effects code). For a bought
+    // item the game's alt action does nothing (it only sells unsold shop items), so the button is free.
+    [HarmonyPatch(typeof(ShipItem), "OnAltActivate")]
+    internal static class SnowGlobeShakePatch
+    {
+        private static readonly AccessTools.FieldRef<PickupableItem, GoPointer> Held = AccessTools.FieldRefAccess<PickupableItem, GoPointer>("held");
+
+        private static void Postfix(ShipItem __instance)
+        {
+            try
+            {
+                if (!__instance.sold || !SnowGlobe.IsGlobe(__instance) || Held(__instance) == null) return;
+                float half = (float)(SnowGlobeModel.Height / 2);
+                GlobeSnow.Shake(__instance.transform, (float)SnowGlobeModel.CenterY - half, (float)SnowGlobeModel.MountY - half, (float)SnowGlobeModel.R);
+            }
+            catch (Exception e) { Plugin.Note("snow globe shake ERROR: " + e.Message); }
+        }
+    }
 }

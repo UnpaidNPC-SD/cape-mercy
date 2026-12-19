@@ -24,4 +24,9 @@ Current state only; history = git.
   the user confirmed good physics (at the first, 16 cm size); before, it spun / flew off when put down.
 - Hammer: SnowGlobeNailPatch (ShipItemHammer.CanNail) lets it be nailed down (vanilla: only big / wall items).
 - NEW (not deployed, to be tested): the five dioramas; nailing with the hammer, the 25 cm size (held, put down, inventory), save/load keeps it.
-- Next: wreck and ice-block globes, shake snow (effects code), how to obtain (find / buy: user decides).
+- Shake: right click with a globe in the hand (SnowGlobeShakePatch, ShipItem.OnAltActivate postfix; free for bought
+  items). Effects/GlobeSnow.cs: one burst of 160 flakes (snowfall flake texture/material, render queue 2990 = before the
+  glass), local space, damped, sinking 1.6 cm/s with swirl, they settle on a collision plane at the snow floor, fade at
+  6-9 s. Made on the first shake, reused. No on-screen "shake" hint (the game has no hint text for held items).
+  Watch: DeftHands also uses right click on some held items.
+- Next: wreck and ice-block globes, how to obtain (find / buy: user decides).

@@ -6,7 +6,7 @@
   leave changing them to the Effects thread.
 - Existing effects (2026-12-12): Lighthouse.cs (point light, beams, far glow/halo, lens); TradeHouse.Smoke.cs (ChimneySmoke +
   SmokeWind, used by BuildModel and the whale tryworks); TradeHouse.LitWindows.cs (emissive panes + glow quads);
-  oil lamps (below); fireplace fires (below). sounds: see "Ice sounds" below.
+  oil lamps (below); fireplace fires (below); snow globe shake flakes (Effects/GlobeSnow.cs, docs/snowglobes.md). sounds: see "Ice sounds" below.
 - NEW (to be tested) OIL LAMPS (TradeHouse.Lamps.cs; user: model = the game's 'lantern M big', lit evening to morning, places:
   entrances outside + walkable rooms inside + harbour/paths). MakeLamp = static copy of the lantern's LOOKS + from the game's own
   ShipItemLight (private fields via AccessTools): its flame ParticleSystem (Instantiate of that child, everything but renderers/
