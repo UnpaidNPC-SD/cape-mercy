@@ -120,7 +120,7 @@
 - Pitfall: window / lantern glass is Standard FADE (straight alpha). Premultiplied "Transparent" adds the full fog colour and sky reflection, so far panes glowed at dusk. Confirmed fixed in game.
 
 ## Christmas tree (Landmarks/ChristmasTreeModel.cs + Effects/TradeHouse.ChristmasTree.cs)
-- Log trunk 4.1 m, 5 tiers of lashed whale ribs (8/8/7/6/5, 1.9 -> 0.72 m), rib ends curl up; a buoy or a paper lantern
+- Log trunk 4.1 m, 5 tiers of lashed whale ribs (8/8/7/6/5, 1.9 -> 0.72 m), ribs slope ~35 deg down from the log and curve to nearly level at the end; a buoy or a paper lantern
   (lantern e red/green/yellow, alternating) hangs in each rib's crook, a yellow one stands on top (~4.6 m in all).
 - Each tier's turn and each rib's +-12 deg jitter are searched so nothing hung touches a lower rib / hung thing; the model
   reports faults (`build-check` picture: `dotnet run --project tools\BuildingCheck --no-build -- xmastree` -> rajzok\karacsonyfa.png).

@@ -6,7 +6,7 @@ namespace LampOilIsland
     // ==========================================================================================
     //  The Christmas tree (user, 2026-12-19): a log trunk with whale ribs lashed to it as branches, five tiers, each tier
     //  turned a little from the one below so the ribs do not fall on each other; fewer and shorter ribs upwards. Each rib
-    //  sags out from the trunk and its end curls UP; a crab-pot buoy or a coloured paper lantern hangs in the crook just
+    //  slopes down from the trunk and curves back to nearly level at its end; a crab-pot buoy or a coloured paper lantern hangs in the crook just
     //  before the curl (it cannot slide off), a yellow lantern stands on the top of the log. Pure C#, no Unity.
     //  Frame: the trunk's foot at x = z = 0, y = 0 (ground level; the log goes Sink deeper). Materials: log, logend, bone,
     //  rope, buoy, buoy2 (+ lanred / langreen / lanyellow boxes with Preview only: in the game the lanterns are the game's
@@ -15,12 +15,12 @@ namespace LampOilIsland
     internal sealed class ChristmasTreeOptions
     {
         public double TrunkH = 4.1, TrunkR0 = 0.19, TrunkR1 = 0.13, Sink = 0.3;
-        public double[] TierY = { 1.12, 1.78, 2.42, 3.02, 3.58 };       // height of each tier's lashing
+        public double[] TierY = { 1.62, 2.20, 2.75, 3.27, 3.75 };       // height of each tier's lashing
         public double[] TierLen = { 1.9, 1.6, 1.3, 1.0, 0.72 };         // rib length (straight, root to tip)
         public int[] TierN = { 8, 8, 7, 6, 5 };                          // ribs per tier
         public double TierTurn = 17;                                     // extra turn per tier (deg) besides half a rib gap
         public double Jitter = 12;                                       // each rib may turn this much (deg) to keep its hung thing clear
-        public double Sag = 0.16, Curl = 0.10;                           // the rib's sag before the curl and the tip's rise, per m of rib
+        public double Drop1 = 0.21, Drop2 = 0.34, DropTip = 0.32;     // Bezier drops per m of rib: steeply down from the log, the end levels out
         public double RopeLen = 0.08;                                    // rope from the rib's underside to the hung thing's top
         public bool Preview;                                             // lantern stand-in boxes (BuildingCheck picture)
     }
@@ -169,14 +169,14 @@ namespace LampOilIsland
             return m.T;
         }
 
-        // one rib: cubic Bezier in its (out, up) plane, out from the log and sagging, then the end curls up; bearing in degrees
+        // one rib: cubic Bezier in its (out, up) plane, down from the log (~35 deg), curving to nearly level at the end; bearing in degrees
         static void Path(ChristmasTreeOptions o, double h, double L, double r0, double deg, out V3 rad, out V3 side,
                          out Func<double, V3> pos, out Func<double, V3> tan, out Func<double, double> hw, out Func<double, double> ht)
         {
             double a = deg * Math.PI / 180;
             V3 rd = new V3(Math.Cos(a), 0, Math.Sin(a)); rad = rd; side = new V3(-Math.Sin(a), 0, Math.Cos(a));
             V3 root = rd * (r0 - 0.03) + V3.Y * h;
-            double[] px = { 0, 0.5 * L, 0.80 * L, L }, py = { 0, -0.02 * L, -o.Sag * L, o.Curl * L };
+            double[] px = { 0, 0.5 * L, 0.80 * L, L }, py = { 0, -o.Drop1 * L, -o.Drop2 * L, -o.DropTip * L };
             pos = u => root + rd * Bez(px, u) + V3.Y * Bez(py, u);
             tan = u => (rd * BezD(px, u) + V3.Y * BezD(py, u)).Norm;
             double W = 0.045 + 0.02 * L;
