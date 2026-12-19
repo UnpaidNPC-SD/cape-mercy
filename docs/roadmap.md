@@ -43,7 +43,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
   - Hold cargo: do crate/barrel labels show now (items at the root)? Do they fit under the deck?
 
 ### Whale skeleton (bálna csontváz)
-- Not started.
+- Built and verified in game (Landmarks/WhaleSkeleton.cs, west of the bay, half sunk in the snow).
 
 ### Collectables (snow globes)
 - Not started.
