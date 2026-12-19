@@ -86,6 +86,7 @@ namespace LampOilIsland
             ShipItem si = go.GetComponent<ShipItem>();
             Plugin.SetField(si, "name", k.Title);
             Plugin.SetField(si, "value", (int)Value);
+            si.description = k.Title;   // the label under the pointer, also in the hand (the game never writes it on a plain item)
             si.mass = Mass;
             si.inventoryScale *= InventoryShrink;   // keeps it the size of the first (16 cm) globe in the inventory
             Rigidbody rb = go.GetComponent<Rigidbody>();

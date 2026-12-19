@@ -41,3 +41,4 @@ Current state only; history = git.
   collider); xmastree = under the tree; igloo = between the three; wreck = chart table beside the map; thing = in front
   of the ice block; monolith = at its foot. Not in the save until first picked up (modData "CapeMercy.Globe.<id>").
   NEW (deployed, to be tested).
+- Label: the kind's title in GoPointerButton.description (set on the item prototype).
