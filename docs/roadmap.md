@@ -48,8 +48,9 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 ### Collectables (snow globes)
 - Not started.
 
-### Point Randy
-- Not started.
+### Point Randy (docs/point_randy.md)
+- Design approved: frozen sitting Randy from the game's modular NPC parts, sunk in snow; snow globe on the head later.
+- Next: one-off in-game probe (are Chr_* parts loaded, recolourable, which part numbers).
 
 ### Tricycle (tricikli)
 - Not started.
