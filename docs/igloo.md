@@ -5,4 +5,5 @@
 - No vent model: `TradeHouse.ChimneySmoke` (shared effect) starts at the crown.
 - Place: the user's F9 spot x -895.7, z -809.3 m on the inner ice sheet is the group centre; dome centres 6 m from it at 216, 336 and 96 deg, porches facing the centre. Built after the ice; heights are layer-14 raycasts. One snow shovel for the group.
 - `Igloo` developer settings live in `Dev.File` (`[Igloo]`): Enabled, X, Z, Bearing.
-- Open: check the look, spacing, smoke and colliders in a new save.
+- Verified in game: the group's place at the F9 spot and the spacing between the three domes.
+- Open: check the look, smoke and colliders in a new save.
