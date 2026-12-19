@@ -101,6 +101,7 @@ namespace LampOilIsland
                 try { Monolith.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the monolith: " + e); }
                 try { IceFloes.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal floe field: " + e); }
                 // after the wreck: a wreck built this frame is found with the ice's current move
+                try { IslandRange.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the island range: " + e); }
                 try { IceTide.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice tide: " + e); }
                 try { WaveCalm.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave calm: " + e); }
                 try { WaveMeter.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave meter: " + e); }
@@ -455,32 +456,34 @@ namespace LampOilIsland
             {
                 try
                 {
-                    string info = IslandTerrain.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, _mat, s, sv, DataDir());
+                    IslandRange.Reset(_root.transform);
+                    string info = null;
+                    IslandRange.Land(() => info = IslandTerrain.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, _mat, s, sv, DataDir()), true);
                     LogNearbyIslands();
                     Plugin.Note("Cape Mercy built (terrain): " + CfgLat.Value.ToString("F3") + " N, " + CfgLon.Value.ToString("F3") + " E (the game reads "
                         + globe0.z.ToString("F3") + " N, " + globe0.x.ToString("F3") + " E); " + info + "; " + sw.ElapsedMilliseconds + " ms.");
                     // the lighthouse first: it levels the ground under itself, the stones come after it
-                    try { Plugin.Note("Cape Mercy " + Lighthouse.Build(_root.transform, DataDir()) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + Lighthouse.Build(_root.transform, DataDir()) + "."), true); }
                     catch (Exception le) { Plugin.Note("ERROR: the lighthouse was not built: " + le); }
-                    try { Plugin.Note("Cape Mercy " + IslandRocks.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, _mat) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + IslandRocks.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, _mat) + ".")); }
                     catch (Exception re) { Plugin.Note("ERROR: the rocks were not built: " + re); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.Build(_root.transform) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.Build(_root.transform) + ".")); }
                     catch (Exception te) { Plugin.Note("ERROR: the trading house was not built: " + te); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildFishHouse(_root.transform) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildFishHouse(_root.transform) + ".")); }
                     catch (Exception fe) { Plugin.Note("ERROR: the fish house was not built: " + fe); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildWhaleStation(_root.transform) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildWhaleStation(_root.transform) + ".")); }
                     catch (Exception we) { Plugin.Note("ERROR: the whale station was not built: " + we); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildInn(_root.transform) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildInn(_root.transform) + ".")); }
                     catch (Exception ie) { Plugin.Note("ERROR: the inn was not built: " + ie); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildMarketHall(_root.transform) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildMarketHall(_root.transform) + ".")); }
                     catch (Exception mhe) { Plugin.Note("ERROR: the market hall was not built: " + mhe); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildDwellings(_root.transform) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildDwellings(_root.transform) + ".")); }
                     catch (Exception dwe) { Plugin.Note("ERROR: the dwellings were not built: " + dwe); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildBoathouse(_root.transform) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildBoathouse(_root.transform) + ".")); }
                     catch (Exception be) { Plugin.Note("ERROR: the boathouse was not built: " + be); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildVillage(_root.transform) + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildVillage(_root.transform) + ".")); }
                     catch (Exception ve) { Plugin.Note("ERROR: the village things were not built: " + ve); }
-                    try { Plugin.Note("Cape Mercy " + TradeHouse.BuildLampPosts(_root.transform) + "; " + TradeHouse.LampReport() + "; " + TradeHouse.FireReport() + "."); }
+                    try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildLampPosts(_root.transform) + "; " + TradeHouse.LampReport() + "; " + TradeHouse.FireReport() + ".")); }
                     catch (Exception lpe) { Plugin.Note("ERROR: the lamp posts were not built: " + lpe); }
                     BuildIce();
                     return;
@@ -489,6 +492,7 @@ namespace LampOilIsland
                 {
                     Plugin.Note("The terrain failed, building the old mesh ground instead. Error: " + e);
                     foreach (Transform ch in _root.transform) UnityEngine.Object.Destroy(ch.gameObject);
+                    IslandRange.Reset(null);   // the fallback ground is not streamed
                 }
             }
             // 2) fallback: the old ground made of mesh chunks
@@ -606,10 +610,10 @@ namespace LampOilIsland
                 Plugin.Note("Cape Mercy " + IslandIce.Build(_root.transform, _nx, _nz, _g, _x0, _z0, _h, others, DataDir()) + ".");
                 try { Plugin.Note("Cape Mercy " + CapeMercyDock.Build(_root.transform) + "."); }
                 catch (Exception de) { Plugin.Note("ERROR: the dock was not built: " + de); }
-                try { Plugin.Note("Cape Mercy " + TradeHouse.BuildBonePost(_root.transform) + "."); }
+                try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildBonePost(_root.transform) + ".")); }
                 catch (Exception be) { Plugin.Note("ERROR: the bone lamp post was not built: " + be); }
                 // after the ice: the showroom needs the ice edge
-                try { Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + "."); }
+                try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + ".")); }
                 catch (Exception pe) { Plugin.Note("ERROR: the prop catalogue failed: " + pe); }
                 if (IceFloes.CfgOn.Value)
                 {
