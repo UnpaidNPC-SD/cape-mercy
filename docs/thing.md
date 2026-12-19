@@ -1,4 +1,4 @@
-# The Thing (A dolog) - built (Landmarks/Thing.cs), partly verified in game
+# The Thing (A dolog) - built (Landmarks/Thing.cs), verified in game
 
 Easter egg on the ice sheet: a spider-like head frozen in a block of ice, next to the pit it was cut from.
 Own design, inspired by the "spider-head" idea of the film; not a copy of the film prop. NO animation, nothing moves.
@@ -46,7 +46,5 @@ Placement map: `rajzok\easter_egg_helyek.png` ("idegen" mark).
 - Report line "Cape Mercy the Thing: ..." (position, ice top, triangles, props); load line "easter egg sound ... loaded".
 
 ## Verified in game
-- Pit, leg sticking out, sound range, creature without shadow.
+- Pit, leg sticking out, sound range, creature without shadow, ice block with our own ice texture (97% opaque).
 
-## Not yet verified
-- Ice texture and density (IceAlpha 0.99): only a faint silhouette should show.
