@@ -7,7 +7,7 @@ Picture: `rajzok\monolit_terv.png`; placement map: `rajzok\easter_egg_helyek.png
 - User's F9 (2026-12-18): island-local x -981.8, z 98.0 m (987 m from the centre, inside the solid inner sheet), facing 248 deg.
   Used as Bearing 248 (one wide face looks 248, the other 68 = towards the island, so the village sees a wide face).
 - To move it: stand there, press F9 (the report now prints "you face N deg"), change the defaults in `Monolith.BindConfig`.
-- Other marks on the same map (not part of this task): alien = 700, 700 (north-east); igloo group near -884, -756; Point Randy near -208, -410.
+- Other marks on the same map (not part of this task): alien = 700, 700 (north-east); igloo group built at -896, -809 (docs/igloo.md); Point Randy near -208, -410.
 
 ## Shape and look
 - One box mesh: 2.2 m wide, 4.9 m high, 0.54 m thick (12 triangles, flat normals, sharp edges, no bevel). Foot sunk 0.4 m into the ice.

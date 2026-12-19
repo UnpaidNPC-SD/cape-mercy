@@ -5,13 +5,15 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // A minimal, closed decorative igloo: a block dome and a short arched porch with a dark doorway.
+    // A group of three minimal, closed decorative igloos round one spot, entrances facing each other. Each is a block dome and a short arched porch with a dark doorway.
     // It cannot be entered. There is no vent model; the shared chimney smoke rises from the crown.
     internal static class Igloo
     {
         private const float OuterRadius = 1.9f;
         private const float Height = 2.1f;
         private const float SinkM = 0.05f;         // the foot sits a little in the ice
+        private const int Count = 3;
+        private const float GroupRadius = 6f;      // group centre to each dome centre
         private const int Courses = 6;
         private const float BlockWidth = 0.65f;
         private const float Groove = 0.04f;       // depth and width of the joints between blocks
@@ -26,29 +28,22 @@ namespace LampOilIsland
 
         internal static void BindConfig(ConfigFile cfg)
         {
-            _enabled = cfg.Bind("Igloo", "Enabled", true, "Build the decorative igloo.");
-            _x = cfg.Bind("Igloo", "X", -884f, "Island-local position: the igloo mark on the user's map.");
-            _z = cfg.Bind("Igloo", "Z", -756f, "Island-local position: the igloo mark on the user's map.");
-            _bearing = cfg.Bind("Igloo", "Bearing", 50f, "Direction of the entrance (0 = north).");
+            _enabled = cfg.Bind("Igloo", "Enabled", true, "Build the decorative igloos.");
+            _x = cfg.Bind("Igloo", "X", -895.7f, "Island-local centre of the group (the user's F9 spot).");
+            _z = cfg.Bind("Igloo", "Z", -809.3f, "Island-local centre of the group (the user's F9 spot).");
+            _bearing = cfg.Bind("Igloo", "Bearing", 216f, "Direction from the group centre to the first igloo (0 = north).");
         }
 
         internal static bool Blocks(float x, float z)
         {
             if (_enabled == null || !_enabled.Value) return false;
-            Vector3 p = Quaternion.Euler(0f, -_bearing.Value, 0f) * new Vector3(x - _x.Value, 0f, z - _z.Value);
-            return p.sqrMagnitude < 7f * 7f;
+            float dx = x - _x.Value, dz = z - _z.Value, r = GroupRadius + 7f;
+            return dx * dx + dz * dz < r * r;
         }
 
         internal static string Build(Transform island)
         {
             if (_enabled == null || !_enabled.Value) return "igloo: switched off";
-            float ground = IceTop(island, _x.Value, _z.Value) - SinkM;
-
-            var go = new GameObject("Cape Mercy igloo");
-            go.transform.SetParent(island, false);
-            go.transform.localPosition = new Vector3(_x.Value, ground, _z.Value);
-            go.transform.localRotation = Quaternion.Euler(0f, _bearing.Value, 0f);
-
             Material ice = MakeIce();
             Material joint = new Material(ice) { name = "igloo ice joints" };
             joint.color = ice.color * 0.80f;
@@ -60,16 +55,29 @@ namespace LampOilIsland
             var door = new Shape();
             BuildDome(blocks, joints);
             BuildPorch(blocks, joints, door);
-            AddPart(go.transform, "ice blocks", blocks, ice);
-            AddPart(go.transform, "ice joints", joints, joint);
-            AddPart(go.transform, "doorway", door, dark);
-            AddColliders(go.transform);
-            TradeHouse.PlantSnowShovel(go.transform, new Vector3(1.15f, 0f, OuterRadius + 0.35f), 20f);
-            try { TradeHouse.ChimneySmoke(go.transform, new Vector3(0f, Height, 0f), 0.45f); }
-            catch (Exception e) { Plugin.NoteOnce("Igloo smoke could not be built: " + e.Message); }
+            var centre = new Vector3(_x.Value, 0f, _z.Value);
+            for (int i = 0; i < Count; i++)
+            {
+                float slot = _bearing.Value + i * 360f / Count;
+                Vector3 p = centre + Quaternion.Euler(0f, slot, 0f) * new Vector3(0f, 0f, GroupRadius);
+                p.y = IceTop(island, p.x, p.z) - SinkM;
 
-            return "igloo: closed ice-block dome at x " + _x.Value.ToString("F1") + ", z " + _z.Value.ToString("F1")
-                + " (map mark), foot " + ground.ToString("F1") + " m, roof smoke enabled";
+                var go = new GameObject("Cape Mercy igloo " + (i + 1));
+                go.transform.SetParent(island, false);
+                go.transform.localPosition = p;
+                go.transform.localRotation = Quaternion.Euler(0f, slot + 180f, 0f);   // the porch looks at the group centre
+                AddPart(go.transform, "ice blocks", blocks, ice);
+                AddPart(go.transform, "ice joints", joints, joint);
+                AddPart(go.transform, "doorway", door, dark);
+                AddColliders(go.transform);
+                // one shovel for the whole group
+                if (i == 0) TradeHouse.PlantSnowShovel(go.transform, new Vector3(1.15f, 0f, OuterRadius + 0.35f), 20f);
+                try { TradeHouse.ChimneySmoke(go.transform, new Vector3(0f, Height, 0f), 0.45f); }
+                catch (Exception e) { Plugin.NoteOnce("Igloo smoke could not be built: " + e.Message); }
+            }
+
+            return "igloo: " + Count + " closed ice-block domes round x " + _x.Value.ToString("F1") + ", z " + _z.Value.ToString("F1")
+                + ", entrances facing each other, roof smoke enabled";
         }
 
         // Flat-shaded mesh data: every face has its own corners, so block edges stay crisp.

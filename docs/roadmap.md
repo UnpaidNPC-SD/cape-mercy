@@ -49,7 +49,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Not started.
 
 ### Igloos (igluk)
-- One igloo on the ice at the map mark, on since 2026-12-19; to be checked in game (docs/igloo.md). Open: more igloos for a group, only if wanted.
+- Group of three on the ice at the user's F9 spot (2026-12-19); to be checked in game (docs/igloo.md).
 
 ### Point Randy
 - Not started.
