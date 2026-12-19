@@ -11,6 +11,7 @@ namespace LampOilIsland
     {
         private const float OuterRadius = 1.9f;
         private const float Height = 2.1f;
+        private const float SinkM = 0.05f;         // the foot sits a little in the ice
         private const int Courses = 6;
         private const float BlockWidth = 0.65f;
         private const float Groove = 0.04f;       // depth and width of the joints between blocks
@@ -25,10 +26,10 @@ namespace LampOilIsland
 
         internal static void BindConfig(ConfigFile cfg)
         {
-            _enabled = cfg.Bind("Igloo", "Enabled", false, "Build the decorative igloo (off until requested).");
-            _x = cfg.Bind("Igloo", "X", -92.6f, "Island-local position from the latest F9 report.");
-            _z = cfg.Bind("Igloo", "Z", -366.6f, "Island-local position from the latest F9 report.");
-            _bearing = cfg.Bind("Igloo", "Bearing", 0f, "Direction of the entrance (0 = north).");
+            _enabled = cfg.Bind("Igloo", "Enabled", true, "Build the decorative igloo.");
+            _x = cfg.Bind("Igloo", "X", -884f, "Island-local position: the igloo mark on the user's map.");
+            _z = cfg.Bind("Igloo", "Z", -756f, "Island-local position: the igloo mark on the user's map.");
+            _bearing = cfg.Bind("Igloo", "Bearing", 50f, "Direction of the entrance (0 = north).");
         }
 
         internal static bool Blocks(float x, float z)
@@ -41,11 +42,7 @@ namespace LampOilIsland
         internal static string Build(Transform island)
         {
             if (_enabled == null || !_enabled.Value) return "igloo: switched off";
-            Terrain terrain = island.GetComponentInChildren<Terrain>();
-            if (terrain == null) return "igloo: no terrain, skipped";
-
-            float ground = Ground(terrain, island, _x.Value, _z.Value);
-            Flatten(terrain, island, _x.Value, _z.Value, ground, 3.9f, 6.5f);
+            float ground = IceTop(island, _x.Value, _z.Value) - SinkM;
 
             var go = new GameObject("Cape Mercy igloo");
             go.transform.SetParent(island, false);
@@ -72,7 +69,7 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("Igloo smoke could not be built: " + e.Message); }
 
             return "igloo: closed ice-block dome at x " + _x.Value.ToString("F1") + ", z " + _z.Value.ToString("F1")
-                + " (F9 point), ground " + ground.ToString("F1") + " m, roof smoke enabled";
+                + " (map mark), foot " + ground.ToString("F1") + " m, roof smoke enabled";
         }
 
         // Flat-shaded mesh data: every face has its own corners, so block edges stay crisp.
@@ -251,33 +248,14 @@ namespace LampOilIsland
             return m;
         }
 
-        private static float Ground(Terrain t, Transform island, float x, float z)
+        // the ice top (or anything on the island layer) at an island-local point
+        private static float IceTop(Transform island, float x, float z)
         {
-            Vector3 p = island.TransformPoint(new Vector3(x, 0f, z));
-            return t.SampleHeight(p) + t.transform.position.y - island.position.y;
-        }
-
-        private static void Flatten(Terrain t, Transform island, float x, float z, float localY, float inner, float outer)
-        {
-            TerrainData d = t.terrainData;
-            Vector3 centre = t.transform.InverseTransformPoint(island.TransformPoint(new Vector3(x, 0f, z)));
-            int res = d.heightmapResolution;
-            float metresPerX = d.size.x / (res - 1), metresPerZ = d.size.z / (res - 1);
-            int ix = Mathf.Clamp(Mathf.RoundToInt(centre.x / metresPerX), 1, res - 2);
-            int iz = Mathf.Clamp(Mathf.RoundToInt(centre.z / metresPerZ), 1, res - 2);
-            int rx = Mathf.CeilToInt(outer / metresPerX), rz = Mathf.CeilToInt(outer / metresPerZ);
-            int x0 = Mathf.Max(0, ix - rx), z0 = Mathf.Max(0, iz - rz);
-            int w = Mathf.Min(res - x0, ix + rx + 1 - x0), h = Mathf.Min(res - z0, iz + rz + 1 - z0);
-            float[,] heights = d.GetHeights(x0, z0, w, h);
-            float target = (island.position.y + localY - t.transform.position.y) / d.size.y;
-            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++)
-            {
-                float dx = (x0 + i - ix) * metresPerX, dz = (z0 + j - iz) * metresPerZ;
-                float r = Mathf.Sqrt(dx * dx + dz * dz);
-                float blend = 1f - Mathf.SmoothStep(inner, outer, r);
-                heights[j, i] = Mathf.Lerp(heights[j, i], target, blend);
-            }
-            d.SetHeights(x0, z0, heights);
+            Vector3 o = island.TransformPoint(new Vector3(x, 60f, z));
+            float best = float.MaxValue, y = 1.0f;
+            foreach (RaycastHit h in Physics.RaycastAll(o, Vector3.down, 120f, 1 << 14, QueryTriggerInteraction.Ignore))
+                if (h.distance < best) { best = h.distance; y = island.InverseTransformPoint(h.point).y; }
+            return y;
         }
     }
 }

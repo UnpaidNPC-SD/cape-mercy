@@ -49,7 +49,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Not started.
 
 ### Igloos (igluk)
-- Model built and retained, but switched off in-game at the user's request (2026-12-16): closed decorative ice-block dome at the latest F9 point; dark vent with shared chimney smoke (docs/igloo.md). Re-enable only when requested.
+- One igloo on the ice at the map mark, on since 2026-12-19; to be checked in game (docs/igloo.md). Open: more igloos for a group, only if wanted.
 
 ### Point Randy
 - Not started.

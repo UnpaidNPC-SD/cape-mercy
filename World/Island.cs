@@ -584,8 +584,6 @@ namespace LampOilIsland
         // If one of them fails, the island itself still stays.
         private static void BuildIce()
         {
-            try { Plugin.Note("Cape Mercy " + Igloo.Build(_root.transform) + "."); }
-            catch (Exception ie) { Plugin.Note("ERROR: the igloo was not built: " + ie); }
             if (!IslandIce.CfgOn.Value) return;
             try
             {
@@ -642,6 +640,9 @@ namespace LampOilIsland
             // the monolith easter egg: after the ice too (it stands on the ice top)
             try { Plugin.Note("Cape Mercy " + Monolith.Build(_root.transform) + "."); }
             catch (Exception e) { Plugin.Note("ERROR: the monolith was not built: " + e); }
+            // the igloo: after the ice too
+            try { Plugin.Note("Cape Mercy " + Igloo.Build(_root.transform) + "."); }
+            catch (Exception e) { Plugin.Note("ERROR: the igloo was not built: " + e); }
             try { Plugin.Note("Cape Mercy " + CapeMercyEnv.BuildWaveShelter(_root.transform) + ".");  }
             catch (Exception e) { Plugin.Note("ERROR: the wave shelter was not created: " + e); }
         }

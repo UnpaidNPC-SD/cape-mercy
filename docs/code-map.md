@@ -74,7 +74,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Landmarks/WhaleSkeletonModel.cs + WhaleSkeleton.cs: the ~16 m whale skeleton in the snow west of the bay (x -193.5, z 163, head WSW).
 - BeaconModel.cs (pure C#, drawn by tools: `-CheckArgs beacon`) + Beacon.cs (docs/beacon.md): `Spots`, `Build`, `BuildFire`, `Tick`.
 - Monolith.cs (docs/monolith.md): easter egg, black slab on the ice + looping hum.
-- Igloo.cs (docs/igloo.md): closed decorative igloo, switched off in game.
+- Igloo.cs (docs/igloo.md): closed decorative igloo on the ice sheet.
 - Wreck/ (docs/wreck.md): Wreck.cs `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
   WreckSails, WreckIce (ridge, convex outline), WreckCargo (hold cargo), WreckName (painted stern name), WreckTable (chart table in the cabin), WreckChart (chart map item, slot 341, placed once per save).
 
