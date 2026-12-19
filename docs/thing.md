@@ -19,7 +19,7 @@ Placement map: `rajzok\easter_egg_helyek.png` ("idegen" mark).
 
 ## Ice block
 - About 1.2 x 0.9 x 0.8 m, slightly irregular (chopped faces, not a perfect box), corners a little rounded.
-- Our own bare-ice picture (the floe-side material, 2.5 m tile), 95% opaque: only a faint silhouette shows. The pit uses the same ice, solid. Lies on the ice beside the pit,
+- Our own bare-ice picture (the floe-side material, 2.5 m tile), 99% opaque and brightened (at 95% the creature was still clearly visible). The pit uses the same ice, solid. Lies on the ice beside the pit,
   rotated a few degrees as if dropped there.
 - BoxCollider (solid, can be climbed), layer 14 like the ice. Snow systems do not know it (stays clean).
 
@@ -42,9 +42,9 @@ Placement map: `rajzok\easter_egg_helyek.png` ("idegen" mark).
   builder (lumpy ellipsoids, tapered tubes; every triangle turned away from an "inside" point).
 - Ice: Standard "Transparent" (lighthouse glass recipe), no shadow, BoxCollider layer 14. Creature opaque and near black (user: only its silhouette should show through the ice).
 - Sound: `CapeMercySfx.EasterEggLoop` + `PlayNear` (shared helpers for easter egg loops).
-- Dev.File `[Thing]`: Enabled, X 700, Z 700, Bearing 0, SoundRange 60, SoundVolume 0.8, IceAlpha 0.95.
+- Dev.File `[Thing]`: Enabled, X 700, Z 700, Bearing 0, SoundRange 60, SoundVolume 0.8, IceAlpha 0.99.
 - Report line "Cape Mercy the Thing: ..." (position, ice top, triangles, props); load line "easter egg sound ... loaded".
 
-## Open (game test: pit and sound OK; ice now textured, IceAlpha 0.95 - waiting for test)
+## Open (game test: pit and sound OK; ice now textured, IceAlpha 0.99 - waiting for test)
 - Placement (F9), does the pit read as a hole, is the creature visible through the ice (IceAlpha), leg tip outside,
   tools/lantern on the ice, sound range.

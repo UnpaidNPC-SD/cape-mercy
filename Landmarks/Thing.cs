@@ -29,7 +29,7 @@ namespace LampOilIsland
             _bearing = cfg.Bind("Thing", "Bearing", 0f, "Turn of the whole site (0 = the block lies east of the pit).");
             _range = cfg.Bind("Thing", "SoundRange", 60f, "The loop is silent beyond this many metres (full volume within 6 m).");
             _volume = cfg.Bind("Thing", "SoundVolume", 0.8f, "Loop volume (0..1).");
-            _iceAlpha = cfg.Bind("Thing", "IceAlpha", 0.95f, "Opacity of the ice block (0 = clear, 1 = solid).");
+            _iceAlpha = cfg.Bind("Thing", "IceAlpha", 0.99f, "Opacity of the ice block (0 = clear, 1 = solid).");
         }
 
         // after the ice is built: everything stands on the ice top (layer-14 raycast)
@@ -134,10 +134,10 @@ namespace LampOilIsland
             return m;
         }
 
-        // the block: the same ice, just barely see-through (Standard "Transparent", the lighthouse glass recipe)
+        // the block: the same ice, just barely see-through (the light is mixed linearly: even 5% shows a lot) (Standard "Transparent", the lighthouse glass recipe)
         private static Material IceMaterial(float alpha)
         {
-            var m = Ice("thing ice", new Color(0.9f, 0.96f, 1f, alpha), 0.6f);
+            var m = Ice("thing ice", new Color(1.7f, 1.8f, 1.9f, alpha), 0.3f);   // brighter = milky, hides what is inside
             Texture2D pic = m.mainTexture as Texture2D;
             if (pic != null) m.mainTexture = Opaque(pic);   // the ice picture's alpha is 0 (terrain smoothness)
             m.SetFloat("_Mode", 3f);
