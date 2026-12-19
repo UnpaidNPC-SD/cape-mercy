@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LampOilIsland
 {
     // The whale-rib Christmas tree (model: Landmarks\ChristmasTreeModel.cs). Its lanterns are the game's red / green / yellow
-    // paper lanterns (lantern e red / green / yellow), lit like the other lamps (TickLamps); only every third has a real
+    // paper lanterns (lantern e red / green / yellow), lit like the other lamps (TickLamps); the lower ones (and every third above) have a real
     // light, the rest glow (MaxLights). Built after the dock, like the bone lamp posts.
     internal static partial class TradeHouse
     {
@@ -64,7 +64,7 @@ namespace LampOilIsland
                 int n = 0, lights = 0;
                 foreach (ChristmasTreeInfo.Lantern l in info.Lanterns)
                 {
-                    bool real = n % 3 == 0;
+                    bool real = l.Top.y < LowerLightsY || n % 3 == 0;
                     MakeLamp(go.transform, "christmas tree " + n, V(l.Top), V(l.Side), 4f, ChristmasTreeModel.LanternKeys[l.Color], real);
                     n++; if (real) lights++;
                 }
@@ -75,8 +75,52 @@ namespace LampOilIsland
                 n++; lights++;
                 lamps = n + " lanterns (" + lights + " with a light" + (ys == null ? "; 'lantern e yellow' NOT FOUND" : "") + ")";
             }
-            return info.Report() + "; x " + x.ToString("F1") + ", z " + z.ToString("F1") + ", ground " + gy.ToString("F2") + "; " + lamps
+            string gifts = PlaceTreeGifts(go.transform, root, x, gy, z);
+
+            return info.Report() + "; " + gifts + "; x " + x.ToString("F1") + ", z " + z.ToString("F1") + ", ground " + gy.ToString("F2") + "; " + lamps
                    + (info.Faults.Count > 0 ? "; FAULTS: " + string.Join(", ", info.Faults.ToArray()) : "");
+        }
+
+        private const double LowerLightsY = 6.0;   // every lantern below this height (m above the foot) gives light
+
+        // the presents: static copies of the game's boxes round the log, under the lowest ribs.
+        // { angle (deg), metres from the middle, own turn (deg), index of the box it stands on (-1: the ground) }
+        private static readonly string[] GiftKeys =
+        {
+            "crate generic goods", "crate of tobacco green", "crate dates (good)", "crate of tobacco blue", "coffee box",
+            "crate generic goods", "crate of tobacco white", "crate gems", "crate of tobacco brown", "lantern candle crate", "crate of tobacco green"
+        };
+        private static readonly float[,] GiftAt =
+        {
+            { 20, 1.25f, 12, -1 }, { 20, 1.25f, 47, 0 }, { 75, 1.9f, -20, -1 }, { 75, 1.9f, 15, 2 }, { 130, 1.1f, 30, -1 },
+            { 195, 1.5f, -8, -1 }, { 195, 1.5f, 24, 5 }, { 250, 1.2f, 70, -1 }, { 285, 2.1f, -35, -1 }, { 320, 1.35f, 5, -1 }, { 320, 1.35f, -28, 9 }
+        };
+
+        private static string PlaceTreeGifts(Transform tree, Transform root, float x, float gy, float z)
+        {
+            Terrain terrain = root.GetComponentInChildren<Terrain>();
+            var tops = new float[GiftKeys.Length];
+            int placed = 0; string missing = "";
+            for (int i = 0; i < GiftKeys.Length; i++)
+            {
+                float a = GiftAt[i, 0] * Mathf.Deg2Rad, r = GiftAt[i, 1];
+                int on = (int)GiftAt[i, 3];
+                var p = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                if (on >= 0) p.y = tops[on];
+                else
+                {
+                    RaycastHit hit;
+                    if (Physics.Raycast(root.TransformPoint(new Vector3(x + p.x, gy + 1.5f, z + p.z)), -root.up, out hit, 5f, 1 << 14, QueryTriggerInteraction.Ignore))
+                        p.y = root.InverseTransformPoint(hit.point).y - gy;
+                    else p.y = GroundAt(terrain, root, x + p.x, z + p.z) - gy;
+                }
+                Kind k = ItemKind(GiftKeys[i]);
+                if (k == null) { missing += " '" + GiftKeys[i] + "'"; tops[i] = p.y; continue; }
+                tops[i] = p.y + k.b.size.y;
+                string done = PlaceGameItem(tree, GiftKeys[i], Quaternion.Euler(0f, GiftAt[i, 2], 0f), p, true);
+                if (done == GiftKeys[i]) placed++;
+            }
+            return placed + " presents" + (missing.Length > 0 ? " (missing:" + missing + ")" : "");
         }
 
         private static Vector3 V(V3 p) { return new Vector3((float)p.x, (float)p.y, (float)p.z); }
