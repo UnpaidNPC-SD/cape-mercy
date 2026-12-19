@@ -22,7 +22,7 @@ namespace LampOilIsland
 
         private sealed class Tower
         {
-            public Transform t, glare; public Light light; public ParticleSystem[] fire; public Material glareMat;
+            public Transform t, glare; public Light light; public ParticleSystem[] fire; public ParticleSystemRenderer[] fireR; public Material glareMat;
             public Color color; public float seed, occlTarget = 1f, occl = 1f, nextRay, fireY;
         }
         private static readonly List<Tower> _towers = new List<Tower>();
@@ -233,6 +233,7 @@ namespace LampOilIsland
         // called every frame (Island.Tick)
         internal static void Tick()
         {
+            _towers.RemoveAll(x => x.t == null);   // the island was rebuilt
             if (_towers.Count == 0) return;
             float n = NightFactor();
             Camera cam = Plugin.MainCam;
@@ -251,9 +252,16 @@ namespace LampOilIsland
                     if (on) tw.light.intensity = _cfgBright.Value * n * fl;
                 }
                 bool seen = dist < 1.4f * _cfgGlareMax.Value;           // past the glow's end the flames are not drawn either
-                foreach (ParticleSystem ps in tw.fire)
+                if (tw.fireR == null || tw.fireR.Length != tw.fire.Length)
                 {
-                    ParticleSystemRenderer pr = ps.GetComponent<ParticleSystemRenderer>();
+                    tw.fireR = new ParticleSystemRenderer[tw.fire.Length];
+                    for (int i = 0; i < tw.fire.Length; i++) tw.fireR[i] = tw.fire[i] != null ? tw.fire[i].GetComponent<ParticleSystemRenderer>() : null;
+                }
+                for (int i = 0; i < tw.fire.Length; i++)
+                {
+                    ParticleSystem ps = tw.fire[i];
+                    ParticleSystemRenderer pr = tw.fireR[i];
+                    if (ps == null || pr == null) continue;
                     if (pr.enabled != seen) pr.enabled = seen;
                     if (lit && !ps.isPlaying) ps.Play();
                     else if (!lit && ps.isPlaying) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);

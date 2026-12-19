@@ -65,7 +65,7 @@
   <Target Name="CopyToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true' And Exists('$(SailwindDir)\BepInEx\plugins')">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland" />
     <!-- Cape Mercy's fixed map (made by tools\CapeMercyGen). -->
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\CapeMercy\cm_ground.bin" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\CapeMercy\cm_ground.bin" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\CapeMercy\cm_chart.png" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy" SkipUnchangedFiles="true" />
     <!-- The ground textures (ambientCG, CC0): colour and normal maps. -->
     <ItemGroup>

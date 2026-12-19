@@ -315,16 +315,19 @@ namespace LampOilIsland
         internal static int ButtonCount = 11;
 
         // Upper limit of the list (the game cuts it at 63; we allow it up to the array length).
+        // looked up once (ListCap runs inside the game's list loop)
+        internal static readonly FieldInfo FGoodsOrder = typeof(EconomyUI).GetField("goodsOrder", AllInstance);
+        internal static readonly FieldInfo FGoodsButtons = typeof(EconomyUI).GetField("goodsListButtons", AllInstance);
+        private static readonly FieldInfo FGoods = FindField(typeof(EconomyUIGoodsOrder), "goods");
+
         internal static int ListCap()
         {
             try
             {
                 EconomyUI ui = EconomyUI.instance;
                 if (ui == null) return 63;
-                FieldInfo f = typeof(EconomyUI).GetField("goodsOrder", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                EconomyUIGoodsOrder order = f != null ? f.GetValue(ui) as EconomyUIGoodsOrder : null;
-                FieldInfo g = order != null ? FindField(typeof(EconomyUIGoodsOrder), "goods") : null;
-                ShipItem[] goods = g != null ? g.GetValue(order) as ShipItem[] : null;
+                EconomyUIGoodsOrder order = FGoodsOrder != null ? FGoodsOrder.GetValue(ui) as EconomyUIGoodsOrder : null;
+                ShipItem[] goods = order != null && FGoods != null ? FGoods.GetValue(order) as ShipItem[] : null;
                 return goods != null ? goods.Length : 63;
             }
             catch { return 63; }
@@ -332,8 +335,7 @@ namespace LampOilIsland
 
         internal static void RegisterInGoodsOrder(EconomyUIGoodsOrder order)
         {
-            FieldInfo f = FindField(typeof(EconomyUIGoodsOrder), "goods");
-            ShipItem[] goods = f != null ? f.GetValue(order) as ShipItem[] : null;
+            ShipItem[] goods = FGoods != null ? FGoods.GetValue(order) as ShipItem[] : null;
             if (goods == null) { Note("ERROR: the goods list (goodsOrder.goods) cannot be read."); return; }
 
             if (BarrelObject == null)
@@ -625,10 +627,8 @@ namespace LampOilIsland
         {
             try
             {
-                FieldInfo f = typeof(EconomyUI).GetField("goodsOrder", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                EconomyUIGoodsOrder order = f != null ? f.GetValue(__instance) as EconomyUIGoodsOrder : null;
-                FieldInfo b = typeof(EconomyUI).GetField("goodsListButtons", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                Array buttons = b != null ? b.GetValue(__instance) as Array : null;
+                EconomyUIGoodsOrder order = Plugin.FGoodsOrder != null ? Plugin.FGoodsOrder.GetValue(__instance) as EconomyUIGoodsOrder : null;
+                Array buttons = Plugin.FGoodsButtons != null ? Plugin.FGoodsButtons.GetValue(__instance) as Array : null;
                 if (buttons != null && buttons.Length > 0) Plugin.ButtonCount = buttons.Length;
                 if (order != null) Plugin.RegisterInGoodsOrder(order);
             }

@@ -34,19 +34,28 @@ namespace LampOilIsland
         {
             internal GameObject keeper, figure;
             private float _next;
+            private InnKeeperMarker _mark;
+            private BoxCollider _box;
+            private Renderer[] _rends;
 
             private void Update()
             {
                 if (Time.time < _next || Sun.sun == null || keeper == null || figure == null) return;
                 _next = Time.time + 1f;
                 bool night = Sun.sun.localTime >= 18f || Sun.sun.localTime < 7f;
-                var mark = keeper.GetComponent<InnKeeperMarker>();
-                if (night == mark.closed) return;
-                // as in the game: nobody vanishes in front of the player's eyes
-                if (night && figure.GetComponentsInChildren<Renderer>().Any(r => r.isVisible)) return;
-                mark.closed = night;
+                if (_mark == null) _mark = keeper.GetComponent<InnKeeperMarker>();
+                if (_box == null) _box = keeper.GetComponent<BoxCollider>();
+                if (_mark == null) { Plugin.NoteOnce("WARNING: shop hours of " + keeper.name + ": no InnKeeperMarker, hours off."); enabled = false; return; }
+                if (night == _mark.closed) return;
+                // as in the game: nobody vanishes in front of the player's eyes (the figure's parts appear once its copy is built)
+                if (night)
+                {
+                    if (_rends == null || _rends.Length == 0) _rends = figure.GetComponentsInChildren<Renderer>();
+                    foreach (Renderer r in _rends) if (r != null && r.isVisible) return;
+                }
+                _mark.closed = night;
                 figure.SetActive(!night);
-                keeper.GetComponent<BoxCollider>().enabled = !night;   // the object stays: it keeps the goods registered
+                if (_box != null) _box.enabled = !night;   // the object stays: it keeps the goods registered
             }
         }
 

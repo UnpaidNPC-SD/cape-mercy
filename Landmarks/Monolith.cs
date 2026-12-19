@@ -18,7 +18,6 @@ namespace LampOilIsland
         private static AudioSource _src;
         private static AudioClip _clip;
         private static bool _loading;
-        private static string _soundState = "not started";
         private static Vector3 _centre;     // island-local centre of the slab, for the distance test
 
         /// <summary>Island-local spot of the slab (config values); false when the monolith is switched off. The aurora trigger uses it.</summary>
@@ -102,16 +101,15 @@ namespace LampOilIsland
         private static IEnumerator LoadSound()
         {
             string path = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(Monolith).Assembly.Location), "CapeMercy"), "sfx"), Path.Combine("EasterEggs", "Monolith.ogg"));
-            if (!File.Exists(path)) { _soundState = "file missing"; Plugin.Note("monolith hum: file missing: " + path); yield break; }
+            if (!File.Exists(path)) { Plugin.Note("monolith hum: file missing: " + path); yield break; }
             using (UnityWebRequest req = CapeMercySfx.ClipRequest(new Uri(path).AbsoluteUri, AudioType.OGGVORBIS))
             {
                 yield return req.SendWebRequest();
-                if (!string.IsNullOrEmpty(req.error)) { _soundState = "error"; Plugin.Note("monolith hum not loaded: " + req.error); yield break; }
+                if (!string.IsNullOrEmpty(req.error)) { Plugin.Note("monolith hum not loaded: " + req.error); yield break; }
                 AudioClip clip = DownloadHandlerAudioClip.GetContent(req);
-                if (clip == null || clip.length < 0.1f) { _soundState = "empty"; Plugin.Note("monolith hum empty"); yield break; }
+                if (clip == null || clip.length < 0.1f) { Plugin.Note("monolith hum empty"); yield break; }
                 clip.name = "monolith";
                 _clip = clip; _src.clip = clip;
-                _soundState = "loaded";
                 Plugin.Note(string.Format("monolith hum loaded: {0:F1} s, looping, audible within {1:F0} m", clip.length, _range.Value));
             }
         }

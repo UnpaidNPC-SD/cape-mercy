@@ -47,7 +47,7 @@ namespace LampOilIsland
         private static bool _started, _loaded;
         private static GameObject _go;
 
-        private class Loop { public AudioSource src; public float cur, seed, basePitch; }
+        private class Loop { public AudioSource src; public float cur, seed; }
         private static readonly List<Loop> _windL = new List<Loop>(), _floesL = new List<Loop>(), _edgeL = new List<Loop>(),
             _underSplashL = new List<Loop>(), _underBubblesL = new List<Loop>();
 
@@ -397,6 +397,7 @@ namespace LampOilIsland
             {
                 Shot s = _shots[i];
                 float age = Time.unscaledTime - s.t0;
+                if (s.src == null) { _shots.RemoveAt(i); continue; }   // its object is already gone
                 if (age >= s.dur || !s.src.isPlaying) { UnityEngine.Object.Destroy(s.src.gameObject); _shots.RemoveAt(i); continue; }
                 float fin = Mathf.Clamp01(age / 0.4f), fout = Mathf.Clamp01((s.dur - age) / 1.2f);
                 float zone = s.crack ? _wWind : _wFloes;                 // follows the listener leaving the zone
