@@ -250,8 +250,9 @@ namespace LampOilIsland
                 _fCurrent = typeof(RegionBlender).GetField("currentTargetRegion", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             Region cur = _fCurrent != null ? _fCurrent.GetValue(rb) as Region : null;
             LogLookState(rb, cur, d.magnitude);
-            // handing the look back outside the radius: LeaveBlend (after the game's own blend, every frame)
-            if (d.magnitude > CfgRegionRadius.Value || cur == _region) return;
+            // the look itself (and handing it back further out): OwnBlend, every frame after the game's blend.
+            // Switching starts at the outer edge of the fade (less a margin: no flapping).
+            if (d.magnitude > CfgRegionRadius.Value + FadeM - 100f || cur == _region) return;
             rb.SwitchRegion(_region);
             Plugin.Note("Cape Mercy: switching to the island's region (" + d.magnitude.ToString("F0") + " m from the centre; before: "
                         + (cur != null ? cur.gameObject.name : "none") + ").");
@@ -282,9 +283,10 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ leaving the region
 
-        // The game blends the look only by the distance from the TARGET region's centre (full within 43 km, nothing
-        // beyond 45 km), so after a teleport or on the open sea SwitchRegion alone leaves our arctic look on the screen.
-        // We blend it back ourselves, from our region to the original one, over FadeM metres beyond our border.
+        // SwitchRegion alone is not enough: the game blends only within 45 km of the TARGET's centre, and the
+        // BorderExpander mod (replaces UpdateBlend; performance mode) writes nothing when a blend is already complete,
+        // e.g. after a teleport to the middle of a region. So around our island we write the look ourselves, every
+        // frame: ours inside the radius, fading to the original over FadeM metres beyond it.
         private const float FadeM = 2000f;
         private static bool _ourLook;          // the blended region may still hold our values
         private static Region[] _originals;    // the game's own regions
@@ -293,10 +295,10 @@ namespace LampOilIsland
         [HarmonyPatch(typeof(RegionBlender), "UpdateBlend")]
         private static class BlendPatch
         {
-            private static void Postfix(RegionBlender __instance) { LeaveBlend(__instance); }
+            private static void Postfix(RegionBlender __instance) { OwnBlend(__instance); }
         }
 
-        private static void LeaveBlend(RegionBlender rb)
+        private static void OwnBlend(RegionBlender rb)
         {
             if (_region == null || _regionGo == null) { _ourLook = false; _originals = null; return; }
             if (_fCurrent == null || _player == null) return;   // set by Tick
@@ -306,7 +308,7 @@ namespace LampOilIsland
             Vector3 d = _player.position - _regionGo.transform.position;
             d.y = 0f;
             float t = Mathf.InverseLerp(CfgRegionRadius.Value, CfgRegionRadius.Value + FadeM, d.magnitude);
-            if (t <= 0f) return;
+            if (cur != _region && t < 1f) return;   // another region's trigger inside our fade: Tick takes it back
             if (_fBlended == null)
                 _fBlended = typeof(RegionBlender).GetField("blendedRegion", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             Region blended = _fBlended != null ? _fBlended.GetValue(rb) as Region : null;
