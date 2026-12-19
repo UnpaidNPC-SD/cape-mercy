@@ -25,7 +25,7 @@
   uv 0..1 onto the first..last texel centre; the old uv shifted the map up to 1 m at chunk edges). Ridges moved a little.
   Side effect: the moved ridges put a 3 m wedge onto the bay's dock strip (user's screenshots) -> IslandIce.DockZone (x -260..40, z 90..177,
   soft edges) = no pressure ridges there (the control map's 'dock' uses the same function). Old Terrain version: IslandIce.cs.terrain.bak.
-- SEASONAL floe field (2026-12-19, built, not yet game-tested): IceFloes "seasonal state". Save key GameState.modData
+- SEASONAL floe field (F11 rebuild with a new layout per step verified in game; the rest not yet): IceFloes "seasonal state". Save key GameState.modData
   "CapeMercy.Floes" = "1|seed|iceYear|step|steps|melting" = the BUILT state (written at every build and every 10 s). On load the saved
   state is rebuilt EXACTLY (user's decision); no key = new random seed + the date's state, boats (BoatRefs collider bounds +
   BoatClearance 15 m) and the player kept clear (FloeParams.Keep). Runtime: when the date asks for another step / ice year and
