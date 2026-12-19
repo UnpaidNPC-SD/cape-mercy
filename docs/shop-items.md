@@ -65,7 +65,7 @@ Two kinds of buying in the game:
 - NOT sold anywhere (user): it can only be found, on the wreck's chart table. Code: Landmarks\Wreck\WreckChart.cs.
 - Picture: CapeMercy\cm_chart.png (2048 RGBA, torn transparent edge, north up, +-1650 m; land + inner ice sheet only, no
   floes), made by tools\ChartGen\make_chart.py (game font IMMORTAL, style of "map local E" / "map alankh").
-- Item slot 216 (never change: saves keep it): a copy of a local map item (ShipItemFoldable, material "map item local E"
+- Item slot: first free of 341..337 (saves keep it, never reorder; 216 is taken by another mod): a copy of a local map item (ShipItemFoldable, material "map item local E"
   preferred) with our picture as _MainTex and _EmissionMap (texture/material DontUnloadUnusedAsset).
 - Placed once per save: GameState.modData "CapeMercy.Chart" = "1" after placing (5 s after the save is loaded).
 - To check in the game: lies flat on the table, unfolds, picture sharp and right way up, save + load (not black, no duplicate).

@@ -6,12 +6,14 @@ namespace LampOilIsland
 {
     // The Cape Mercy chart: a map item that can only be FOUND (never sold), lying on the wreck's chart table.
     //  - Item: a copy of one of the game's local map items (ShipItemFoldable) with our picture (CapeMercy\cm_chart.png,
-    //    made by tools\ChartGen\make_chart.py) on its sheet; item slot 216 (saves keep the index: never change it).
+    //    made by tools\ChartGen\make_chart.py) on its sheet. Item slot: the first free one of Slots (empty in the game;
+    //    saves keep the index, so never reorder the list). Other mods add items too (216 is taken by one of them).
     //  - Placed ONCE per save: the save's notes (GameState.modData "CapeMercy.Chart") remember that it was put out;
     //    afterwards the game's own save keeps the item wherever the player took it.
     internal static class WreckChart
     {
-        internal const int ItemIndex = 216;
+        private static readonly int[] Slots = { 341, 340, 339, 338, 337 };
+        private static int _slot = -1;
         private const string SaveKey = "CapeMercy.Chart";
         private static GameObject _holder, _item;
         private static bool _placed;
@@ -21,9 +23,11 @@ namespace LampOilIsland
         internal static void Register(PrefabsDirectory dir)
         {
             GameObject[] d = dir.directory;
-            if (d == null || d.Length <= ItemIndex) { Plugin.Note("chart ERROR: the item list is too short."); return; }
-            if (_item != null) { d[ItemIndex] = _item; return; }
-            if (d[ItemIndex] != null) { Plugin.Note("chart ERROR: item slot " + ItemIndex + " is taken (" + d[ItemIndex].name + "), the chart was NOT made."); return; }
+            if (d == null) { Plugin.Note("chart ERROR: no item list."); return; }
+            if (_item != null && d.Length > _slot) { d[_slot] = _item; return; }
+            _slot = -1;
+            foreach (int c in Slots) if (c < d.Length && d[c] == null) { _slot = c; break; }
+            if (_slot < 0) { Plugin.Note("chart ERROR: no free item slot (list length " + d.Length + "), the chart was NOT made."); return; }
 
             // template: a local map (prefer the Emerald one, its material is "map item local E")
             GameObject src = null; Material srcMat = null;
@@ -53,7 +57,7 @@ namespace LampOilIsland
                 UnityEngine.Object.DontDestroyOnLoad(_holder);
             }
             GameObject go = UnityEngine.Object.Instantiate(src, _holder.transform);
-            go.name = ItemIndex + " cape mercy chart";
+            go.name = _slot + " cape mercy chart";
 
             var mat = new Material(srcMat) { name = "map item cape mercy" };
             mat.mainTexture = tex;
@@ -72,10 +76,10 @@ namespace LampOilIsland
             ShipItem si = go.GetComponent<ShipItem>();
             if (si != null) Plugin.SetField(si, "name", "Cape Mercy chart");
             SaveablePrefab sp = go.GetComponent<SaveablePrefab>();
-            if (sp != null) sp.prefabIndex = ItemIndex;
+            if (sp != null) sp.prefabIndex = _slot;
             _item = go;
-            d[ItemIndex] = go;
-            Plugin.Note("chart: item " + ItemIndex + " made from '" + src.name + "' (material " + srcMat.name + ", " + swapped
+            d[_slot] = go;
+            Plugin.Note("chart: item " + _slot + " made from '" + src.name + "' (material " + srcMat.name + ", " + swapped
                 + " sheet(s) repainted, picture " + tex.width + "x" + tex.height + ").");
         }
 
