@@ -28,9 +28,12 @@
   orange spine tips / dark tips; legs ~1.1 m across; Build(scale)). Offline pictures: `-- crabtrap` -> rajzok\rakcsapda.png,
   `-- kingcrab` -> rajzok\kiralyrak.png (ModelPicture = the whaleboat's 6-view drawer, now shared). Game: TradeHouse.SmallModels.cs
   TriModel(parent, name, tris, pos, rot, mat, tile, shadows) = reusable; CrabDecor from BuildVillage. TEMPORARY places inside the
-  net racks' arc [MOVED 2026-12-13, user: not wanted there]: now two heaps on the dock ice ([Village] CrabTraps2 / KingCrabs2 = empty, no crab; x -141 and -103, z ~140, between the lantern posts and the ice edge). Old format: CrabTraps "x,z,yaw,stack" (the bottom
-  pot of each place has the rope + buoy, upper ones turned a few deg), KingCrabs "x,z,heading" ("-155.6,132.8,200"),
-  KingCrabScale 1. One box collider per pot stack; rocks skip 2 m / 1.5 m round them.
+  net racks' arc [MOVED 2026-12-13, user: not wanted there]: now two heaps on the dock ice ([Village] CrabTraps3 / KingCrabs2 = empty, no crab; x -141 and -103, z ~140, between the lantern posts and the ice edge).
+  NEW (to be tested) brick-bond heaps (user: never 3 high; 2 rows only if each upper pot rests on two lower ones; drawing
+  rajzok\rakcsapda_elrendezes.svg): CrabTraps3 = one entry per pot "x,z,yaw,level,gear"; level 1 = upper row, H - 3 mm up, in
+  the valley between two lower pots side by side (pitch 0.58 m); gear = rope + buoy on its +z side, only free-standing pots
+  (heap 1: 4 + 3 + 2 free, heap 2: 3 + 2 + 3 free). KingCrabs "x,z,heading", KingCrabScale 1. One box collider per pot;
+  rocks skip 2 m / 1.5 m round them.
 - Fish house, trading house, boathouse: tested in the game by the user (2026-12-12, OK, "jöhet a bálnafeldolgozó").
 - NEW (to be tested) WHALEBOAT (user: "for the boathouse and more places later"): WhaleBoatModel.cs (pure C#, triangles with a
   material name; also compiled by tools\BuildingCheck: `dotnet run --project tools\BuildingCheck -- whaleboat` ->

@@ -14,16 +14,18 @@ namespace LampOilIsland
     {
         private static ConfigEntry<string> _cfgCrabTraps, _cfgKingCrabs;
         private static ConfigEntry<float> _cfgKingCrabScale;
-        private static readonly List<Vector4> _crabTraps = new List<Vector4>();   // x, z, yaw, how many stacked
+        private static readonly List<Vector4> _crabTraps = new List<Vector4>();   // x, z, yaw, level (0/1) + 2 * gear
         private static List<Spot> _kingCrabs = new List<Spot>();
         private static Material _mBuoy, _mBuoy2, _mTrapStone, _mCrabShell, _mCrabBelly, _mCrabSpine, _mCrabTip, _mCrabEye;
 
         private static void BindSmallModelsConfig(ConfigFile cfg)
         {
-            _cfgCrabTraps = cfg.Bind("Village", "CrabTraps2",
-                "-141.0,140.0,3,3; -139.8,140.4,-4,2; -140.3,138.9,88,2; -142.2,139.6,92,1; -138.9,138.8,12,1; "
-                + "-103.0,141.0,-6,3; -101.8,140.6,5,2; -102.4,139.5,86,2; -104.2,140.2,95,1",
-                "Old-style wooden crab pots (decoration): 'x,z,yaw,stack; ...' (island metres; yaw 0 = the pot runs east-west; stack = how many pots on top of each other, the bottom one with its coiled rope and buoy). Two heaps on the dock ice, between the lantern posts and the ice edge (user: not inside the net racks' arc).");
+            _cfgCrabTraps = cfg.Bind("Village", "CrabTraps3",
+                "-141.05,139.13,3,0,0; -141.02,139.71,3,0,0; -140.98,140.29,3,0,0; -140.95,140.87,3,0,0; "
+                + "-141.06,139.42,5,1,0; -141.00,140.00,1,1,0; -140.94,140.58,4,1,0; -139.88,139.44,93,0,1; -142.07,140.56,-87,0,1; "
+                + "-102.94,140.42,-6,0,0; -103.00,141.00,-6,0,0; -103.06,141.58,-6,0,0; -102.94,140.71,-8,1,0; -103.06,141.29,-4,1,0; "
+                + "-101.95,141.51,84,0,1; -104.05,140.49,-96,0,1; -102.96,142.56,-6,0,0",
+                "Old-style wooden crab pots (decoration), one entry per pot: 'x,z,yaw,level,gear; ...' (island metres; yaw 0 = the pot runs east-west; level 0 = on the ground, 1 = the upper row, lying in the valley between two lower pots side by side (brick bond, never higher); gear 1 = its coiled rope and buoy on its +z side, only for pots standing free). Two heaps on the dock ice, between the lantern posts and the ice edge (user: not inside the net racks' arc; at most 2 rows, each upper pot on two lower ones). Drawing: rajzok\\rakcsapda_elrendezes.svg.");
             _cfgKingCrabs = cfg.Bind("Village", "KingCrabs2", "",
                 "Red king crabs (decoration): 'x,z,heading; ...' (heading = where it looks, 0 = north). Empty = none (the user had the crab removed).");
             _cfgKingCrabScale = cfg.Bind("Village", "KingCrabScale", 1.0f, "Size of the king crabs (1 = a big male: shell ~24 cm, legs ~1.1 m across).");
@@ -32,12 +34,15 @@ namespace LampOilIsland
             {
                 string[] f = part.Split(',');
                 if (f.Length < 2) continue;
-                float x, z, y = 0f, n = 1f;
+                float x, z, y = 0f, lv = 0f, gear = 0f;
                 if (!float.TryParse(f[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out x)) continue;
                 if (!float.TryParse(f[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out z)) continue;
                 if (f.Length > 2) float.TryParse(f[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out y);
-                if (f.Length > 3) float.TryParse(f[3].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out n);
-                _crabTraps.Add(new Vector4(x, z, y, Mathf.Clamp(Mathf.Round(n), 1f, 4f)));
+                if (f.Length > 3) float.TryParse(f[3].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out lv);
+                if (f.Length > 4) float.TryParse(f[4].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out gear);
+                // w = level (0 / 1) + 2 * gear; an upper pot never carries the rope and buoy
+                bool up = lv >= 0.5f;
+                _crabTraps.Add(new Vector4(x, z, y, (up ? 1f : 0f) + (!up && gear >= 0.5f ? 2f : 0f)));
             }
             _kingCrabs = ParseSpots(_cfgKingCrabs.Value);
         }
@@ -140,27 +145,26 @@ namespace LampOilIsland
             foreach (Vector4 t in _crabTraps)
             {
                 Quaternion rot = Quaternion.Euler(0f, t.z, 0f);
-                // level on the highest ground under the pot's corners (and the rope / buoy beside it)
+                int code = Mathf.RoundToInt(t.w);
+                bool upper = (code & 1) != 0, gear = (code & 2) != 0;
+                // level on the highest ground under the pot's corners; an upper pot looks across both pots under it
+                // (it lies in the valley between two lower pots side by side, its sills on their tops: brick bond, 2 rows at most)
+                float cz = upper ? 0.6f : 0.28f;
                 float g = 0f;
                 bool first = true;
-                foreach (Vector3 c in new[] { new Vector3(-0.45f, 0, -0.28f), new Vector3(0.45f, 0, -0.28f), new Vector3(-0.45f, 0, 0.28f), new Vector3(0.45f, 0, 0.28f), new Vector3(0f, 0, 0f) })
+                foreach (Vector3 c in new[] { new Vector3(-0.45f, 0, -cz), new Vector3(0.45f, 0, -cz), new Vector3(-0.45f, 0, cz), new Vector3(0.45f, 0, cz), new Vector3(0f, 0, 0f) })
                 {
                     Vector3 w = rot * c;
                     float h = GroundAt(ter, island, t.x + w.x, t.y + w.z);
                     g = first ? h : Mathf.Max(g, h);
                     first = false;
                 }
-                Begin(island, "Cape Mercy crab pots " + (pots + 1), new Vector3(t.x, g - 0.01f, t.y), t.z, false);
-                for (int k = 0; k < (int)t.w; k++)
-                {
-                    var o = new TrapOptions { Rope = k == 0, Buoy = k == 0, Stones = true };
-                    // the upper pots a little turned, as stacked by hand
-                    float turn = k == 0 ? 0f : (k % 2 == 1 ? 7f : -5f);
-                    TriModel(_root, "crab pot", CrabTrapModel.Build(o), new Vector3(0.02f * k, (float)CrabTrapModel.H * k * 1.005f + 0.002f * k, -0.015f * k),
-                             Quaternion.Euler(0f, turn, 0f), SmallMat, SmallTile, true);
-                    pots++;
-                }
-                Box(null, new Vector3(0f, (float)CrabTrapModel.H * t.w * 0.5f, 0f), new Vector3(0.9f, (float)CrabTrapModel.H * t.w, 0.56f), true, 1f);
+                float lift = upper ? (float)CrabTrapModel.H - 0.003f : 0f;
+                Begin(island, "Cape Mercy crab pot " + (pots + 1), new Vector3(t.x, g - 0.01f + lift, t.y), t.z, false);
+                var o = new TrapOptions { Rope = gear, Buoy = gear, Stones = true };
+                TriModel(_root, "crab pot", CrabTrapModel.Build(o), Vector3.zero, Quaternion.identity, SmallMat, SmallTile, true);
+                pots++;
+                Box(null, new Vector3(0f, (float)CrabTrapModel.H * 0.5f, 0f), new Vector3(0.9f, (float)CrabTrapModel.H, 0.56f), true, 1f);
                 _b.Flush(_root);
             }
             float sc = Mathf.Max(0.2f, _cfgKingCrabScale.Value);
