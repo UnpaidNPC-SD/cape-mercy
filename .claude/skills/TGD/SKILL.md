@@ -3,6 +3,8 @@ name: TGD
 description: "Tested, Good, Document". The user tested the last deployed change in the game and it works. Records that in the docs (bugs list, topic doc, roadmap) and commits. Use only when the user types /TGD, or says in words that the tested change is good and should be documented.
 argument-hint: [what was tested, optional; default = the last deployed change]
 ---
+All paths and git commands below are relative to the repo folder `LampOilIsland/` (the one holding `docs/`); if the session started in its parent, go there first.
+
 The user tested in the game and it is good. Tested: $ARGUMENTS (empty = only my last question / last test item, see step 1).
 
 1. Work out what was just confirmed. With no argument, /TGD is the user's "yes" to ONLY the one most recent thing I asked or told them to test in my last message (the last question, or the single last item of the test list). Nothing older, nothing else that is still pending. With an argument, document exactly what it names. Use the conversation and `git log`. Do not mark anything the user did not confirm.
