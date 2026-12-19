@@ -214,7 +214,7 @@ namespace LampOilIsland
             return t;
         }
 
-        // the frozen brig, very simple (sizes from docs/wreck.md: hull ~30 m, masts at z 6.6, -5.5 and the mizzen -10.4): the hull from the
+        // the frozen brig, very simple (hull ~30 m from docs/wreck.md; masts placed as the wreck looks in game: evenly spaced, the middle one tallest): the hull from the
         // ice up (y 0 = ice top), deck and bulwarks, three bare masts with yards, a bowsprit, a ring of pressure ice round it.
         // Bow = +z. No broken mast, no rigging, no sails.
         private static List<BoatTri> Wreck()
@@ -249,7 +249,7 @@ namespace LampOilIsland
             double uq = -0.62, wq = half(uq) - wall;
             m.Quad("hull", new V3(-wq, deckY(uq + 0.01), uq * L), new V3(wq, deckY(uq + 0.01), uq * L), new V3(wq, deckY(uq - 0.01), uq * L), new V3(-wq, deckY(uq - 0.01), uq * L), V3.Z);
             // masts with yards, bowsprit
-            foreach (double[] mast in new[] { new[] { 6.6, 19.0 }, new[] { -5.5, 20.5 }, new[] { -10.4, 15.5 } })
+            foreach (double[] mast in new[] { new[] { 9.5, 19.5 }, new[] { 0.5, 21.5 }, new[] { -7.8, 16.5 } })
             {
                 double z = mast[0], top = mast[1], yd = deckY(z / L), yk = top < 17 ? 0.7 : 1.0;
                 m.Rod("spar", new V3(0, yd - 0.1, z), new V3(0, top, z), 0.32, 0.16, 8);
