@@ -54,7 +54,7 @@ namespace LampOilIsland
             _cfgBeamBright = cfg.Bind("Lighthouse", "BeamBrightness2", 1f, "Brightness of the beams (1 = default, faint; 2 = twice as bright).");
             _cfgGlare = cfg.Bind("Lighthouse", "GlareSize3", 0.6f,
                 "The far glow of the lamp: it is always at least this big (degrees of the view), so it can be seen from far away. 0 = no glow.");
-            _cfgGlareMax = cfg.Bind("Lighthouse", "GlareMaxDistance", 6000f,
+            _cfgGlareMax = cfg.Bind("Lighthouse", "GlareMaxDistance", 3570f,
                 "The far glow/flash is seen up to this distance (game units), fading out by 1.4x of it.");
             _cfgGlareBright = cfg.Bind("Lighthouse", "GlareBrightness2", 1f, "Brightness of the far glow (1 = default).");
             _cfgGlareGame = cfg.Bind("Lighthouse", "GlareUseGameHalo2", true,

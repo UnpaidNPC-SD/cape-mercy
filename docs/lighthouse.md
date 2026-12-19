@@ -26,4 +26,4 @@
   The report lists the game's own LighthouseHalo objects (maybe copy their glow later).
 - Lighthouse light: the user is happy with the current state ("jelenleg jó") - far glow / beams as in round 5.
 - Round 6: the far glow/flash had NO distance limit (seen from Neverdin). Now [Lighthouse] GlareMaxDistance (6000 game units) and it fades out by 1.4x of it.
-- State: distance limit TESTED by the user in game (GlareMaxDistance 6000): OK, not seen from Neverdin. Nothing open.
+- Now 3570 (gone at ~5 km, the user's choice), not yet verified in game. Earlier: distance limit TESTED by the user in game (GlareMaxDistance 6000): OK, not seen from Neverdin. Nothing open.

@@ -42,7 +42,7 @@ namespace LampOilIsland
             _cfgRange = cfg.Bind("Beacon", "LightRange", 25f, "Range of the fire's light (metres).");
             _cfgBright = cfg.Bind("Beacon", "LightBrightness", 2f, "Brightness of the fire's light.");
             _cfgGlare = cfg.Bind("Beacon", "GlareSize", 0.5f, "Apparent size of the far glow (degrees; 0 = off).");
-            _cfgGlareMax = cfg.Bind("Beacon", "GlareMaxDistance", 2500f, "The far glow is seen up to this distance (metres), then fades out.");
+            _cfgGlareMax = cfg.Bind("Beacon", "GlareMaxDistance", 715f, "The far glow is seen up to this distance (metres), fading out by 1.4x of it.");
             _cfgGlareBright = cfg.Bind("Beacon", "GlareBrightness", 1f, "Brightness of the far glow (1 = default).");
             _cfgRight = cfg.Bind("Beacon", "RightColor", new Color(1f, 0.78f, 0.38f, 1f), "Fire colour of the east (right, starboard) beacon: paler yellow.");
         }
@@ -250,8 +250,11 @@ namespace LampOilIsland
                     if (tw.light.enabled != on) tw.light.enabled = on;
                     if (on) tw.light.intensity = _cfgBright.Value * n * fl;
                 }
+                bool seen = dist < 1.4f * _cfgGlareMax.Value;           // past the glow's end the flames are not drawn either
                 foreach (ParticleSystem ps in tw.fire)
                 {
+                    ParticleSystemRenderer pr = ps.GetComponent<ParticleSystemRenderer>();
+                    if (pr.enabled != seen) pr.enabled = seen;
                     if (lit && !ps.isPlaying) ps.Play();
                     else if (!lit && ps.isPlaying) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 }
