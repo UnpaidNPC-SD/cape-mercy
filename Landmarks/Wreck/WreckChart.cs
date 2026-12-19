@@ -16,7 +16,10 @@ namespace LampOilIsland
         private static int _slot = -1;
         // the sheet is on the item's local -Z side (+Y = top of the picture): turn that side up, the wide side along the table
         private static readonly Quaternion FlatOnTable = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(90f, 0f, 0f);
-        private const string SaveKey = "CapeMercy.Chart";
+        private const string SaveKey = "CapeMercy.Chart2";   // "2": the first key was set by chart copies that got lost
+        private const float PlaceDistance = 60f;
+        private static Transform _laid;
+        private static float _checkAt;
         private static GameObject _holder, _item;
         private static bool _placed;
         private static float _readyAt = -1f;
@@ -88,10 +91,18 @@ namespace LampOilIsland
         // Wreck.Tick: once the save is loaded, lay the chart on the table if this save never had it
         internal static void Tick()
         {
+            if (_laid != null && _checkAt > 0f && Time.unscaledTime > _checkAt && WreckTable.Spot != null)
+            {   // where did it end up (physics)
+                _checkAt = 0f;
+                Plugin.Note("chart: 10 s later it is " + (_laid.position - WreckTable.Spot.position).ToString("F2") + " m from the table spot, active=" + _laid.gameObject.activeInHierarchy + ".");
+            }
             if (_placed || WreckTable.Spot == null || _item == null) return;
             if (!GameState.playing || GameState.currentlyLoading || GameState.modData == null) { _readyAt = -1f; return; }
             if (_readyAt < 0f) { _readyAt = Time.unscaledTime + 5f; return; }   // let the save's own items settle first
             if (Time.unscaledTime < _readyAt) return;
+            // only when the player is at the wreck: far away the item gets lost (world shifts, no physics)
+            Camera cam = Camera.main;
+            if (cam == null || (cam.transform.position - WreckTable.Spot.position).sqrMagnitude > PlaceDistance * PlaceDistance) return;
             _placed = true;
             string v;
             if (GameState.modData.TryGetValue(SaveKey, out v) && v == "1") { Plugin.Note("chart: already found in this save, not placed again."); return; }
@@ -105,6 +116,7 @@ namespace LampOilIsland
             SaveablePrefab sp = go.GetComponent<SaveablePrefab>();
             if (sp != null) sp.RegisterToSave();
             GameState.modData[SaveKey] = "1";
+            _laid = go.transform; _checkAt = Time.unscaledTime + 10f;
             Plugin.Note("chart: placed on the wreck's chart table (registered for saving=" + (sp != null) + ").");
         }
     }
