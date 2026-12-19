@@ -27,3 +27,4 @@
 - Lighthouse light: the user is happy with the current state ("jelenleg jó") - far glow / beams as in round 5.
 - Round 6: the far glow/flash had NO distance limit (seen from Neverdin). Now [Lighthouse] GlareMaxDistance (6000 game units) and it fades out by 1.4x of it.
 - Now 4285 (gone at ~6 km) and the flash at half strength (the user's choice), verified in game. Earlier: distance limit TESTED by the user in game (GlareMaxDistance 6000): OK, not seen from Neverdin. Nothing open.
+- Bench (BenchModel, PlaceBench in Lighthouse.Build): back 0.5 m from the plinth, x -172.0, z -69.1, looking 258; verified in game. Fixed island coordinates: it does not follow the tower if X2/Z2 change.
