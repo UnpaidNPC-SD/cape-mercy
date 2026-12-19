@@ -189,8 +189,9 @@ namespace LampOilIsland
         }
 
         /// <summary>The ice floe field's clock: the snow cover by the GAME's date (test offset and ForceSnow count, the F8
-        /// timelapse does not) and the ice year, which starts in the middle of summer (smallest field).</summary>
-        internal static void IceClock(out float snow, out int iceYear)
+        /// timelapse does not), the ice year, which starts in the middle of summer (smallest field), and whether it is in its
+        /// second, melting half (after mid-winter).</summary>
+        internal static void IceClock(out float snow, out int iceYear, out bool melting)
         {
             int year = ReadYearLength();
             float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
@@ -200,7 +201,9 @@ namespace LampOilIsland
             Phase ph;
             snow = CfgOn == null ? 1f : SnowOf(season, progress, out ph);
             float summerMid = year == 365 ? 218f : 2.5f * year / 4f;
-            iceYear = Mathf.FloorToInt((abs - summerMid) / year);
+            float age = (abs - summerMid) / year;
+            iceYear = Mathf.FloorToInt(age);
+            melting = age - iceYear >= 0.5f;
         }
 
         private static float SnowOf(int season, float progress, out Phase phase)

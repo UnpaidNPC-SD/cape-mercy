@@ -26,7 +26,7 @@
   Side effect: the moved ridges put a 3 m wedge onto the bay's dock strip (user's screenshots) -> IslandIce.DockZone (x -260..40, z 90..177,
   soft edges) = no pressure ridges there (the control map's 'dock' uses the same function). Old Terrain version: IslandIce.cs.terrain.bak.
 - SEASONAL floe field (2026-12-19, built, not yet game-tested): IceFloes "seasonal state". Save key GameState.modData
-  "CapeMercy.Floes" = "1|seed|iceYear|step|steps" = the BUILT state (written at every build and every 10 s). On load the saved
+  "CapeMercy.Floes" = "1|seed|iceYear|step|steps|melting" = the BUILT state (written at every build and every 10 s). On load the saved
   state is rebuilt EXACTLY (user's decision); no key = new random seed + the date's state, boats (BoatRefs collider bounds +
   BoatClearance 15 m) and the player kept clear (FloeParams.Keep). Runtime: when the date asks for another step / ice year and
   player + camera are RebuildDistance 8 km+ away, Place + AddFloe run on a worker thread, ChunksPerFrame 2 chunks of Unity
@@ -34,8 +34,8 @@
   new parent by name; it is born at IceTide.Offset). Steps (SeasonSteps 5) from CapeMercySeason.IceClock (game date + TestDayOffset
   + ForceSnow, NOT the F8 timelapse; hysteresis 0.6 step): radius SummerRadius 2700 .. FieldRadius 5000 via Extent, density
   x SummerDensity 0.5 .. x1. Ice year starts mid-summer. FloeLayout seed 0 = original layout (FixedSeed -1 = per save);
-  the seed moves the noise fields (+-150 km offset) and the candidate hashes. The layout seed mixes save seed, ice year AND
-  step: every step has its own layout (user), the same step in one ice year (autumn / spring) repeats it. F11 (TestKey): winter -> summer steps, then by
+  the seed moves the noise fields (+-150 km offset) and the candidate hashes. The layout seed mixes save seed, ice year, melting half (after mid-winter; changes only with the step) AND
+  step: every step has its own layout (user), autumn and spring differ. F11 (TestKey): winter -> summer steps, then by
   the date, rebuilt at once (the test step is written to the save too). Sounds / WaveCalm use IceFloes.CurrentReach.
   The depth capture (CapeMercyEnv) sees the floes (layer 14: shore foam round them), so every field swap renews it
   (RefreshWaveShelter destroys and rebuilds the cache object); not yet game-tested.

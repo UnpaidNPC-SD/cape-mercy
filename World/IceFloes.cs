@@ -113,7 +113,7 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ seasonal state (per save)
         //
-        //  - The save keeps the BUILT state in GameState.modData ("CapeMercy.Floes" = "1|seed|iceYear|step|steps").
+        //  - The save keeps the BUILT state in GameState.modData ("CapeMercy.Floes" = "1|seed|iceYear|step|steps|melting").
         //  - On load the saved state is rebuilt EXACTLY (a player standing on a floe stays safe); the field catches up
         //    with the date only while the player and the camera are RebuildDistance+ away (worker thread + a few chunks
         //    per frame, then the old field is swapped out).
@@ -121,9 +121,9 @@ namespace LampOilIsland
 
         private struct FloeState
         {
-            public uint Seed; public int Year, Step;
-            public bool Same(FloeState o) { return Seed == o.Seed && Year == o.Year && Step == o.Step; }
-            public override string ToString() { return "seed " + Seed + ", ice year " + Year + ", step " + Step + "/" + (Steps - 1); }
+            public uint Seed; public int Year, Step; public bool Melting;
+            public bool Same(FloeState o) { return Seed == o.Seed && Year == o.Year && Step == o.Step && Melting == o.Melting; }
+            public override string ToString() { return "seed " + Seed + ", ice year " + Year + ", step " + Step + "/" + (Steps - 1) + (Melting ? ", melting" : ", freezing"); }
         }
 
         private sealed class ChunkBuf { public long Key; public Vector3 Origin; public FloeMeshBuf B; }
@@ -183,8 +183,9 @@ namespace LampOilIsland
         private static uint LayoutSeed(FloeState s)
         {
             if (s.Seed == 0) return 0;
-            // every season step has its own layout (drift ice moves); the same step in the same ice year gives it again
+            // every season step has its own layout (drift ice moves); the same step while melting differs too
             uint h = s.Seed ^ ((uint)s.Year * 0x27D4EB2Du) ^ ((uint)(s.Step + 1) * 0x9E3779B1u);
+            if (s.Melting) h ^= 0x85EBCA6Bu;
             h ^= h >> 16; h *= 0x7FEB352Du; h ^= h >> 15;
             return h == 0 ? 1u : h;
         }
@@ -204,8 +205,8 @@ namespace LampOilIsland
         // the state the date asks for (with hysteresis round the step borders)
         private static FloeState Target()
         {
-            float snow; int year;
-            CapeMercySeason.IceClock(out snow, out year);
+            float snow; int year; bool melting;
+            CapeMercySeason.IceClock(out snow, out year, out melting);
             int n = Steps;
             var t = new FloeState { Seed = _saveSeed, Year = _cfgEachYear.Value ? year : 0 };
             if (_testStep >= 0) t.Step = Mathf.Min(_testStep, n - 1);
@@ -216,6 +217,8 @@ namespace LampOilIsland
                 int cur = _haveBuilt ? _built.Step : -1;
                 t.Step = cur >= 0 && Mathf.Abs(raw - cur) < 0.6f ? cur : Mathf.Clamp(Mathf.RoundToInt(raw), 0, n - 1);
             }
+            // the half changes only together with the step: no rebuild at mid-winter while the size stays
+            t.Melting = _haveBuilt && _built.Step == t.Step && _built.Year == t.Year ? _built.Melting : melting;
             return t;
         }
 
@@ -246,6 +249,7 @@ namespace LampOilIsland
             if (steps != n) step = Mathf.Clamp(Mathf.RoundToInt((float)step * (n - 1) / (steps - 1)), 0, n - 1);
             if (_cfgFixedSeed.Value >= 0) seed = (uint)_cfgFixedSeed.Value;
             s.Seed = seed; s.Year = year; s.Step = step;
+            s.Melting = a.Length > 5 && a[5] == "1";
             return true;
         }
 
@@ -256,7 +260,7 @@ namespace LampOilIsland
             {
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
                 GameState.modData[SaveKey] = "1|" + _built.Seed.ToString(inv) + "|" + _built.Year.ToString(inv) + "|"
-                    + _built.Step.ToString(inv) + "|" + Steps.ToString(inv);
+                    + _built.Step.ToString(inv) + "|" + Steps.ToString(inv) + "|" + (_built.Melting ? "1" : "0");
             }
             catch (Exception e) { Plugin.NoteOnce("ERROR: the ice floe field cannot be written to the save: " + e.Message); }
         }
