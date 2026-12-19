@@ -595,6 +595,14 @@ namespace LampOilIsland
             }
             catch (Exception ce) { notes.Add("cargo ERROR: " + ce.Message); }
 
+            // --- the ship's name, hand-painted on the stern
+            try
+            {
+                Physics.SyncTransforms();
+                notes.Add(WreckName.Build(_root, frame.transform, _wreck.transform, new Vector3(x, iceY, z), _cfgHeading.Value, "Error"));
+            }
+            catch (Exception ne) { notes.Add("stern name ERROR: " + ne.Message); }
+
             // --- snow on the decks
             if (_cfgDeckSnow.Value && snowM != null)
             {
