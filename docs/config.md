@@ -2,7 +2,7 @@
 
 - Keep the plugin GUID "hu.lampoilisland.hordo": changing it would rename the config file. Edit the cfg only while the game is closed.
 - Test with a NEW save: prices and barrels can get stuck in an old save.
-- The cfg holds ONLY the 35 live player settings ([Smoke] ZigzagWidth/ZigzagWidthEnd, [Doors] PushDistance/CloseDelay/Damping, [Sound] (incl. StormEnabled / StormVolume / StormIndoorMuffle), [Fireplaces] Enabled/FlameSize/Brightness/Volume, [Environment] Arctic*, [Season] Enabled/FollowClimateMod/ForceSnow/TestDayOffset, [Weather] ClimateModel (default ON) / ClimateModelKey (F5) / TestKey (F6), [Aurora] Glow (default on), [ArcticSun] Enabled (default off)).
+- The cfg holds ONLY the 34 live player settings ([Smoke] ZigzagWidth/ZigzagWidthEnd, [Doors] PushDistance/CloseDelay/Damping, [Sound] (incl. StormEnabled / StormVolume / StormIndoorMuffle), [Fireplaces] Enabled/FlameSize/Brightness/Volume, [Environment] Arctic*, [Season] Enabled/FollowClimateMod/ForceSnow/TestDayOffset, [Weather] ClimateModel (default ON) / ClimateModelKey (F5) / TestKey (F6), [Aurora] Glow (default on)).
 - Sound: `UnderwaterSplashVolume` and `UnderwaterBubblesVolume` are new keys (written to an existing cfg on first start);
   the old `UnderwaterOceanVolume` and `UnderwaterCrackleVolume` keys are gone.
 - Everything else is internal: `Dev.File.Bind(...)` (Dev.cs), hidden and in memory; the default in the code IS the value

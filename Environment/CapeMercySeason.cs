@@ -90,7 +90,6 @@ namespace LampOilIsland
             CapeMercyWeather.BindConfig(Dev.File);
             CapeMercyClimateExperiment.BindConfig();
             CapeMercyAurora.BindConfig();
-            ArcticSun.BindConfig();
         }
 
         internal static void Tick()
@@ -108,8 +107,6 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("ERROR in the ground drift: " + e); }
             try { CapeMercyAurora.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the aurora: " + e); }
-            try { ArcticSun.Tick(); }
-            catch (Exception e) { Plugin.NoteOnce("ERROR in the arctic sun: " + e); }
             if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
             {
                 try
