@@ -61,7 +61,7 @@ Two kinds of buying in the game:
 - Energy and health values per food (energyPerBite, vitamins, health)
 - Where bread, buns and slices are sold or made
 
-## Cape Mercy chart (map item) - built, to be tested
+## Cape Mercy chart (map item) - done, works in the game (user test 2026-12-19: on the table, pick up, save + load)
 - NOT sold anywhere (user): it can only be found, on the wreck's chart table. Code: Landmarks\Wreck\WreckChart.cs.
 - Picture: CapeMercy\cm_chart.png (2048 RGBA, torn transparent edge, north up, +-1650 m; land + inner ice sheet only, no
   floes), made by tools\ChartGen\make_chart.py (game font IMMORTAL, style of "map local E" / "map alankh").
@@ -70,4 +70,3 @@ Two kinds of buying in the game:
 - Pitfall: the map sheet faces the item's local -Z (not its prefab rotation, that is the scene's); WreckChart.FlatOnTable.
 - Placed once per save: GameState.modData "CapeMercy.Chart2" = "1", only when the player is within 60 m of the table (a copy
   spawned far away at game start was never seen again).
-- To check in the game: lies flat on the table, unfolds, picture sharp and right way up, save + load (not black, no duplicate).
