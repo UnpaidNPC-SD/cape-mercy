@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx.Configuration;
+using HarmonyLib;
 using UnityEngine;
 
 namespace LampOilIsland
@@ -30,7 +31,7 @@ namespace LampOilIsland
 
         private static GameObject _regionGo;
         private static Region _region;
-        private static Region _srcRegion, _prevRegion;   // the region we copied / the one the player came from (restored on leaving)
+        private static Region _srcRegion;   // the region we copied (fallback when leaving)
         private static bool _regionFailed;
         private static float _nextCheck;
         private static Transform _player;
@@ -248,26 +249,83 @@ namespace LampOilIsland
             if (_fCurrent == null)
                 _fCurrent = typeof(RegionBlender).GetField("currentTargetRegion", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             Region cur = _fCurrent != null ? _fCurrent.GetValue(rb) as Region : null;
-            if (d.magnitude > CfgRegionRadius.Value)
-            {
-                // The game switches regions only when entering another region's trigger, so on the open sea our arctic look would
-                // stay for good. Hand the look back (a little beyond the border: no flapping) to the region we replaced.
-                if (cur == _region && d.magnitude > CfgRegionRadius.Value + 150f)
-                {
-                    Region back = _prevRegion != null && _prevRegion != _region ? _prevRegion : _srcRegion;
-                    if (back != null)
-                    {
-                        rb.SwitchRegion(back);
-                        Plugin.Note("Cape Mercy: left the island's region (" + d.magnitude.ToString("F0") + " m), back to '" + back.gameObject.name + "'.");
-                    }
-                }
-                return;
-            }
-            if (cur == _region) return;
-            if (cur != null) _prevRegion = cur;
+            // handing the look back outside the radius: LeaveBlend (after the game's own blend, every frame)
+            if (d.magnitude > CfgRegionRadius.Value || cur == _region) return;
             rb.SwitchRegion(_region);
             Plugin.Note("Cape Mercy: switching to the island's region (" + d.magnitude.ToString("F0") + " m from the centre; before: "
                         + (cur != null ? cur.gameObject.name : "none") + ").");
+        }
+
+        // ------------------------------------------------------------ leaving the region
+
+        // The game blends the look only by the distance from the TARGET region's centre (full within 43 km, nothing
+        // beyond 45 km), so after a teleport or on the open sea SwitchRegion alone leaves our arctic look on the screen.
+        // We blend it back ourselves, from our region to the original one, over FadeM metres beyond our border.
+        private const float FadeM = 2000f;
+        private static bool _ourLook;          // the blended region may still hold our values
+        private static Region[] _originals;    // the game's own regions
+        private static FieldInfo _fBlended;
+
+        [HarmonyPatch(typeof(RegionBlender), "UpdateBlend")]
+        private static class BlendPatch
+        {
+            private static void Postfix(RegionBlender __instance) { LeaveBlend(__instance); }
+        }
+
+        private static void LeaveBlend(RegionBlender rb)
+        {
+            if (_region == null || _regionGo == null) { _ourLook = false; _originals = null; return; }
+            if (_fCurrent == null || _player == null) return;   // set by Tick
+            Region cur = _fCurrent.GetValue(rb) as Region;
+            if (cur == _region) _ourLook = true;
+            if (!_ourLook) return;
+            Vector3 d = _player.position - _regionGo.transform.position;
+            d.y = 0f;
+            float t = Mathf.InverseLerp(CfgRegionRadius.Value, CfgRegionRadius.Value + FadeM, d.magnitude);
+            if (t <= 0f) return;
+            if (_fBlended == null)
+                _fBlended = typeof(RegionBlender).GetField("blendedRegion", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            Region blended = _fBlended != null ? _fBlended.GetValue(rb) as Region : null;
+            // another region's trigger may have been crossed meanwhile: then that one is the goal
+            Region back = cur != _region ? cur : NearestOriginal(blended);
+            if (blended == null || back == null) return;
+            BlendRegion(blended, _region, back, t);
+            if (t < 1f) return;
+            _ourLook = false;
+            if (cur == _region) rb.SwitchRegion(back);
+            Plugin.Note("Cape Mercy: left the island's region (" + d.magnitude.ToString("F0") + " m), look back to '" + back.gameObject.name + "'.");
+        }
+
+        private static Region NearestOriginal(Region blended)
+        {
+            if (_originals == null) _originals = UnityEngine.Object.FindObjectsOfType<Region>();
+            Region best = null;
+            float bestSq = float.MaxValue;
+            foreach (Region r in _originals)
+            {
+                if (r == null || r == _region || r == blended || r.clearWeather == null) continue;
+                Vector3 d = r.transform.position - _player.position;
+                d.y = 0f;
+                if (d.sqrMagnitude < bestSq) { bestSq = d.sqrMagnitude; best = r; }
+            }
+            return best != null ? best : _srcRegion;
+        }
+
+        // the same values RegionBlender.UpdateBlend mixes, but with our own weight
+        private static void BlendRegion(Region into, Region a, Region b, float t)
+        {
+            WeatherSet.BlendSets(ref into.clearWeather, a.clearWeather, b.clearWeather, t);
+            WeatherSet.BlendSets(ref into.cloudyWeather, a.cloudyWeather, b.cloudyWeather, t);
+            WeatherSet.BlendSets(ref into.rainWeather, a.rainWeather, b.rainWeather, t);
+            WeatherSet.BlendSets(ref into.stormWeather, a.stormWeather, b.stormWeather, t);
+            VolufogSet.LerpSets(ref into.clearVolufog, a.clearVolufog, b.clearVolufog, t);
+            VolufogSet.LerpSets(ref into.cloudyVolufog, a.cloudyVolufog, b.cloudyVolufog, t);
+            VolufogSet.LerpSets(ref into.rainVolufog, a.rainVolufog, b.rainVolufog, t);
+            VolufogSet.LerpSets(ref into.stormVolufog, a.stormVolufog, b.stormVolufog, t);
+            into.stormRange = Mathf.Lerp(a.stormRange, b.stormRange, t);
+            into.windChaos = Mathf.Lerp(a.windChaos, b.windChaos, t);
+            into.windDirChaos = Mathf.Lerp(a.windDirChaos, b.windDirChaos, t);
+            into.stormCount = Mathf.RoundToInt(Mathf.Lerp(a.stormCount, b.stormCount, t));
         }
 
         private static void MakeRegion(Transform root)

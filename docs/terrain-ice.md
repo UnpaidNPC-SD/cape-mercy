@@ -64,6 +64,8 @@
   region (a copy of "Region Medi", Tamarack method, 8 km), because after a teleport the game keeps the
   old region's colours (e.g. Al'Ankh). The copy keeps the name "Region Medi" (Simple Tides and Tamarack
   look regions up by that name) and portRegion medi.
+  Leaving: SwitchRegion alone is not enough (RegionBlender blends only within 45 km of the TARGET's centre), so
+  LeaveBlend (postfix of UpdateBlend) blends back to the nearest original region over 2 km beyond the radius.
 - Arctic region look (CapeMercyEnv.MakeArctic / Tinted; 2026-12-14, tested OK by the user). Our region has its OWN WeatherSet /
   VolufogSet copies and sky materials (Aestrin untouched). CONCEPT (user): steel-blue base, grey-white secondary, warm amber
   contrast (lamps), pale grey-blue sky, deep petrol-turquoise sea (#0F5E68, internal ArcticSeaSlate; the slate-blue #4A5E76 was tried first and was too grey-blue), cold slightly blue fog, warm
