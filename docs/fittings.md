@@ -118,3 +118,9 @@
     fireplaces, 2026-12-14). Interior fireplace parts use "stone" or "iron".
   - Report (BepInEx\LampOilIsland_report.txt, inn line): "fittings check", "goods vs slots" (item sizes against the slots) and
     "NOT FOUND" (missing item keys). Status: DONE (user test 2026-12-15): BuildingCheck NO FAULTS; the game stove (stove_small_m) was removed at the user's request; the bar, goods, props and fireplace are accepted as they are.
+
+## NPC figures (TradeHouse.Npc.cs)
+
+- Figure = copy of a loaded "Modular NPC" without scripts/colliders; picture only. Selling = the Shopkeeper trigger (InnShop.cs).
+- Plan (user): inn + 3 market stalls = real keepers (buy and sell; market closed 18-7, inn always); trading house and fish
+  house = decoration only (the trading house keeps its invisible shop). Now: innkeeper only, waiting for the game test.

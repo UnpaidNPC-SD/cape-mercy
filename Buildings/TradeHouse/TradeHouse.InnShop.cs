@@ -18,8 +18,8 @@ namespace LampOilIsland
     {
         // the area (house frame): the boards plus the guests' reach over the bar top
         private const float ShopAreaX0 = 1.9f, ShopAreaX1 = 3.3f, ShopAreaZ0 = 1.5f, ShopAreaZ1 = 4.2f, ShopAreaY0 = 0.9f, ShopAreaY1 = 2.0f;
-        // the keeper's trigger: behind the bar on its north side (the innkeeper's pocket, x 3.25..4.65), along the bar's front
-        private const float KeeperX0 = 3.3f, KeeperX1 = 4.4f, KeeperZ0 = 0.9f, KeeperZ1 = 3.4f;
+        // the keeper's trigger: round the innkeeper figure and over the bar top, so a guest can hold an item to him to sell it
+        private const float KeeperX0 = 2.7f, KeeperX1 = 4.4f, KeeperZ0 = 0.9f, KeeperZ1 = 3.4f;
         private const float SpawnDrop = 0.06f;   // the item is spawned this high over the board and settles on the counter
         // Bottles are spawned with their origin at the middle (not the base), so they sank into the drink board.
         // Extra lift = about half the bottle's height (sizes from the game report: water 0.36 m, wine 0.53 m).
@@ -62,6 +62,7 @@ namespace LampOilIsland
                 var ab = new Bounds(); ab.SetMinMax(new Vector3(ShopAreaX0, ShopAreaY0, ShopAreaZ0), new Vector3(ShopAreaX1, ShopAreaY1, ShopAreaZ1));
                 var kb = new Bounds(); kb.SetMinMax(new Vector3(KeeperX0, ShopAreaY0, KeeperZ0), new Vector3(KeeperX1, ShopAreaY1, KeeperZ1));
                 ShopCounter("inn", "Inn shop", ab, kb, _innSpawners);
+                AddNpc("innkeeper", "zw_merch_fa", InnKeeperLocal, -90f);   // looks west, at the guests
 
                 return "; shop: " + n + " goods on the bar boards" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
             }

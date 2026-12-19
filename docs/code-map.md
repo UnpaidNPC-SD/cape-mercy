@@ -58,6 +58,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
   - One building each: .Dwelling, .Inn (+ .InnShop bar items, .InnTavern rest sign), .Market, .Boathouse.
 
 ## Props (docs/props.md, fittings.md)
+- Placement/TradeHouse.Npc.cs: standing NPC figures (AddNpc; copies of the game's modular NPCs).
 - Catalogue/TradeHouse.Props.cs: game prop catalogue + showroom (`BuildProps`, `PropKey` = the KEY of PROPS_list.md, writes CapeMercy_props.txt).
 - Placement/TradeHouse.PropKit.cs: the ONE shared way to place game props: `Kind`, `ItemKind(key)`, `Looks`, `VisualBounds`, `Prop`,
   `CopyVisual`, `PropAt` (+ `WithoutLabel`), `PutItem` + `Placed`, poses `RotBounds` / `TableUpright` / `LayFlat` / `HangDown`, `Overlap`.
