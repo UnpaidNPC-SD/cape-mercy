@@ -45,6 +45,20 @@ namespace LampOilIsland
             }
         }
 
+        // something built LATER over a land piece (the snow surface over the ground): it sinks with `like`. Built while the
+        // land is sunk, it copied the sunk height: put it at like's own height, then back down by the present drop.
+        internal static void Follow(Transform t, Transform like)
+        {
+            if (_root == null || t == null || t.parent != _root) return;
+            int i = _land.IndexOf(like);
+            float y = i >= 0 ? _landY[i] : t.localPosition.y;
+            _land.Add(t); _landY.Add(y);
+            if (i >= 0 && _keepShape.Contains(like)) _keepShape.Add(t);
+            Vector3 p = t.localPosition; p.y = y - _drop / Mathf.Max(0.01f, _root.lossyScale.y); t.localPosition = p;
+            _terrains = null;                                 // a new terrain: list them again
+            _next = 0f;
+        }
+
         internal static void Tick()
         {
             Camera cam = Camera.main;

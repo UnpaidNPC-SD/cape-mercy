@@ -12,6 +12,8 @@ Seasonal snow cover is enabled by default (`[Season] SnowCover=true`). It varies
 
 Snow depth changes with the written cover: `[Season] SnowDepthSummerM=0.2`, `[Season] SnowDepthWinterM=0.6`. `[Season] RockSnow=true` adds caps/rings or buries stones under snow. `[Season] SnowSurface=true` creates the walkable-height snow surface and is enabled by default; it has no collider. Snow is excluded from cleared building yards; gaps narrower than 18 m between them are cleared too (SnowSurface `GapM`), and the snow slopes down to the yards over 3 m (`EdgeM`); verified in game. `[Season] RoofSnow=true` (RoofSnow.cs) puts up to 18 cm on every mesh with the "roof" material (bare in summer, no collider). Verified in game: the rim texture (no stripes), bare roofs after the full melt.
 
+Pitfall: the snow surface must sink/rise with the ground (`IslandRange.Follow`, see terrain-ice.md); F9 logs its real height over the ground and the terrain y offset (should be 0.00).
+
 ## Trodden paths
 
 `[Paths] Enabled=true` adds bare-earth paths in summer and packed snow in winter. Defaults: `WidthM=1.4`, `PackedSnowM=0.04`, `TroddenSnowTexture=Snow006`. The default network connects the dwellings, trading house, market hall, inn, fish house, whale station, boathouse, and lighthouse. Path routes and waypoint adjustments are documented in the snapshot and `TrailPaths.DefaultSpec`.

@@ -57,8 +57,11 @@ namespace LampOilIsland
             if (cam == null) return "Snow surface: no camera.";
             Vector3 w = cam.transform.position;
             Vector3 l = _main.transform.parent.InverseTransformPoint(w);
+            // SampleHeight is measured from the terrain's own position: add it, or a moved surface still reads right
+            float over = _snow.SampleHeight(w) + _snow.transform.position.y - _main.SampleHeight(w) - _main.transform.position.y;
             return "Snow surface at x " + l.x.ToString("0.0") + ", z " + l.z.ToString("0.0") + ": "
-                + (_snow.SampleHeight(w) - _main.SampleHeight(w)).ToString("0.00") + " m over the ground, cover "
+                + over.ToString("0.00") + " m over the ground (terrain y offset "
+                + (_snow.transform.position.y - _main.transform.position.y).ToString("0.00") + " m), cover "
                 + CapeMercySnow.CoverAt(l.x, l.z).ToString("0.00") + ", snow " + CapeMercySeason.Snow.ToString("0.00")
                 + ", active " + _snow.gameObject.activeInHierarchy + ", enabled " + _snow.enabled
                 + ", draws heightmap " + _snow.drawHeightmap + ", material " + (_snow.materialTemplate != null);
@@ -214,6 +217,9 @@ namespace LampOilIsland
                 _snow.allowAutoConnect = false;
                 _snow.heightmapPixelError = _main.heightmapPixelError;
                 _snow.basemapDistance = _main.basemapDistance;
+                // a new save starts far away, with the land sunk under the horizon: lp is then the SUNK height, and the
+                // surface stayed under the ground when the land came back up. It must sink and rise with the ground.
+                IslandRange.Follow(go.transform, _main.transform);
             }
             _snow.Flush();
             Plugin.Note("Snow surface " + (first ? "made" : "updated") + ": " + (100f * snowy / (hr * hr)).ToString("0.0")
