@@ -40,11 +40,11 @@ Placement map: `rajzok\easter_egg_helyek.png` ("idegen" mark).
 - `Landmarks\Thing.cs`: `BindConfig`, `Build` (after the ice), `Tick`; called from World\Island.cs after the monolith.
   Site frame: origin = pit centre on the ice top; block at +2.3, 0, +0.2 (yaw 8). Creature: block-local, own mini mesh
   builder (lumpy ellipsoids, tapered tubes; every triangle turned away from an "inside" point).
-- Ice: Standard "Transparent" (lighthouse glass recipe), no shadow, BoxCollider layer 14. Creature opaque, 3 materials.
+- Ice: Standard "Transparent" (lighthouse glass recipe), no shadow, BoxCollider layer 14. Creature opaque and near black (user: only its silhouette should show through the ice).
 - Sound: `CapeMercySfx.EasterEggLoop` + `PlayNear` (shared helpers for easter egg loops).
-- Dev.File `[Thing]`: Enabled, X 700, Z 700, Bearing 0, SoundRange 60, SoundVolume 0.8, IceAlpha 0.45.
+- Dev.File `[Thing]`: Enabled, X 700, Z 700, Bearing 0, SoundRange 60, SoundVolume 0.8, IceAlpha 0.75.
 - Report line "Cape Mercy the Thing: ..." (position, ice top, triangles, props); load line "easter egg sound ... loaded".
 
-## Open (first game test)
+## Open (game test: pit and sound OK; ice was too clear, now milkier)
 - Placement (F9), does the pit read as a hole, is the creature visible through the ice (IceAlpha), leg tip outside,
   tools/lantern on the ice, sound range.

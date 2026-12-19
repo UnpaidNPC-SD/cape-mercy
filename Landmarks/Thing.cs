@@ -28,7 +28,7 @@ namespace LampOilIsland
             _bearing = cfg.Bind("Thing", "Bearing", 0f, "Turn of the whole site (0 = the block lies east of the pit).");
             _range = cfg.Bind("Thing", "SoundRange", 60f, "The loop is silent beyond this many metres (full volume within 6 m).");
             _volume = cfg.Bind("Thing", "SoundVolume", 0.8f, "Loop volume (0..1).");
-            _iceAlpha = cfg.Bind("Thing", "IceAlpha", 0.45f, "Opacity of the ice block (0 = clear, 1 = solid).");
+            _iceAlpha = cfg.Bind("Thing", "IceAlpha", 0.75f, "Opacity of the ice block (0 = clear, 1 = solid).");
         }
 
         // after the ice is built: everything stands on the ice top (layer-14 raycast)
@@ -126,7 +126,7 @@ namespace LampOilIsland
         // see-through, slightly milky ice (Standard "Transparent", the lighthouse glass recipe)
         private static Material IceMaterial(float alpha)
         {
-            var m = Lighthouse.Plain("thing ice", new Color(0.62f, 0.78f, 0.86f, alpha), 0f, 0.92f);
+            var m = Lighthouse.Plain("thing ice", new Color(0.62f, 0.78f, 0.86f, alpha), 0f, 0.7f);
             m.SetFloat("_Mode", 3f);
             m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
             m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
@@ -165,7 +165,7 @@ namespace LampOilIsland
             mb.Tube(1, new[] { hc + new Vector3(0.07f, 0f, 0f), hc + new Vector3(0.22f, 0.09f, 0.01f), hc + new Vector3(0.45f, 0.06f, -0.02f), hc + new Vector3(0.72f, 0.0f, 0.01f) },
                 new[] { 0.013f, 0.011f, 0.008f, 0.003f }, 6);
 
-            // eye stalks with small pale eyes
+            // eye stalks with small dark eyes
             for (int s = -1; s <= 1; s += 2)
             {
                 Vector3 a = P(new Vector3(0.035f * s, 0.08f, 0.05f)), b = P(new Vector3(0.05f * s, 0.15f, 0.08f)), e = P(new Vector3(0.07f * s, 0.2f, 0.11f));
@@ -179,9 +179,9 @@ namespace LampOilIsland
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterials = new[]
             {
-                Lighthouse.Plain("thing flesh", new Color(0.50f, 0.20f, 0.18f), 0f, 0.75f),
-                Lighthouse.Plain("thing legs", new Color(0.22f, 0.09f, 0.08f), 0f, 0.6f),
-                Lighthouse.Plain("thing eyes", new Color(0.80f, 0.76f, 0.55f), 0f, 0.9f),
+                Lighthouse.Plain("thing flesh", new Color(0.045f, 0.022f, 0.022f), 0f, 0.15f),
+                Lighthouse.Plain("thing legs", new Color(0.035f, 0.018f, 0.018f), 0f, 0.15f),
+                Lighthouse.Plain("thing eyes", new Color(0.03f, 0.03f, 0.025f), 0f, 0.15f),
             };
             return mb.Tris;
         }
