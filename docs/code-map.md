@@ -70,6 +70,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 ## Landmarks
 - Lighthouse.cs (docs/lighthouse.md): `Build`, `BuildLight`, `DrawBlocks`, `Tick` / `UpdateGlare` (night beam), `Flatten` (ground).
 - BonePostModel.cs + Effects/TradeHouse.BonePost.cs: the one 4-lantern bone lamp post (docs/effects.md).
+- Landmarks/WhaleSkeletonModel.cs + WhaleSkeleton.cs: the ~16 m whale skeleton in the snow west of the bay (x -193.5, z 163, head WSW).
 - BeaconModel.cs (pure C#, drawn by tools: `-CheckArgs beacon`) + Beacon.cs (docs/beacon.md): `Spots`, `Build`, `BuildFire`, `Tick`.
 - Monolith.cs (docs/monolith.md): easter egg, black slab on the ice + looping hum.
 - Igloo.cs (docs/igloo.md): closed decorative igloo, switched off in game.

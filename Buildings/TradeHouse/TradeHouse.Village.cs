@@ -71,7 +71,7 @@ namespace LampOilIsland
             return false;
         }
 
-        private static float GroundAt(Terrain ter, Transform island, float x, float z)
+        internal static float GroundAt(Terrain ter, Transform island, float x, float z)
         {
             if (ter == null) return 1.5f;
             // never below the bay's ice (1.15 m): things placed on the dock ice stand on it
