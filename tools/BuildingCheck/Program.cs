@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon") { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "tools") { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -41,6 +41,19 @@ namespace LampOilIsland
             if (Array.IndexOf(args, "whaleboat") >= 0) return BoatPicture(dir);
             if (Array.IndexOf(args, "crabtrap") >= 0)
                 return ModelPicture(dir, CrabTrapModel.Build(new TrapOptions()), 300, new V3(0.05, 0.2, 0.2), "rakcsapda.png", "crab trap");
+            if (Array.IndexOf(args, "tools") >= 0)
+            {
+                // pickaxe, digging shovel, snow shovel side by side
+                var all = new List<BoatTri>();
+                var set = new[] { ToolModels.Pickaxe(), ToolModels.Shovel(), ToolModels.SnowShovel() };
+                for (int i = 0; i < set.Length; i++)
+                {
+                    var off = new V3(0.62 * (i - 1), 0, 0);
+                    Console.WriteLine("tool " + i + ": " + set[i].Count + " triangles");
+                    foreach (BoatTri t in set[i]) all.Add(new BoatTri { Mat = t.Mat, A = t.A + off, B = t.B + off, C = t.C + off, N = t.N });
+                }
+                return ModelPicture(dir, all, 390, new V3(0, 0.66, 0), "szerszamok.png", "tools", 640);
+            }
             if (Array.IndexOf(args, "beacon") >= 0)
             {
                 int rc = 0;
@@ -229,7 +242,7 @@ namespace LampOilIsland
         }
 
         // 6 views of a small model (x = forward, y = up, z = left): side, top, back, front, two 3/4 views from above
-        private static int ModelPicture(string dir, List<BoatTri> tris, double sc, V3 mid, string file, string what)
+        private static int ModelPicture(string dir, List<BoatTri> tris, double sc, V3 mid, string file, string what, int ch = 330)
         {
             var views = new[]
             {
@@ -240,7 +253,7 @@ namespace LampOilIsland
                 Cam(new V3(-0.6, 0.5, 0.65)),                                                                 // port quarter, above
                 Cam(new V3(0.6, 0.5, -0.65)),                                                                 // starboard bow, above
             };
-            int cw = 900, ch = 330, cols = 2, rows = 3, W = cw * cols, H = ch * rows;
+            int cw = 900, cols = 2, rows = 3, W = cw * cols, H = ch * rows;
             var img = new byte[W * H * 3];
             for (int i = 0; i < img.Length; i++) img[i] = (byte)(i % 3 == 0 ? 0xf4 : i % 3 == 1 ? 0xf1 : 0xea);
             V3 light = new V3(-0.4, 0.8, 0.45).Norm;
