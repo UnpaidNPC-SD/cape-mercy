@@ -139,7 +139,8 @@ namespace LampOilIsland
                 }
             }
             float depth = DepthNow();
-            if (Mathf.Abs(depth - _depth) < 0.01f) return;
+            // small steps are skipped, but never the last one to bare: else a thin layer stays on all summer
+            if (depth == _depth || (depth > 0f && Mathf.Abs(depth - _depth) < 0.01f)) return;
             _depth = depth;
             _roofs.RemoveAll(r => r.go == null);       // the island was rebuilt
             foreach (Rec r in _roofs) Apply(r, depth);
