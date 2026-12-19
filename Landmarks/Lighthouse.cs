@@ -54,7 +54,7 @@ namespace LampOilIsland
             _cfgBeamBright = cfg.Bind("Lighthouse", "BeamBrightness2", 1f, "Brightness of the beams (1 = default, faint; 2 = twice as bright).");
             _cfgGlare = cfg.Bind("Lighthouse", "GlareSize3", 0.6f,
                 "The far glow of the lamp: it is always at least this big (degrees of the view), so it can be seen from far away. 0 = no glow.");
-            _cfgGlareMax = cfg.Bind("Lighthouse", "GlareMaxDistance", 3570f,
+            _cfgGlareMax = cfg.Bind("Lighthouse", "GlareMaxDistance", 4285f,
                 "The far glow/flash is seen up to this distance (game units), fading out by 1.4x of it.");
             _cfgGlareBright = cfg.Bind("Lighthouse", "GlareBrightness2", 1f, "Brightness of the far glow (1 = default).");
             _cfgGlareGame = cfg.Bind("Lighthouse", "GlareUseGameHalo2", true,
@@ -692,6 +692,7 @@ namespace LampOilIsland
                 float d = Mathf.Abs(Vector3.Dot(f, h));
                 flash = Mathf.Clamp01((d - 0.985f) / 0.015f);   // about +-10 degrees: a flash of ~1 s
                 flash = flash * flash * (3f - 2f * flash);
+                flash *= 0.5f;                                    // half strength (the user)
             }
             float near = Mathf.Clamp01((dist - 40f) / 80f);   // close up the lamp itself is seen, not a glow
             // far limit: fully visible up to GlareMaxDistance, fading to nothing at 1.4x that (so not seen from other islands)
