@@ -200,6 +200,7 @@ namespace LampOilIsland
             go.transform.SetParent(block, false);
             go.AddComponent<MeshFilter>().sharedMesh = mb.Make("thing creature");
             var mr = go.AddComponent<MeshRenderer>();
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // its shadow would give the shape away
             mr.sharedMaterials = new[]
             {
                 Lighthouse.Plain("thing flesh", new Color(0.045f, 0.022f, 0.022f), 0f, 0.15f),
