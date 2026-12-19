@@ -19,6 +19,7 @@ namespace LampOilIsland
         private const float BlockHX = 0.6f, BlockHZ = 0.4f, BlockH = 0.9f;
         private static readonly Vector3 BlockAt = new Vector3(2.3f, 0f, 0.2f);
         private const float BlockYaw = 8f;
+        private const float IceTileM = 2.5f;   // the ice picture repeats every this many metres here (small objects)
 
         internal static void BindConfig(ConfigFile cfg)
         {
@@ -28,7 +29,7 @@ namespace LampOilIsland
             _bearing = cfg.Bind("Thing", "Bearing", 0f, "Turn of the whole site (0 = the block lies east of the pit).");
             _range = cfg.Bind("Thing", "SoundRange", 60f, "The loop is silent beyond this many metres (full volume within 6 m).");
             _volume = cfg.Bind("Thing", "SoundVolume", 0.8f, "Loop volume (0..1).");
-            _iceAlpha = cfg.Bind("Thing", "IceAlpha", 0.75f, "Opacity of the ice block (0 = clear, 1 = solid).");
+            _iceAlpha = cfg.Bind("Thing", "IceAlpha", 0.95f, "Opacity of the ice block (0 = clear, 1 = solid).");
         }
 
         // after the ice is built: everything stands on the ice top (layer-14 raycast)
@@ -87,9 +88,9 @@ namespace LampOilIsland
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterials = new[]
             {
-                Lighthouse.Plain("thing pit rim", new Color(0.80f, 0.87f, 0.92f), 0f, 0.45f),
-                Lighthouse.Plain("thing pit wall", new Color(0.50f, 0.66f, 0.76f), 0f, 0.6f),
-                Lighthouse.Plain("thing pit floor", new Color(0.13f, 0.22f, 0.29f), 0f, 0.5f),
+                Ice("thing pit rim", new Color(1f, 1f, 1f), 0.45f),
+                Ice("thing pit wall", new Color(0.68f, 0.76f, 0.84f), 0.6f),
+                Ice("thing pit floor", new Color(0.24f, 0.32f, 0.40f), 0.5f),
             };
             return mb.Tris;
         }
@@ -123,10 +124,22 @@ namespace LampOilIsland
             return go.transform;
         }
 
-        // see-through, slightly milky ice (Standard "Transparent", the lighthouse glass recipe)
+        // our own bare ice (the material of the floe sides and the ice edge), tinted; plain colour if it is not there
+        private static Material Ice(string name, Color tint, float gloss)
+        {
+            Material src = IslandIce.WallMaterial;
+            if (src == null) return Lighthouse.Plain(name, tint * new Color(0.62f, 0.78f, 0.86f, 1f), 0f, gloss);
+            var m = new Material(src) { name = "cape mercy " + name, color = tint };
+            m.SetFloat("_Glossiness", gloss);
+            return m;
+        }
+
+        // the block: the same ice, just barely see-through (Standard "Transparent", the lighthouse glass recipe)
         private static Material IceMaterial(float alpha)
         {
-            var m = Lighthouse.Plain("thing ice", new Color(0.62f, 0.78f, 0.86f, alpha), 0f, 0.7f);
+            var m = Ice("thing ice", new Color(0.9f, 0.96f, 1f, alpha), 0.6f);
+            Texture2D pic = m.mainTexture as Texture2D;
+            if (pic != null) m.mainTexture = Opaque(pic);   // the ice picture's alpha is 0 (terrain smoothness)
             m.SetFloat("_Mode", 3f);
             m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
             m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
@@ -136,6 +149,16 @@ namespace LampOilIsland
             m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
             m.renderQueue = 3000;
             return m;
+        }
+
+        private static Texture2D Opaque(Texture2D src)
+        {
+            Color32[] px = src.GetPixels32();
+            for (int i = 0; i < px.Length; i++) px[i].a = 255;
+            var t = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true) { name = src.name + " (block)", wrapMode = TextureWrapMode.Repeat };
+            t.SetPixels32(px);
+            t.Apply(true);
+            return t;
         }
 
         // ------------------------------------------------------------ the creature (block frame)
@@ -237,6 +260,7 @@ namespace LampOilIsland
         private sealed class MeshBuilder
         {
             private readonly List<Vector3> _v = new List<Vector3>();
+            private readonly List<Vector2> _uv = new List<Vector2>();
             private readonly List<int>[] _sub;
             public int Tris;
 
@@ -246,7 +270,7 @@ namespace LampOilIsland
                 for (int i = 0; i < subs; i++) _sub[i] = new List<int>();
             }
 
-            private int V(Vector3 p) { _v.Add(p); return _v.Count - 1; }
+            private int V(Vector3 p) { _v.Add(p); _uv.Add(Vector2.zero); return _v.Count - 1; }
 
             private void Tri(int s, int a, int b, int c, Vector3 inside)
             {
@@ -261,7 +285,14 @@ namespace LampOilIsland
             public void Face(int s, Vector3 inside, params Vector3[] p)
             {
                 int b = _v.Count;
-                foreach (Vector3 q in p) V(q);
+                // the picture is laid flat along the face's main direction
+                Vector3 n = Vector3.Cross(p[1] - p[0], p[2] - p[0]);
+                float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+                foreach (Vector3 q in p)
+                {
+                    V(q);
+                    _uv[_uv.Count - 1] = (ay >= ax && ay >= az ? new Vector2(q.x, q.z) : ax >= az ? new Vector2(q.z, q.y) : new Vector2(q.x, q.y)) / IceTileM;
+                }
                 for (int i = 1; i + 1 < p.Length; i++) Tri(s, b, b + i, b + i + 1, inside);
             }
 
@@ -328,9 +359,11 @@ namespace LampOilIsland
             {
                 var m = new Mesh { name = name };
                 m.SetVertices(_v);
+                m.SetUVs(0, _uv);
                 m.subMeshCount = _sub.Length;
                 for (int i = 0; i < _sub.Length; i++) m.SetTriangles(_sub[i], i);
                 m.RecalculateNormals();
+                m.RecalculateTangents();
                 m.RecalculateBounds();
                 return m;
             }
