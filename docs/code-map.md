@@ -74,7 +74,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Monolith.cs (docs/monolith.md): easter egg, black slab on the ice + looping hum.
 - Igloo.cs (docs/igloo.md): closed decorative igloo, switched off in game.
 - Wreck/ (docs/wreck.md): Wreck.cs `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
-  WreckSails, WreckIce (ridge, convex outline), WreckSnow, WreckCargo (hold cargo), WreckName (painted stern name).
+  WreckSails, WreckIce (ridge, convex outline), WreckSnow (deck snow from visible faces, seasonal), WreckCargo (hold cargo), WreckName (painted stern name).
 
 ## Tools (dotnet run --project tools\<name>; never part of the mod)
 - BuildingCheck (validator, pictures into rajzok\, output last_*_check.txt is not tracked in git), CapeMercyGen (map), FloePreview, SnowPreview.

@@ -72,7 +72,7 @@ namespace LampOilIsland
             _cfgRidgeW = cfg.Bind(S, "IceRidgeWidth", 5.5f, "Typical width of the ridge outside the hull (metres).");
             _cfgHullFit = cfg.Bind(S, "IceRidgeHullFit", 0.8f, "How wide the hull is AT THE ICE compared to its widest box (0.8 = 80 %); the ridge starts there.");
             _cfgDeckSnow = cfg.Bind(S, "DeckSnow", true, "Snow lying on the decks.");
-            _cfgSnowDepth = cfg.Bind(S, "DeckSnowDepth", 0.16f, "Typical snow depth on the deck (metres; deeper on the low side).");
+            _cfgSnowDepth = cfg.Bind(S, "DeckSnowDepth", 0.16f, "Deck snow depth in deep winter (metres; deeper on the low side and along the rails, follows the season: bare in summer).");
             _cfgSnowCover = cfg.Bind(S, "DeckSnowCover", 0.65f, "Share of the deck covered by snow (0..1).");
             _cfgSails = cfg.Bind(S, "TornSails", true, "Two torn sails (gaff main + jib) hang on the masts (code-made cloth, the game's sail material).");
             _cfgBoomY = cfg.Bind(S, "SailBoomY", 8.5f, "Height of the main boom above the source boat's keel (metres); the main sail hangs from the gaff above it.");
@@ -610,9 +610,7 @@ namespace LampOilIsland
                     float halfB = 0.5f * (alongX ? B.size.z : B.size.x);
                     float lowSgn = _cfgList.Value >= 0f ? -1f : 1f;             // low side: port (left) when the list is positive
                     Transform fr = frame.transform;
-                    Vector3 mid = _root.InverseTransformPoint(fr.TransformPoint(B.center));
-                    float rad = 0.5f * B.size.magnitude * Mathf.Abs(sc.x) * 0.9f;
-                    notes.Add(WreckSnow.Build(_wreck.transform, fr, snowM, new Vector2(mid.x, mid.z), rad, 0.35f, _cfgSnowDepth.Value, _cfgSnowCover.Value,
+                    notes.Add(WreckSnow.Build(_wreck.transform, fr, snowM, 0.35f, _cfgSnowDepth.Value, _cfgSnowCover.Value,
                         wp => Mathf.Clamp(lowSgn * Vector3.Dot(fr.InverseTransformPoint(wp) - B.center, rightSrc) / Mathf.Max(0.5f, halfB), -1f, 1f), 3));
                 }
                 catch (Exception de) { notes.Add("deck snow ERROR: " + de.Message); }
