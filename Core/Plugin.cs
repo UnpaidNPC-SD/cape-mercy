@@ -40,7 +40,7 @@ namespace LampOilIsland
         internal static ConfigEntry<int> CfgTestPort;
         internal static ConfigEntry<float> CfgTestProduction;
         internal static ConfigEntry<float> CfgTestSupply;
-        internal static ConfigEntry<KeyCode> CfgSpawnKey;
+        internal static ConfigEntry<KeyCode> CfgSpawnKey, CfgSpawnGlobeKey;
 
         internal static readonly List<string> Notes = new List<string>();
         internal static GameObject BarrelObject;
@@ -80,6 +80,8 @@ namespace LampOilIsland
                 "Number of barrels in the test port at the start (only if it has none yet).");
             CfgSpawnKey = Dev.File.Bind("Test", "SpawnBarrelKey", KeyCode.U,
                 "This key spawns a lamp oil barrel in front of the player (for testing).");
+            CfgSpawnGlobeKey = Dev.File.Bind("Test", "SpawnSnowGlobeKey", KeyCode.J,
+                "This key spawns an empty snow globe in front of the player (for testing).");
 
             Island.BindConfig(Dev.File);
             CapeMercySeason.BindConfig(Dev.User);
@@ -105,6 +107,11 @@ namespace LampOilIsland
             {
                 try { SpawnBarrelInFront(); }
                 catch (Exception e) { Note("ERROR while spawning the barrel: " + e); }
+            }
+            if (Input.GetKeyDown(CfgSpawnGlobeKey.Value))
+            {
+                try { SnowGlobe.SpawnInFront(); }
+                catch (Exception e) { Note("ERROR while spawning the snow globe: " + e); }
             }
             Island.Tick();
             CapeMercySeason.Tick();
@@ -576,6 +583,8 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.Note("ERROR while extending the item list: " + e); }
             try { WreckChart.Register(__instance); }
             catch (Exception e) { Plugin.Note("chart ERROR while making the item: " + e); }
+            try { SnowGlobe.Register(__instance); }
+            catch (Exception e) { Plugin.Note("snow globe ERROR while making the item: " + e); }
         }
     }
 

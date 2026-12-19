@@ -45,11 +45,9 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 ### Whale skeleton (bálna csontváz)
 - Built and verified in game (Landmarks/WhaleSkeleton.cs, west of the bay, half sunk in the snow).
 
-### Collectables (snow globes)
-- Empty globe model done: Props/Models/SnowGlobeModel.cs, drawing `build-check.ps1 -CheckArgs globe` -> rajzok/hogomb.png.
-  159 mm high, Ø152 base, Ø130 glass; diorama space Ø70 x 83 mm on MountY. Not in game yet.
-- Next: in-game item (own PrefabsDirectory slot, glass = Standard Fade like the lighthouse window fix c7d0996),
-  then dioramas (monolith first), shake snow (effects code), how to obtain (find / buy: user decides).
+### Collectables (snow globes) (docs/snowglobes.md)
+- Empty globe model + drawing done; in game as a test item (J key), to be tested.
+- Next: dioramas (monolith first), shake snow, how to obtain (find / buy: user decides).
 
 ### Point Randy (docs/point_randy.md)
 - Design approved: frozen sitting Randy from the game's modular NPC parts, sunk in snow; snow globe on the head later.
