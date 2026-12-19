@@ -588,6 +588,10 @@ namespace LampOilIsland
             }
             catch (Exception ce) { notes.Add("cargo ERROR: " + ce.Message); }
 
+            // --- the chart table in the stern cabin (the user's F9 mark)
+            try { notes.Add(WreckTable.Build(_wreck.transform, frame.transform, _cfgHeading.Value)); }
+            catch (Exception te) { notes.Add("chart table ERROR: " + te.Message); }
+
             // --- the ship's name, hand-painted on the stern
             try
             {
