@@ -54,6 +54,38 @@ namespace LampOilIsland
         internal static GameObject ChimneySmoke(Transform parent, Vector3 localPos, float size)
         {
             if (_cfgSmokeOn == null || !_cfgSmokeOn.Value) return null;
+            GameObject go = SmokePlume(parent, localPos, size);
+            if (go != null) go.AddComponent<SmokeRange>();
+            return go;
+        }
+
+        // smoke is a near detail: full up to SmokeFadeFrom, gone at SmokeMaxDistance (metres from the camera)
+        private const float SmokeFadeFrom = 750f, SmokeMaxDistance = 1000f;
+
+        private static float SmokeFade(Vector3 at)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return 1f;
+            return Mathf.Clamp01((SmokeMaxDistance - Vector3.Distance(cam.transform.position, at)) / (SmokeMaxDistance - SmokeFadeFrom));
+        }
+
+        // switches the plume's renderer off out of range (any smoke style)
+        private sealed class SmokeRange : MonoBehaviour
+        {
+            private Renderer _r;
+            private float _next;
+
+            private void Update()
+            {
+                if (Time.time < _next) return;
+                _next = Time.time + 0.5f;
+                if (_r == null) _r = GetComponent<Renderer>();
+                if (_r != null) _r.enabled = SmokeFade(transform.position) > 0f;
+            }
+        }
+
+        private static GameObject SmokePlume(Transform parent, Vector3 localPos, float size)
+        {
             if (_cfgSmokeStyle != null && string.Equals(_cfgSmokeStyle.Value, "Zigzag", StringComparison.OrdinalIgnoreCase))
             {
                 GameObject zz = ZigzagSmoke(parent, localPos, size);

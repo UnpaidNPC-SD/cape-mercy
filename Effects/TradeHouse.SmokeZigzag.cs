@@ -162,14 +162,15 @@ namespace LampOilIsland
                 }
 
                 Color tone = Slate * Brightness();
+                float range = SmokeFade(origin);                       // thins out before the SmokeRange cut
                 if (QualitySettings.activeColorSpace == ColorSpace.Linear) tone = tone.linear;   // mesh colours are not converted
                 for (int i = 0; i < n; i++)
                 {
                     int a = i * 4;
                     End(i, i, eye, minHalf, out _v[a], out _v[a + 1]);
                     End(i, i + 1, eye, minHalf, out _v[a + 2], out _v[a + 3]);
-                    tone.a = Alpha(Age(i)); _col[a] = _col[a + 1] = tone;
-                    tone.a = Alpha(Age(i + 1)); _col[a + 2] = _col[a + 3] = tone;
+                    tone.a = range * Alpha(Age(i)); _col[a] = _col[a + 1] = tone;
+                    tone.a = range * Alpha(Age(i + 1)); _col[a + 2] = _col[a + 3] = tone;
                 }
                 _mesh.vertices = _v;
                 _mesh.colors = _col;

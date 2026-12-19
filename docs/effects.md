@@ -48,6 +48,9 @@
 - Player settings [Fireplaces]: Enabled, FlameSize, Brightness, Volume (defaults 1.5 / 1.5 / 0.2 = the user's choice); Internal: Stove, Log, LogScale, Flicker, SoundDistance.
 - Check in game: flame height in the opening (the trading house's is the lowest), logs, light through walls, sound.
 
+- Range: smoke is hidden past 1000 m (SmokeRange in TradeHouse.Smoke.cs, all styles; the zigzag also fades from 750 m). Without it the
+  ZigzagMinPixels floor kept the line visible across the whole map.
+
 ## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, tested in game, OK) = DEFAULT
 - Reference: The Long Dark menu scene (youtube plvbZ7Hb8MM from 0:35): one thin ANGULAR slate line, darker than the sky, see-through.
   Small zigzags at the chimney; wide, thicker, crossing itself and fading at the top (~11 m, ~22 s from bottom to top).
