@@ -90,7 +90,7 @@ namespace LampOilIsland
                 if (Mathf.Abs(b.y - a.y) > 2.5f) continue;
                 Vector3 vel = root.InverseTransformVector((b - a) / life);
                 float top = white ? 1.8f : 0.5f;
-                float h = 0.08f + top * UnityEngine.Random.value * UnityEngine.Random.value; // most of it hugs the ground
+                float h = 0.58f + top * UnityEngine.Random.value * UnityEngine.Random.value; // most of it hugs the ground
                 var e = new ParticleSystem.EmitParams();
                 e.position = root.InverseTransformPoint(a + Vector3.up * h);
                 e.velocity = vel;
