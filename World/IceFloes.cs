@@ -434,12 +434,14 @@ namespace LampOilIsland
         {
             if (j.Parent == null) MakeEmptyParent(j);
             GameObject old = _field;
-            if (old != null) { old.name = "Cape Mercy ice floes (old)"; DestroyField(old); }
+            if (old != null) { old.name = "Cape Mercy ice floes (old)"; old.SetActive(false); DestroyField(old); }   // hidden at once: Destroy is late
             j.Parent.name = "Cape Mercy ice floes";
             j.Parent.SetActive(true);
             _field = j.Parent;
             _built = j.State; _haveBuilt = true;
             CurrentReach = FloeLayout.Reach(j.P);
+            try { CapeMercyEnv.RefreshWaveShelter(_root); }
+            catch (Exception e) { Plugin.Note("ERROR: the wave shelter was not renewed: " + e); }
             _nextWrite = 0f;
             Write();
             int small = 0, mid = 0, big = 0;

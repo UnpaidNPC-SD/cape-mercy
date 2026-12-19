@@ -82,6 +82,20 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ waves
 
+        private static GameObject _cacheGo;
+
+        // The capture is a picture of the floes too (shore foam round them): take a new one after the field has changed.
+        // Nothing to do before the first capture (at the island's build the floes exist before it).
+        internal static void RefreshWaveShelter(Transform root)
+        {
+            if (_cacheGo == null || root == null) return;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            UnityEngine.Object.DestroyImmediate(_cacheGo);
+            _cacheGo = null;
+            string s = BuildWaveShelter(root);
+            Plugin.Note("Cape Mercy " + s + " (new floe field, " + sw.ElapsedMilliseconds + " ms).");
+        }
+
         internal static string BuildWaveShelter(Transform root)
         {
             if (!CfgWaves.Value) return "wave shelter switched off";
@@ -92,6 +106,7 @@ namespace LampOilIsland
 
             float size = Mathf.Clamp(CfgWaveArea.Value, 500f, 8000f);
             var go = new GameObject("Cape Mercy depth cache");
+            _cacheGo = go;
             go.SetActive(false);   // Start must not run before the fields are set
             go.transform.SetParent(root, false);
             go.transform.localPosition = Vector3.zero;

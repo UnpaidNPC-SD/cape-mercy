@@ -36,6 +36,8 @@
   x SummerDensity 0.5 .. x1. Ice year starts mid-summer. FloeLayout seed 0 = original layout (FixedSeed -1 = per save);
   the seed moves the noise fields (+-150 km offset) and the candidate hashes. F11 (TestKey): winter -> summer steps, then by
   the date, rebuilt at once (the test step is written to the save too). Sounds / WaveCalm use IceFloes.CurrentReach.
+  The depth capture (CapeMercyEnv) sees the floes (layer 14: shore foam round them), so every field swap renews it
+  (RefreshWaveShelter destroys and rebuilds the cache object); not yet game-tested.
   Loading another save while the island stays: caught by the currentlyLoading edge / modData reference change.
   Preview: `dotnet run --project tools\FloePreview -- seed 12345 step 0` -> rajzok\jegtablak_seed12345_step0.png
   (seed 12345: winter 5733 floes 8.6 km2, summer 659 floes 1.4 km2).
