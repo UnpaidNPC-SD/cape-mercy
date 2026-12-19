@@ -110,7 +110,7 @@ namespace LampOilIsland
                 EventTick(dh, hour);
                 float ei, ea; EventLevel(out ei, out ea);
                 float ni, na; Natural(hour, out ni, out na);
-                float dark = Darkness(hour);
+                float dark = Darkness(hour) * (ArcticSun.Active ? Sun.sun.GetNightLerp() : 1f);   // no aurora under the midnight sun
                 // forced event (from Rising) or a natural aurora night (while dark): the local sky clears
                 clearTarget = (_phase >= EventPhase.Rising || (ni > 0.01f && dark > 0.01f)) ? 1f : 0f;
                 // natural: needs a clear sky (after our clearing) and nothing falling; forced: the sky is cleared for it

@@ -21,3 +21,7 @@ Snow depth changes with the written cover: `[Season] SnowDepthSummerM=0.2`, `[Se
 `[Environment] ArcticFollowsSeason=true` blends the island region's appearance between summer and winter settings. Sea colour remains seasonally constant. Use F7 for the season report; F8 runs a diagnostic year timelapse without changing the saved game date.
 
 Important controls include `[Season] Enabled`, `FollowClimateMod`, `DaysInYear`, `ForceSnow`, `TestDayOffset`, `SnowCover`, `SummerSnowShare`, `WinterSnowShare2`, `SnowDepthSummerM`, and `SnowDepthWinterM`. The complete historical list, implementation details, and game test results are in [the dated snapshot](archive/weather/seasons-2026-12-17.md).
+
+## Arctic sun (trial)
+
+`Environment/ArcticSun.cs`, `[ArcticSun] Enabled` (default on). Within 2 degrees of the island (fading out at 8) the sun gets a seasonal declination: +40 in summer (never sets), -37 in winter (about 3 h of sun, 2 deg high), sliding in spring and autumn. The night / dawn lerps follow the sun height instead of the clock there; the game clock, shops, lamps and saves are unchanged. F4 steps calendar / forced summer / forced winter / off. Known limit: sun-based navigation readings are wrong inside the zone. Not yet checked in game: the direction of the tilt, the sky colours.
