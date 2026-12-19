@@ -49,6 +49,21 @@ namespace LampOilIsland
             return tl;
         }
 
+        // for the F9 key: what the surface really is under the camera, to tell a missing layer from a hidden one
+        internal static string Describe()
+        {
+            if (_snow == null || _main == null) return "Snow surface: not built.";
+            Camera cam = Camera.main;
+            if (cam == null) return "Snow surface: no camera.";
+            Vector3 w = cam.transform.position;
+            Vector3 l = _main.transform.parent.InverseTransformPoint(w);
+            return "Snow surface at x " + l.x.ToString("0.0") + ", z " + l.z.ToString("0.0") + ": "
+                + (_snow.SampleHeight(w) - _main.SampleHeight(w)).ToString("0.00") + " m over the ground, cover "
+                + CapeMercySnow.CoverAt(l.x, l.z).ToString("0.00") + ", snow " + CapeMercySeason.Snow.ToString("0.00")
+                + ", active " + _snow.gameObject.activeInHierarchy + ", enabled " + _snow.enabled
+                + ", draws heightmap " + _snow.drawHeightmap + ", material " + (_snow.materialTemplate != null);
+        }
+
         internal static void Tick()
         {
             if (CfgOn == null || !CfgOn.Value || !CapeMercySnow.Active) return;
