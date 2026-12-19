@@ -214,8 +214,8 @@ namespace LampOilIsland
             return t;
         }
 
-        // the frozen brig, very simple (sizes from docs/wreck.md: hull ~30 m, masts at z 6.6 and -5.5): the hull from the
-        // ice up (y 0 = ice top), deck and bulwarks, two bare masts with yards, a bowsprit, a ring of pressure ice round it.
+        // the frozen brig, very simple (sizes from docs/wreck.md: hull ~30 m, masts at z 6.6, -5.5 and the mizzen -10.4): the hull from the
+        // ice up (y 0 = ice top), deck and bulwarks, three bare masts with yards, a bowsprit, a ring of pressure ice round it.
         // Bow = +z. No broken mast, no rigging, no sails.
         private static List<BoatTri> Wreck()
         {
@@ -249,15 +249,15 @@ namespace LampOilIsland
             double uq = -0.62, wq = half(uq) - wall;
             m.Quad("hull", new V3(-wq, deckY(uq + 0.01), uq * L), new V3(wq, deckY(uq + 0.01), uq * L), new V3(wq, deckY(uq - 0.01), uq * L), new V3(-wq, deckY(uq - 0.01), uq * L), V3.Z);
             // masts with yards, bowsprit
-            foreach (double[] mast in new[] { new[] { 6.6, 19.0 }, new[] { -5.5, 20.5 } })
+            foreach (double[] mast in new[] { new[] { 6.6, 19.0 }, new[] { -5.5, 20.5 }, new[] { -10.4, 15.5 } })
             {
-                double z = mast[0], top = mast[1], yd = deckY(z / L);
+                double z = mast[0], top = mast[1], yd = deckY(z / L), yk = top < 17 ? 0.7 : 1.0;
                 m.Rod("spar", new V3(0, yd - 0.1, z), new V3(0, top, z), 0.32, 0.16, 8);
                 Lathe(m, "spar", new[] { P(0.45, top * 0.58), P(0.45, top * 0.58 + 0.25), P(0, top * 0.58 + 0.25) }, 8);   // top platform
                 foreach (double[] yard in new[] { new[] { 0.36, 6.4 }, new[] { 0.6, 5.0 }, new[] { 0.82, 3.6 } })
                 {
                     double y = yd + (top - yd) * yard[0];
-                    m.Rod("spar", new V3(-yard[1], y, z + 0.4), new V3(yard[1], y, z + 0.4), 0.11, 0.11, 6);
+                    m.Rod("spar", new V3(-yard[1] * yk, y, z + 0.4), new V3(yard[1] * yk, y, z + 0.4), 0.11, 0.11, 6);
                 }
             }
             double bowY = deckY(1) + bul * 0.5;

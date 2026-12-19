@@ -6,8 +6,8 @@ Current state only; history = git.
   (the picture draws the glass see-through). Size is set by GlassD = Ø250 (everything scales with it): about 306 mm high,
   base Ø292; diorama space about Ø135 x 160 mm, standing on MountY.
 - Kinds and dioramas: Props/Models/SnowGlobeDioramas.cs (pure C#). `All` = kind, title, FIXED item slot (saves keep it):
-  449 empty, 448 monolith, 447 lighthouse, 446 king crab on a crab pot, 444 igloo, 443 wreck (very simple brig: hull from
-  the ice up, deck, 2 bare masts with yards, bowsprit, ice ridge; 1:280, the hull length sets the scale), 442 the Thing
+  449 empty, 448 monolith, 447 lighthouse, 446 king crab on a crab pot, 444 igloo, 443 wreck (very simple 3-masted brig: hull from
+  the ice up, deck, 3 bare masts with yards, bowsprit, ice ridge; 1:280, the hull length sets the scale), 442 the Thing
   (ice block only, dark blot on its front, one leg out of the side, ice chips). 445 = free (whale bones dropped by the
   user before release; a test save holding a 445 globe loses it). Each diorama is built at real size
   (y 0 = its ground, front +z) and `Fit` shrinks it into the free space and stands it on the snow floor (scale in the
