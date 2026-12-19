@@ -49,6 +49,7 @@ namespace LampOilIsland
             BindSmokeConfig(cfg);
             BindWhaleBoatConfig(cfg);
             BindSmallModelsConfig(cfg);
+            BindChristmasTreeConfig(cfg);
             BindFishPropsConfig(cfg);
         }
 

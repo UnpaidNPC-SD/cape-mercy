@@ -614,6 +614,8 @@ namespace LampOilIsland
                 catch (Exception de) { Plugin.Note("ERROR: the dock was not built: " + de); }
                 try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildBonePost(_root.transform) + ".")); }
                 catch (Exception be) { Plugin.Note("ERROR: the bone lamp post was not built: " + be); }
+                try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildChristmasTree(_root.transform) + ".")); }
+                catch (Exception ce) { Plugin.Note("ERROR: the christmas tree was not built: " + ce); }
                 try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + WhaleSkeleton.Build(_root.transform) + ".")); }
                 catch (Exception we) { Plugin.Note("ERROR: the whale skeleton was not built: " + we); }
                 // after the ice: the showroom needs the ice edge

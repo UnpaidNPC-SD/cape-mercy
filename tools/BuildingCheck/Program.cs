@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "tools" || a == "bench" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "tools" || a == "bench" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -74,6 +74,15 @@ namespace LampOilIsland
                     foreach (BoatTri t in set[i]) all.Add(new BoatTri { Mat = t.Mat, A = t.A + off, B = t.B + off, C = t.C + off, N = t.N });
                 }
                 return ModelPicture(dir, all, 390, new V3(0, 0.66, 0), "szerszamok.png", "tools", 640);
+            }
+            if (Array.IndexOf(args, "xmastree") >= 0)
+            {
+                ChristmasTreeInfo ti;
+                List<BoatTri> tt = ChristmasTreeModel.Build(new ChristmasTreeOptions { Preview = true }, out ti);
+                Console.WriteLine(ti.Report());
+                foreach (string f in ti.Faults) Console.WriteLine("FAULT: " + f);
+                ModelPicture(dir, tt, 88, new V3(0, 2.2, 0), "karacsonyfa.png", "christmas tree", 420);
+                return ti.Faults.Count > 0 ? 1 : 0;
             }
             if (Array.IndexOf(args, "beacon") >= 0)
             {
@@ -340,7 +349,8 @@ namespace LampOilIsland
                 case "net": return "#8a7a5c"; case "stone": return "#77787a"; case "buoy": return "#a8322a"; case "buoy2": return "#e8e2d4";
                 case "bone": return "#e3dcc6"; case "ropered": return "#a8322a"; case "snow": return "#f2f4f6"; case "oil": return "#1a1208";
                 case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";
-                case "brass": return "#b08a3e"; case "glass": return "#d6e8ee";
+                case "brass": return "#b08a3e"; case "log": return "#6e4a2c"; case "logend": return "#c9a36e";
+                case "lanred": return "#d63a30"; case "langreen": return "#3fa046"; case "lanyellow": return "#f2c230"; case "glass": return "#d6e8ee";
                 default: { string hex; float mt, gl; return SnowGlobeDioramas.Look(mat, out hex, out mt, out gl) ? hex : "#999999"; }
             }
         }

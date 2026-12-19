@@ -118,3 +118,11 @@
 - House lamps (`BuildLamps`) are on. The old dock lantern posts stay removed (`_lampPosts` always empty; `[Lamps] Posts2` ignored).
 - Confirmed in game: the 5 bone posts at the dock (shape, spacing, lamp height). Open: swinging ropes (not planned yet); light distance 140 m confirmed in game.
 - Pitfall: window / lantern glass is Standard FADE (straight alpha). Premultiplied "Transparent" adds the full fog colour and sky reflection, so far panes glowed at dusk. Confirmed fixed in game.
+
+## Christmas tree (Landmarks/ChristmasTreeModel.cs + Effects/TradeHouse.ChristmasTree.cs)
+- Log trunk 4.1 m, 5 tiers of lashed whale ribs (8/8/7/6/5, 1.9 -> 0.72 m), rib ends curl up; a buoy or a paper lantern
+  (lantern e red/green/yellow, alternating) hangs in each rib's crook, a yellow one stands on top (~4.6 m in all).
+- Each tier's turn and each rib's +-12 deg jitter are searched so nothing hung touches a lower rib / hung thing; the model
+  reports faults (`build-check` picture: `dotnet run --project tools\BuildingCheck --no-build -- xmastree` -> rajzok\karacsonyfa.png).
+- Every third tree lantern + the top one have a real Light, the rest flame + coloured glow only (MaxLights). The coloured
+  lanterns are an exception to fittings.md "no coloured lights". Place: [ChristmasTree] X / Z (default market square -96, 121).

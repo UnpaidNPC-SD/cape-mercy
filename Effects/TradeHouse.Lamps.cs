@@ -72,6 +72,31 @@ namespace LampOilIsland
             _lanTried = true;
             Kind k = ItemKind(_cfgLampModel.Value);
             if (k == null) { _lampNotes = "lantern '" + _cfgLampModel.Value + "' NOT FOUND (simple lanterns built in code)"; return null; }
+            LanternSrc s = ReadLantern(k);
+            _lampNotes = "lantern '" + k.name + "' (" + k.b.size.x.ToString("F2") + " x " + k.b.size.y.ToString("F2") + " x " + k.b.size.z.ToString("F2") + " m): "
+                         + (s.light != null ? "light colour " + s.color + ", intensity " + s.intensity.ToString("F2") + ", range " + s.range.ToString("F1") : "none (own warm light)")
+                         + ", flame " + (s.flame != null ? "'" + s.flame.name + "'" : "none") + ", glass " + (s.glass != null ? "'" + s.glass.name + "'" : "none");
+            _lanSrc = s;
+            return s;
+        }
+
+        // another lantern item (e.g. the coloured paper lanterns of the Christmas tree), by its PROPS_list.md KEY; null if missing
+        private static readonly Dictionary<string, LanternSrc> _lanByKey = new Dictionary<string, LanternSrc>();
+        private static LanternSrc LanternSource(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return LanternSource();
+            LanternSrc s;
+            if (_lanByKey.TryGetValue(key, out s)) return s;
+            if (PrefabsDirectory.instance == null) return null;
+            Kind k = ItemKind(key);
+            s = k != null ? ReadLantern(k) : null;
+            _lanByKey[key] = s;
+            return s;
+        }
+
+        // the looks, flame, light and lit / unlit glass of a lantern item
+        private static LanternSrc ReadLantern(Kind k)
+        {
             var s = new LanternSrc { k = k };
             ShipItemLight sil = k.src.GetComponentInChildren<ShipItemLight>(true);
             if (sil != null)
@@ -85,11 +110,6 @@ namespace LampOilIsland
             if (s.light == null) s.light = k.src.GetComponentInChildren<Light>(true);
             if (s.flame == null) s.flame = k.src.GetComponentInChildren<ParticleSystem>(true);
             if (s.light != null) { s.color = s.light.color; s.intensity = s.light.intensity; s.range = s.light.range; }
-            _lampNotes = "lantern '" + k.name + "' (" + k.b.size.x.ToString("F2") + " x " + k.b.size.y.ToString("F2") + " x " + k.b.size.z.ToString("F2") + " m): "
-                         + (sil != null ? "ShipItemLight" : "no ShipItemLight") + ", light " + (s.light != null ? "colour " + s.color + ", intensity " + s.intensity.ToString("F2")
-                         + ", range " + s.range.ToString("F1") : "none (own warm light)") + ", flame " + (s.flame != null ? "'" + s.flame.name + "'" : "none")
-                         + ", glass " + (s.glass != null ? "'" + s.glass.name + "' on " + (s.glassOn != null ? s.glassOn.name : "-") : "none");
-            _lanSrc = s;
             return s;
         }
 
@@ -113,7 +133,8 @@ namespace LampOilIsland
         }
 
         // a lantern hanging with its top (handle) at 'top' (parent-local), its width along 'side'
-        private static Lamp MakeLamp(Transform parent, string name, Vector3 top, Vector3 side, float range)
+        // modelKey: another lantern item's KEY (null = [Lamps] Model); realLight false = flame, lit glass and glow only (no Light)
+        private static Lamp MakeLamp(Transform parent, string name, Vector3 top, Vector3 side, float range, string modelKey = null, bool realLight = true)
         {
             side.y = 0f;
             if (side.sqrMagnitude < 1e-6f) side = Vector3.right;
@@ -124,7 +145,7 @@ namespace LampOilIsland
             holder.transform.localRotation = Quaternion.LookRotation(Vector3.Cross(side, Vector3.up), Vector3.up);   // x = side
 
             var lamp = new Lamp { t = holder.transform, seed = UnityEngine.Random.value * 100f };
-            LanternSrc s = LanternSource();
+            LanternSrc s = LanternSource(modelKey);
             Vector3 lightPos = new Vector3(0f, -(float)BuildingRules.LanternH * 0.55f, 0f);
             var flames = new List<ParticleSystem>();
             if (s != null)
@@ -183,19 +204,22 @@ namespace LampOilIsland
             else SimpleLantern(holder.transform);
             lamp.flames = flames.ToArray();
 
-            var lg = new GameObject("light");
-            lg.transform.SetParent(holder.transform, false);
-            lg.transform.localPosition = lightPos;
-            Light l = lg.AddComponent<Light>();
-            l.type = LightType.Point;
-            l.color = s != null ? s.color : new Color(1f, 0.74f, 0.45f);
-            lamp.baseInt = (s != null ? s.intensity : 0.9f) * _cfgLampBright.Value;
-            l.intensity = 0f;
-            l.range = range * _cfgLampRange.Value;
-            l.shadows = LightShadows.None;
-            l.renderMode = LightRenderMode.Auto;
-            l.enabled = false;
-            lamp.light = l;
+            if (realLight)
+            {
+                var lg = new GameObject("light");
+                lg.transform.SetParent(holder.transform, false);
+                lg.transform.localPosition = lightPos;
+                Light l = lg.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = s != null ? s.color : new Color(1f, 0.74f, 0.45f);
+                lamp.baseInt = (s != null ? s.intensity : 0.9f) * _cfgLampBright.Value;
+                l.intensity = 0f;
+                l.range = range * _cfgLampRange.Value;
+                l.shadows = LightShadows.None;
+                l.renderMode = LightRenderMode.Auto;
+                l.enabled = false;
+                lamp.light = l;
+            }
 
             if (_cfgLampGlow.Value > 0f && LampGlowMaterial() != null)
             {
@@ -205,7 +229,7 @@ namespace LampOilIsland
                 g.transform.localScale = Vector3.one * _cfgLampGlowSize.Value;
                 g.AddComponent<MeshFilter>().sharedMesh = GlowQuad();
                 var gr = g.AddComponent<MeshRenderer>();
-                gr.sharedMaterial = _mLampGlow;
+                gr.sharedMaterial = modelKey != null && s != null ? TintGlow(s.color) : _mLampGlow;
                 gr.shadowCastingMode = ShadowCastingMode.Off;
                 gr.receiveShadows = false;
                 g.SetActive(false);
@@ -252,6 +276,16 @@ namespace LampOilIsland
             if (add == null) return null;
             _mLampGlow = new Material(add) { name = "cape mercy lamp glow", mainTexture = Lighthouse.GlowTexture(), renderQueue = 3100 };
             return _mLampGlow;
+        }
+
+        // a glow material in a coloured lantern's own light colour (one per colour; TickLamps fades them with the warm one)
+        private static readonly Dictionary<Material, Color> _tintGlows = new Dictionary<Material, Color>();
+        private static Material TintGlow(Color c)
+        {
+            foreach (var kv in _tintGlows) if (kv.Value == c) return kv.Key;
+            var m = new Material(_mLampGlow) { name = "cape mercy lamp glow " + c };
+            _tintGlows[m] = c;
+            return m;
         }
 
         private static Mesh GlowQuad()
@@ -431,6 +465,7 @@ namespace LampOilIsland
             {
                 float a = (1f - 0.8f * CapeMercyWeather.WhiteK) * Mathf.Clamp01(0.5f * _cfgLampGlow.Value * f * (1f + fl * (Mathf.PerlinNoise(t * 2.3f, 3.1f) - 0.5f)));
                 _mLampGlow.SetColor("_TintColor", new Color(0.5f, 0.38f, 0.22f, a));
+                foreach (var kv in _tintGlows) kv.Key.SetColor("_TintColor", new Color(kv.Value.r * 0.5f, kv.Value.g * 0.5f, kv.Value.b * 0.5f, a));
             }
         }
 
