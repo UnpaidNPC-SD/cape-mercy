@@ -249,11 +249,35 @@ namespace LampOilIsland
             if (_fCurrent == null)
                 _fCurrent = typeof(RegionBlender).GetField("currentTargetRegion", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             Region cur = _fCurrent != null ? _fCurrent.GetValue(rb) as Region : null;
+            LogLookState(rb, cur, d.magnitude);
             // handing the look back outside the radius: LeaveBlend (after the game's own blend, every frame)
             if (d.magnitude > CfgRegionRadius.Value || cur == _region) return;
             rb.SwitchRegion(_region);
             Plugin.Note("Cape Mercy: switching to the island's region (" + d.magnitude.ToString("F0") + " m from the centre; before: "
                         + (cur != null ? cur.gameObject.name : "none") + ").");
+        }
+
+        private static string _lookState;
+
+        // Diagnostics (only on change): where the player is, the game's target region and whose colours are blended in.
+        private static void LogLookState(RegionBlender rb, Region cur, float dist)
+        {
+            if (_fBlended == null)
+                _fBlended = typeof(RegionBlender).GetField("blendedRegion", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            Region b = _fBlended != null ? _fBlended.GetValue(rb) as Region : null;
+            if (b == null || b.clearWeather == null || _region.clearWeather == null) return;
+            OceanColorPalette s = b.clearWeather.dayPalette, o = _region.clearWeather.dayPalette;
+            string state = (dist <= CfgRegionRadius.Value ? "inside" : "outside")
+                + ", target " + (cur == _region ? "OURS" : cur != null ? cur.gameObject.name : "none")
+                + ", screen " + (Same(s.waterColor, o.waterColor) && Same(s.fog, o.fog) ? "arctic" : "not arctic");
+            if (state == _lookState) return;
+            _lookState = state;
+            Plugin.Note("Cape Mercy look: " + state + " (" + dist.ToString("F0") + " m; water " + s.waterColor + " / ours " + o.waterColor + ").");
+        }
+
+        private static bool Same(Color a, Color b)
+        {
+            return Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.02f;
         }
 
         // ------------------------------------------------------------ leaving the region
