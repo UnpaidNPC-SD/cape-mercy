@@ -34,5 +34,5 @@ Current state only; history = git.
   glass), local space, damped, sinking 1.6 cm/s with swirl, they settle on a collision plane at the snow floor, fade at
   6-9 s. Made on the first shake, reused. No on-screen "shake" hint (the game has no hint text for held items).
   Watch: DeftHands also uses right click on some held items.
-- NEW (deployed, to be tested): the bone Christmas tree globe.
+- Verified in game: the bone Christmas tree globe.
 - Next: how to obtain (find / buy: user decides).
