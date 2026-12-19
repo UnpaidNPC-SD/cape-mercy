@@ -246,8 +246,8 @@ namespace LampOilIsland
             cgo.transform.SetParent(go.transform, false);
             cgo.AddComponent<MeshCollider>().sharedMesh = col.ToMesh("cape mercy lighthouse collider");
 
-            // a bench on the levelled pad at the user's F9 spot, looking the way they looked (bearing 256), back to the tower
-            TradeHouse.PlaceBench(root, new Vector3(-172.5f, baseY, -70.0f), 256f);
+            // a bench on the levelled pad towards the user's F9 spot, its back 0.5 m from the plinth, looking straight out (bearing 258)
+            TradeHouse.PlaceBench(root, new Vector3(-172.0f, baseY, -69.1f), 258f);
 
             string light = _cfgLight.Value ? BuildLight(go.transform) : "light switched off";
 
