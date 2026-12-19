@@ -12,6 +12,8 @@ namespace LampOilIsland
     {
         internal const float MarkX = 870.2f, MarkZ = -577.8f;   // the user's F9 in the cabin (with the wreck at 865.2, -588.6, heading 215)
 
+        internal static Transform Spot;   // 'map spot' on the top (WreckChart lays the chart here)
+
         private const float Len = 1.4f, Wid = 0.95f, Height = 0.82f;
 
         internal static string Build(Transform wreck, Transform hullFrame, float headingDeg)
@@ -89,6 +91,7 @@ namespace LampOilIsland
             var spot = new GameObject("map spot");                 // where the map will lie (middle of the top)
             spot.transform.SetParent(go.transform, false);
             spot.transform.localPosition = new Vector3(0f, Height + 0.005f, 0f);
+            Spot = spot.transform;
 
             return "chart table: at x " + MarkX + ", z " + MarkZ + ", floor y " + floorY.ToString("F2") + "; levels: " + string.Join(", ", levels.ToArray());
         }

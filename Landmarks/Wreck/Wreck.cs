@@ -95,6 +95,7 @@ namespace LampOilIsland
         internal static void Tick()
         {
             WreckCapture.Tick();
+            WreckChart.Tick();
             if (_done || _root == null || !_cfgOn.Value) return;
             float t = Time.unscaledTime;
             if (t < _nextTry || t > _giveUp) return;

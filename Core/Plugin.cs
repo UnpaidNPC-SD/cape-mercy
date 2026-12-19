@@ -123,7 +123,7 @@ namespace LampOilIsland
             return null;
         }
 
-        private static void SetField(object o, string name, object value)
+        internal static void SetField(object o, string name, object value)
         {
             FieldInfo f = FindField(o.GetType(), name);
             if (f == null) { Note("WARNING: no such field: " + o.GetType().Name + "." + name); return; }
@@ -574,6 +574,8 @@ namespace LampOilIsland
         {
             try { Plugin.RegisterInDirectory(__instance); }
             catch (Exception e) { Plugin.Note("ERROR while extending the item list: " + e); }
+            try { WreckChart.Register(__instance); }
+            catch (Exception e) { Plugin.Note("chart ERROR while making the item: " + e); }
         }
     }
 
