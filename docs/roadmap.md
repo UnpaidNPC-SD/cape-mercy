@@ -40,7 +40,6 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 ### Horror wreck (docs/wreck.md)
 - In progress: horror wreck details.
 - Open, not yet game-tested (needs a NEW save):
-  - Ice ridge (round 12): one closed, unfolded snow ring round the hull, the stern included?
   - Hold cargo: do crate/barrel labels show now (items at the root)? Do they fit under the deck?
 
 ### Whale skeleton (bálna csontváz)
