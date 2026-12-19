@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "tools" || a == "bench" || a == "globe") { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "tools" || a == "bench" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -46,7 +46,19 @@ namespace LampOilIsland
                 Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                     "snow globe: height {0:0} mm, base {1:0} mm, glass {2:0} mm; diorama space {3:0} mm wide x {4:0} mm high, stands at y {5:0.0} mm",
                     SnowGlobeModel.Height * 1000, SnowGlobeModel.BaseR * 2000, SnowGlobeModel.R * 2000, SnowGlobeModel.UsableR * 2000, SnowGlobeModel.UsableH * 1000, SnowGlobeModel.MountY * 1000));
-                return ModelPicture(dir, SnowGlobeModel.Build(), 1040, new V3(0, 0.153, 0), "hogomb.png", "snow globe", 420);
+                // "globe" alone: every kind; "globe,<id>": only those
+                var kinds = new List<GlobeKind>();
+                foreach (string a in args) if (SnowGlobeDioramas.Find(a) != null) kinds.Add(SnowGlobeDioramas.Find(a));
+                if (kinds.Count == 0) kinds.AddRange(SnowGlobeDioramas.All);
+                int rc = 0;
+                foreach (GlobeKind k in kinds)
+                {
+                    double scale;
+                    List<BoatTri> t = SnowGlobeDioramas.Build(k, out scale);
+                    if (scale > 0) Console.WriteLine(k.Id + ": diorama 1:" + Math.Round(1 / scale));
+                    rc |= ModelPicture(dir, t, 1040, new V3(0, 0.153, 0), k.Id == "empty" ? "hogomb.png" : "hogomb_" + k.Id + ".png", "snow globe " + k.Id, 420);
+                }
+                return rc;
             }
             if (Array.IndexOf(args, "bench") >= 0)
                 return ModelPicture(dir, BenchModel.Build(), 420, new V3(0, 0.47, 0), "pad.png", "bench", 520);
@@ -326,7 +338,7 @@ namespace LampOilIsland
                 case "bone": return "#e3dcc6"; case "ropered": return "#a8322a"; case "snow": return "#f2f4f6"; case "oil": return "#1a1208";
                 case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";
                 case "brass": return "#b08a3e"; case "glass": return "#d6e8ee";
-                default: return "#999999";
+                default: { string hex; float mt, gl; return SnowGlobeDioramas.Look(mat, out hex, out mt, out gl) ? hex : "#999999"; }
             }
         }
 

@@ -28,6 +28,8 @@
     <Compile Include="..\..\Props\Models\ToolModels.cs" Link="Shared\ToolModels.cs" />
     <Compile Include="..\..\Props\Models\BenchModel.cs" Link="Shared\BenchModel.cs" />
     <Compile Include="..\..\Props\Models\SnowGlobeModel.cs" Link="Shared\SnowGlobeModel.cs" />
+    <Compile Include="..\..\Props\Models\SnowGlobeDioramas.cs" Link="Shared\SnowGlobeDioramas.cs" />
+    <Compile Include="..\..\Landmarks\WhaleSkeletonModel.cs" Link="Shared\WhaleSkeletonModel.cs" />
     <Compile Include="..\..\Props\Models\KingCrabModel.cs" Link="Shared\KingCrabModel.cs" />
     <Compile Include="..\..\Landmarks\BeaconModel.cs" Link="Shared\BeaconModel.cs" />
   </ItemGroup>

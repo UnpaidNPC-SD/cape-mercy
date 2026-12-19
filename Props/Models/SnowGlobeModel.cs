@@ -52,7 +52,7 @@ namespace LampOilIsland
             });
 
             // snow floor: a low mound, highest in the middle (MountY)
-            Lathe(m, "snow", new[] { P(0.050, 0.052), P(0.046, 0.0545), P(0.035, 0.0575), P(0.018, 0.0600), P(0, dMountY) });
+            Lathe(m, "snow", new[] { P(0.050, 0.052), P(0.046, 0.0545), P(0.040, 0.0590), P(0.030, 0.0601), P(0.015, 0.0604), P(0, dMountY) });
 
             // glass dome: the sphere above the base top, cut flat at BaseH
             double cut = Math.Asin((dBaseH - dCenterY) / dR);              // angle of the cut plane (negative)
