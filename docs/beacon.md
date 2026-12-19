@@ -8,6 +8,8 @@ Status: built and deployed (commit daa5b3f). Not yet checked in game with a NEW 
 - Both towers are the same style: natural rope lashing, pale yellow fire (`RightColor`). Their rib shapes differ slightly (seed and yaw).
 
 ## Files
+- The lashing wraps the ribs' common outline (`Outline`/`Wrap`), never a plain drum (it sank into the bone). `info.LashAir` < 1 mm is a fault
+  (checked by `build-check.ps1 -CheckArgs beacon`, which also draws the close-ups `rajzok\*_kotes.png`).
 - `BeaconModel.cs` (pure C#, no Unity): rib arcs, lashing, goblet, rim clips. `BeaconModel.Build(opts, out info)` returns triangles
   and a `BeaconInfo` report. Offline drawing: `tools\build-check.ps1 -CheckArgs beacon` writes `rajzok\csontjelzofeny_*.png`.
 - `Beacon.cs` (game code): placement, collider, fire, light, glare, `Blocks()` for rocks and paths, `Tick()` per frame.

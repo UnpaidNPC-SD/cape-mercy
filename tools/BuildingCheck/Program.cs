@@ -86,6 +86,9 @@ namespace LampOilIsland
                     Console.WriteLine((side == 0 ? "west " : "east ") + bi.Report());
                     foreach (string f in bi.Faults) { Console.WriteLine("FAULT: " + f); rc = 1; }
                     ModelPicture(dir, bt, 46, new V3(0, 3.1, 0), side == 0 ? "csontjelzofeny_nyugati.png" : "csontjelzofeny_keleti.png", "beacon");
+                    // close-up of the lashing: only the triangles near the contact point
+                    var near = bt.FindAll(t => Math.Abs(t.A.y - bi.ContactY) < 0.35 && Math.Abs(t.B.y - bi.ContactY) < 0.35 && Math.Abs(t.C.y - bi.ContactY) < 0.35);
+                    ModelPicture(dir, near, 1100, new V3(0, bi.ContactY, 0), side == 0 ? "csontjelzofeny_nyugati_kotes.png" : "csontjelzofeny_keleti_kotes.png", "lashing", 700);
                 }
                 if (rc == 0) Console.WriteLine("NO FAULTS");
                 return rc;

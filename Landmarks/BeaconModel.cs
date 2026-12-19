@@ -32,7 +32,7 @@ namespace LampOilIsland
 
     internal sealed class BeaconInfo
     {
-        public double ContactY, TopY, RimY, OilY, RimR, TipRadius, FootRadius, StemLen, MinGap, StemGap, CollarOff;
+        public double ContactY, TopY, RimY, OilY, RimR, TipRadius, FootRadius, StemLen, MinGap, StemGap, CollarOff, LashAir;
         public double[] FootX = new double[3], FootZ = new double[3];
         public double BlockRadius;              // keep rocks / ice / paths out of this circle
         public List<string> Faults = new List<string>();
@@ -41,7 +41,7 @@ namespace LampOilIsland
             var sb = new StringBuilder();
             sb.Append("beacon: feet r " + FootRadius.ToString("F2") + " m, ribs touch at y " + ContactY.ToString("F2") + ", tips at y " + TopY.ToString("F2")
                       + " (circle r " + TipRadius.ToString("F2") + "), stem " + StemLen.ToString("F2") + " m, bowl rim y " + RimY.ToString("F2") + " r " + RimR.ToString("F2")
-                      + ", fire at y " + OilY.ToString("F2") + "; least bowl-rib gap " + MinGap.ToString("F3") + " m, stem-gap " + StemGap.ToString("F3") + " m");
+                      + ", fire at y " + OilY.ToString("F2") + "; least bowl-rib gap " + MinGap.ToString("F3") + " m, stem-gap " + StemGap.ToString("F3") + " m, lashing air " + LashAir.ToString("F3") + " m");
             return sb.ToString();
         }
     }
@@ -145,16 +145,20 @@ namespace LampOilIsland
                 }
             }
 
-            // ---- the lashing: a rope drum between two iron bands, round the three ribs where they touch
-            double rd = 0.175, y0 = yc - 0.13, y1 = yc + 0.13;
+            // ---- the lashing: a rope wrap between two iron bands, round the OUTSIDE of the three ribs where they touch.
+            // It follows their common outline (a rounded triangle), so it never sinks into the bone.
+            double y0 = yc - 0.13, y1 = yc + 0.13;
+            double[] support = Outline(ribs, y0 - 0.02, y1 + 0.02);
             string rope = o.Rope;
             var turn = new List<double[]>();
             int turns = 8; double h = (y1 - y0) / turns;
-            turn.Add(new[] { rd, y0 });
-            for (int k = 0; k < turns; k++) { turn.Add(new[] { rd + 0.016, y0 + h * (k + 0.5) }); turn.Add(new[] { rd, y0 + h * (k + 1) }); }
-            Lathe(m, rope, turn, 16);
+            turn.Add(new[] { LashAir, y0 });
+            for (int k = 0; k < turns; k++) { turn.Add(new[] { LashAir + 0.016, y0 + h * (k + 0.5) }); turn.Add(new[] { LashAir, y0 + h * (k + 1) }); }
+            Wrap(m, rope, turn, support);
             foreach (double yb in new[] { y0 - 0.02, y1 })
-                Lathe(m, "iron", new List<double[]> { new[] { rd - 0.01, yb }, new[] { rd + 0.035, yb }, new[] { rd + 0.035, yb + 0.02 }, new[] { rd - 0.01, yb + 0.02 } }, 16);
+                Wrap(m, "iron", new List<double[]> { new[] { LashAir, yb }, new[] { 0.035, yb }, new[] { 0.035, yb + 0.02 }, new[] { LashAir, yb + 0.02 }, new[] { LashAir, yb } }, support);
+            info.LashAir = LashGap(ribs, support, y0 - 0.02, y1 + 0.02);
+            if (info.LashAir < 0.001) info.Faults.Add("the lashing sinks into a rib (air " + info.LashAir.ToString("F3") + " m)");
 
             // ---- the goblet: where does the bowl fit? the lowest height with GapMin of air to every rib
             double Rb = o.BowlRadius, D = o.BowlDepth;
@@ -218,10 +222,12 @@ namespace LampOilIsland
             return m.T;
         }
 
-        // arc length where the rib reaches height y (above the contact point)
-        static double RibAtHeight(Rib b, double y)
+        // arc length where the rib reaches height y (searched from "from"; by default above the contact point)
+        static double RibAtHeight(Rib b, double y) { return RibAtHeight(b, y, b.Uc * b.L); }
+
+        static double RibAtHeight(Rib b, double y, double from)
         {
-            double lo = b.Uc * b.L, hi = b.L;
+            double lo = from, hi = b.L;
             for (int i = 0; i < 40; i++)
             {
                 double mid = (lo + hi) / 2, r, yy, phi; b.At(mid, out r, out yy, out phi);
@@ -246,6 +252,93 @@ namespace LampOilIsland
                     }
                 }
             return least;
+        }
+
+        // ---- the lashing's outline
+        const double LashAir = 0.004;           // air between the bone and the inner side of the rope / bands
+        const int Dirs = 72;
+
+        // the point j of a rib's cross-section at height y (the same ring as the drawn mesh)
+        static V3 SectionPoint(Rib b, double y, int j)
+        {
+            double s = RibAtHeight(b, y, 0), r, yy, phi; b.At(s, out r, out yy, out phi);
+            V3 t = b.Radial * Math.Sin(phi) + V3.Y * Math.Cos(phi);
+            V3 n = V3.Cross(b.Side, t).Norm;
+            double a = 2 * Math.PI * j / Ring, u = s / b.L;
+            return b.Radial * r + V3.Y * yy + b.Side * (Wd(u) / 2 * Math.Cos(a)) + n * (Th(u) / 2 * Math.Sin(a));
+        }
+
+        // how far the three ribs reach from the axis in each of Dirs directions, between two heights
+        static double[] Outline(Rib[] ribs, double lo, double hi)
+        {
+            var sup = new double[Dirs];
+            for (int q = 0; q <= 10; q++)
+                foreach (Rib b in ribs)
+                    for (int j = 0; j < Ring; j++)
+                    {
+                        V3 p = SectionPoint(b, lo + (hi - lo) * q / 10, j);
+                        for (int d = 0; d < Dirs; d++)
+                        {
+                            double a = 2 * Math.PI * d / Dirs;
+                            sup[d] = Math.Max(sup[d], p.x * Math.Cos(a) + p.z * Math.Sin(a));
+                        }
+                    }
+            return sup;
+        }
+
+        // radius of the outline, pushed out by off, along direction d
+        static double OutlineRadius(double[] sup, int d, double off)
+        {
+            double r = double.MaxValue;
+            for (int e = 0; e < Dirs; e++)
+            {
+                double c = Math.Cos(2 * Math.PI * (d - e) / Dirs);
+                if (c > 0.1) r = Math.Min(r, (sup[e] + off) / c);
+            }
+            return r;
+        }
+
+        // the least air between the bone and the straight inner faces of the wrap
+        static double LashGap(Rib[] ribs, double[] sup, double lo, double hi)
+        {
+            var inner = new V3[Dirs];
+            for (int d = 0; d < Dirs; d++)
+            {
+                double a = 2 * Math.PI * d / Dirs, r = OutlineRadius(sup, d, LashAir);
+                inner[d] = new V3(r * Math.Cos(a), 0, r * Math.Sin(a));
+            }
+            double least = double.MaxValue;
+            for (int q = 0; q <= 20; q++)
+                foreach (Rib b in ribs)
+                    for (int j = 0; j < Ring; j++)
+                    {
+                        V3 p = SectionPoint(b, lo + (hi - lo) * q / 20, j);
+                        for (int d = 0; d < Dirs; d++)
+                        {
+                            V3 e = inner[(d + 1) % Dirs] - inner[d], w = p - inner[d];
+                            least = Math.Min(least, (e.x * w.z - e.z * w.x) / Math.Sqrt(e.x * e.x + e.z * e.z));
+                        }
+                    }
+            return least;
+        }
+
+        // like Lathe, but the profile is (distance outside the outline, y)
+        static void Wrap(WhaleBoatModel.Mesh m, string mat, List<double[]> p, double[] sup)
+        {
+            for (int i = 0; i < p.Count - 1; i++)
+            {
+                double dr = p[i + 1][0] - p[i][0], dy = p[i + 1][1] - p[i][1];
+                for (int j = 0; j < Dirs; j++)
+                {
+                    int j2 = (j + 1) % Dirs;
+                    double a0 = 2 * Math.PI * j / Dirs, a1 = 2 * Math.PI * (j + 1) / Dirs, am = (a0 + a1) / 2;
+                    double r0 = OutlineRadius(sup, j, p[i][0]), r1 = OutlineRadius(sup, j2, p[i][0]);
+                    double r2 = OutlineRadius(sup, j2, p[i + 1][0]), r3 = OutlineRadius(sup, j, p[i + 1][0]);
+                    V3 A = new V3(r0 * Math.Cos(a0), p[i][1], r0 * Math.Sin(a0)), B = new V3(r1 * Math.Cos(a1), p[i][1], r1 * Math.Sin(a1));
+                    V3 C = new V3(r2 * Math.Cos(a1), p[i + 1][1], r2 * Math.Sin(a1)), Dd = new V3(r3 * Math.Cos(a0), p[i + 1][1], r3 * Math.Sin(a0));
+                    m.Quad(mat, A, B, C, Dd, new V3(Math.Cos(am) * dy, -dr, Math.Sin(am) * dy));
+                }
+            }
         }
 
         // a solid of revolution round the y axis from a profile of (radius, y); the outward side is the (dy, -dr) normal
