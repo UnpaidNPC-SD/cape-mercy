@@ -127,7 +127,7 @@ namespace LampOilIsland
             _wEdge += (_tEdge - _wEdge) * k;
 
             // under the water: the sea level (Crest) against the camera; the surface sounds are muffled then
-            Camera cam0 = Camera.main;
+            Camera cam0 = Plugin.MainCam;
             Transform rt = Island.RootTransform;     // the island root sits at sea level (y = 0 in the shifting world)
             bool below = cam0 != null && rt != null && cam0.transform.position.y < rt.position.y - 0.15f;
             _uw += ((below ? 1f : 0f) - _uw) * Mathf.Clamp01(dt * 4f);
@@ -145,7 +145,7 @@ namespace LampOilIsland
             DriveLoops(_underSplashL, underEdge * _cfgUnder.Value * _cfgUnderSplash.Value * master, false);
             DriveLoops(_underBubblesL, underIce * _cfgUnder.Value * _cfgUnderBubbles.Value * master, false);
 
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam != null)
             {
                 if (_wWind > 0.12f && _cracks.Count > 0 && Time.unscaledTime >= _nextCrack)
@@ -175,7 +175,7 @@ namespace LampOilIsland
         private static void ComputeZones()
         {
             Transform root = Island.RootTransform;
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (root == null || cam == null || IslandIce.OpenAt == null) { _tWind = _tFloes = _tEdge = 0f; return; }
             Vector3 l = root.InverseTransformPoint(cam.transform.position);
             float x = l.x, z = l.z;
@@ -489,6 +489,15 @@ namespace LampOilIsland
                 _wind.Count, _floes.Count, _edge.Count, _hits.Count, _cracks.Count, _underSplash.Count, _underBubbles.Count, _whaleClips.Count, dir, _storm.Count));
         }
 
+        // keeps the clip Vorbis-compressed in memory (decoded while playing): about 54 MB instead of ~576 MB of PCM
+        internal static UnityWebRequest ClipRequest(string uri, AudioType type)
+        {
+            UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(uri, type);
+            var dh = req.downloadHandler as DownloadHandlerAudioClip;
+            if (dh != null) dh.compressed = true;
+            return req;
+        }
+
         private static IEnumerator LoadFolder(string folder, List<AudioClip> into)
         {
             if (!Directory.Exists(folder)) { Plugin.Note("sound folder missing: " + folder); yield break; }
@@ -502,7 +511,7 @@ namespace LampOilIsland
                 else if (ext == ".mp3") type = AudioType.MPEG;
                 else if (ext == ".wav") type = AudioType.WAV;
                 else continue;
-                using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(new Uri(f).AbsoluteUri, type))
+                using (UnityWebRequest req = CapeMercySfx.ClipRequest(new Uri(f).AbsoluteUri, type))
                 {
                     yield return req.SendWebRequest();
                     if (!string.IsNullOrEmpty(req.error)) { Plugin.Note("sound not loaded: " + f + " (" + req.error + ")"); continue; }
@@ -550,7 +559,7 @@ namespace LampOilIsland
         internal static void PlayNear(AudioSource s, float range, float volume)
         {
             if (s == null || s.clip == null) return;
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam == null) return;
             if (Vector3.Distance(cam.transform.position, s.transform.position) < range + 10f)
             {
@@ -564,7 +573,7 @@ namespace LampOilIsland
         {
             string path = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(CapeMercySfx).Assembly.Location), "CapeMercy"), "sfx"), Path.Combine("EasterEggs", file));
             if (!File.Exists(path)) { Plugin.Note("easter egg sound: file missing: " + path); yield break; }
-            using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri, AudioType.OGGVORBIS))
+            using (UnityWebRequest req = CapeMercySfx.ClipRequest(new Uri(path).AbsoluteUri, AudioType.OGGVORBIS))
             {
                 yield return req.SendWebRequest();
                 if (!string.IsNullOrEmpty(req.error)) { Plugin.Note("easter egg sound " + file + " not loaded: " + req.error); yield break; }

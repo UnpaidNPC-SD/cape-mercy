@@ -235,7 +235,7 @@ namespace LampOilIsland
         {
             if (_towers.Count == 0) return;
             float n = NightFactor();
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             bool lit = n > 0.01f;
             foreach (Tower tw in _towers)
             {

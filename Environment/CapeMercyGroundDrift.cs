@@ -46,7 +46,7 @@ namespace LampOilIsland
             if (_sDrift <= 0f && _sSmoke <= 0f && _sDust <= 0f) { _aDrift = _aSmoke = _aDust = 0f; return; }
 
             Transform root = Island.RootTransform;
-            Camera c = Camera.main;
+            Camera c = Plugin.MainCam;
             if (root == null || c == null || dt <= 0f) return;
             if (_go == null && !Build(root)) return;
 

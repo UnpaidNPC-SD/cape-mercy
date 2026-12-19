@@ -188,7 +188,7 @@ namespace LampOilIsland
             Transform cam = null;
             if (allowed)
             {
-                Camera c = Camera.main;
+                Camera c = Plugin.MainCam;
                 if (c != null) cam = c.transform;
                 Vector3 centre; float radius;
                 if (cam != null && CapeMercyEnv.RegionCircle(out centre, out radius))

@@ -673,7 +673,7 @@ namespace LampOilIsland
         private static void UpdateGlare(float night)
         {
             if (_glare == null || _lamp == null) return;
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (night <= 0.01f || cam == null) { if (_glare.gameObject.activeSelf) _glare.gameObject.SetActive(false); return; }
             Vector3 lamp = _lamp.position, eye = cam.transform.position;
             Vector3 toLamp = lamp - eye;

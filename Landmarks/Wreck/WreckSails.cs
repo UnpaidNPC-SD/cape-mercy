@@ -36,7 +36,7 @@ namespace LampOilIsland
 
         private static GameObject FindBoat(out string how)
         {
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             Vector3 cp = cam != null ? cam.transform.position : Vector3.zero;
             GameObject best = null; float bestD = float.MaxValue; how = null;
             foreach (Shipyard sy in UnityEngine.Object.FindObjectsOfType<Shipyard>())

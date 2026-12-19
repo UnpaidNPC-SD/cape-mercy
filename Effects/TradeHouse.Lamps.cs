@@ -412,7 +412,7 @@ namespace LampOilIsland
             float f = LampFactor();
             bool changed = Mathf.Abs(f - _lampNow) > 0.002f;
             _lampNow = f;
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             Vector3 cp = cam != null ? cam.transform.position : Vector3.zero;
 
             // the nearest MaxLights within LightDistance get a real light (checked twice a second)

@@ -145,7 +145,7 @@ namespace LampOilIsland
 
             private void Draw()
             {
-                Camera cam = Camera.main;
+                Camera cam = Plugin.MainCam;
                 if (cam == null) return;
                 Vector3 eye = cam.transform.position, origin = transform.position;
                 float pixel = 2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, cam.pixelHeight);   // one pixel at 1 m

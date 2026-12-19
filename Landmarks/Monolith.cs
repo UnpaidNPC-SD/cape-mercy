@@ -87,7 +87,7 @@ namespace LampOilIsland
         internal static void Tick()
         {
             if (_src == null || _clip == null) return;
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam == null) return;
             float d = Vector3.Distance(cam.transform.position, _src.transform.position);
             float range = Mathf.Max(20f, _range.Value);
@@ -103,7 +103,7 @@ namespace LampOilIsland
         {
             string path = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(Monolith).Assembly.Location), "CapeMercy"), "sfx"), Path.Combine("EasterEggs", "Monolith.ogg"));
             if (!File.Exists(path)) { _soundState = "file missing"; Plugin.Note("monolith hum: file missing: " + path); yield break; }
-            using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri, AudioType.OGGVORBIS))
+            using (UnityWebRequest req = CapeMercySfx.ClipRequest(new Uri(path).AbsoluteUri, AudioType.OGGVORBIS))
             {
                 yield return req.SendWebRequest();
                 if (!string.IsNullOrEmpty(req.error)) { _soundState = "error"; Plugin.Note("monolith hum not loaded: " + req.error); yield break; }

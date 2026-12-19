@@ -253,7 +253,7 @@ namespace LampOilIsland
         {
             if (_fires.Count == 0) return;
             for (int i = _fires.Count - 1; i >= 0; i--) if (_fires[i].t == null) _fires.RemoveAt(i);   // the island was rebuilt
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam == null) return;
             Vector3 cp = cam.transform.position;
             bool on = _cfgFireOn.Value;

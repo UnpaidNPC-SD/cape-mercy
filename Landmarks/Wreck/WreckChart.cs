@@ -101,7 +101,7 @@ namespace LampOilIsland
             if (_readyAt < 0f) { _readyAt = Time.unscaledTime + 5f; return; }   // let the save's own items settle first
             if (Time.unscaledTime < _readyAt) return;
             // only when the player is at the wreck: far away the item gets lost (world shifts, no physics)
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam == null || (cam.transform.position - WreckTable.Spot.position).sqrMagnitude > PlaceDistance * PlaceDistance) return;
             _placed = true;
             string v;

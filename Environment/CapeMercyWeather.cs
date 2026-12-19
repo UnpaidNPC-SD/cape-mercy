@@ -268,7 +268,7 @@ namespace LampOilIsland
         {
             WhiteK = Mathf.MoveTowards(WhiteK, target, Mathf.Min(Time.unscaledDeltaTime, 0.1f) / 6f);
             if (_veilFailed) return;
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             bool show = WhiteK > 0.01f && cam != null && !SwimEffects.isUnderwater;
             try
             {

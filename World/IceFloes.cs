@@ -300,7 +300,7 @@ namespace LampOilIsland
         {
             float lim = Mathf.Max(1000f, _cfgRebuildDist.Value);
             Transform pl = Player();
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             foreach (Transform t in new[] { pl, cam != null ? cam.transform : null })
             {
                 if (t == null) continue;

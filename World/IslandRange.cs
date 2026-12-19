@@ -61,7 +61,7 @@ namespace LampOilIsland
 
         internal static void Tick()
         {
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (_root == null || cam == null) return;
             Vector3 eye = cam.transform.position, to = _root.position - eye;
             to.y = 0f;

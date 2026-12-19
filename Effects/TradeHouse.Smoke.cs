@@ -64,7 +64,7 @@ namespace LampOilIsland
 
         private static float SmokeFade(Vector3 at)
         {
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam == null) return 1f;
             return Mathf.Clamp01((SmokeMaxDistance - Vector3.Distance(cam.transform.position, at)) / (SmokeMaxDistance - SmokeFadeFrom));
         }

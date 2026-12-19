@@ -53,7 +53,7 @@ namespace LampOilIsland
             foreach (Spot s in _spots.Values) if (s.Item != null) Watch(s);
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam == null) return;
             FindMoving(cam.transform.position);
             foreach (Spot s in _spots.Values) Update(s, cam.transform.position);

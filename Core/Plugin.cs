@@ -49,7 +49,24 @@ namespace LampOilIsland
         internal static void Note(string s)
         {
             Notes.Add(DateTime.Now.ToString("HH:mm:ss") + "  " + s);
+            // bounded (the full log is in LogOutput.log): the first 1000 lines (start-up) stay, the oldest later ones go
+            if (Notes.Count > 2000) Notes.RemoveRange(1000, 500);
             if (Instance != null) Instance.Logger.LogInfo(s);
+        }
+
+        // Camera.main searches the scene on every call in Unity 2019.1: cached, looked up again only when it is gone or off
+        private static Camera _cam;
+        private static int _camFrame = -1;
+        internal static Camera MainCam
+        {
+            get
+            {
+                if (_cam != null && _cam.isActiveAndEnabled) return _cam;
+                if (_camFrame == Time.frameCount) return _cam;   // at most one search per frame
+                _camFrame = Time.frameCount;
+                _cam = Camera.main;
+                return _cam;
+            }
         }
 
         private static readonly HashSet<string> _onceSet = new HashSet<string>();
@@ -113,9 +130,10 @@ namespace LampOilIsland
                 try { SnowGlobe.SpawnInFront(); }
                 catch (Exception e) { Note("ERROR while spawning the snow globe: " + e); }
             }
-            Island.Tick();
-            CapeMercySeason.Tick();
-            ShopSurvey.Tick();
+            // each system guarded on its own: one failing never stops the others
+            try { Island.Tick(); } catch (Exception e) { NoteOnce("ERROR in the island tick: " + e); }
+            try { CapeMercySeason.Tick(); } catch (Exception e) { NoteOnce("ERROR in the season tick: " + e); }
+            try { ShopSurvey.Tick(); } catch (Exception e) { NoteOnce("ERROR in the shop survey: " + e); }
         }
 
         // ------------------------------------------------------------ reflection helpers
@@ -508,7 +526,7 @@ namespace LampOilIsland
                 Note("The barrel is not available yet.");
                 return;
             }
-            Camera cam = Camera.main;
+            Camera cam = MainCam;
             if (cam == null) { Note("The player's camera was not found."); return; }
 
             Vector3 pos = cam.transform.position + cam.transform.forward * 1.6f + Vector3.up * 0.3f;

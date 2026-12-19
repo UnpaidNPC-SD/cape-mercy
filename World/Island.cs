@@ -92,11 +92,12 @@ namespace LampOilIsland
         {
             if (_root != null)
             {
-                CapeMercyEnv.Tick(_root.transform); CapeMercyPort.Tick(_root.transform);
+                try { CapeMercyEnv.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the island region: " + e); }
+                try { CapeMercyPort.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the port: " + e); }
                 try { TradeHouse.TickWindows(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lit windows: " + e); }
                 try { TradeHouse.TickLamps(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the oil lamps: " + e); }
                 try { TradeHouse.TickFires(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the fireplace fires: " + e); }
-            try { Lighthouse.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lighthouse light: " + e); }
+                try { Lighthouse.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lighthouse light: " + e); }
                 try { Beacon.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the beacon fires: " + e); }
                 try { CapeMercySfx.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice sounds: " + e); }
                 try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
@@ -713,8 +714,8 @@ namespace LampOilIsland
 
         private static void SayWhere()
         {
-            if (FloatingOriginManager.instance == null || Camera.main == null) return;
-            Vector3 me = FloatingOriginManager.instance.ShiftingPosToRealPos(Camera.main.transform.position);
+            if (FloatingOriginManager.instance == null || Plugin.MainCam == null) return;
+            Vector3 me = FloatingOriginManager.instance.ShiftingPosToRealPos(Plugin.MainCam.transform.position);
             Vector3 to = RealCenter() - me;
             to.y = 0f;
             float km = to.magnitude / 1000f;
@@ -724,7 +725,7 @@ namespace LampOilIsland
             string text = "Cape Mercy: " + km.ToString("F1") + " km, bearing " + bearing.ToString("F0") + " deg"
                 + (_root == null ? " (not built yet)" : "");
             Vector3 loc = me - RealCenter();
-            Vector3 fwd = Camera.main.transform.forward;
+            Vector3 fwd = Plugin.MainCam.transform.forward;
             float facing = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
             if (facing < 0f) facing += 360f;
             Plugin.Note(text + "  | you are at: " + myLat.ToString("F3") + " N, " + myLon.ToString("F3") + " E"

@@ -53,7 +53,7 @@ namespace LampOilIsland
         internal static string Describe()
         {
             if (_snow == null || _main == null) return "Snow surface: not built.";
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam == null) return "Snow surface: no camera.";
             Vector3 w = cam.transform.position;
             Vector3 l = _main.transform.parent.InverseTransformPoint(w);

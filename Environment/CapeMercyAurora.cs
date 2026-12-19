@@ -139,8 +139,8 @@ namespace LampOilIsland
         private static void ZoneTick()
         {
             float mx, mz;
-            if (!Monolith.TryGetSpot(out mx, out mz) || FloatingOriginManager.instance == null || Camera.main == null) { _inZone = false; return; }
-            Vector3 me = FloatingOriginManager.instance.ShiftingPosToRealPos(Camera.main.transform.position) - Island.RealCenter();
+            if (!Monolith.TryGetSpot(out mx, out mz) || FloatingOriginManager.instance == null || Plugin.MainCam == null) { _inZone = false; return; }
+            Vector3 me = FloatingOriginManager.instance.ShiftingPosToRealPos(Plugin.MainCam.transform.position) - Island.RealCenter();
             float dx = me.x - mx, dz = me.z - mz;
             bool inside = dx * dx + dz * dz <= CfgTrigR.Value * CfgTrigR.Value;
             if (inside && !_inZone) Trigger("monolith");
@@ -231,8 +231,8 @@ namespace LampOilIsland
         private static float RegionFade()
         {
             Vector3 c; float r;
-            if (!CapeMercyEnv.RegionCircle(out c, out r) || Camera.main == null) return 0f;
-            Vector3 d = Camera.main.transform.position - c; d.y = 0f;
+            if (!CapeMercyEnv.RegionCircle(out c, out r) || Plugin.MainCam == null) return 0f;
+            Vector3 d = Plugin.MainCam.transform.position - c; d.y = 0f;
             return 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(r, r * 1.5f, d.magnitude));
         }
 

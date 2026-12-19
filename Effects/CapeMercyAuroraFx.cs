@@ -77,7 +77,7 @@ namespace LampOilIsland
 
         private static void RenderInner(float intensity, float activity, bool glow)
         {
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (intensity < 0.002f || cam == null) { Hide(); return; }
             if (_root == null && !Build()) { _failed = true; return; }
             if (!_root.activeSelf) _root.SetActive(true);
@@ -167,7 +167,7 @@ namespace LampOilIsland
                 if (rq >= queue && rq < 2990) queue = rq + 1;              // sky meshes yes; rainbow (2999), water/labels/clouds (3000+) no
                 sky += "; " + r.name + " q" + rq + " " + r.sharedMaterial.shader.name + " size " + r.bounds.extents.magnitude.ToString("0");
             }
-            Camera cm = Camera.main;
+            Camera cm = Plugin.MainCam;
             Plugin.Note("Aurora: queue " + queue + ", camera far " + (cm != null ? cm.farClipPlane.ToString("0") : "?") + ", mask " + (cm != null ? cm.cullingMask.ToString() : "?") + sky);
             var mat = new Material(add) { name = "cape mercy aurora", mainTexture = CurtainTexture(), renderQueue = queue };
 

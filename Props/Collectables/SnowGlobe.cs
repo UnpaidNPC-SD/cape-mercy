@@ -120,7 +120,7 @@ namespace LampOilIsland
         internal static void SpawnInFront()
         {
             if (_items.Count == 0 || PrefabsDirectory.instance == null) { Plugin.Note("snow globe: not available yet."); return; }
-            Camera cam = Camera.main;
+            Camera cam = Plugin.MainCam;
             if (cam == null) { Plugin.Note("snow globe: no player camera."); return; }
             var slots = new List<int>(_items.Keys);
             slots.Sort();
