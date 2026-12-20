@@ -133,7 +133,7 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 
 ### Trade
 
-- Cape Mercy **produces** lamp oil, trout, north fish, salmon, water and rum.
+- Cape Mercy **produces** lamp oil, trout, north fish, salmon, water and rum for the long journeys.
 - It **pays well** for timber, iron, fruit, grain, rice, cheese, beer, wine, tea, coffee, salt, leather, wool,
   tools, nails, medicine and general goods.
 - The lamp oil barrel is a heavy, valuable cargo (base price 12,000) to sell elsewhere.
