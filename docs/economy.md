@@ -7,7 +7,8 @@
   it: reputation, currency, rates, day logs are fixed [4] arrays saved in the save, and other mods
   assume 4. Middle option for later: an own 5th trade-ledger page (clone a region button), Aestrin money.
 - CapeMercyPort.cs: port with the Tamarack method (MIT): Port/IslandEconomy/IslandMarket/WarehouseArea
-  from code, the first free slot above 34 (not 67; Tamarack picks from the back), Aestrin region, lamp oil
+  from code, FIXED slot 40 (`PortIndex`, announced on Discord; known others: Terra Incognita 7, Tamarack 8,
+  unknown mod 67). Taken by another port -> not created, log says which. Old saves (slot 34) move to 40 in Restore. Aestrin region, lamp oil
   production 3, starting stock 30, warehouse area 10x8 m at the dock (island-local -112, 128), crate +
   clickable book (LedgerButton) + PortDude; the stock is in GameState.modData key "CapeMercy.Port".
   The Neverdin test production is OFF (2026-12-12): key renamed to [Test] ProducerPortIndex2, default -1, so only Cape Mercy

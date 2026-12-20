@@ -17,7 +17,8 @@ Facts only, no history. One fact lives in one place; topic files link here inste
 - The goods array is 65 long; good index -> item index: i<=30 the same, otherwise +170.
 - Price: IslandMarket.GetGoodPriceAtSupply from the base price and the stock; the display comes from PriceReports.
 - GoPointerButton (clickable button): RequireComponent(Renderer) -> only on a visible model; on an empty
-  object AddComponent returns null. (The Cape Mercy port was created at slot 34, the book on the crate.)
+  object AddComponent returns null. (Cape Mercy uses the fixed slot 40.) CIAPI's own way: IslandManager.InitialiseIsland(go, index, region, Currency, ..),
+  NewRegion(name, Currency, int[] ports), sceneIndexes = registered indexes (signatures only; behaviour not tested).
 - ShipItem: spawn at the root (not under shiftingWorld), sold=true, then SaveablePrefab.RegisterToSave().
 - Tamarack creates a port by adding Port, IslandEconomy, IslandMarket, IslandMarketWarehouseArea to an
   empty object in code (PortMake), with its own clickable trade office (EconomyUI is global).

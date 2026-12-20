@@ -13,8 +13,10 @@ namespace LampOilIsland
     //
     // The method comes from the Tamarack Island mod (MIT): on an empty object we add, in code, the game's
     // Port, IslandEconomy, IslandMarket and IslandMarketWarehouseArea components. The game originally
-    // knows 34 port slots; the Custom Island API stretches these lists to 100, so we use a free slot
-    // above 34 (not 67: another mod takes that one).
+    // knows 34 port slots; the Custom Island API stretches these lists to 100. Cape Mercy always uses the FIXED
+    // slot 40 (PortIndex), so other island mods can avoid it (known: Terra Incognita 7, Tamarack 8, another mod 67).
+    // A save that knew the port under another number (older versions took the first free slot, usually 34) is
+    // moved to 40 by Restore (old price report dropped, missions relinked via CapeMercyRoutes stand-ins).
     //
     //  - The market produces lamp oil (and uses the Aestrin region's money, the crown).
     //  - Warehouse area at the dock (the bay's ice strip): bought goods appear here, goods are sold from here.
@@ -185,35 +187,26 @@ namespace LampOilIsland
             catch (Exception) { return false; }
         }
 
-        private static int StoredIndex()
-        {
-            string v;
-            if (GameState.modData != null && GameState.modData.TryGetValue(SaveKey, out v) && !string.IsNullOrEmpty(v))
-            {
-                string[] a = v.Split('|');
-                int r;
-                if (a.Length >= 2 && a[0] == "1" && int.TryParse(a[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out r)) return r;
-            }
-            return -1;
-        }
+        // Cape Mercy's fixed slot in the game's port list (announced to other island mods: do not change)
+        internal const int PortIndex = 40;
 
         private static int PickIndex(out string why)
         {
             why = null;
             Port[] ports = Port.ports;
-            if (ports.Length <= 34 || !HaveCiapi())
+            if (ports.Length <= PortIndex || !HaveCiapi())
             {
                 why = "the game's port list is " + ports.Length + " long (the Custom Island API is needed)";
                 return -1;
             }
-            Func<int, bool> free = i => i >= 34 && i < ports.Length && i != 67 && (ports[i] == null || (object)ports[i] == _port);
-            int s = StoredIndex();
-            if (s >= 0 && free(s)) { why = "the slot stored in the save"; return s; }
-            // we search from the front (Tamarack starts from the back, so we do not collide)
-            for (int i = 34; i < ports.Length; i++)
-                if (free(i)) { why = "first free slot above 34"; return i; }
-            why = "no free slot above 34";
-            return -1;
+            Port other = ports[PortIndex];
+            if (other != null && (object)other != _port)
+            {
+                why = "its fixed slot " + PortIndex + " is taken by another mod's port '" + other.GetPortName() + "'";
+                return -1;
+            }
+            why = "fixed slot";
+            return PortIndex;
         }
 
         private static void Make(Transform root)
