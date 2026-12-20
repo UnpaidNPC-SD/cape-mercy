@@ -55,6 +55,11 @@ namespace LampOilIsland
 
         private static ConfigEntry<KeyCode> CfgToggleKey;
         private static ConfigEntry<bool> CfgModel;
+        // A wandering storm of the game that reaches the player inside the region turns into a blizzard (rain when warm):
+        // overcast, strong wind, heavy precipitation. 0 = none .. 1 = fully inside its rain / storm zone.
+        private const float StormWindMs = 11f;          // open wind in a full storm (about 21 game units)
+        private const float StormRampSeconds = 60f;
+        private static float _storm;
         private static bool _windTestOn;
         private static bool _cloudTestOn;
         private static float _modeledCloudDensity;
@@ -115,6 +120,7 @@ namespace LampOilIsland
             {
                 if (_windTestOn || _cloudTestOn) SetWeatherTest(false, false);
                 _modeledCloudDensity = 0f;
+                _storm = 0f;
                 return;
             }
             bool keyPressed = CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Input.GetKeyDown(CfgToggleKey.Value);
@@ -123,12 +129,13 @@ namespace LampOilIsland
             bool want = CfgModel == null || CfgModel.Value;
             if (want != _windTestOn || want != _cloudTestOn) SetWeatherTest(want, keyPressed);
 
+            float stormTarget = _windTestOn && CapeMercyEnv.PlayerInside() ? GameStormStrength() : 0f;
+            _storm = Mathf.MoveTowards(_storm, stormTarget, Mathf.Max(0f, Time.deltaTime) / StormRampSeconds);
+
             float targetCloudDensity = 0f;
             if (_cloudTestOn && CapeMercyEnv.PlayerInside())
             {
-                float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
-                Sample sample = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
-                targetCloudDensity = sample.CloudDensity;
+                targetCloudDensity = Live().CloudDensity;
             }
             _modeledCloudDensity = Mathf.Lerp(_modeledCloudDensity, targetCloudDensity,
                 1f - Mathf.Exp(-Mathf.Max(0f, Time.deltaTime) / 30f));
@@ -155,8 +162,7 @@ namespace LampOilIsland
             phase = CapeMercyWeather.Precip.None;
             intensity = 0f;
             if (!_cloudTestOn || !GameState.playing || !CapeMercyEnv.PlayerInside()) return false;
-            float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
-            Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
+            Sample s = Live();
             if (!s.PrecipitationDay) return true;
             phase = CapeMercyWeather.PhaseFor(s.TemperatureC);   // the same snow / sleet / rain rule as the local weather model
             // Approximate liquid equivalent: 1 cm of fresh Arctic snow ~= 1 mm water. Normalize to a visual 0..1 intensity.
@@ -164,6 +170,7 @@ namespace LampOilIsland
             if (phase != CapeMercyWeather.Precip.Rain)   // each snow day has its own strength, light to heavy
                 intensity = Mathf.Max(intensity, Mathf.Lerp(MinSnowIntensity, MaxSnowIntensityFloor,
                     Hash01(Mathf.FloorToInt(CapeMercySeason.DayOfYear) * 7919 + 977)));
+            intensity = Mathf.Max(intensity, s.Storm);
             return true;
         }
 
@@ -193,6 +200,7 @@ namespace LampOilIsland
         internal struct Sample
         {
             internal float TemperatureC;
+            internal float Storm;
             internal float ExposedWindMs;
             internal float HarborWindMs;
             internal float CloudyDayPct;
@@ -230,8 +238,33 @@ namespace LampOilIsland
         {
             s = default(Sample);
             if (!_windTestOn || !GameState.playing || !CapeMercyEnv.PlayerInside()) return false;
-            s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, Sun.sun != null ? Sun.sun.localTime : 12f);
+            s = Live();
             return true;
+        }
+
+        /// <summary>The modelled sample of this moment, with the game's wandering storm added on top.</summary>
+        private static Sample Live()
+        {
+            Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, Sun.sun != null ? Sun.sun.localTime : 12f);
+            float k = _storm;
+            if (k <= 0f) return s;
+            s.Storm = k;
+            s.CloudyDay = true;
+            s.CloudDensity = Mathf.Lerp(s.CloudDensity, 1f, k);
+            if (k >= 0.3f) s.PrecipitationDay = true;
+            if (k >= 0.5f) s.OvercastDay = true;
+            s.ExposedWindMs = Mathf.Lerp(s.ExposedWindMs, Mathf.Max(s.ExposedWindMs, StormWindMs), k);
+            s.HarborWindMs = s.ExposedWindMs * s.ShelterFactor;
+            return s;
+        }
+
+        // The game's own state from its nearest wandering storm: "clear" / "cloudy" / "rain" / "storm" + blend inside the zone.
+        private static float GameStormStrength()
+        {
+            WeatherStorms ws = WeatherStorms.instance;
+            if (ws == null) return 0f;
+            if (ws.outCurrentWeather == "storm") return 1f;
+            return ws.outCurrentWeather == "rain" ? Mathf.Clamp01(ws.outCurrentLerp) : 0f;
         }
 
         private static Sample EvaluateRaw(float dayOfYear, int yearLength, float localHour)
@@ -438,8 +471,7 @@ namespace LampOilIsland
                 Vector3 fromVillage = _player.position - village; fromVillage.y = 0f;
                 float villageDistance = fromVillage.magnitude;
 
-                float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
-                Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, hour);
+                Sample s = Live();
                 float shelterBlend = Mathf.SmoothStep(0f, 1f,
                     Mathf.InverseLerp(FullyShelteredRadiusM, Mathf.Min(ExposedWindRadiusM, radius), villageDistance));
                 float factor = Mathf.Lerp(s.ShelterFactor, 1f, shelterBlend);
