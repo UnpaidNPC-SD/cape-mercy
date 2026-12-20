@@ -62,3 +62,4 @@
 - Daily log "Cape Mercy missions offered here by: port n (page p)": runs each linked office's GenerateMissions (local + world, 12 pages).
 - Same line: "goods N"; with 0 goods missions it adds "fee F, best <good> G (report day D)": a goods mission needs G > F.
 - The office gives its warehouse goods to missions by pay/km (PruneNoSupplyMissions), so far Cape Mercy got mail only. CapeMercyDelivery.cs gives the best Cape Mercy goods mission its goods first ([Port] ReserveDelivery). To be tested.
+- Cape Mercy's own office: same pruning left other regions with mail only; `CapeMercyDelivery.cs` now gives the best goods mission per foreign region its goods first (log "Cape Mercy offers goods missions to"). To be tested.

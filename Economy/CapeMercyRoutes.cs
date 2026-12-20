@@ -57,6 +57,32 @@ namespace LampOilIsland
             _logNext = 0;
             _logNone = 0;
             _logSb = new System.Text.StringBuilder("Cape Mercy missions offered here by:");
+            LogOwnMissions(ours);
+        }
+
+        // the goods missions Cape Mercy's own office offers, by destination
+        private static void LogOwnMissions(Port ours)
+        {
+            var office = ours.GetComponent<IslandMissionOffice>();
+            if (office == null) return;
+            GameObject mail = PrefabsDirectory.instance.GetGood(51) != null ? PrefabsDirectory.instance.GetGood(51).gameObject : null;
+            var sb = new System.Text.StringBuilder("Cape Mercy offers goods missions to:");
+            int n = 0;
+            foreach (bool world in new[] { false, true })
+                for (int page = 0; page < 12; page++)
+                {
+                    Mission[] ms;
+                    try { ms = office.GenerateMissions(page, world); } catch (Exception) { break; }
+                    if (ms == null || ms.Length == 0 || ms[0] == null) break;
+                    foreach (Mission m in ms)
+                        if (m != null && m.goodPrefab != mail)
+                        {
+                            sb.Append(' ').Append(m.destinationPort.GetPortName()).Append(" (").Append(m.destinationPort.region)
+                              .Append(", page ").Append(page + 1).Append("),");
+                            n++;
+                        }
+                }
+            Plugin.Note(n > 0 ? sb.ToString().TrimEnd(',') : "Cape Mercy offers no goods mission today.");
         }
 
         internal static void StepMissionLog()
