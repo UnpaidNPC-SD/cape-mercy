@@ -35,6 +35,24 @@ namespace LampOilIsland
             }
             Plugin.Note("Cape Mercy: " + Linked.Count + " ports can now send missions here.");
             LinkBoats(ours, dest);
+            LogDistances(ours, dest);
+        }
+
+        // game rule (PlayerReputation.GetMaxDistance): a mission needs distance <= the limit of the ORIGIN region's rep level
+        private static readonly float[] RepDistance = { 96.45f, 514.4f, 964.5f, 1286f, 1446.75f, 1768.25f, 1929f, 2250.5f };
+
+        private static void LogDistances(Port ours, Port[] dest)
+        {
+            var sb = new System.Text.StringBuilder("Cape Mercy mission distances (needed rep level):");
+            foreach (Port p in dest)
+            {
+                if (p == null) continue;
+                float d = Mission.GetDistance(ours, p);
+                int lvl = 0;
+                while (lvl < RepDistance.Length && d > RepDistance[lvl]) lvl++;
+                sb.Append(' ').Append(p.GetPortName()).Append(' ').Append(Mathf.RoundToInt(d)).Append(" (").Append(lvl).Append("),");
+            }
+            Plugin.Note(sb.ToString().TrimEnd(','));
         }
 
         // Trader boats are invisible, timer-driven traders (TraderBoat). Every boat that already serves one of our
