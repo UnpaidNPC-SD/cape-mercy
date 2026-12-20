@@ -511,7 +511,7 @@ namespace LampOilIsland
                 return;
             }
 
-            if (_cfgTestKey.Value != KeyCode.None && Input.GetKeyDown(_cfgTestKey.Value))
+            if (_cfgTestKey.Value != KeyCode.None && Dev.KeyDown(_cfgTestKey.Value))
             {
                 int n = Steps;
                 _testStep = _testStep < 0 ? n - 1 : _testStep - 1;   // winter .. summer, then back to the date (-1)

@@ -92,7 +92,7 @@ namespace LampOilIsland
 
         private static void TestKeyTick()
         {
-            if (CfgTestKey.Value == KeyCode.None || !Input.GetKeyDown(CfgTestKey.Value)) return;
+            if (CfgTestKey.Value == KeyCode.None || !Dev.KeyDown(CfgTestKey.Value)) return;
             if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) return; // Ctrl+F6 belongs to another mod
             if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))              // Shift+F6: forced aurora event
             {
@@ -112,6 +112,7 @@ namespace LampOilIsland
         {
             if (CfgOn == null || !CfgOn.Value) return;
             if (GameState.playing) TestKeyTick(); else _test = 0;
+            if (!Dev.Tools) _test = 0;
             try { FogTick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the weather fog: " + e); }
             if (!GameState.playing) return;
             if (Time.unscaledTime < _next) return;

@@ -111,7 +111,7 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("ERROR in the ground drift: " + e); }
             try { CapeMercyAurora.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the aurora: " + e); }
-            if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
+            if (CfgKey.Value != KeyCode.None && Dev.KeyDown(CfgKey.Value))
             {
                 try
                 {
@@ -124,7 +124,7 @@ namespace LampOilIsland
                 }
                 catch (Exception e) { Plugin.NoteOnce("ERROR in the season clock: " + e); }
             }
-            if (CfgLapseKey.Value != KeyCode.None && Input.GetKeyDown(CfgLapseKey.Value))
+            if (CfgLapseKey.Value != KeyCode.None && Dev.KeyDown(CfgLapseKey.Value))
             {
                 _lapse = !_lapse;
                 if (_lapse)
@@ -134,6 +134,7 @@ namespace LampOilIsland
                 }
                 else { _lapseDays = 0f; Plugin.Note("TIMELAPSE stopped."); }
             }
+            if (_lapse && !Dev.Tools) { _lapse = false; _lapseDays = 0f; }
             if (_lapse)
             {
                 try

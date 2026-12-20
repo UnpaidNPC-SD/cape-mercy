@@ -62,7 +62,7 @@ Settings are in `BepInEx\config\hu.lampoilisland.hordo.cfg` (edit with the game 
 ## Reporting bugs
 
 Open an issue and attach `BepInEx\LogOutput.log` and `BepInEx\LampOilIsland_report.txt`.
-**F9** prints your position on the island, which helps a lot.
+With **DevTools** turned on (`[Developer]` in the settings, F1 menu), **F9** prints your position on the island, which helps a lot.
 
 ## Building from source
 

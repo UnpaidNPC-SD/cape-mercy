@@ -123,7 +123,7 @@ namespace LampOilIsland
                 _storm = 0f;
                 return;
             }
-            bool keyPressed = CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Input.GetKeyDown(CfgToggleKey.Value);
+            bool keyPressed = CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Dev.KeyDown(CfgToggleKey.Value);
             if (keyPressed && CfgModel != null) CfgModel.Value = !CfgModel.Value;
             // The cfg value (default ON) is the single switch: the key and the Configuration Manager both change it.
             bool want = CfgModel == null || CfgModel.Value;

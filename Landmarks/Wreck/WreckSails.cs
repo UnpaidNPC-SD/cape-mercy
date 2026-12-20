@@ -26,7 +26,7 @@ namespace LampOilIsland
 
         internal static void Tick()
         {
-            if (_key == null || _key.Value == KeyCode.None || !Input.GetKeyDown(_key.Value)) return;
+            if (_key == null || _key.Value == KeyCode.None || !Dev.KeyDown(_key.Value)) return;
             string r;
             try { r = Run(); } catch (Exception e) { r = "wreck capture ERROR: " + e; }
             Plugin.Note("Cape Mercy " + r);

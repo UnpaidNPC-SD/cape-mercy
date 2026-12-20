@@ -112,7 +112,7 @@ namespace LampOilIsland
                 try { WaveCalm.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave calm: " + e); }
                 try { WaveMeter.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave meter: " + e); }
             }
-            if (Input.GetKeyDown(CfgWhereKey.Value))
+            if (Dev.KeyDown(CfgWhereKey.Value))
             {
                 try { SayWhere(); }
                 catch (Exception e) { Plugin.Note("ERROR while telling the island's position: " + e); }

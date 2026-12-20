@@ -79,7 +79,7 @@ namespace LampOilIsland
         private void Awake()
         {
             Instance = this;
-            Dev.User = Config;
+            Dev.BindUser(Config);
 
             CfgValue = Dev.File.Bind("Barrel", "Value", 12000,
                 "Base price of the lamp oil barrel. (For comparison: beer 200, rum 220, wine 300, mead 400, the small olive oil barrel 2400; "
@@ -120,12 +120,12 @@ namespace LampOilIsland
 
         private void Update()
         {
-            if (Input.GetKeyDown(CfgSpawnKey.Value))
+            if (Dev.KeyDown(CfgSpawnKey.Value))
             {
                 try { SpawnBarrelInFront(); }
                 catch (Exception e) { Note("ERROR while spawning the barrel: " + e); }
             }
-            if (Input.GetKeyDown(CfgSpawnGlobeKey.Value))
+            if (Dev.KeyDown(CfgSpawnGlobeKey.Value))
             {
                 try { SnowGlobe.SpawnInFront(); }
                 catch (Exception e) { Note("ERROR while spawning the snow globe: " + e); }

@@ -35,7 +35,7 @@ namespace LampOilIsland
 
         internal static void Tick()
         {
-            if (CfgKey != null && Input.GetKeyDown(CfgKey.Value))
+            if (CfgKey != null && Dev.KeyDown(CfgKey.Value))
             {
                 Plugin.Note(SnowSurface.Describe());
                 Run("key pressed");

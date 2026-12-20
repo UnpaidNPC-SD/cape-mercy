@@ -1,6 +1,7 @@
 using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
+using UnityEngine;
 
 namespace LampOilIsland
 {
@@ -14,6 +15,20 @@ namespace LampOilIsland
     internal static class Dev
     {
         internal static ConfigFile User;
+
+        private static ConfigEntry<bool> _tools;
+        /// <summary>The player switch for every developer / test hotkey of the mod (off by default).</summary>
+        internal static bool Tools { get { return _tools != null && _tools.Value; } }
+
+        /// <summary>Every hotkey of the mod goes through here, so none works while Dev tools are off.</summary>
+        internal static bool KeyDown(KeyCode key) { return Tools && key != KeyCode.None && Input.GetKeyDown(key); }
+
+        internal static void BindUser(ConfigFile config)
+        {
+            User = config;
+            _tools = config.Bind("Developer", "DevTools", false,
+                "Turns on the developer / test hotkeys (F5-F11, U: spawn barrel, J: spawn snow globe). Off for normal play.");
+        }
 
         private static ConfigFile _file;
         internal static ConfigFile File

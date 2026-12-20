@@ -53,7 +53,7 @@ namespace LampOilIsland
         internal static void Tick()
         {
             if (CfgOn == null || !CfgOn.Value || !GameState.playing) { Visual(false); return; }
-            if (CfgKey.Value != KeyCode.None && Input.GetKeyDown(CfgKey.Value))
+            if (CfgKey.Value != KeyCode.None && Dev.KeyDown(CfgKey.Value))
             {
                 CfgForce.Value = CfgForce.Value >= 3 ? 0 : Mathf.Max(0, CfgForce.Value) + 1;
                 Plugin.Note("Snowfall (key): test level " + CfgForce.Value + " (0 off, 1 light, 2 heavy, 3 blizzard)");
