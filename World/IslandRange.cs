@@ -59,6 +59,26 @@ namespace LampOilIsland
             _next = 0f;
         }
 
+        // something built late that reads the land (raycasts, the wave shelter's depth picture): the land at its real height
+        internal static void AtFullHeight(System.Action build)
+        {
+            if (_root == null || _drop == 0f) { build(); return; }
+            Sink(0f); Physics.SyncTransforms();
+            try { build(); }
+            finally { Sink(_drop); Physics.SyncTransforms(); }
+        }
+
+        private static void Sink(float drop)
+        {
+            float local = drop / Mathf.Max(0.01f, _root.lossyScale.y);
+            for (int i = 0; i < _land.Count; i++)
+            {
+                Transform c = _land[i];
+                if (c == null) continue;
+                Vector3 p = c.localPosition; p.y = _landY[i] - local; c.localPosition = p;
+            }
+        }
+
         internal static void Tick()
         {
             Camera cam = Plugin.MainCam;
@@ -71,13 +91,7 @@ namespace LampOilIsland
             if (Mathf.Abs(drop - _drop) > 0.05f || (drop == 0f && _drop != 0f))
             {
                 _drop = drop;
-                float local = drop / Mathf.Max(0.01f, _root.lossyScale.y);
-                for (int i = 0; i < _land.Count; i++)
-                {
-                    Transform c = _land[i];
-                    if (c == null) continue;
-                    Vector3 p = c.localPosition; p.y = _landY[i] - local; c.localPosition = p;
-                }
+                Sink(drop);
             }
 
             // 50 m of slack, so the edge does not flicker
