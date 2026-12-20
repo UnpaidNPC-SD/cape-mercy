@@ -321,6 +321,16 @@ namespace LampOilIsland
             return report;
         }
 
+        // Only the shape functions (OpenAt, LandAt), without any mesh: the dock needs the ice edge long before the ice is built.
+        internal static void Prepare(int nx, int nz, float g, float x0, float z0, float[] h, List<Vector2> otherIslands)
+        {
+            var s = new Shape { nx = nx, nz = nz, g = g, x0 = x0, z0 = z0, h = h, R = CfgRadius.Value, clearR = CfgClearAround.Value };
+            foreach (Vector2 c in otherIslands)
+                if (c.magnitude < s.R * 1.1f + s.clearR) s.holes.Add(c);
+            OpenAt = (ox, oz) => Eval(s, ox, oz).open;
+            LandAt = (ox, oz) => s.Island(ox, oz);
+        }
+
         // The same, but it gives control back (yields null) every ~30 ms, so the caller can spread it over frames.
         // The last value is the report.
         internal static IEnumerator<string> BuildSteps(Transform root, int nx, int nz, float g, float x0, float z0, float[] h,

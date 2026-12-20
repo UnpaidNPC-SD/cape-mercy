@@ -512,6 +512,9 @@ namespace LampOilIsland
                     try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildLampPosts(_root.transform) + "; " + TradeHouse.LampReport() + "; " + TradeHouse.FireReport() + ".")); }
                     catch (Exception lpe) { Plugin.Note("ERROR: the lamp posts were not built: " + lpe); }
                     BuildShoreThings();
+                    // The dock's bollards must exist when the game ties a saved boat to them, so the dock is built now, not with the ice.
+                    try { IslandIce.Prepare(_nx, _nz, _g, _x0, _z0, _h, IceOthers()); BuildDock(); }
+                    catch (Exception de) { Plugin.Note("ERROR: the dock was not built: " + de); }
                     Plugin.Note("Cape Mercy: the island itself (land, houses, shore things) was built in " + sw.ElapsedMilliseconds + " ms; the ice waits for the player.");
                     _iceSteps.Clear(); _iceNames.Clear(); _iceRun = null; _icePending = true; _iceSave = null; _iceCheck = 0f;
                     TickIce();
@@ -682,7 +685,6 @@ namespace LampOilIsland
             _iceSteps.Clear(); _iceNames.Clear(); _iceRun = null;
             if (!IslandIce.CfgOn.Value) return;   // no ice: nothing stands on it
             Q("ice sheet", () => _iceRun = BuildIceSheet());
-            Q("dock", BuildDock);
             Q("floes", BuildFloes);
             Q("beacons", () => { try { Plugin.Note("Cape Mercy " + Beacon.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the beacons were not built: " + e); } });
             Q("wreck", () => { try { Plugin.Note("Cape Mercy " + Wreck.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the wreck was not built: " + e); } });
@@ -732,26 +734,10 @@ namespace LampOilIsland
         {
             if (!IslandIce.CfgOn.Value) yield break;
             IEnumerator<string> ice = null;
-            List<Vector2> others = _iceOthers = new List<Vector2>();
+            List<Vector2> others = null;
             try
             {
-                // the centres of the other islands and ports relative to ours (no ice round them)
-                Vector3 c = RealCenter();
-                if (Refs.islands != null)
-                    foreach (Transform t in Refs.islands)
-                    {
-                        if (t == null) continue;
-                        Vector3 p = FloatingOriginManager.instance.ShiftingPosToRealPos(t.position) - c;
-                        others.Add(new Vector2(p.x, p.z));
-                    }
-                if (Port.ports != null)
-                    foreach (Port pt in Port.ports)
-                    {
-                        if (pt == null) continue;
-                        Vector3 p = FloatingOriginManager.instance.ShiftingPosToRealPos(pt.transform.position) - c;
-                        if (p.magnitude < 1500f) continue;   // no hole round our own port
-                        others.Add(new Vector2(p.x, p.z));
-                    }
+                others = _iceOthers = IceOthers();
                 ice = IslandIce.BuildSteps(_root.transform, _nx, _nz, _g, _x0, _z0, _h, others, DataDir());
             }
             catch (Exception e) { Plugin.Note("ERROR: the ice sheet was not built: " + e); yield break; }
@@ -771,6 +757,29 @@ namespace LampOilIsland
         }
 
         private static List<Vector2> _iceOthers = new List<Vector2>();
+
+        // The centres of the other islands and ports relative to ours (no ice round them).
+        private static List<Vector2> IceOthers()
+        {
+            var others = new List<Vector2>();
+            Vector3 c = RealCenter();
+            if (Refs.islands != null)
+                foreach (Transform t in Refs.islands)
+                {
+                    if (t == null) continue;
+                    Vector3 p = FloatingOriginManager.instance.ShiftingPosToRealPos(t.position) - c;
+                    others.Add(new Vector2(p.x, p.z));
+                }
+            if (Port.ports != null)
+                foreach (Port pt in Port.ports)
+                {
+                    if (pt == null) continue;
+                    Vector3 p = FloatingOriginManager.instance.ShiftingPosToRealPos(pt.transform.position) - c;
+                    if (p.magnitude < 1500f) continue;   // no hole round our own port
+                    others.Add(new Vector2(p.x, p.z));
+                }
+            return others;
+        }
 
         private static void BuildDock()
         {
