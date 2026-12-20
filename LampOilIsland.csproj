@@ -64,6 +64,8 @@
     <!-- Cape Mercy's fixed map (made by tools\CapeMercyGen). -->
     <Copy SourceFiles="$(MSBuildProjectDirectory)\CapeMercy\cm_ground.bin" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\CapeMercy\cm_chart.png" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy" SkipUnchangedFiles="true" />
+    <!-- The wreck's boat model (captured with F10); WreckSails.cs reads it next to the DLL. -->
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\CapeMercy\wreck\model.bin" DestinationFolder="$(SailwindDir)\BepInEx\plugins\LampOilIsland\CapeMercy\wreck" SkipUnchangedFiles="true" />
     <!-- The ground textures (ambientCG, CC0): colour and normal maps. -->
     <ItemGroup>
       <CmTextures Include="$(MSBuildProjectDirectory)\CapeMercy\textures\*.jpg" />
