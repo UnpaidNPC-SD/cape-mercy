@@ -368,8 +368,8 @@ namespace LampOilIsland
         // book's list order). Slot is filled in by ResolveSlots() on first use. 45 is our lamp oil (Plugin.BarrelGoodIndex).
         private sealed class EconEntry
         {
-            public string Name; public float PerDay; public float Start; public int Slot = -1;
-            public EconEntry(string name, float perDay, float start) { Name = name; PerDay = perDay; Start = start; }
+            public string Name; public float PerDay; public float Start; public float Cap; public int Slot = -1;   // Cap 0 = no limit
+            public EconEntry(string name, float perDay, float start, float cap = 0f) { Name = name; PerDay = perDay; Start = start; Cap = cap; }
         }
 
         private static readonly EconEntry[] Economy =
@@ -378,7 +378,7 @@ namespace LampOilIsland
             new EconEntry("north fish",  4f,    25f),   // export
             new EconEntry("salmon",      4f,    25f),   // export (user, 2026-12-18)
             new EconEntry("water",       4f,    25f),   // export (user, 2026-12-20)
-            new EconEntry("rum",         2f,    20f),   // export (user, 2026-12-20)
+            new EconEntry("rum",         2f,    10f, 12f),   // export, small stock: a tiny place (user, 2026-12-20)
             new EconEntry("lumber",     -1.5f, -20f),   // import
             new EconEntry("logs",       -1.5f, -20f),
             new EconEntry("iron",       -1f,   -15f),
@@ -453,6 +453,7 @@ namespace LampOilIsland
             {
                 if (e.PerDay <= 0f || e.Slot < 0 || e.Slot >= sup.Length) continue;
                 if (sup[e.Slot] < ExportFloor) sup[e.Slot] = ExportFloor;
+                if (e.Cap > 0f && sup[e.Slot] > e.Cap) sup[e.Slot] = e.Cap;
             }
         }
 
