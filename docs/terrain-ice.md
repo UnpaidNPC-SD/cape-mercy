@@ -114,7 +114,7 @@
 - Map picture: scratchpad mapdraw helper (reflects on the mod's code) -> CapeMercy\cm_terkep*.png.
 
 ## Distance streaming (IslandRange.cs, verified in game)
-- Late ice (Island.TickIce, not yet verified in game): the ice, dock, floes and what stands on the ice are built only within 6 km, or at once if a bought boat/item is within 3 km (a new game far away starts without them). Things on land stay in the first build.
+- Late ice (Island.TickIce, verified in game): the ice, dock, floes and what stands on the ice are built only within 6 km, or at once if a bought boat/item is within 3 km (a new game far away starts without them). Built one step per frame (`QueueIce`, a 0.4 s pause after a step over 60 ms; the log names slow steps): the ice sheet in ~12 ms slices (`IslandIce.BuildSteps`, an iterator, no land lifting), the floe field computed on a worker thread and made a few chunks per frame (`IceFloes.BuildLate`/`Pump`), then dock, beacons, wreck, monolith, Thing, igloo, tree, skeleton, props, bone posts, wave shelter. Pitfall: whatever stands on the dock ice (tree and presents, skeleton, props, bone lamp posts) must be built AFTER the ice, or its ray finds the sea floor and it sinks. Only bare land things (houses, lighthouse, rocks, Point Randy) stay in the first build.
 - Only renderers are switched (colliders, port, scripts stay). Past 1800 m: houses, rocks, props, lamps off; terrain and lighthouse stay. Past 10 km: nothing.
 - Land sinks by the game's curvature (from 1800 m, full from 4000 m). Ice, dock, wreck, monolith, beacons do NOT move.
 - New land objects must be built inside `IslandRange.Land(...)` in Island.Build, or they float when the island sinks.
