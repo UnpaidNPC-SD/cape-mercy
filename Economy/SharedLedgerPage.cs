@@ -52,13 +52,18 @@ namespace LampOilIsland
                 return -1;
             }
             tabs.Sort((a, c) => a.index.CompareTo(c.index));
-            EconomyUIButton last = tabs[tabs.Count - 1], prev = tabs[tabs.Count - 2];
+            EconomyUIButton last = tabs[tabs.Count - 1];
             int page = Math.Max(pages.Length, last.index + 1);
 
             GameObject go = UnityEngine.Object.Instantiate(last.gameObject, last.transform.parent, false);
             go.name = ButtonName;
             Transform t = go.transform;
-            t.localPosition = last.transform.localPosition + (last.transform.localPosition - prev.transform.localPosition);
+            // The game's tabs: Al'Ankh, Emerald, Aestrin in the lower row, Fire Fish Lagoon raised above, between the
+            // first two (seen 2026-12-20: x -0.379 / -0.461 / -0.543, lagoon -0.447 at y +0.024). A step from the
+            // last tab along that row would leave the book, so: the last tab's row, one lower-row step further
+            // (x only) -> above Emerald / Aestrin, next to the lagoon tab.
+            float stepX = tabs[1].transform.localPosition.x - tabs[0].transform.localPosition.x;
+            t.localPosition = last.transform.localPosition + new Vector3(stepX, 0f, 0f);
             t.localRotation = last.transform.localRotation;
             t.localScale = last.transform.localScale;
             var mine = go.GetComponent<EconomyUIButton>();
