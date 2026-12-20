@@ -68,7 +68,7 @@
   crates. CounterGoods() lays them in columns by real size; what does not fit is left out and noted in the log ("no room on the
   counter"). Behind: shelves (top level 0.63 m high for the lanterns), oars, iron crate + rope coil, barrel, firewood.
   AISLE for sale: FishAisle() (user's F9, hall -5.8, 3.4: crates north fish + salmon, table with 3 salt barrels, 2 crates trout) and
-  AisleGoods(): rum west of the front door; oars, chip log E, beer, 2 crates of hooks east of it; 4 crates of firewood beside the
+  AisleGoods(): rum west of the front door; oars, chip log E, 2 beer, 2 crates of hooks east of it; 4 crates of firewood beside the
   fireplace; water (west) and lamp oil (east, key "(45) lamp oil barrel") on the end walls. Open door leaves lie flat on the
   inner walls (front x +-1..1.95, ends z 1.05..2).
   Sell() -> SaleSlot / ShopCounter in InnShop.cs (shared with the inn; log label "Market shop"); the area box = the whole hall.
@@ -79,7 +79,7 @@
   TO TUNE (open, after the first game test; list for the user's decisions):
   - Prices: sale prices of the counter goods (lanterns, compasses, chronometer, bottles) come from the game; check the
     lamp oil bottle and the big lantern against the price the user expects.
-  - Amounts: 4 oil bottles, 4 + 4 lanterns, 6 hangers, 2 candle crates, 4 + 4 firewood crates, 1 rum, 1 beer, 1 water, 1 lamp oil barrel;
+  - Amounts: 4 oil bottles, 4 + 4 lanterns, 6 hangers, 2 candle crates, 4 + 4 firewood crates, 1 rum, 2 beer (one in front of the other), 1 water, 1 lamp oil barrel;
     the tools (oakum 2, buckets 2, axe, hammer, knife, 3 compass M + sun compass, quadrant, chronometer). Each count is a guess.
   - Stock: bulk goods (crates, barrels) come from the port's market; a bought one returns after ~120 s.
   - Layout: check the counters (what does not fit is left out, see the log "no room on the counter"); the stacked crates.

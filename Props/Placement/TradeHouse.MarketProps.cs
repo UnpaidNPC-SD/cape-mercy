@@ -494,6 +494,7 @@ namespace LampOilIsland
             AisleOne("oar", lean, 1.78f, MkInZ, Off);
             AisleOne("chip log e", lean, 2.2f, MkInZ, 0.02f);
             AisleOne("barrel beer", none, 2.93f, MkInZ, 0.04f);
+            AisleOne("barrel beer", none, 2.93f, MkInZ, 1.1f);      // a second one in front of it (user, 2026-12-20: one sells out)
             AisleStack("crate of fishing hooks", 4.07f);
             // beside the fireplace, under window 4
             AisleStack("crate of firewood", 7.09f);
