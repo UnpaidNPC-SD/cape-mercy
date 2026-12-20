@@ -27,16 +27,17 @@ Sail north until the sea turns white. **Cape Mercy** is a small, harsh island lo
 - Seasons: snow spreads in autumn and retreats in spring
 - Snowfall, blizzards, sea fog, diamond dust and northern lights
 - Ambient sound: wind, cracking and groaning ice, floes knocking together, whales under water
+- Custom wind map SW,W,NW mostly NE rarely
 
 **Things to find**
-- Collectable snow globes
+- Collectable snow globes / Shakeable with RMB, lockabe with the hammer
 - A few secrets out on the ice
 
 <details>
 <summary>Spoilers: the secrets</summary>
 
 - A 19th-century brig frozen deep in the ice
-- A black monolith
+- A black monolith / Visiting will force an aurora at night
 - Something with too many legs, cut out of a block of ice
 - A familiar figure sitting in the snow
 - A group of igloos
