@@ -193,3 +193,9 @@ Design notes (spoilers): [CAPE_MERCY_design.md](CAPE_MERCY_design.md) and the `d
 - Textures: [ambientCG](https://ambientcg.com) (CC0)
 - Custom Island API is used only as a dependency (no code copied)
 - Sounds: see [CREDITS.md](CREDITS.md)
+
+## Licence
+
+The mod is released under the [MIT licence](LICENSE): you may use, change and share it, keeping the copyright notice.
+Textures are CC0. Data taken from the game (`CapeMercy/wreck/model.bin`) belongs to the Sailwind developer and is not
+covered by this licence.
