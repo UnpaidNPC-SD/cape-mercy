@@ -8,7 +8,7 @@ For mixes: what went into them.
 | Files | Count | How it was made | Source / tool | Licence |
 |---|---|---|---|---|
 | `EasterEggs/Monolith.ogg` | 1 | AI generated and/or mixed by the mod author | Audacity | Free |
-| `EasterEggs/The_thing_sfx.ogg` | 1 | ? (AI generated and/or mixed by the mod author) | Audacity | Free |
+| `EasterEggs/The_thing_sfx.ogg` | 1 | AI generated and/or mixed by the mod author | Audacity | Free |
 | `edge/Ice_Ocean_Splashing_01-10.ogg` | 10 | AI generated and/or mixed by the mod author | Audacity | Free |
 | `floes/Ice_floes_ambient_01-10.ogg` | 10 | AI generated and/or mixed by the mod author | Audacity | Free |
 | `floes_hits/Ice_Floe_Break_01-04.ogg` | 4 | AI generated and/or mixed by the mod author | Audacity | Free |
