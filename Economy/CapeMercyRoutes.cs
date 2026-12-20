@@ -34,6 +34,42 @@ namespace LampOilIsland
                 Linked.Add(p);
             }
             Plugin.Note("Cape Mercy: " + Linked.Count + " ports can now send missions here.");
+            LinkBoats(ours, dest);
+        }
+
+        // Trader boats are invisible, timer-driven traders (TraderBoat). Every boat that already serves one of our
+        // destination ports also gets Cape Mercy on its route: it brings goods and other ports' price reports.
+        private static readonly List<TraderBoat> Boats = new List<TraderBoat>();
+
+        private static void LinkBoats(Port ours, Port[] dest)
+        {
+            var market = ours.GetComponent<IslandMarket>();
+            if (market == null) return;
+            var near = new HashSet<Port>(dest);
+            foreach (TraderBoat b in UnityEngine.Object.FindObjectsOfType<TraderBoat>())
+            {
+                if (b == null || b.destinations == null) continue;
+                bool serves = false, has = false;
+                foreach (IslandMarket m in b.destinations)
+                {
+                    if (m == null) continue;
+                    if (m == market) has = true;
+                    else if (near.Contains(m.GetPort())) serves = true;
+                }
+                if (!serves || has) continue;
+                var list = new List<IslandMarket>(b.destinations);
+                list.RemoveAll(m => m == null || m.GetPortIndex() == ours.portIndex); // a stale Cape Mercy
+                list.Add(market);
+                b.destinations = list.ToArray();
+                if (b.carriedPriceReports != null && b.carriedPriceReports.Length <= ours.portIndex)
+                {
+                    var longer = new PriceReport[ours.portIndex + 1];
+                    Array.Copy(b.carriedPriceReports, longer, b.carriedPriceReports.Length);
+                    b.carriedPriceReports = longer;
+                }
+                Boats.Add(b);
+            }
+            Plugin.Note("Cape Mercy: " + Boats.Count + " trader boats now call here.");
         }
 
         internal static void Unlink(Port ours)
@@ -49,6 +85,14 @@ namespace LampOilIsland
                 SetDestinations(p, office, list.ToArray());
             }
             Linked.Clear();
+            foreach (TraderBoat b in Boats)
+                if (b != null && b.destinations != null)
+                {
+                    var list = new List<IslandMarket>(b.destinations);
+                    list.RemoveAll(m => m != null && ReferenceEquals(m.GetPort(), ours));
+                    b.destinations = list.ToArray();
+                }
+            Boats.Clear();
         }
 
         // our current prices into the linked ports' books
@@ -160,6 +204,32 @@ namespace LampOilIsland
         static void Prefix(SaveContainer save)
         {
             if (save != null) MissionLoadStandIns.Fill(save.savedMissions);
+        }
+    }
+
+    // A saved trader boat may stand at / sail to Cape Mercy, which does not exist yet while the save loads
+    // (Port.ports[idx] null -> the game's LoadData throws). Send it to a port of its own route instead.
+    [HarmonyPatch(typeof(TraderBoat), "LoadData")]
+    internal static class TraderBoatLoadPatch
+    {
+        static bool Ok(int i)
+        {
+            return i >= 0 && i < Port.ports.Length && Port.ports[i] != null && Port.ports[i].GetComponent<IslandMarket>() != null;
+        }
+
+        static void Prefix(TraderBoat __instance, ref TraderBoatData data)
+        {
+            if (__instance.destinations == null || __instance.destinations.Length == 0) return;
+            if (Ok(data.lastIslandMarket) && (data.currentDestination < 0 || Ok(data.currentDestination))
+                && (data.currentIslandMarket < 0 || Ok(data.currentIslandMarket))) return;
+            int home = __instance.destinations[0].GetPortIndex();
+            if (!Ok(data.lastIslandMarket)) data.lastIslandMarket = home;
+            if (!Ok(data.currentDestination) || !Ok(data.currentIslandMarket))
+            {
+                data.currentDestination = -1;
+                data.currentIslandMarket = data.lastIslandMarket; // waits there, then trades on normally
+            }
+            Plugin.Note("Cape Mercy: a saved trader boat was moved to " + Port.ports[data.lastIslandMarket].GetPortName() + ".");
         }
     }
 

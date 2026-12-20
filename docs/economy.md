@@ -47,3 +47,8 @@
 - Matching is by good name, never by a fixed number: the numbers differ from the trade book's list order (the old number table sold tea where trout was meant). `ResolveSlots` runs once; the log shows `Economy good 'x' -> good index N` per name, and `Economy ERROR` if a name is missing.
 - Export floor: `ExportFloor` (2 units) in `KeepExportsStocked`, applied for lamp oil and every export (per day > 0). The game's production scales with stock, so an empty shelf barely restocks; without the floor exports can stop for good. Change the constant to tune.
 - Pitfall: `docs/weather-plan.md` may show as uncommitted (another plan, not economy); the deploy then reports `-dirty`, which does not affect the economy build.
+
+## Trader boats (CapeMercyRoutes.LinkBoats) - to be tested in the game
+- Every TraderBoat (invisible, timer-driven) whose route has one of Cape Mercy's destination ports gets Cape Mercy appended
+  (carriedPriceReports lengthened to our slot; the game's FindNextDestination "hotfixes" the missing report). Log: "N trader boats now call here".
+- Pitfall: a save may hold a boat at/heading to our slot before our port exists -> TraderBoatLoadPatch (ref struct) parks it at a port of its route.
