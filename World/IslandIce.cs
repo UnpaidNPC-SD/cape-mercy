@@ -311,10 +311,23 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ building (floating mesh)
 
+        // all at once (the mesh fallback)
         internal static string Build(Transform root, int nx, int nz, float g, float x0, float z0, float[] h,
                                      List<Vector2> otherIslands, string dataDir)
         {
+            string report = null;
+            IEnumerator<string> e = BuildSteps(root, nx, nz, g, x0, z0, h, otherIslands, dataDir);
+            while (e.MoveNext()) if (e.Current != null) report = e.Current;
+            return report;
+        }
+
+        // The same, but it gives control back (yields null) every ~30 ms, so the caller can spread it over frames.
+        // The last value is the report.
+        internal static IEnumerator<string> BuildSteps(Transform root, int nx, int nz, float g, float x0, float z0, float[] h,
+                                     List<Vector2> otherIslands, string dataDir)
+        {
             var sw = System.Diagnostics.Stopwatch.StartNew();
+            var lap = System.Diagnostics.Stopwatch.StartNew();
             var s = new Shape { nx = nx, nz = nz, g = g, x0 = x0, z0 = z0, h = h, R = CfgRadius.Value, clearR = CfgClearAround.Value };
             foreach (Vector2 c in otherIslands)
                 if (c.magnitude < s.R * 1.1f + s.clearR) s.holes.Add(c);
@@ -374,6 +387,8 @@ namespace LampOilIsland
             fastParent.transform.SetParent(root, false);
             fastParent.transform.localPosition = Vector3.zero;
 
+            yield return null;   // the textures and materials above took a moment
+            lap.Restart();
             int chunks = 0, cellsUsed = 0, tris = 0, fastCells = 0, crackWalls = 0;
             var smp = new Sample[(CV + 2) * (CV + 2)];
             var used = new bool[(CV - 1) * (CV - 1)];
@@ -639,10 +654,11 @@ namespace LampOilIsland
                         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                         go.AddComponent<MeshCollider>().sharedMesh = meshes[grp];
                     }
+                    if (lap.ElapsedMilliseconds > 30) { yield return null; lap.Restart(); }
                 }
 
             float iceKm2 = cellsUsed * Step * Step / 1e6f;
-            return "ice sheet (floating): radius " + s.R.ToString("F0") + " m, about " + iceKm2.ToString("F1") + " km2, " + chunks + " chunks, "
+            yield return "ice sheet (floating): radius " + s.R.ToString("F0") + " m, about " + iceKm2.ToString("F1") + " km2, " + chunks + " chunks, "
                 + tris + " triangles; height " + _cfgTopIsland.Value.ToString("F1") + " -> " + _cfgTopEdge.Value.ToString("F1")
                 + " m, thickness " + _cfgThickIsland.Value.ToString("F1") + " -> " + _cfgThickEdge.Value.ToString("F1")
                 + " m; channel " + (ChannelHalfW * 2f).ToString("F0") + " m; shore-fast dock strip " + (fastCells * Step * Step / 1e4f).ToString("F1")
