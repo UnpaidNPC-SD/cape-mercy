@@ -75,7 +75,7 @@ namespace LampOilIsland
             IceFloes.BindConfig(cfg);
             CapeMercyEnv.BindConfig(cfg);
             IceTide.BindConfig(cfg);
-            WaveMeter.BindConfig(cfg);
+            PerfMeter.BindConfig(cfg);
             WaveCalm.BindConfig(cfg);
             CapeMercyPort.BindConfig(cfg);
             Wreck.BindConfig(cfg);
@@ -92,26 +92,45 @@ namespace LampOilIsland
         {
             if (_root != null)
             {
+                PerfMeter.Begin();
                 try { TickIce(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the late ice build: " + e); }
+                PerfMeter.Mark("TickIce");
                 try { CapeMercyEnv.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the island region: " + e); }
+                PerfMeter.Mark("CapeMercyEnv");
                 try { CapeMercyPort.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the port: " + e); }
+                PerfMeter.Mark("CapeMercyPort");
                 try { TradeHouse.TickWindows(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lit windows: " + e); }
+                PerfMeter.Mark("TradeHouse");
                 try { TradeHouse.TickLamps(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the oil lamps: " + e); }
+                PerfMeter.Mark("TradeHouse");
                 try { TradeHouse.TickFires(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the fireplace fires: " + e); }
+                PerfMeter.Mark("TradeHouse");
                 try { Lighthouse.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the lighthouse light: " + e); }
+                PerfMeter.Mark("Lighthouse");
                 try { Beacon.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the beacon fires: " + e); }
+                PerfMeter.Mark("Beacon");
                 try { CapeMercySfx.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice sounds: " + e); }
+                PerfMeter.Mark("CapeMercySfx");
                 try { Wreck.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wreck: " + e); }
+                PerfMeter.Mark("Wreck");
                 try { Monolith.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the monolith: " + e); }
+                PerfMeter.Mark("Monolith");
                 try { PointRandy.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in Point Randy: " + e); }
+                PerfMeter.Mark("PointRandy");
                 try { SnowGlobeSpots.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the snow globe places: " + e); }
+                PerfMeter.Mark("SnowGlobeSpots");
                 try { Thing.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the Thing: " + e); }
+                PerfMeter.Mark("Thing");
                 try { IceFloes.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal floe field: " + e); }
+                PerfMeter.Mark("IceFloes");
                 // after the wreck: a wreck built this frame is found with the ice's current move
                 try { IslandRange.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the island range: " + e); }
+                PerfMeter.Mark("IslandRange");
                 try { IceTide.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the ice tide: " + e); }
+                PerfMeter.Mark("IceTide");
                 try { WaveCalm.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave calm: " + e); }
-                try { WaveMeter.Tick(_root.transform); } catch (Exception e) { Plugin.NoteOnce("ERROR in the wave meter: " + e); }
+                PerfMeter.Mark("WaveCalm");
+                PerfMeter.End();
             }
             if (Dev.KeyDown(CfgWhereKey.Value))
             {

@@ -34,7 +34,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - IslandIce.cs: ice sheet. `Build` = `BuildSteps` run at once (iterator, yields every ~30 ms; ~330 lines), `Eval` / `IceHeight` / `IceSurface` heights, `DockZone`, `IsFast`, `BindConfig`.
 - FloeLayout.cs (pure C#, also tools\FloePreview) + IceFloes.cs + IceTide.cs: floes. `Place` (spots; `Prepare` = seed offsets, `Keep` = boat circles), `AddFloe` / `AddLarge` / `AddPlates` / `AddRidge` (meshes). IceFloes: `Build` (island build, saved state), `Tick` (season rebuild, worker thread), `Restore` / `Write` (modData).
 - IslandRange.cs: distance streaming like the game (details off past 1800 m, all past 10 km, land sinks with the curvature).
-- IslandRocks.cs, CapeMercyDock.cs (dock), CapeMercyEnv.cs (region look), WaveCalm.cs, WaveMeter.cs.
+- IslandRocks.cs, CapeMercyDock.cs (dock), CapeMercyEnv.cs (region look), WaveCalm.cs, PerfMeter.cs (fps, memory and the mod's own frame time, one report line every 10 s).
 
 ## Environment (docs/weather.md, docs/seasons.md)
 - CapeMercyAurora.cs (aurora model: natural nights, Trigger event, ApplyClearSky; picture in Effects/CapeMercyAuroraFx.cs),

@@ -23,7 +23,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Seasonal floe field per save: deployed; F11 rebuild with a new layout per step verified in game, rest not yet (docs/terrain-ice.md "SEASONAL floe field").
   Test: new save -> log "ice floe field (new field ...; seed N ...)"; save + reload -> "restored from the save", same seed/step;
   TestDayOffset to summer + sail 8 km away -> "rebuilding the field"; no hitch, boats clear.
-  Open: hum/crack sounds at the summer edge; WaveMeter "floe field N" (2.5 km) is near the summer edge.
+  Open: hum/crack sounds at the summer edge;.
   Not changing: the inner ice sheet (1.26 km), the channel, dock, beacons, wreck, the 8 km region.
 - Village paths done (8 paths, game-tested).
 - Done: snow depth follows the season (20 cm summer, 60 cm winter), F8 timelapse test. Open: offline depth table in SnowPreview.
