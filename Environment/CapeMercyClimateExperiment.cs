@@ -43,6 +43,12 @@ namespace LampOilIsland
         private const float ExposedWindRadiusM = 600f;
         private const float CloudStatePersistence = 0.35f;
         private const float PrecipitationPersistence = 0.12f;
+        // Design choice (user: much more snow): in the cold months at least this share of the days has precipitation,
+        // far above the real Gjoa Haven wet-day count. A falling-snow day is never weaker than the visual floor below.
+        private const float ColdWetDayShare = 0.5f;
+        private const float ColdMonthMeanC = -1f;
+        private const float MinSnowIntensity = 0.4f;
+        private const float MaxSnowIntensityFloor = 0.9f;
         // The source combines mostly-cloudy and overcast days. This provisional split gives the visual model a distinct
         // fully-overcast state (density 1.00); it is not an observed Gjoa Haven overcast frequency.
         private const float OvercastShareWithinCloudyDays = 0.40f;
@@ -155,6 +161,9 @@ namespace LampOilIsland
             phase = CapeMercyWeather.PhaseFor(s.TemperatureC);   // the same snow / sleet / rain rule as the local weather model
             // Approximate liquid equivalent: 1 cm of fresh Arctic snow ~= 1 mm water. Normalize to a visual 0..1 intensity.
             intensity = Mathf.Clamp01((s.ExpectedRainMmToday + s.ExpectedSnowCmToday) / 8f);
+            if (phase != CapeMercyWeather.Precip.Rain)   // each snow day has its own strength, light to heavy
+                intensity = Mathf.Max(intensity, Mathf.Lerp(MinSnowIntensity, MaxSnowIntensityFloor,
+                    Hash01(Mathf.FloorToInt(CapeMercySeason.DayOfYear) * 7919 + 977)));
             return true;
         }
 
@@ -321,6 +330,7 @@ namespace LampOilIsland
                 float monthPos = day / (float)year * 12f - 0.5f;
                 float cloudyShare = Mathf.Clamp01(Interpolate(CloudyPct, monthPos) / 100f);
                 float wetShare = Mathf.Clamp01(Interpolate(WetDays, monthPos) / realMonthDays);
+                if (Interpolate(MeanC, monthPos) < ColdMonthMeanC) wetShare = Mathf.Max(wetShare, ColdWetDayShare);
 
                 // A first-order daily state retains cloudy and clear spells while keeping the climatological
                 // cloudy-day share as its long-run probability.

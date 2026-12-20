@@ -7,6 +7,7 @@ Status summary updated 2026-12-17. This file describes the current implementatio
 - The established local weather layer models temperature and precipitation phase for Cape Mercy, renders snow/sleet, applies local situation effects and distance fog, and hides/mutes game rain visuals/audio while snow is falling. Its effects are region-scoped.
 - Sea smoke's seasonal/time gate was tested in game on 2026-12-17. It runs December–February, 04:00–10:00 game time; onset is at T <= -12 °C and wind < 10, with hysteresis to T <= -9 °C and wind < 13. Ground wisps require nearby open water.
 - The experimental climate override is separate and opt-in. F5 enables modeled wind, daily cloud states, and cloud-conditioned precipitation visuals inside Cape Mercy; it is on by default since 2026-12-18 (cfg [Weather] ClimateModel, key ClimateModelKey, default F5). Modeled rain uses the game's particle path; modeled snow and mixed precipitation use CapeMercySnowfall. RainCollector, collection, and wetness are not overridden.
+- More snow by design (user): in months with a mean below -1 C at least half of the days have precipitation (`ColdWetDayShare`), and a snow day's visual strength is 0.4-0.9. A copy of the formulas gives about 33 snow days and 5 whiteout days in a 92-day year; not yet verified in game.
 - F6 selects diagnostic scenes, F7 reports live values, and F8 runs/reports the annual model. F10 provides snowfall diagnostics.
 
 ## Verification still needed
