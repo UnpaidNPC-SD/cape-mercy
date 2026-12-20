@@ -9,6 +9,6 @@ Sail north until the sea turns white. A small rocky island locked in sea ice, an
 🔮 **To find** – collectable snow globes and a few secrets out on the ice (||a frozen brig, a monolith, and something with too many legs||)
 
 📍 **51° N, 3° W**
-⚙️ Sailwind 1.0.2 · BepInEx 5 · Custom Island API 1.1.0 · **new save needed**
-🚧 v0.4.0, work in progress – bug reports and screenshots welcome!
-🔗 https://github.com/UnpaidNPC-SD/cape-mercy/releases/tag/v0.4.0
+⚙️ Border Expander · BepInEx 5 · Custom Island API 1.1.0 · **new save recommended**
+🚧 v0.4.1, work in progress – bug reports and screenshots welcome!
+🔗 https://github.com/UnpaidNPC-SD/cape-mercy/releases/tag/v0.4.1

@@ -24,7 +24,7 @@ namespace LampOilIsland
     //
     // Writes a report: BepInEx\LampOilIsland_report.txt
     // (The plugin GUID is kept unchanged on purpose: changing it would orphan the config file.)
-    [BepInPlugin("hu.lampoilisland.hordo", "Cape Mercy (Lamp Oil Island)", "0.4.0")]
+    [BepInPlugin("hu.lampoilisland.hordo", "Cape Mercy (Lamp Oil Island)", "0.4.1")]
     public class Plugin : BaseUnityPlugin
     {
         internal const int BarrelItemIndex = 215; // the empty slot in the item list
