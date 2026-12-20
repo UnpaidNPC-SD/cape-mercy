@@ -234,10 +234,17 @@ namespace LampOilIsland
             float wk = CapeMercyWeather.WhiteK;
             float side = Mathf.Lerp(BoxSide, 32f, wk), height = Mathf.Lerp(BoxHeight, 20f, wk);
             float life = height / ((fallMin + fallMax) * 0.5f);
+            // Flakes never fall into the sea: the volume starts above the water and a collision plane at the sea level kills
+            // the flakes that reach it. Near the water the box is cut at its bottom (rate follows the volume).
+            float sea = IceTide.SeaLevel();
+            float botCut = 0f;
+            if (!float.IsNaN(sea)) botCut = Mathf.Clamp((sea + 0.3f) - (cam.position.y - 6f), 0f, height - 2f);
+            float hEff = height - botCut;
+            SeaPlane(sea);
 
             int max = Mathf.Clamp(CfgMax.Value, 200, 20000);
             var main = _ps.main; main.maxParticles = max; main.startLifetime = life;
-            { var shp = _ps.shape; shp.scale = new Vector3(side, height, side); }
+            { var shp = _ps.shape; shp.scale = new Vector3(side, hEff, side); }
             if (sleet != _sleetLook || Mathf.Abs(w2 - _lastW2) > 0.05f)
             {
                 _sleetLook = sleet; _lastW2 = w2;
@@ -249,7 +256,7 @@ namespace LampOilIsland
                 var nz = _ps.noise; nz.strength = sleet ? 0.15f : Mathf.Lerp(0.8f, 0.5f, w2); // wet flakes tumble less
             }
             float open = 1f - _shelterAmt;                                    // fades the emission under a roof
-            var em = _ps.emission; em.rateOverTime = _blend * open * max / life;
+            var em = _ps.emission; em.rateOverTime = _blend * open * max / life * (hEff / height);
 
             // Flakes are born everywhere in a volume around the camera (from 6 m below to BoxHeight-6 m above it), so the view is
             // full at once at every height (the old thin top plane looked like a sheet / swarm). During its life a flake drifts
@@ -268,7 +275,7 @@ namespace LampOilIsland
             if (v.magnitude < 40f) _camVel = Vector3.Lerp(_camVel, v, Mathf.Clamp01(dt * 1.5f)); // jumps (teleport, load) ignored
             _lastCam = camLocal;
             Vector3 shift = new Vector3(dx, 0f, dz) * fallT - _camVel * fallT;
-            Vector3 posLocal = camLocal + Vector3.up * (height * 0.5f - 6f) - shift;
+            Vector3 posLocal = camLocal + Vector3.up * (botCut + hEff * 0.5f - 6f) - shift;
             _go.transform.position = space != null ? space.TransformPoint(posLocal) : posLocal;
             var vel = _ps.velocityOverLifetime;   // all three axes in the same curve mode (TwoConstants), Unity requires it
             vel.x = new ParticleSystem.MinMaxCurve(dx * 0.85f, dx * 1.15f);
@@ -285,10 +292,10 @@ namespace LampOilIsland
             {
                 bool bl = !sleet && (Force >= 3 || (Force == 0 && Target() >= 0.9f));
                 float bigLife = height / BigFall;
-                { var bsh = _big.shape; bsh.scale = new Vector3(side, height, side); }
+                { var bsh = _big.shape; bsh.scale = new Vector3(side, hEff, side); }
                 var bm = _big.main; bm.maxParticles = Mathf.Max(100, max / 12); bm.startLifetime = bigLife;
                 bm.startColor = new ParticleSystem.MinMaxGradient(new Color(shade, shade, shade, 0.25f), new Color(shade, shade, shade, 0.5f));
-                var be = _big.emission; be.rateOverTime = bl ? _blend * open * max / 12f / bigLife : 0f;
+                var be = _big.emission; be.rateOverTime = bl ? _blend * open * max / 12f / bigLife * (hEff / height) : 0f;
                 var bv = _big.velocityOverLifetime;
                 bv.x = new ParticleSystem.MinMaxCurve(dx * 0.85f, dx * 1.15f);
                 bv.y = new ParticleSystem.MinMaxCurve(-BigFall * 1.2f, -BigFall * 0.8f);
@@ -296,6 +303,30 @@ namespace LampOilIsland
                 if (!_big.isEmitting) _big.Play(true);
             }
             Shelter(cam);
+        }
+
+        private static Transform _seaPlane;
+        // Collision plane (normal up) at the sea level for both flake systems; lifetime loss 1 = the flake vanishes on contact.
+        private static void SeaPlane(float sea)
+        {
+            if (float.IsNaN(sea)) return;
+            if (_seaPlane == null)
+            {
+                var g = new GameObject("cape mercy sea plane");
+                UnityEngine.Object.DontDestroyOnLoad(g);
+                _seaPlane = g.transform;
+                foreach (ParticleSystem ps in new[] { _ps, _big })
+                {
+                    if (ps == null) continue;
+                    var c = ps.collision;
+                    c.enabled = true; c.type = ParticleSystemCollisionType.Planes; c.mode = ParticleSystemCollisionMode.Collision3D;
+                    c.SetPlane(0, _seaPlane);
+                    c.lifetimeLoss = 1f; c.dampen = 1f; c.bounce = 0f; c.quality = ParticleSystemCollisionQuality.High;
+                    c.enableDynamicColliders = false;
+                }
+            }
+            _seaPlane.position = new Vector3(0f, sea, 0f);
+            _seaPlane.rotation = Quaternion.identity;
         }
 
         private static bool _sleetLook;
@@ -373,12 +404,13 @@ namespace LampOilIsland
         private static void Shelter(Transform cam)
         {
             Sheltered(cam);
+            bool hide = _sheltered || SwimEffects.isUnderwater;       // no snow under the surface
             var r = _go.GetComponent<ParticleSystemRenderer>();
-            if (r.enabled == _sheltered) r.enabled = !_sheltered;
+            if (r.enabled == hide) r.enabled = !hide;
             if (_big != null)
             {
                 var rb = _big.GetComponent<ParticleSystemRenderer>();
-                if (rb.enabled == _sheltered) rb.enabled = !_sheltered;
+                if (rb.enabled == hide) rb.enabled = !hide;
             }
         }
 
