@@ -52,3 +52,6 @@
 - Every TraderBoat (invisible, timer-driven) whose route has one of Cape Mercy's destination ports gets Cape Mercy appended
   (carriedPriceReports lengthened to our slot; the game's FindNextDestination "hotfixes" the missing report). Log: "N trader boats now call here".
 - Pitfall: a save may hold a boat at/heading to our slot before our port exists -> TraderBoatLoadPatch (ref struct) parks it at a port of its route.
+- Our price report goes to the linked ports only once (where none is known); later ones travel with the trader boats, so its age grows like other ports'.
+- No missions to/from far ports is the game's rule: PlayerReputation.GetMaxDistance(origin region) by rep level 0..7 =
+  96, 514, 964, 1286, 1447, 1768, 1929, 2250 (Mission.GetDistance = metres/100); farther destinations (also mail) are skipped.

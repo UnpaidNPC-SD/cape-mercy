@@ -95,7 +95,7 @@ namespace LampOilIsland
             Boats.Clear();
         }
 
-        // our current prices into the linked ports' books
+        // our current prices into the linked ports' books, only where none is known yet
         internal static void SendReports(IslandMarket ours, int idx)
         {
             if (Linked.Count == 0 || ours == null || idx < 0) return;
@@ -112,6 +112,8 @@ namespace LampOilIsland
                     Array.Copy(m.knownPrices, longer, m.knownPrices.Length);
                     m.knownPrices = longer;
                 }
+                // only a first report: later ones come with the trader boats, so their age shows like other ports'
+                if (m.knownPrices[idx] != null && m.knownPrices[idx].approved) continue;
                 m.ReceivePriceReports(reports);
             }
         }
