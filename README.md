@@ -158,7 +158,7 @@ All hotkeys are **off by default**. They are testing tools, enabled with `[Devel
 
 ## Requirements
 
-- Sailwind 1.0.2
+- Border Expander
 - BepInEx 5
 - [Custom Island API](https://thunderstore.io/c/sailwind/) (`com.winter.customislandapi` 1.1.0), needed for the port
 - **Start a new save**
