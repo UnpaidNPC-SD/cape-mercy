@@ -30,7 +30,6 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Weather overview and current documents: docs/weather.md. Experimental Gjoa Haven climate model details and open in-game checks: docs/weather-plan.md and docs/weather-report.md.
 
 ## Economy (docs/economy.md)
-- Done (in-game test pending, new save): lantern refilling from the lamp oil barrel; new barrels show 100 % oil (health = used part).
 - Done (tested in game): lamp oil buyable and mission board working; trade table by good name (exports lamp oil, trout, north fish; imports lumber, logs, iron, fruit, staples, comfort goods); export floor 2 units.
 - Open: tune BottlesPerBarrel (40 is a guess); should a part-empty barrel weigh less / sell cheaper?
 - Open: tune the economy rates after a few game weeks (log lines "Cape Mercy day N"); other ports sending missions to Cape Mercy (step 4).

@@ -5,8 +5,8 @@
 - Chat with the user in HUNGARIAN. The user is a beginner at modding: simple, step-by-step explanations.
 
 ## Goal
-An arctic island with its own port and trade: **Cape Mercy**. Main export: lamp oil in a large barrel; extra: refilling
-lanterns from it. Design: CAPE_MERCY_design.md.
+An arctic island with its own port and trade: **Cape Mercy**. Main export: lamp oil in a large barrel; the barrel is
+a trade good only (no lantern refill). Design: CAPE_MERCY_design.md.
 
 ## Environment
 - Sailwind 1.0.2, BepInEx 5 + Harmony, net472, C# 7.3. Game: G:\SteamLibrary\steamapps\common\Sailwind
