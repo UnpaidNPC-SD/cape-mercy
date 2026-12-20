@@ -25,7 +25,7 @@ Sail north until the sea turns white. **Cape Mercy** is a small, harsh island lo
 
 **Weather and atmosphere**
 - Seasons: snow spreads in autumn and retreats in spring
-- Snowfall, blizzards, sea fog and northern lights
+- Snowfall, blizzards, sea fog, diamond dust and northern lights
 - Ambient sound: wind, cracking and groaning ice, floes knocking together, whales under water
 
 **Things to find**
@@ -71,6 +71,8 @@ Mercy's area: the rest of the world keeps the game's weather, and it blends back
 - **Storms**: when one of the game's wandering storms reaches the island, it turns into a blizzard
 - **Sea smoke** can rise from open water on very cold, calm winter mornings (December to February, 04:00 to 10:00)
 - **Fog**: thaw fog, freeze-up mist and summer sea fog
+- **Diamond dust**: on very cold (about -18 °C or below), clear and calm mornings, from 04:00 to 11:00, tiny ice
+  crystals drift down over the ice and land, glittering most when you look towards the sun
 - **Shelter**: indoors, snow and wind noise fade away
 
 Rain barrels and wetness work as in the base game. The climate model can be switched off (`[Weather] ClimateModel`).
