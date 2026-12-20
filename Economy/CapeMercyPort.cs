@@ -28,7 +28,7 @@ namespace LampOilIsland
 
         internal static ConfigEntry<bool> CfgOn;
         internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn, CfgLedgerSpread, CfgMadeMult, CfgUsedMult;
-        internal static ConfigEntry<bool> CfgGameLedger, CfgMissions;
+        internal static ConfigEntry<bool> CfgGameLedger, CfgMissions, CfgReserveDelivery;
         internal static ConfigEntry<int> CfgMissionWarehouse;
 
         private static GameObject _holder, _go, _ledger;
@@ -56,6 +56,8 @@ namespace LampOilIsland
                 + "false = a plain book that opens the trade ledger.");
             CfgMissions = cfg.Bind("Port", "Missions", true,
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
+            CfgReserveDelivery = Dev.User.Bind("Port", "ReserveDelivery", true,
+                "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");
             CfgMissionWarehouse = cfg.Bind("Port", "MissionWarehouse", 12,
                 "Size of the mission office's warehouse. The office buys goods from the market into it (half of the slots, one each): "
                 + "the game's ports have 160, which would swallow Cape Mercy's small stock.");

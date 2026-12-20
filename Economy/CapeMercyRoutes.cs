@@ -16,8 +16,12 @@ namespace LampOilIsland
         // stand-ins for ports that did not exist yet while a save was loading, by port index
         internal static readonly Dictionary<int, Port> StandIns = new Dictionary<int, Port>();
 
+        private static Port _ours;
+        internal static bool IsCapeMercy(Port p) { return (object)_ours != null && ReferenceEquals(p, _ours); }
+
         internal static void Link(Port ours)
         {
+            _ours = ours;
             Port[] dest = ours.GetDestinationPorts();
             if (dest == null) return;
             // every game port with a mission office (all regions), not only our own destinations
