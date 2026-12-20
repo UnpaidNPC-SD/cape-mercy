@@ -590,6 +590,7 @@ namespace LampOilIsland
                     }
                     if (meshes[0] == null && meshes[1] == null) continue;
                     chunks++;
+                    if (lap.ElapsedMilliseconds > 12) { yield return null; lap.Restart(); }   // the meshes are done, the colour map is next
 
                     // --- mixing the top's layers (a 2 m colour map for the chunk)
                     var ctl = new Color32[CR * CR];
@@ -654,7 +655,7 @@ namespace LampOilIsland
                         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                         go.AddComponent<MeshCollider>().sharedMesh = meshes[grp];
                     }
-                    if (lap.ElapsedMilliseconds > 30) { yield return null; lap.Restart(); }
+                    if (lap.ElapsedMilliseconds > 12) { yield return null; lap.Restart(); }
                 }
 
             float iceKm2 = cellsUsed * Step * Step / 1e6f;

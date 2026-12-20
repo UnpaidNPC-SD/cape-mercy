@@ -494,7 +494,7 @@ namespace LampOilIsland
                     catch (Exception lpe) { Plugin.Note("ERROR: the lamp posts were not built: " + lpe); }
                     BuildShoreThings();
                     Plugin.Note("Cape Mercy: the island itself (land, houses, shore things) was built in " + sw.ElapsedMilliseconds + " ms; the ice waits for the player.");
-                    _iceSteps.Clear(); _iceRun = null; _icePending = true; _iceSave = null; _iceCheck = 0f;
+                    _iceSteps.Clear(); _iceNames.Clear(); _iceRun = null; _icePending = true; _iceSave = null; _iceCheck = 0f;
                     TickIce();
                     return;
                 }
@@ -614,12 +614,13 @@ namespace LampOilIsland
             {
                 // one step a frame: a stall of a second or two instead of one long freeze
                 bool sheet = _iceRun != null;   // the ice sheet reads no land: no need to lift the land every frame
+                if (!sheet) _iceName = _iceNames.Dequeue();
                 Action step = sheet ? () => { if (!_iceRun.MoveNext()) _iceRun = null; } : _iceSteps.Dequeue();
                 float t0 = Time.realtimeSinceStartup;
                 try { if (sheet) step(); else IslandRange.AtFullHeight(step); }
                 catch (Exception e) { _iceRun = null; Plugin.Note("ERROR: a late ice step failed: " + e); }
                 int ms = (int)((Time.realtimeSinceStartup - t0) * 1000f);
-                if (ms > 60) Plugin.Note("Cape Mercy: a late ice step (" + (sheet ? "ice sheet slice" : "step") + " no. " + (++_iceN) + ") took " + ms + " ms.");
+                if (ms > 60) Plugin.Note("Cape Mercy: a late ice step (" + (sheet ? "ice sheet slice" : _iceName) + ") took " + ms + " ms.");
                 if (_iceRun == null && _iceSteps.Count == 0) Plugin.Note("Cape Mercy: the ice and what stands on it was built in " + (long)((Time.realtimeSinceStartup - _iceStart) * 1000f) + " ms (over several frames).");
                 return;
             }
@@ -641,25 +642,29 @@ namespace LampOilIsland
         private static float _iceStart; private static int _iceN;
 
         // the late build in order (each step may use the ones before it), one step per frame
+        private static readonly Queue<string> _iceNames = new Queue<string>();
+        private static string _iceName = "";
+        private static void Q(string name, Action a) { _iceNames.Enqueue(name); _iceSteps.Enqueue(a); }
+
         private static void QueueIce()
         {
-            _iceSteps.Clear(); _iceRun = null;
+            _iceSteps.Clear(); _iceNames.Clear(); _iceRun = null;
             if (!IslandIce.CfgOn.Value) return;   // no ice: nothing stands on it
-            _iceSteps.Enqueue(() => _iceRun = BuildIceSheet());
-            _iceSteps.Enqueue(BuildDock);
-            _iceSteps.Enqueue(BuildFloes);
-            _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Beacon.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the beacons were not built: " + e); } });
-            _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Wreck.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the wreck was not built: " + e); } });
-            _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Monolith.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the monolith was not built: " + e); } });
-            _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Thing.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the Thing was not built: " + e); } });
-            _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Igloo.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the igloo was not built: " + e); } });
+            Q("ice sheet", () => _iceRun = BuildIceSheet());
+            Q("dock", BuildDock);
+            Q("floes", BuildFloes);
+            Q("beacons", () => { try { Plugin.Note("Cape Mercy " + Beacon.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the beacons were not built: " + e); } });
+            Q("wreck", () => { try { Plugin.Note("Cape Mercy " + Wreck.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the wreck was not built: " + e); } });
+            Q("monolith", () => { try { Plugin.Note("Cape Mercy " + Monolith.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the monolith was not built: " + e); } });
+            Q("thing", () => { try { Plugin.Note("Cape Mercy " + Thing.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the Thing was not built: " + e); } });
+            Q("igloo", () => { try { Plugin.Note("Cape Mercy " + Igloo.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the igloo was not built: " + e); } });
             // all these stand on the dock ice (the tree and its presents, the whale skeleton, the prop showroom): after the ice
-            _iceSteps.Enqueue(() => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildChristmasTree(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the christmas tree was not built: " + e); } });
-            _iceSteps.Enqueue(() => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + WhaleSkeleton.Build(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the whale skeleton was not built: " + e); } });
-            _iceSteps.Enqueue(() => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the prop catalogue failed: " + e); } });
+            Q("christmas tree", () => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildChristmasTree(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the christmas tree was not built: " + e); } });
+            Q("whale skeleton", () => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + WhaleSkeleton.Build(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the whale skeleton was not built: " + e); } });
+            Q("props", () => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the prop catalogue failed: " + e); } });
             // the bone lamp posts stand on the dock ice: after the ice (a ray finds its top)
-            _iceSteps.Enqueue(() => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildBonePost(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the bone lamp post was not built: " + e); } });
-            _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + CapeMercyEnv.BuildWaveShelter(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the wave shelter was not created: " + e); } });
+            Q("bone posts", () => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildBonePost(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the bone lamp post was not built: " + e); } });
+            Q("wave shelter", () => { try { Plugin.Note("Cape Mercy " + CapeMercyEnv.BuildWaveShelter(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the wave shelter was not created: " + e); } });
         }
 
         private static float Flat(Vector3 p)
