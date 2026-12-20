@@ -28,7 +28,8 @@
   hung over the counter's front (source lays them diagonally) -> each keeps its x, its depth is centred on the top (CounterMidZ).
   Round 2 (user: move them further apart): [Port] LedgerSpread 2.2 multiplies their distance along the counter (x of the source frame).
 
-## Missions TO Cape Mercy (CapeMercyRoutes.cs) - to be tested in the game
+## Missions TO Cape Mercy (CapeMercyRoutes.cs) - goods deliveries seen in other ports' lists (verified in game);
+  loading a save while carrying one is not yet tested
 - Every game port with a mission office (all regions) gets Cape Mercy added (port + mission office arrays) and our price report daily.
 - Pitfall: LoadGame builds saved missions (and reads modData last) before our port exists. Stand-in ports go in at
   LoadNeeds (Priority.First: Postal Expansion drops missions with a missing port there) and out at MissionLog.LoadLog;
