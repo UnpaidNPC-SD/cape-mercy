@@ -14,6 +14,8 @@ Snow depth changes with the written cover: `[Season] SnowDepthSummerM=0.2`, `[Se
 
 Pitfall: the snow surface must sink/rise with the ground (`IslandRange.Follow`, see terrain-ice.md). Verified in game on a new save: 60 cm winter snow visible. F9 logs the height over the ground and the terrain y offset (0.00 expected).
 
+Snowfall flakes never enter the sea: a collision plane at the sea level (`CapeMercySnowfall.SeaPlane`) kills them, the flake box is cut above the water, and the renderers are off underwater (`SwimEffects.isUnderwater`). Verified in game: no snow underwater. Not yet verified: no flakes falling below the surface seen from a deck or dock.
+
 ## Trodden paths
 
 `[Paths] Enabled=true` adds bare-earth paths in summer and packed snow in winter. Defaults: `WidthM=1.4`, `PackedSnowM=0.04`, `TroddenSnowTexture=Snow006`. The default network connects the dwellings, trading house, market hall, inn, fish house, whale station, boathouse, and lighthouse. Path routes and waypoint adjustments are documented in the snapshot and `TrailPaths.DefaultSpec`.
