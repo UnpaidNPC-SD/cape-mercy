@@ -128,21 +128,6 @@ namespace LampOilIsland
             catch (Exception e) { variants = "error: " + e.Message; return null; }
         }
 
-        // A saved rope stores only the index of its bollard in Moorings.instance.moorings (the game's fixed list). The copy
-        // carries its original's index, so after a load the rope would go to the original bollard far away (full pull, no button).
-        // Our bollards get their own, new indices at the end of the list.
-        private static void Register(GameObject go)
-        {
-            GPButtonDockMooring m = go.GetComponentInChildren<GPButtonDockMooring>(true);
-            Moorings list = Moorings.instance;
-            if (m == null || list == null || list.moorings == null) { Plugin.Note("Cape Mercy dock: a bollard could not be put in the game's mooring list (saved ropes will not find it)."); return; }
-            var arr = new GPButtonDockMooring[list.moorings.Length + 1];
-            System.Array.Copy(list.moorings, arr, list.moorings.Length);
-            arr[arr.Length - 1] = m;
-            m.mooringIndex = arr.Length - 1;
-            list.moorings = arr;
-        }
-
         private static bool CopyMooring(Transform src, Transform parent, Transform root, Vector3 localSpot)
         {
             try
@@ -155,12 +140,12 @@ namespace LampOilIsland
                 go.transform.rotation = root.rotation * Quaternion.Euler(0f, 0f, 0f) * Quaternion.Inverse(Quaternion.Euler(0f, src.eulerAngles.y, 0f)) * src.rotation;
                 go.transform.position = root.TransformPoint(localSpot);
                 go.SetActive(true);
-                Register(go);
                 foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
                 // its bottom exactly on the top of the post
                 float minY = float.MaxValue;
                 foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) minY = Mathf.Min(minY, r.bounds.min.y);
                 if (minY < float.MaxValue) go.transform.position += Vector3.up * (root.TransformPoint(localSpot).y - minY - 0.01f);
+                DockMoorings.Claim(go.GetComponentInChildren<GPButtonDockMooring>(true));
                 return true;
             }
             catch (Exception e)
@@ -271,5 +256,84 @@ namespace LampOilIsland
                 return m;
             }
         }
+    }
+
+    // A saved rope stores only an index into Moorings.instance.moorings (the game's fixed list), and the game reads that list
+    // while it loads - but our bollards are built after the load. So the list gets 16 holders before the load; a rope tied to
+    // one hangs loose on it (the holder follows the boat) until the real bollard stands, then it is tied to that one.
+    internal static class DockMoorings
+    {
+        private const int Reserve = 16;
+        private static Moorings _for;
+        private static int _base, _next;
+        private static GPButtonDockMooring[] _hold = new GPButtonDockMooring[Reserve];
+        private static readonly System.Reflection.FieldInfo FSpring =
+            typeof(PickupableBoatMooringRope).GetField("mooredToSpring", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        internal static void Ensure()
+        {
+            Moorings list = Moorings.instance;
+            if (list == null || list.moorings == null || _for == list) return;
+            _for = list; _base = list.moorings.Length; _next = 0;
+            _hold = new GPButtonDockMooring[Reserve];
+            var arr = new GPButtonDockMooring[_base + Reserve];
+            System.Array.Copy(list.moorings, arr, _base);
+            for (int i = 0; i < Reserve; i++)
+            {
+                var go = new GameObject("Cape Mercy mooring holder " + i);
+                go.transform.SetParent(Refs.shiftingWorld, false);
+                var rb = go.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false;
+                var col = go.AddComponent<SphereCollider>(); col.radius = 0.1f; col.enabled = false;
+                go.AddComponent<SpringJoint>();
+                GPButtonDockMooring h = go.AddComponent<GPButtonDockMooring>();
+                h.mooringIndex = _base + i;
+                arr[_base + i] = h; _hold[i] = h;
+            }
+            list.moorings = arr;
+        }
+
+        // every frame while holders are in use: a holder with a boat on it sits where the rope's end on the boat is (no pull)
+        internal static void Tick()
+        {
+            for (int i = 0; i < Reserve; i++)
+            {
+                GPButtonDockMooring h = _hold[i];
+                if (h == null || h.spring == null || h.spring.connectedBody == null) continue;
+                h.transform.position = h.spring.connectedBody.transform.TransformPoint(h.spring.connectedAnchor);
+            }
+        }
+
+        // a finished bollard takes the next free place in the list; a rope waiting on that holder is tied to it
+        internal static void Claim(GPButtonDockMooring m)
+        {
+            Ensure();
+            Moorings list = Moorings.instance;
+            if (m == null || list == null || _next >= Reserve || _for != list)
+            { Plugin.Note("Cape Mercy dock: a bollard could not be put in the game's mooring list (a saved rope will not find it)."); return; }
+            int k = _next++;
+            GPButtonDockMooring h = _hold[k];
+            list.moorings[_base + k] = m;
+            m.mooringIndex = _base + k;
+            _hold[k] = null;
+            if (h == null) return;
+            if (h.spring != null && h.spring.connectedBody != null)
+            {
+                foreach (PickupableBoatMooringRope r in UnityEngine.Object.FindObjectsOfType<PickupableBoatMooringRope>())
+                    if (FSpring != null && (SpringJoint)FSpring.GetValue(r) == h.spring)
+                    {
+                        h.spring.connectedBody = null;
+                        r.MoorTo(m);
+                        Plugin.Note("Cape Mercy dock: a saved rope was tied to bollard " + k + ".");
+                        break;
+                    }
+            }
+            UnityEngine.Object.Destroy(h.gameObject);
+        }
+    }
+
+    [HarmonyLib.HarmonyPatch(typeof(SaveLoadManager), "LoadGame")]
+    internal static class DockMooringLoadPatch
+    {
+        static void Prefix() { try { DockMoorings.Ensure(); } catch (System.Exception e) { Plugin.NoteOnce("ERROR in the mooring holders: " + e); } }
     }
 }
