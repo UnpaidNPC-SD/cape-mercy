@@ -90,7 +90,6 @@ namespace LampOilIsland
         // Called by Plugin.Update every frame.
         internal static void Tick()
         {
-            try { DockMoorings.Tick(); } catch (Exception e) { Plugin.NoteOnce("ERROR in the mooring holders: " + e); }
             if (_root != null)
             {
                 PerfMeter.Begin();
