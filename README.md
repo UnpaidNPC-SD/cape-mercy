@@ -166,7 +166,8 @@ All hotkeys are **off by default**. They are testing tools, enabled with `[Devel
 ## Installation
 
 1. Install BepInEx 5 and Custom Island API.
-2. Copy the `LampOilIsland` folder (the DLL together with the `CapeMercy` folder) into `Sailwind\BepInEx\plugins\`.
+2. Download `CapeMercy-0.4.0.zip` and extract it into `Sailwind\BepInEx\plugins\`, so that you get
+   `plugins\LampOilIsland\LampOilIsland.dll`.
 3. Start a new game and set course for 51° N, 3° W.
 
 Settings are in `BepInEx\config\hu.lampoilisland.hordo.cfg` (edit with the game closed).
