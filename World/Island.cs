@@ -613,9 +613,13 @@ namespace LampOilIsland
             if (_iceRun != null || _iceSteps.Count > 0)
             {
                 // one step a frame: a stall of a second or two instead of one long freeze
-                Action step = _iceRun != null ? () => { if (!_iceRun.MoveNext()) _iceRun = null; } : _iceSteps.Dequeue();
-                try { IslandRange.AtFullHeight(step); }
+                bool sheet = _iceRun != null;   // the ice sheet reads no land: no need to lift the land every frame
+                Action step = sheet ? () => { if (!_iceRun.MoveNext()) _iceRun = null; } : _iceSteps.Dequeue();
+                float t0 = Time.realtimeSinceStartup;
+                try { if (sheet) step(); else IslandRange.AtFullHeight(step); }
                 catch (Exception e) { _iceRun = null; Plugin.Note("ERROR: a late ice step failed: " + e); }
+                int ms = (int)((Time.realtimeSinceStartup - t0) * 1000f);
+                if (ms > 60) Plugin.Note("Cape Mercy: a late ice step (" + (sheet ? "ice sheet slice" : "step") + " no. " + (++_iceN) + ") took " + ms + " ms.");
                 if (_iceRun == null && _iceSteps.Count == 0) Plugin.Note("Cape Mercy: the ice and what stands on it was built in " + (long)((Time.realtimeSinceStartup - _iceStart) * 1000f) + " ms (over several frames).");
                 return;
             }
@@ -628,13 +632,13 @@ namespace LampOilIsland
             bool near = cam != null && Flat(cam.transform.position) < IceBuildDistance;
             if (!near && !(newSave && OwnThingsNear())) return;
             _icePending = false;
-            _iceStart = Time.realtimeSinceStartup;
+            _iceStart = Time.realtimeSinceStartup; _iceN = 0;
             QueueIce();
         }
 
         private static readonly Queue<Action> _iceSteps = new Queue<Action>();
         private static System.Collections.IEnumerator _iceRun;   // a step that spreads itself over frames (the ice sheet)
-        private static float _iceStart;
+        private static float _iceStart; private static int _iceN;
 
         // the late build in order (each step may use the ones before it), one step per frame
         private static void QueueIce()
@@ -642,6 +646,8 @@ namespace LampOilIsland
             _iceSteps.Clear(); _iceRun = null;
             if (!IslandIce.CfgOn.Value) return;   // no ice: nothing stands on it
             _iceSteps.Enqueue(() => _iceRun = BuildIceSheet());
+            _iceSteps.Enqueue(BuildDock);
+            _iceSteps.Enqueue(BuildFloes);
             _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Beacon.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the beacons were not built: " + e); } });
             _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Wreck.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the wreck was not built: " + e); } });
             _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Monolith.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the monolith was not built: " + e); } });
@@ -690,7 +696,7 @@ namespace LampOilIsland
         {
             if (!IslandIce.CfgOn.Value) yield break;
             IEnumerator<string> ice = null;
-            List<Vector2> others = new List<Vector2>();
+            List<Vector2> others = _iceOthers = new List<Vector2>();
             try
             {
                 // the centres of the other islands and ports relative to ours (no ice round them)
@@ -726,16 +732,21 @@ namespace LampOilIsland
                 if (!more) break;
                 yield return null;
             }
-            if (failed) yield break;
-            yield return null;
+        }
+
+        private static List<Vector2> _iceOthers = new List<Vector2>();
+
+        private static void BuildDock()
+        {
             try { Plugin.Note("Cape Mercy " + CapeMercyDock.Build(_root.transform) + "."); }
             catch (Exception de) { Plugin.Note("ERROR: the dock was not built: " + de); }
-            yield return null;
-            if (IceFloes.CfgOn.Value)
-            {
-                try { Plugin.Note("Cape Mercy " + IceFloes.Build(_root.transform, others, IslandIce.CfgClearAround.Value, DataDir()) + "."); }
-                catch (Exception e) { Plugin.Note("ERROR: the floe field was not built: " + e); }
-            }
+        }
+
+        private static void BuildFloes()
+        {
+            if (!IceFloes.CfgOn.Value) return;
+            try { Plugin.Note("Cape Mercy " + IceFloes.Build(_root.transform, _iceOthers, IslandIce.CfgClearAround.Value, DataDir()) + "."); }
+            catch (Exception e) { Plugin.Note("ERROR: the floe field was not built: " + e); }
         }
 
         // Cape Mercy's world is about 10 x 10 km: we log the nearest islands and ports,
