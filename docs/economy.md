@@ -56,3 +56,4 @@
 - No missions to/from far ports is the game's rule: PlayerReputation.GetMaxDistance(origin region) by rep level 0..7 =
   96, 514, 964, 1286, 1447, 1768, 1929, 2250 (Mission.GetDistance = metres/100); farther destinations (also mail) are skipped.
 - Daily log "Cape Mercy missions offered here by: port n (page p)": runs each linked office's GenerateMissions (local + world, 12 pages).
+- Same line: "goods N"; with 0 goods missions it adds "fee F, best <good> G (report day D)": a goods mission needs G > F.

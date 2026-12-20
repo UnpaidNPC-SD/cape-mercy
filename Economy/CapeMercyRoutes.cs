@@ -49,7 +49,8 @@ namespace LampOilIsland
             {
                 var office = p != null ? p.GetComponent<IslandMissionOffice>() : null;
                 if (office == null) continue;
-                int n = 0, first = -1;
+                int n = 0, first = -1, goods = 0;
+                GameObject mail = PrefabsDirectory.instance.GetGood(51) != null ? PrefabsDirectory.instance.GetGood(51).gameObject : null;
                 foreach (bool world in new[] { false, true })
                     for (int page = 0; page < 12; page++)
                     {
@@ -57,12 +58,43 @@ namespace LampOilIsland
                         try { ms = office.GenerateMissions(page, world); } catch (Exception) { break; }
                         if (ms == null || ms[0] == null) break;
                         foreach (Mission m in ms)
-                            if (m != null && ReferenceEquals(m.destinationPort, ours)) { n++; if (first < 0) first = page + 1; }
+                            if (m != null && ReferenceEquals(m.destinationPort, ours))
+                            {
+                                n++; if (first < 0) first = page + 1;
+                                if (m.goodPrefab != mail) goods++;
+                            }
                     }
                 if (n == 0) { none++; continue; }
-                sb.Append(' ').Append(p.GetPortName()).Append(' ').Append(n).Append(" (page ").Append(first).Append("),");
+                sb.Append(' ').Append(p.GetPortName()).Append(' ').Append(n).Append(" (page ").Append(first).Append(", goods ").Append(goods)
+                  .Append(goods == 0 ? GoodsGap(p, office, ours) : "").Append("),");
             }
             Plugin.Note(sb.ToString().TrimEnd(',') + "; none from " + none + " ports.");
+        }
+
+        // why no goods mission: the game wants (our sell price - their price) * count > distance * missionDistanceFee
+        private static string GoodsGap(Port p, IslandMissionOffice office, Port ours)
+        {
+            try
+            {
+                const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
+                var wh = typeof(IslandMissionOffice).GetField("goodsInWarehouse", F).GetValue(office) as int[];
+                IslandMarket m = p.GetComponent<IslandMarket>();
+                PriceReport r = m.knownPrices.Length > ours.portIndex ? m.knownPrices[ours.portIndex] : null;
+                if (wh == null || r == null) return " no report";
+                float fee = Mission.GetDistance(p, ours) * DebugMarketTracker.instance.missionDistanceFee;
+                float best = float.MinValue; int bestGood = 0;
+                var seen = new HashSet<int>();
+                foreach (int g in wh)
+                {
+                    if (g <= 0 || !seen.Add(g) || g >= r.sellPrices.Length) continue;
+                    int cnt = 0; foreach (int x in wh) if (x == g) cnt++;
+                    float gain = (r.sellPrices[g] - m.GetGoodPrice(g)) * (float)cnt;
+                    if (gain > best) { best = gain; bestGood = g; }
+                }
+                ShipItem it = bestGood > 0 ? PrefabsDirectory.instance.GetGood(bestGood) : null;
+                return " | fee " + Mathf.RoundToInt(fee) + ", best " + (it != null ? it.name : "-") + " " + Mathf.RoundToInt(best) + " (report day " + r.day + ")";
+            }
+            catch (Exception e) { return " gap error " + e.GetType().Name; }
         }
 
         // game rule (PlayerReputation.GetMaxDistance): a mission needs distance <= the limit of the ORIGIN region's rep level
