@@ -59,8 +59,7 @@ Sailwind has no seasons of its own, so Cape Mercy keeps a season clock based on 
 | Paths | bare earth | trodden snow |
 
 Snow melts during the second half of spring and returns during the first half of autumn. It also settles on roofs
-and rocks. The floe field grows and shrinks in steps; it is only rebuilt while you are far away, so ice never
-jumps around in front of your boat.
+and rocks. The floe field grows and shrinks too (see *The ice*).
 
 ### Weather
 
@@ -84,11 +83,40 @@ On some nights, between about 21:00 and 05:00, the sky clears and an aurora appe
 the snow. They are most common in winter (roughly a 30% chance per night) and rare in summer. Colours and glow
 can be adjusted in the settings.
 
-### The sea and the ice
+### The ice
 
-- The **inner ice sheet** surrounds the island completely. Follow the gently winding channel on the north side to the harbour.
-- The **outer floe field** reaches about 5 km out, with open leads between large smooth floes and broken, ridged plates.
-- Waves are calmer close to the island.
+There are two very different kinds of ice around Cape Mercy.
+
+**The inner ice sheet** is a continuous, floating field about 2.5 km across, with the island in the middle. Its top
+stands about 1 m above the water and its edge is a solid wall: you cannot sail through it. The surface has wind-blown
+snow, patches of bare bluish ice, cracks and pressure ridges up to about 4.5 m, highest on the west and north-west
+side. You can walk on it. Its shape is always the same.
+
+The only way in is a **channel on the north side**, about 25 m wide, winding gently from the outer edge to the
+harbour, with piled-up ice on both sides.
+
+**The outer floe field** is the pack ice you sail through, reaching about 5 km from the island in winter. It is
+made of thousands of floes standing about half a metre above the water:
+
+| Kind | Share of the ice | What it looks like |
+|---|---|---|
+| Large floes | about 40% | smooth, rounded, gently wavy |
+| Broken floes | about 35% | plates split by narrow cracks, some tilted |
+| Ridged floes | about 25% | plates pushed over each other, with a ridge of rubble |
+
+- Packed areas, loose ice and long open **leads** alternate, so there is usually a way through if you look for it.
+  Lanes between floes range from 2.5 m to 30 m.
+- The ice is more ridged towards the west-north-west; the south has large, calm floes.
+- The floes are **solid and do not drift**. Your boat will hit them.
+- They rise and fall with the sea level, so they follow the tide if you use a tide mod. The inner sheet stays put.
+
+**The floe field changes with the seasons.** In winter it reaches its full size; in summer it shrinks to about
+2.7 km and holds about half as much ice, going through five steps in between. Each step has its own layout, as if
+the ice had drifted, and every save gets its own. The change only happens while you are at least 8 km away, so
+the ice never shifts around you. Loading a save brings back exactly the field you left, and a newly built field
+leaves clear water around boats.
+
+Waves are calmer close to the island.
 
 ### Sound
 
