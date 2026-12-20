@@ -44,7 +44,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Snow/: CapeMercySnow.cs, SnowMap.cs, SnowSurface.cs, RockSnow.cs, RockSnowGeom.cs, RoofSnow.cs, TrailPaths.cs (SnowMap, RockSnowGeom, TrailPaths are also compiled by tools\SnowPreview).
 
 ## Economy (docs/economy.md, shop-items.md)
-- CapeMercyPort.cs: port, goods, prices, LedgerButton. CapeMercyRoutes.cs: missions TO Cape Mercy, trader boats, save-load stand-in port. CapeMercyDelivery.cs: reserved delivery mission. ShopSurvey.cs: read-only shop survey.
+- CapeMercyPort.cs: port, goods, prices, LedgerButton. CapeMercyRoutes.cs: missions TO Cape Mercy, trader boats, save-load stand-in port. CapeMercyDelivery.cs: reserved delivery mission. SharedLedgerPage.cs: shared "Far Isles" trade ledger page (`Ensure`, `Add`, OpenUI postfix). ShopSurvey.cs: read-only shop survey.
 - Landmarks/PointRandy.cs: easter egg Point Randy (copied NPC, posed by bones, sits on a rock).
 
 ## Buildings (docs/buildings.md, village-boats.md)

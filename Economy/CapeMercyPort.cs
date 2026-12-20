@@ -750,12 +750,14 @@ namespace LampOilIsland
             return 0;
         }
 
-        // ------------------------------------------------------------ trade ledger: Aestrin page
+        // ------------------------------------------------------------ trade ledger: the shared "Far Isles" page
+        // (SharedLedgerPage); only if that page cannot be made, the Aestrin page as before
 
         private static void ListSync()
         {
             EconomyUI ui = EconomyUI.instance;
             if (ui == null || _port == null) return;
+            if (SharedLedgerPage.Add(ui, _idx)) { _addedTab = -1; return; }
             FieldInfo f = typeof(EconomyUI).GetField("bookmarkIslands", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             var pages = f != null ? f.GetValue(ui) as int[][] : null;
             if (pages == null || pages.Length <= 2 || pages[2] == null) return;
