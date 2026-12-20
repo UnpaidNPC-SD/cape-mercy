@@ -1,54 +1,82 @@
-# Cape Mercy (Lamp Oil Island) – a Sailwind mod
+# Cape Mercy – an arctic island for Sailwind
 
-An arctic island with its own port and trade, at **51° N, 3° W** (previous location: 50.75° N, 3° E). The design is in
-[CAPE_MERCY_design.md](CAPE_MERCY_design.md).
+Sail north until the sea turns white. **Cape Mercy** is a small, harsh island locked in sea ice, with a single
+winding channel leading to a sheltered village, a working port and a trade of its own: **lamp oil**.
 
-Requirements: Sailwind 1.0.2, BepInEx 5, and the **Custom Island API** (`com.winter.customislandapi`
-1.1.0, for the port). Test with a **new save**.
+> Version 0.4.0, work in progress. Position: **51° N, 3° W**.
 
-## What is in it
+## Features
 
-- **Lamp oil barrel** (Plugin.cs): a new trade good (item slot 215, good slot 45, base price 12000,
-  weight about 61). It is added to the trade list (a Harmony transpiler lifts the game's 63-entry cut-off).
-  Old price reports are recomputed after loading. **F8** spawns a barrel in front of the player (test).
-- **The island** (Island.cs, IslandTerrain.cs): built from the fixed map `CapeMercy\cm_ground.bin`
-  as a Unity Terrain with ambientCG (CC0) textures from `CapeMercy\textures`. About 930 × 960 m,
-  highest point about 22 m, the bay faces north. **F9** tells where the island is and logs your position.
-- **Inner ice sheet** (IslandIce.cs): a floating ice mesh round the island with one winding channel in
-  the north, pressure ridges, cracks and bluish bare ice.
-- **Outer ice floe field** (IceFloes.cs): about 4100 static, floating floes out to 5 km.
-- **Environment** (CapeMercyEnv.cs): wave damping round the island (Crest depth cache) and an own
-  region (a copy of the Aestrin region).
-- **Port and market** (CapeMercyPort.cs): Cape Mercy is a real port (first free slot above 34), produces
-  lamp oil, has a warehouse area and a clickable trade ledger on a crate at the dock.
-- **Rocks** (IslandRocks.cs): about 2100 stones and boulders built in code.
-- **Dock** (CapeMercyDock.cs): wooden posts along the bay's ice edge with the game's mooring bollards on top.
+**The island and the ice**
+- A hand-shaped rocky tundra island, about 930 × 960 m
+- A solid inner ice sheet with pressure ridges and cracks; the only way in is a channel from the north
+- An outer field of thousands of ice floes, up to 5 km out, with a new layout as the seasons pass
+- Calmer water in the bay, a dock with mooring bollards and a lighthouse on the western heights
 
-## Building
+**The village**
+- Trading house, fish house, market hall with sellers, whale station, boathouse and village houses
+- An inn where you can buy at the bar and rest until morning
+- Fish racks, net racks, woodsheds, crab pots, oil lamps, fireplaces, lit windows and chimney smoke
 
-`dotnet build LampOilIsland.csproj` – the build copies the DLL and the `CapeMercy` folder (map and
-textures) to `<game>\BepInEx\plugins\LampOilIsland`. The game folder is set in `SailwindDir` in the csproj.
+**Trade**
+- A real port with its own market, trade ledger and missions
+- New trade good: the **lamp oil barrel**
+- Exports lamp oil, fish, water and rum; pays well for timber, iron, food, cloth, tools and medicine
+- Other ports send missions to Cape Mercy
 
-## The map generator
+**Weather and atmosphere**
+- Seasons: snow spreads in autumn and retreats in spring
+- Snowfall, blizzards, sea fog and northern lights
+- Ambient sound: wind, cracking and groaning ice, floes knocking together, whales under water
 
-`tools\CapeMercyGen` is a separate .NET program (not part of the mod). It makes the fixed map once:
+**Things to find**
+- Collectable snow globes
+- A few secrets out on the ice
 
+<details>
+<summary>Spoilers: the secrets</summary>
+
+- A 19th-century brig frozen deep in the ice
+- A black monolith
+- Something with too many legs, cut out of a block of ice
+- A familiar figure sitting in the snow
+- A group of igloos
+
+</details>
+
+## Requirements
+
+- Sailwind 1.0.2
+- BepInEx 5
+- [Custom Island API](https://thunderstore.io/c/sailwind/) (`com.winter.customislandapi` 1.1.0), needed for the port
+- **Start a new save**
+
+## Installation
+
+1. Install BepInEx 5 and Custom Island API.
+2. Copy the `LampOilIsland` folder (the DLL together with the `CapeMercy` folder) into `Sailwind\BepInEx\plugins\`.
+3. Start a new game and set course for 51° N, 3° W.
+
+Settings are in `BepInEx\config\hu.lampoilisland.hordo.cfg` (edit with the game closed).
+
+## Reporting bugs
+
+Open an issue and attach `BepInEx\LogOutput.log` and `BepInEx\LampOilIsland_report.txt`.
+**F9** prints your position on the island, which helps a lot.
+
+## Building from source
+
+Set `SailwindDir` in `LampOilIsland.csproj`, then run `dotnet build LampOilIsland.csproj`. The build copies the DLL
+and the `CapeMercy` folder to `BepInEx\plugins\LampOilIsland`.
+
+The island's map was made once with the separate generator in `tools\CapeMercyGen`:
 `dotnet run --project tools\CapeMercyGen -- CapeMercy --heightmap CapeMercy\forras_heightmap2_forgatott.png --maxh 27 --blur 10`
 
-Switches: `--mpp` metres per pixel, `--maxh` highest point, `--blur` smoothing, `--sea` sea level
-threshold, `--crop x,y` cut-out. Without `--heightmap` it builds the older hand-designed 3.6 km island.
-
-## Settings
-
-`<game>\BepInEx\config\hu.lampoilisland.hordo.cfg` (edit it only while the game is closed). Sections:
-`[Barrel]`, `[Test]`, `[Island]`, `[Textures]`, `[Ice]`, `[IceFloes]`, `[Environment]`, `[Port]`,
-`[Rocks]`, `[Dock]`.
-
-## Logs
-
-`BepInEx\LogOutput.log` and `BepInEx\LampOilIsland_report.txt`.
+Design notes: [CAPE_MERCY_design.md](CAPE_MERCY_design.md) and the `docs` folder.
 
 ## Credits
 
-The port, terrain and region methods follow the Tamarack Island mod (MIT licence). Textures: ambientCG (CC0).
-The Custom Island API is used only as a dependency (it has no licence, so no code is copied from it).
+- Port, terrain and region methods follow the **Tamarack Island** mod (MIT licence)
+- Textures: [ambientCG](https://ambientcg.com) (CC0)
+- Custom Island API is used only as a dependency (no code copied)
+- Sounds: see [CREDITS.md](CREDITS.md)
