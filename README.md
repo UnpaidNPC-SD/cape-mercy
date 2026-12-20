@@ -44,6 +44,84 @@ winding channel leading to a sheltered village, a working port and a trade of it
 
 </details>
 
+## How it works
+
+### Seasons
+
+Sailwind has no seasons of its own, so Cape Mercy keeps a season clock based on the game date. A year is **92 days**,
+23 for each of winter, spring, summer and autumn. If you use the Climate mod, its year length is followed instead.
+
+| | Summer | Winter |
+|---|---|---|
+| Snow-covered land | about 15% | everything except steep cliffs |
+| Snow depth | about 20 cm | about 60 cm |
+| Floe field | sparse | dense |
+| Paths | bare earth | trodden snow |
+
+Snow melts during the second half of spring and returns during the first half of autumn. It also settles on roofs
+and rocks. The floe field grows and shrinks in steps; it is only rebuilt while you are far away, so ice never
+jumps around in front of your boat.
+
+### Weather
+
+The island has its own climate, modelled on **Gjoa Haven** in the Canadian Arctic. It only applies inside Cape
+Mercy's area: the rest of the world keeps the game's weather, and it blends back as you sail away.
+
+- **Temperature** follows the season and the time of day, and decides whether you get rain, sleet or snow
+- **Wind** and **cloud cover** change from day to day; the village is sheltered, the open ice is not
+- **Snow** is frequent in the cold months, up to whiteout, with drifting snow and storm wind you can hear
+- **Storms**: when one of the game's wandering storms reaches the island, it turns into a blizzard
+- **Sea smoke** can rise from open water on very cold, calm winter mornings (December to February, 04:00 to 10:00)
+- **Fog**: thaw fog, freeze-up mist and summer sea fog
+- **Shelter**: indoors, snow and wind noise fade away
+
+Rain barrels and wetness work as in the base game. The climate model can be switched off (`[Weather] ClimateModel`).
+It is the newest and least tested part of the mod, so feedback is especially welcome.
+
+### Northern lights
+
+On some nights, between about 21:00 and 05:00, the sky clears and an aurora appears, with a soft green glow on
+the snow. They are most common in winter (roughly a 30% chance per night) and rare in summer. Colours and glow
+can be adjusted in the settings.
+
+### The sea and the ice
+
+- The **inner ice sheet** surrounds the island completely. Follow the gently winding channel on the north side to the harbour.
+- The **outer floe field** reaches about 5 km out, with open leads between large smooth floes and broken, ridged plates.
+- Waves are calmer close to the island.
+
+### Sound
+
+The soundscape depends on where you are: wind and distant cracks on the ice sheet, splashing water at its edge,
+knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under the surface for bubbles and
+**whale song**.
+
+### Trade
+
+- Cape Mercy **produces** lamp oil, trout, north fish, salmon, water and rum.
+- It **pays well** for timber, iron, fruit, grain, rice, cheese, beer, wine, tea, coffee, salt, leather, wool,
+  tools, nails, medicine and general goods.
+- The lamp oil barrel is a heavy, valuable cargo (base price 12,000) to sell elsewhere.
+- Other ports offer missions to Cape Mercy. As in the base game, the farther ones need more reputation.
+
+### Settings and test keys
+
+Player settings (sound volumes, fireplaces, smoke, doors, seasons, weather, aurora, look of the region) are in the
+F1 configuration menu or in the config file.
+
+All hotkeys are **off by default**. They are testing tools, enabled with `[Developer] DevTools`:
+
+| Key | What it does |
+|---|---|
+| F5 | Toggle the climate model |
+| F6 | Step through weather scenes (Shift+F6: aurora) |
+| F7 | Write a season and weather report to the log |
+| F8 | Time lapse through a whole year |
+| F9 | Show your position on the island |
+| F10 | Snowfall test |
+| F11 | Step the floe field through the seasons |
+| U / J | Spawn a lamp oil barrel / snow globe |
+
 ## Requirements
 
 - Sailwind 1.0.2
