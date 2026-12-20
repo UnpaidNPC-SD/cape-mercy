@@ -493,6 +493,7 @@ namespace LampOilIsland
                     try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildLampPosts(_root.transform) + "; " + TradeHouse.LampReport() + "; " + TradeHouse.FireReport() + ".")); }
                     catch (Exception lpe) { Plugin.Note("ERROR: the lamp posts were not built: " + lpe); }
                     BuildShoreThings();
+                    Plugin.Note("Cape Mercy: the island itself (land, houses, shore things) was built in " + sw.ElapsedMilliseconds + " ms; the ice waits for the player.");
                     _icePending = true; _iceSave = null; _iceCheck = 0f;
                     TickIce();
                     return;
