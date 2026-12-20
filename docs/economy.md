@@ -29,7 +29,7 @@
   Round 2 (user: move them further apart): [Port] LedgerSpread 2.2 multiplies their distance along the counter (x of the source frame).
 
 ## Missions TO Cape Mercy (CapeMercyRoutes.cs) - to be tested in the game
-- Every game port in Cape Mercy's destination list gets Cape Mercy added (port + mission office arrays) and our price report daily.
+- Every game port with a mission office (all regions) gets Cape Mercy added (port + mission office arrays) and our price report daily.
 - Pitfall: LoadGame builds saved missions (and reads modData last) before our port exists. Stand-in ports go in at
   LoadNeeds (Priority.First: Postal Expansion drops missions with a missing port there) and out at MissionLog.LoadLog;
   Relink swaps in the real port. Keep them out of Port.ports otherwise. Without the mod such a save breaks.
@@ -55,3 +55,4 @@
 - Our price report goes to the linked ports only once (where none is known); later ones travel with the trader boats, so its age grows like other ports'.
 - No missions to/from far ports is the game's rule: PlayerReputation.GetMaxDistance(origin region) by rep level 0..7 =
   96, 514, 964, 1286, 1447, 1768, 1929, 2250 (Mission.GetDistance = metres/100); farther destinations (also mail) are skipped.
+- Daily log "Cape Mercy missions offered here by: port n (page p)": runs each linked office's GenerateMissions (local + world, 12 pages).

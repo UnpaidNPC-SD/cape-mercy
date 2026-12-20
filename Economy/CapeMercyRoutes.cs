@@ -20,8 +20,10 @@ namespace LampOilIsland
         {
             Port[] dest = ours.GetDestinationPorts();
             if (dest == null) return;
-            foreach (Port p in dest)
+            // every game port with a mission office (all regions), not only our own destinations
+            foreach (Port p in Port.ports)
             {
+                if ((object)p == ours) continue;
                 if (p == null || p.portIndex >= 34) continue;
                 var office = p.GetComponent<IslandMissionOffice>();
                 Port[] d = p.GetDestinationPorts();
@@ -36,6 +38,31 @@ namespace LampOilIsland
             Plugin.Note("Cape Mercy: " + Linked.Count + " ports can now send missions here.");
             LinkBoats(ours, dest);
             LogDistances(ours, dest);
+        }
+
+        // daily check: how many missions TO Cape Mercy each linked port offers now, and on which page (5 per page)
+        internal static void LogMissionsHere(Port ours)
+        {
+            var sb = new System.Text.StringBuilder("Cape Mercy missions offered here by:");
+            int none = 0;
+            foreach (Port p in Linked)
+            {
+                var office = p != null ? p.GetComponent<IslandMissionOffice>() : null;
+                if (office == null) continue;
+                int n = 0, first = -1;
+                foreach (bool world in new[] { false, true })
+                    for (int page = 0; page < 12; page++)
+                    {
+                        Mission[] ms;
+                        try { ms = office.GenerateMissions(page, world); } catch (Exception) { break; }
+                        if (ms == null || ms[0] == null) break;
+                        foreach (Mission m in ms)
+                            if (m != null && ReferenceEquals(m.destinationPort, ours)) { n++; if (first < 0) first = page + 1; }
+                    }
+                if (n == 0) { none++; continue; }
+                sb.Append(' ').Append(p.GetPortName()).Append(' ').Append(n).Append(" (page ").Append(first).Append("),");
+            }
+            Plugin.Note(sb.ToString().TrimEnd(',') + "; none from " + none + " ports.");
         }
 
         // game rule (PlayerReputation.GetMaxDistance): a mission needs distance <= the limit of the ORIGIN region's rep level

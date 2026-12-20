@@ -151,6 +151,7 @@ namespace LampOilIsland
             {
                 int destTotal;
                 int destOk = SeedReports(out destTotal);
+                CapeMercyRoutes.LogMissionsHere(_port);
                 float[] s = _market.currentSupply;
                 float oil = s != null && s.Length > Plugin.BarrelGoodIndex ? s[Plugin.BarrelGoodIndex] : float.NaN;
                 var sb = new StringBuilder();
