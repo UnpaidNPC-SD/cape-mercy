@@ -128,6 +128,21 @@ namespace LampOilIsland
             catch (Exception e) { variants = "error: " + e.Message; return null; }
         }
 
+        // A saved rope stores only the index of its bollard in Moorings.instance.moorings (the game's fixed list). The copy
+        // carries its original's index, so after a load the rope would go to the original bollard far away (full pull, no button).
+        // Our bollards get their own, new indices at the end of the list.
+        private static void Register(GameObject go)
+        {
+            GPButtonDockMooring m = go.GetComponentInChildren<GPButtonDockMooring>(true);
+            Moorings list = Moorings.instance;
+            if (m == null || list == null || list.moorings == null) { Plugin.Note("Cape Mercy dock: a bollard could not be put in the game's mooring list (saved ropes will not find it)."); return; }
+            var arr = new GPButtonDockMooring[list.moorings.Length + 1];
+            System.Array.Copy(list.moorings, arr, list.moorings.Length);
+            arr[arr.Length - 1] = m;
+            m.mooringIndex = arr.Length - 1;
+            list.moorings = arr;
+        }
+
         private static bool CopyMooring(Transform src, Transform parent, Transform root, Vector3 localSpot)
         {
             try
@@ -140,6 +155,7 @@ namespace LampOilIsland
                 go.transform.rotation = root.rotation * Quaternion.Euler(0f, 0f, 0f) * Quaternion.Inverse(Quaternion.Euler(0f, src.eulerAngles.y, 0f)) * src.rotation;
                 go.transform.position = root.TransformPoint(localSpot);
                 go.SetActive(true);
+                Register(go);
                 foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
                 // its bottom exactly on the top of the post
                 float minY = float.MaxValue;
