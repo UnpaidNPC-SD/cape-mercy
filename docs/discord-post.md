@@ -1,8 +1,8 @@
 ## ❄️ Cape Mercy – an arctic island mod for Sailwind
 
-Sail north until the sea turns white. A small rocky island locked in sea ice, one winding channel in, and a village that lives on **lamp oil**.
+Sail north until the sea turns white. A small rocky island locked in sea ice, and a village that lives on **lamp oil**.
 
-🧊 **Ice** – solid ice sheet, thousands of floes, a single passage from the north
+🧊 **Ice** – solid ice sheet, thousands of floes, one way in (||a winding channel from the north||)
 🏘️ **Village** – inn, market hall, whale station, fish house, lighthouse
 📦 **Trade** – real port, new good (lamp oil barrel), imports/exports, missions
 🌨️ **Weather** – seasons, blizzards, sea fog, northern lights, ice and whale sounds

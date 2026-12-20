@@ -1,7 +1,6 @@
 # Cape Mercy – an arctic island for Sailwind
 
-Sail north until the sea turns white. **Cape Mercy** is a small, harsh island locked in sea ice, with a single
-winding channel leading to a sheltered village, a working port and a trade of its own: **lamp oil**.
+Sail north until the sea turns white. **Cape Mercy** is a small, harsh island locked in sea ice, hiding a sheltered village, a working port and a trade of its own: **lamp oil**.
 
 > Version 0.4.0, work in progress. Position: **51° N, 3° W**.
 
@@ -9,7 +8,7 @@ winding channel leading to a sheltered village, a working port and a trade of it
 
 **The island and the ice**
 - A hand-shaped rocky tundra island, about 930 × 960 m
-- A solid inner ice sheet with pressure ridges and cracks; the only way in is a channel from the north
+- A solid inner ice sheet with pressure ridges and cracks; finding the way in is up to you
 - An outer field of thousands of ice floes, up to 5 km out, with a new layout as the seasons pass
 - Calmer water in the bay, a dock with mooring bollards and a lighthouse on the western heights
 
@@ -92,8 +91,13 @@ stands about 1 m above the water and its edge is a solid wall: you cannot sail t
 snow, patches of bare bluish ice, cracks and pressure ridges up to about 4.5 m, highest on the west and north-west
 side. You can walk on it. Its shape is always the same.
 
+<details>
+<summary>Spoiler: the way into the harbour</summary>
+
 The only way in is a **channel on the north side**, about 25 m wide, winding gently from the outer edge to the
 harbour, with piled-up ice on both sides.
+
+</details>
 
 **The outer floe field** is the pack ice you sail through, reaching about 5 km from the island in winter. It is
 made of thousands of floes standing about half a metre above the water:
@@ -178,7 +182,7 @@ and the `CapeMercy` folder to `BepInEx\plugins\LampOilIsland`.
 The island's map was made once with the separate generator in `tools\CapeMercyGen`:
 `dotnet run --project tools\CapeMercyGen -- CapeMercy --heightmap CapeMercy\forras_heightmap2_forgatott.png --maxh 27 --blur 10`
 
-Design notes: [CAPE_MERCY_design.md](CAPE_MERCY_design.md) and the `docs` folder.
+Design notes (spoilers): [CAPE_MERCY_design.md](CAPE_MERCY_design.md) and the `docs` folder.
 
 ## Credits
 
