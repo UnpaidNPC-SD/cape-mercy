@@ -11,4 +11,4 @@ Sail north until the sea turns white. A small rocky island locked in sea ice, an
 📍 **51° N, 3° W**
 ⚙️ Sailwind 1.0.2 · BepInEx 5 · Custom Island API 1.1.0 · **new save needed**
 🚧 v0.4.0, work in progress – bug reports and screenshots welcome!
-🔗 <link>
+🔗 https://github.com/UnpaidNPC-SD/cape-mercy/releases/tag/v0.4.0
