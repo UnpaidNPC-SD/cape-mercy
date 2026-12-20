@@ -27,16 +27,17 @@ Sail north until the sea turns white. **Cape Mercy** is a small, harsh island lo
 - Seasons: snow spreads in autumn and retreats in spring
 - Snowfall, blizzards, sea fog, diamond dust and northern lights
 - Ambient sound: wind, cracking and groaning ice, floes knocking together, whales under water
+- Custom wind map SW,W,NW mostly NE rarely
 
 **Things to find**
-- Collectable snow globes
+- Collectable snow globes / Shakeable with RMB, lockabe with the hammer
 - A few secrets out on the ice
 
 <details>
 <summary>Spoilers: the secrets</summary>
 
 - A 19th-century brig frozen deep in the ice
-- A black monolith
+- A black monolith / Visiting will force an aurora at night
 - Something with too many legs, cut out of a block of ice
 - A familiar figure sitting in the snow
 - A group of igloos
@@ -132,7 +133,7 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 
 ### Trade
 
-- Cape Mercy **produces** lamp oil, trout, north fish, salmon, water and rum.
+- Cape Mercy **produces** lamp oil, trout, north fish, salmon, water and rum for the long journeys.
 - It **pays well** for timber, iron, fruit, grain, rice, cheese, beer, wine, tea, coffee, salt, leather, wool,
   tools, nails, medicine and general goods.
 - The lamp oil barrel is a heavy, valuable cargo (base price 12,000) to sell elsewhere.
@@ -158,10 +159,10 @@ All hotkeys are **off by default**. They are testing tools, enabled with `[Devel
 
 ## Requirements
 
-- Sailwind 1.0.2
+- Border Expander
 - BepInEx 5
 - [Custom Island API](https://thunderstore.io/c/sailwind/) (`com.winter.customislandapi` 1.1.0), needed for the port
-- **Start a new save**
+- **New save is recommended** / It might work with old saves, but i can't confirm it yet.
 
 ## Installation
 
