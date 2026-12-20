@@ -652,7 +652,7 @@ namespace LampOilIsland
                         go.AddComponent<MeshFilter>().sharedMesh = meshes[grp];
                         var mr = go.AddComponent<MeshRenderer>();
                         mr.sharedMaterials = new[] { topMat, bottomMat ?? topMat };
-                        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                        mr.shadowCastingMode = grp == 1 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;   // only the dock strip casts shadows: 318 shadow-casting chunks cost fps
                         go.AddComponent<MeshCollider>().sharedMesh = meshes[grp];
                     }
                     if (lap.ElapsedMilliseconds > 12) { yield return null; lap.Restart(); }
