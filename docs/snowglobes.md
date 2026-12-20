@@ -42,3 +42,4 @@ Current state only; history = git.
   of the ice block; monolith = at its foot. Not in the save until first picked up (modData "CapeMercy.Globe.<id>").
   NEW (deployed, to be tested).
 - Label: the kind's title in GoPointerButton.description (set on the item prototype).
+- Pitfall: never call AccessTools.FieldRefAccess in a per-frame path: it builds a new dynamic method every call and the frame time grows (SnowGlobeSpots.Watch went 1 -> 4 ms in minutes). Cache it once.

@@ -108,9 +108,17 @@ namespace LampOilIsland
         }
 
         // picked up for the first time: from now on it is the game's own saved item
+        // made once: FieldRefAccess builds a new dynamic method on every call, and Watch runs every frame
+        private static AccessTools.FieldRef<PickupableItem, GoPointer> _held;
+        private static GoPointer Held(PickupableItem it)
+        {
+            if (_held == null) _held = AccessTools.FieldRefAccess<PickupableItem, GoPointer>("held");
+            return _held(it);
+        }
+
         private static void Watch(Spot s)
         {
-            if (AccessTools.FieldRefAccess<PickupableItem, GoPointer>("held")(s.Item) == null) return;
+            if (Held(s.Item) == null) return;
             SaveablePrefab sp = s.Item.GetComponent<SaveablePrefab>();
             if (sp != null) sp.RegisterToSave();
             GameState.modData[Key + s.Id] = "1";
