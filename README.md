@@ -161,7 +161,7 @@ All hotkeys are **off by default**. They are testing tools, enabled with `[Devel
 - Border Expander
 - BepInEx 5
 - [Custom Island API](https://thunderstore.io/c/sailwind/) (`com.winter.customislandapi` 1.1.0), needed for the port
-- **Start a new save**
+- **Mew save is recommended** / It might work with old saves, but i can't confirm it yet.
 
 ## Installation
 
