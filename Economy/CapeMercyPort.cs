@@ -41,7 +41,7 @@ namespace LampOilIsland
         private static PortDude _dude;
         private static int _idx = -1, _madeFrame, _addedTab = -1, _day;
         private static bool _started, _restored, _noIndexSaid;
-        private static float _retryAt, _writeAt;
+        private static float _retryAt, _writeAt, _errorUntil;
         private static float[] _supplyRef;
         private static int _diagDay = -1;
 
@@ -105,18 +105,21 @@ namespace LampOilIsland
                     if (ports[_idx] != null) { TakeDown("slot " + _idx + " was taken by another: " + ports[_idx].GetPortName()); _retryAt = Time.unscaledTime + 5f; return; }
                     ports[_idx] = _port;
                 }
-                if (!GameState.playing) return;
+                if (!GameState.playing || Time.unscaledTime < _errorUntil) return;
                 if (!_restored) { Restore(); return; }
                 SetProduction();
                 DiagDay();
+                CapeMercyRoutes.StepMissionLog();
                 ListSync();
                 LedgerRetry();
                 if (Time.unscaledTime >= _writeAt) { _writeAt = Time.unscaledTime + 10f; Write(); }
             }
             catch (Exception e)
             {
-                Plugin.Note("ERROR in the port: " + e.Message);
+                // pause the port's work for a minute: an error that comes back every frame must not flood the log
+                Plugin.Note("ERROR in the port (paused for 60 s): " + e.GetType().Name + ": " + e.Message);
                 _retryAt = Time.unscaledTime + 60f;
+                _errorUntil = Time.unscaledTime + 60f;
             }
         }
 
@@ -841,6 +844,9 @@ namespace LampOilIsland
             Plugin.Note("Cape Mercy port stock: " + how + ", lamp oil " + sup[Plugin.BarrelGoodIndex].ToString("F1", CultureInfo.InvariantCulture) + " barrels.");
         }
 
+        // the game's save calls SaveLoadManager.SaveModData right before it copies GameState.modData (CapeMercyPortSavePatch)
+        internal static void WriteForSave() { Write(); }
+
         private static void Write()
         {
             if (!_restored || _market == null || _market.currentSupply == null || GameState.modData == null) return;
@@ -894,6 +900,17 @@ if ((object)_port != null) CapeMercyRoutes.Unlink(_port);
                 if (f != null) { f.SetValue(o, value); return; }
             }
             throw new MissingFieldException(o.GetType().Name, name);
+        }
+    }
+
+    // the port's stock goes into the save at the moment of saving, not only every 10 s (no lost / doubled barrels)
+    [HarmonyLib.HarmonyPatch(typeof(SaveLoadManager), "SaveModData")]
+    internal static class CapeMercyPortSavePatch
+    {
+        private static void Prefix()
+        {
+            try { CapeMercyPort.WriteForSave(); }
+            catch (Exception e) { Plugin.Note("ERROR: the port's stock was not saved: " + e.Message); }
         }
     }
 

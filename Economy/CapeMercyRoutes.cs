@@ -44,15 +44,36 @@ namespace LampOilIsland
             LogDistances(ours, dest);
         }
 
-        // daily check: how many missions TO Cape Mercy each linked port offers now, and on which page (5 per page)
+        // daily check: how many missions TO Cape Mercy each linked port offers now, and on which page (5 per page).
+        // Every GenerateMissions call builds the port's whole list, so one port per frame (StepMissionLog) keeps the
+        // day change smooth.
+        private static Port _logOurs;
+        private static int _logNext = -1, _logNone;
+        private static System.Text.StringBuilder _logSb;
+
         internal static void LogMissionsHere(Port ours)
         {
-            var sb = new System.Text.StringBuilder("Cape Mercy missions offered here by:");
-            int none = 0;
-            foreach (Port p in Linked)
+            _logOurs = ours;
+            _logNext = 0;
+            _logNone = 0;
+            _logSb = new System.Text.StringBuilder("Cape Mercy missions offered here by:");
+        }
+
+        internal static void StepMissionLog()
+        {
+            if (_logNext < 0) return;
+            Port ours = _logOurs;
+            if ((object)ours == null || ours == null || _logNext >= Linked.Count)
+            {
+                if (ours != null) Plugin.Note(_logSb.ToString().TrimEnd(',') + "; none from " + _logNone + " ports.");
+                _logNext = -1; _logOurs = null; _logSb = null;
+                return;
+            }
+            Port p = Linked[_logNext++];
+            var sb = _logSb;
             {
                 var office = p != null ? p.GetComponent<IslandMissionOffice>() : null;
-                if (office == null) continue;
+                if (office == null) return;
                 int n = 0, first = -1, goods = 0;
                 GameObject mail = PrefabsDirectory.instance.GetGood(51) != null ? PrefabsDirectory.instance.GetGood(51).gameObject : null;
                 foreach (bool world in new[] { false, true })
@@ -60,7 +81,7 @@ namespace LampOilIsland
                     {
                         Mission[] ms;
                         try { ms = office.GenerateMissions(page, world); } catch (Exception) { break; }
-                        if (ms == null || ms[0] == null) break;
+                        if (ms == null || ms.Length == 0 || ms[0] == null) break;
                         foreach (Mission m in ms)
                             if (m != null && ReferenceEquals(m.destinationPort, ours))
                             {
@@ -68,11 +89,10 @@ namespace LampOilIsland
                                 if (m.goodPrefab != mail) goods++;
                             }
                     }
-                if (n == 0) { none++; continue; }
+                if (n == 0) { _logNone++; return; }
                 sb.Append(' ').Append(p.GetPortName()).Append(' ').Append(n).Append(" (page ").Append(first).Append(", goods ").Append(goods)
                   .Append(goods == 0 ? GoodsGap(p, office, ours) : "").Append("),");
             }
-            Plugin.Note(sb.ToString().TrimEnd(',') + "; none from " + none + " ports.");
         }
 
         // why no goods mission: the game wants (our sell price - their price) * count > distance * missionDistanceFee
