@@ -332,7 +332,21 @@ namespace LampOilIsland
             if (_snowMat == null || _iceMat == null) throw new Exception("no shader found for the ice floes");
             _texInfo = "snow: " + (sf != null ? System.IO.Path.GetFileName(sf) : "NONE") + ", ice: " + (jf != null ? System.IO.Path.GetFileName(jf) : "NONE")
                 + "; shader: " + _snowMat.shader.name;
-            return BuildNow();
+            return BuildLate();
+        }
+
+        // the first field of a game: computed on a worker thread, its objects made a few per frame (Pump)
+        private static string BuildLate()
+        {
+            FloeState s;
+            bool fresh = !Restore(out s);
+            if (fresh) { _saveSeed = NewSeed(); _haveBuilt = false; s = Target(); }
+            else _saveSeed = s.Seed;
+            Job j = NewJob(s, fresh, fresh ? "new field (none in the save)" : "restored from the save");
+            _job = j;
+            var th = new System.Threading.Thread(() => Compute(j)) { IsBackground = true, Name = "Cape Mercy floes", Priority = System.Threading.ThreadPriority.BelowNormal };
+            th.Start();
+            return "ice floe field: " + j.Why + "; " + s + ", being made in the background (the report follows)";
         }
 
         // the saved state (or a new one) at once, on the main thread
@@ -552,7 +566,7 @@ namespace LampOilIsland
             for (int i = 0; i < per && j.Next < j.Chunks.Count; i++) MakeChunk(j);
             if (j.Next < j.Chunks.Count) return;
             _job = null;
-            try { Plugin.Note("Cape Mercy " + Finish(j) + "."); }
+            try { IslandRange.AtFullHeight(() => Plugin.Note("Cape Mercy " + Finish(j) + ".")); }   // the wave shelter reads the land
             catch (Exception e) { _retryAt = Time.unscaledTime + 60f; Plugin.Note("ERROR: the new floe field could not be swapped in: " + e); }
         }
     }

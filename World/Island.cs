@@ -613,6 +613,7 @@ namespace LampOilIsland
             if (_iceRun != null || _iceSteps.Count > 0)
             {
                 // one step a frame: a stall of a second or two instead of one long freeze
+                if (Time.unscaledTime < _iceWait) return;   // after a heavy step the game gets a breather
                 bool sheet = _iceRun != null;   // the ice sheet reads no land: no need to lift the land every frame
                 if (!sheet) _iceName = _iceNames.Dequeue();
                 Action step = sheet ? () => { if (!_iceRun.MoveNext()) _iceRun = null; } : _iceSteps.Dequeue();
@@ -620,6 +621,7 @@ namespace LampOilIsland
                 try { if (sheet) step(); else IslandRange.AtFullHeight(step); }
                 catch (Exception e) { _iceRun = null; Plugin.Note("ERROR: a late ice step failed: " + e); }
                 int ms = (int)((Time.realtimeSinceStartup - t0) * 1000f);
+                if (ms > 60 && !sheet) _iceWait = Time.unscaledTime + 0.4f;
                 if (ms > 60) Plugin.Note("Cape Mercy: a late ice step (" + (sheet ? "ice sheet slice" : _iceName) + ") took " + ms + " ms.");
                 if (_iceRun == null && _iceSteps.Count == 0) Plugin.Note("Cape Mercy: the ice and what stands on it was built in " + (long)((Time.realtimeSinceStartup - _iceStart) * 1000f) + " ms (over several frames).");
                 return;
@@ -639,7 +641,7 @@ namespace LampOilIsland
 
         private static readonly Queue<Action> _iceSteps = new Queue<Action>();
         private static System.Collections.IEnumerator _iceRun;   // a step that spreads itself over frames (the ice sheet)
-        private static float _iceStart; private static int _iceN;
+        private static float _iceStart, _iceWait; private static int _iceN;
 
         // the late build in order (each step may use the ones before it), one step per frame
         private static readonly Queue<string> _iceNames = new Queue<string>();
