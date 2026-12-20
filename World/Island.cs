@@ -622,7 +622,7 @@ namespace LampOilIsland
 
         // The ice and what stands on it takes long to build: not at the start of a game far away, only when the player
         // comes near (at once if the save already has the player, their boat or their things there).
-        private const float IceBuildDistance = 6000f, IceKeepDistance = 3000f;
+        private const float IceBuildDistance = 6000f, IceKeepDistance = 3000f, IceNowDistance = 2500f;
         private static bool _icePending;
         private static object _iceSave;
         private static float _iceCheck;
@@ -652,9 +652,19 @@ namespace LampOilIsland
             _iceSave = GameState.modData;
             Camera cam = Plugin.MainCam;
             bool near = cam != null && Flat(cam.transform.position) < IceBuildDistance;
-            if (!near && !(newSave && OwnThingsNear())) return;
+            // on a loaded save (or a teleport) the player or the boat is at the island at once: everything is built in one go
+            // (a freeze, but nobody falls into the water or is hit by ice that appears later)
+            bool close = cam != null && Flat(cam.transform.position) < IceNowDistance;
+            bool own = newSave && OwnThingsNear();
+            if (!near && !own) return;
             _icePending = false;
             _iceStart = Time.realtimeSinceStartup; _iceN = 0;
+            if (close || own)
+            {
+                BuildIce();
+                Plugin.Note("Cape Mercy: the ice and what stands on it was built at once in " + (long)((Time.realtimeSinceStartup - _iceStart) * 1000f) + " ms (" + (close ? "you are at the island" : "your boat or things are near") + ").");
+                return;
+            }
             QueueIce();
         }
 
@@ -713,7 +723,7 @@ namespace LampOilIsland
             while (_iceSteps.Count > 0 || _iceRun != null)
             {
                 if (_iceRun != null) { if (!_iceRun.MoveNext()) _iceRun = null; }
-                else _iceSteps.Dequeue()();
+                else { _iceNames.Dequeue(); IslandRange.AtFullHeight(_iceSteps.Dequeue()); }
             }
         }
 
