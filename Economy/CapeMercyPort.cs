@@ -151,6 +151,7 @@ namespace LampOilIsland
             {
                 int destTotal;
                 int destOk = SeedReports(out destTotal);
+                CapeMercyRoutes.SendReports(_market, _idx);
                 float[] s = _market.currentSupply;
                 float oil = s != null && s.Length > Plugin.BarrelGoodIndex ? s[Plugin.BarrelGoodIndex] : float.NaN;
                 var sb = new StringBuilder();
@@ -327,7 +328,7 @@ namespace LampOilIsland
 
         // The missions scroll needs a mission office: Port.GetMissions asks the port's IslandMissionOffice, and the office
         // (in its Awake) takes its destinations from Port.destinationPorts. We copy both from an Aestrin port of the game.
-        // (Other ports do not send missions TO Cape Mercy yet: that is the "trade routes" task.)
+        // (The missions TO Cape Mercy: CapeMercyRoutes.cs.)
         private static void MissionOffice()
         {
             if (CfgMissions == null || !CfgMissions.Value) return;
@@ -833,6 +834,13 @@ namespace LampOilIsland
             _day = GameState.day;
             _supplyRef = _market.currentSupply;
             _restored = true;
+            try
+            {
+                CapeMercyRoutes.Relink(_port, savedIdx);
+                CapeMercyRoutes.Link(_port);
+                CapeMercyRoutes.SendReports(_market, _idx);
+            }
+            catch (Exception e) { Plugin.Note("ERROR in the routes to Cape Mercy: " + e); }
             try { _market.UpdateSelfPriceReportForPlayer(); } catch (Exception) { }
             Write();
             Plugin.Note("Cape Mercy port stock: " + how + ", lamp oil " + sup[Plugin.BarrelGoodIndex].ToString("F1", CultureInfo.InvariantCulture) + " barrels.");
@@ -878,6 +886,7 @@ namespace LampOilIsland
 
         private static void Forget()
         {
+if ((object)_port != null) CapeMercyRoutes.Unlink(_port);
             _go = null; _holder = null; _ledger = null; _plainBook = null; _copies = null; _ledgerRetryAt = 0f; _port = null; _eco = null; _market = null; _dude = null;
             _idx = -1; _started = false; _restored = false; _supplyRef = null;
         }

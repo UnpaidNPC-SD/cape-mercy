@@ -28,6 +28,12 @@
   hung over the counter's front (source lays them diagonally) -> each keeps its x, its depth is centred on the top (CounterMidZ).
   Round 2 (user: move them further apart): [Port] LedgerSpread 2.2 multiplies their distance along the counter (x of the source frame).
 
+## Missions TO Cape Mercy (CapeMercyRoutes.cs) - to be tested in the game
+- Every game port in Cape Mercy's destination list gets Cape Mercy added (port + mission office arrays) and our price report daily.
+- Pitfall: LoadGame builds saved missions (and reads modData last) before our port exists; a Harmony patch on the
+  Mission(SaveMissionData) constructor puts a stand-in port in, Relink swaps it for the real one. Without the mod such a save breaks.
+- Reputation limits mission distance, so far ports show these only later.
+
 ## Why lamp oil vanished and the mission board was empty (IL read 2026-12-14, fixed, to be tested)
 - IslandMissionOffice.MarketCycle BUYS goods from its market into goodsInWarehouse (slots below capacity/2, one unit each,
   needs HasGood = stock >= 1). Copied capacity 160 -> the office swallowed all lamp oil. Now [Port] MissionWarehouse = 12.
