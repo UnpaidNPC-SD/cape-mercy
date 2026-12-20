@@ -30,8 +30,9 @@
 
 ## Missions TO Cape Mercy (CapeMercyRoutes.cs) - to be tested in the game
 - Every game port in Cape Mercy's destination list gets Cape Mercy added (port + mission office arrays) and our price report daily.
-- Pitfall: LoadGame builds saved missions (and reads modData last) before our port exists; a Harmony patch on the
-  Mission(SaveMissionData) constructor puts a stand-in port in, Relink swaps it for the real one. Without the mod such a save breaks.
+- Pitfall: LoadGame builds saved missions (and reads modData last) before our port exists. Stand-in ports go in at
+  LoadNeeds (Priority.First: Postal Expansion drops missions with a missing port there) and out at MissionLog.LoadLog;
+  Relink swaps in the real port. Keep them out of Port.ports otherwise. Without the mod such a save breaks.
 - Reputation limits mission distance, so far ports show these only later.
 
 ## Why lamp oil vanished and the mission board was empty (IL read 2026-12-14, fixed, to be tested)

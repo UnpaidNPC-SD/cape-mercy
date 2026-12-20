@@ -118,29 +118,64 @@ namespace LampOilIsland
         }
     }
 
-    // A saved mission from/to a port above 34 that is not there yet: a stand-in for the length of the constructor.
-    [HarmonyPatch(typeof(Mission), MethodType.Constructor, new[] { typeof(SaveMissionData) })]
-    internal static class MissionLoadPatch
+    // A saved mission from/to a port above 34 that is not there yet: stand-ins while the save's missions are built.
+    // Filled at LoadNeeds (before Postal Expansion, which drops missions whose port is missing), removed at
+    // MissionLog.LoadLog, right after the mission loop: the loops after it expect real ports only.
+    internal static class MissionLoadStandIns
     {
-        static void Prefix(SaveMissionData data, out List<int> __state)
-        {
-            __state = new List<int>();
-            Fill(data.originPort, __state);
-            Fill(data.destinationPort, __state);
-        }
+        private static readonly List<int> Filled = new List<int>();
 
-        static void Fill(int idx, List<int> filled)
+        internal static void Fill(SaveMissionData[] missions)
         {
+            Remove();
             Port[] ports = Port.ports;
-            if (ports == null || idx < 34 || idx >= ports.Length || ports[idx] != null) return;
-            ports[idx] = CapeMercyRoutes.StandIn(idx);
-            filled.Add(idx);
+            if (missions == null || ports == null) return;
+            foreach (SaveMissionData m in missions)
+            {
+                if (m == null) continue;
+                Fill(ports, m.originPort);
+                Fill(ports, m.destinationPort);
+            }
+            if (Filled.Count > 0) Plugin.Note("Cape Mercy: saved missions use a port that is not built yet, stand-in set.");
         }
 
-        static Exception Finalizer(Exception __exception, List<int> __state)
+        private static void Fill(Port[] ports, int idx)
         {
-            if (__state != null)
-                foreach (int i in __state) Port.ports[i] = null;
+            if (idx < 34 || idx >= ports.Length || ports[idx] != null) return;
+            ports[idx] = CapeMercyRoutes.StandIn(idx);
+            Filled.Add(idx);
+        }
+
+        internal static void Remove()
+        {
+            foreach (int i in Filled) Port.ports[i] = null;
+            Filled.Clear();
+        }
+    }
+
+    [HarmonyPatch(typeof(SaveLoadManager), "LoadNeeds")]
+    internal static class MissionLoadStartPatch
+    {
+        [HarmonyPriority(Priority.First)]
+        static void Prefix(SaveContainer save)
+        {
+            if (save != null) MissionLoadStandIns.Fill(save.savedMissions);
+        }
+    }
+
+    [HarmonyPatch(typeof(MissionLog), "LoadLog")]
+    internal static class MissionLoadEndPatch
+    {
+        static void Prefix() { MissionLoadStandIns.Remove(); }
+    }
+
+    // safety net if the load dies half way
+    [HarmonyPatch(typeof(SaveLoadManager), "LoadGame")]
+    internal static class MissionLoadGamePatch
+    {
+        static Exception Finalizer(Exception __exception)
+        {
+            MissionLoadStandIns.Remove();
             return __exception;
         }
     }
