@@ -47,7 +47,7 @@ namespace LampOilIsland
         {
             CfgOn = cfg.Bind("Port", "Enabled", true, "Cape Mercy's port and market (needs the Custom Island API).");
             CfgOilMade = cfg.Bind("Port", "LampOilProduction", 3f, "How many lamp oil barrels the market produces (in game units, like the other ports).");
-            CfgMadeMult = cfg.Bind("Port", "ExportMultiplier", 1f, new ConfigDescription("Multiplier on what the island makes per day (trout, north fish).", new AcceptableValueRange<float>(0f, 5f)));
+            CfgMadeMult = cfg.Bind("Port", "ExportMultiplier", 1f, new ConfigDescription("Multiplier on what the island makes per day (fish, water, rum).", new AcceptableValueRange<float>(0f, 5f)));
             CfgUsedMult = cfg.Bind("Port", "ImportMultiplier", 1f, new ConfigDescription("Multiplier on what the island uses per day (logs, lumber, iron, fruit, ...).", new AcceptableValueRange<float>(0f, 5f)));
             CfgOilStart = cfg.Bind("Port", "LampOilStartingStock", 30f, "Number of barrels in stock in a new game.");
             CfgDockY = cfg.Bind("Port", "DockHeight", 1.15f, "Height of the warehouse area's floor above the water (the top of the ice strip).");
@@ -378,6 +378,8 @@ namespace LampOilIsland
             new EconEntry("trout",       4f,    25f),   // export
             new EconEntry("north fish",  4f,    25f),   // export
             new EconEntry("salmon",      4f,    25f),   // export (user, 2026-12-18)
+            new EconEntry("water",       4f,    25f),   // export (user, 2026-12-20)
+            new EconEntry("rum",         2f,    20f),   // export (user, 2026-12-20)
             new EconEntry("lumber",     -1.5f, -20f),   // import
             new EconEntry("logs",       -1.5f, -20f),
             new EconEntry("iron",       -1f,   -15f),
@@ -391,7 +393,6 @@ namespace LampOilIsland
             new EconEntry("cheese",     -0.5f, -10f),
             new EconEntry("beer",       -0.4f, -10f),
             new EconEntry("wine",       -0.3f, -10f),
-            new EconEntry("rum",        -0.3f, -10f),
             new EconEntry("tea",        -0.3f, -10f),
             new EconEntry("coffee",     -0.3f, -10f),
             new EconEntry("salt",       -0.4f, -10f),
@@ -400,6 +401,7 @@ namespace LampOilIsland
             new EconEntry("tools",      -0.4f, -10f),
             new EconEntry("nails",      -0.4f, -10f),
             new EconEntry("medicine",   -0.3f, -10f),
+            new EconEntry("goods",      -0.5f, -12f),
         };
 
         private static bool _slotsResolved;
