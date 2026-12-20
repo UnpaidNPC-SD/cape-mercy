@@ -183,18 +183,18 @@ namespace LampOilIsland
             float qW = qH * aspect;
             if (qW > 1.7f * half) { qW = 1.7f * half; qH = qW / aspect; }
 
-            // the quad: on the panel, 3 cm off it, upright in the panel's plane
-            Vector3 c = new Vector3(mid.x, cy, mid.z) + fw * pnl[2] + nrm * 0.03f;
+            // the quad: on the panel, 8 cm off it (rounding far from the floating origin can reach a few cm), upright in the panel's plane
+            Vector3 c = new Vector3(mid.x, cy, mid.z) + fw * pnl[2] + nrm * 0.08f;
             Vector3 qx = Vector3.Cross(nrm, Vector3.up).normalized;   // the text's right, seen from aft (= the ship's starboard)
             Vector3 qy = Vector3.Cross(qx, nrm).normalized;
             Vector3 cc = c + qy * (qH * (0.5f - (0.2f + 0.5f) * capShare));   // the capitals' middle (baseline at 0.2 units) on the panel's middle
             var vs = new[] { cc - qx * qW * 0.5f - qy * qH * 0.5f, cc + qx * qW * 0.5f - qy * qH * 0.5f, cc - qx * qW * 0.5f + qy * qH * 0.5f, cc + qx * qW * 0.5f + qy * qH * 0.5f };
             var lv = new Vector3[4];
-            for (int i = 0; i < 4; i++) lv[i] = parent.InverseTransformPoint(root.TransformPoint(vs[i]));
+            for (int i = 0; i < 4; i++) lv[i] = vs[i] - parent.localPosition;   // parent: unrotated, unscaled child of root; no round trip through huge world coordinates
             var mesh = new Mesh { name = "cape mercy wreck name" };
             mesh.vertices = lv;
             mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) };
-            Vector3 lt = parent.InverseTransformDirection(root.TransformDirection(nrm));
+            Vector3 lt = nrm;
             mesh.triangles = Vector3.Dot(Vector3.Cross(lv[2] - lv[0], lv[1] - lv[0]), lt) > 0f ? new[] { 0, 2, 1, 1, 2, 3 } : new[] { 0, 1, 2, 1, 3, 2 };
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
@@ -217,7 +217,7 @@ namespace LampOilIsland
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return "stern name '" + name + "': panel " + runs.Count + " found, top one y " + pnl[1].ToString("F2") + ".." + pnl[0].ToString("F2")
                 + " (" + (2f * half).ToString("F2") + " m wide) " + (-pnl[2]).ToString("F2") + " m aft; letters " + (qH * capShare).ToString("F2") + " m high, "
-                + qW.ToString("F2") + " m long";
+                + qW.ToString("F2") + " m long; built " + (Plugin.MainCam != null ? (Vector3.Distance(Plugin.MainCam.transform.position, root.position) / 1000f).ToString("F1") : "?") + " km from the camera";
         }
     }
 }
