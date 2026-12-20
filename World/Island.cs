@@ -592,16 +592,10 @@ namespace LampOilIsland
             BuildIce();
         }
 
-        // Things on the LAND by the shore. Never later than the island: built while the land is sunk (IslandRange)
-        // they would take the sunk ground height.
+        // Things on the bare LAND (Point Randy). What stands on the dock ice (tree, skeleton, props, bone posts) is built
+        // after the ice in QueueIce: a ray finds the ice top only then.
         private static void BuildShoreThings()
         {
-            try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildChristmasTree(_root.transform) + ".")); }
-            catch (Exception ce) { Plugin.Note("ERROR: the christmas tree was not built: " + ce); }
-            try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + WhaleSkeleton.Build(_root.transform) + ".")); }
-            catch (Exception we) { Plugin.Note("ERROR: the whale skeleton was not built: " + we); }
-            try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + ".")); }
-            catch (Exception pe) { Plugin.Note("ERROR: the prop catalogue failed: " + pe); }
             // Point Randy sits on the land rocks
             try { Plugin.Note("Cape Mercy " + PointRandy.Build(_root.transform) + "."); }
             catch (Exception e) { Plugin.Note("ERROR: Point Randy was not built: " + e); }
@@ -652,6 +646,10 @@ namespace LampOilIsland
             _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Monolith.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the monolith was not built: " + e); } });
             _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Thing.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the Thing was not built: " + e); } });
             _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + Igloo.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the igloo was not built: " + e); } });
+            // all these stand on the dock ice (the tree and its presents, the whale skeleton, the prop showroom): after the ice
+            _iceSteps.Enqueue(() => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildChristmasTree(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the christmas tree was not built: " + e); } });
+            _iceSteps.Enqueue(() => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + WhaleSkeleton.Build(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the whale skeleton was not built: " + e); } });
+            _iceSteps.Enqueue(() => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the prop catalogue failed: " + e); } });
             // the bone lamp posts stand on the dock ice: after the ice (a ray finds its top)
             _iceSteps.Enqueue(() => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildBonePost(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the bone lamp post was not built: " + e); } });
             _iceSteps.Enqueue(() => { try { Plugin.Note("Cape Mercy " + CapeMercyEnv.BuildWaveShelter(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the wave shelter was not created: " + e); } });
