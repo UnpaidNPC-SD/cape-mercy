@@ -21,6 +21,7 @@ namespace LampOilIsland
 
         private static GameObject _go;
         private static RecoveryPort _rec;
+        private static GPButtonDockMooring _front, _back;   // the usual bollards
         private static bool _loaded, _noDockSaid, _recovering;
         private static Port _held;                 // our port, taken out of the game's field while it writes a save
         private static float _heldUntil;
@@ -29,12 +30,8 @@ namespace LampOilIsland
         internal static void Tick(Transform root, Port port)
         {
             if (_held != null && Time.unscaledTime > _heldUntil) GiveBack();   // the save stopped half way
-            if (GameState.recovering) _recovering = true;
-            else if (_recovering)
-            {
-                _recovering = false;
-                if (_rec != null && GameState.lastVisitedPort == _rec.parentPort) TieBoat();
-            }
+            if (!GameState.recovering) _recovering = false;
+            else if (!_recovering) { _recovering = true; ChooseBollards(); }
             if (_rec == null || _rec.mooringFront == null || _rec.mooringBack == null)
             {
                 if (GameState.recovering) return;
@@ -93,8 +90,9 @@ namespace LampOilIsland
             _rec = _go.AddComponent<RecoveryPort>();
             _rec.parentPort = port;
             _rec.boatPos = boat;
-            _rec.mooringFront = b[east].transform;
-            _rec.mooringBack = b[west].transform;
+            _front = b[east]; _back = b[west];
+            _rec.mooringFront = _front.transform;
+            _rec.mooringBack = _back.transform;
             _rec.goLeft = true;      // place taken by another boat: 12 m to the left = out to the open water, not into the ice
             _go.SetActive(true);     // its Start registers it in the game's list
 
@@ -107,114 +105,41 @@ namespace LampOilIsland
                         + ", boat at z " + boatZ.ToString("F0") + ", tied to bollards " + west + " and " + east + ice + ".");
         }
 
-        // The user saw only one rope after a recovery: the game ties nothing to a bollard that already holds something, and
-        // says nothing. So after the recovery every rope is taken in, the boat is put back to its place and one rope is tied
-        // to each of our two bollards (or to the nearest free one).
-        private static void TieBoat()
+        // The game moves and ties the boat by itself, a few seconds after a recovery starts; nothing here touches a boat or a
+        // rope. It only skips a bollard that is taken (it says nothing), so it is told which ones are free. The flag is also
+        // set by others (teleports), so this must stay harmless at any time.
+        private static void ChooseBollards()
         {
-            try
+            if (_rec == null || _front == null || _back == null) return;
+            Rigidbody mine = GameState.lastOwnedBoat != null ? GameState.lastOwnedBoat.GetComponent<Rigidbody>() : null;
+            GPButtonDockMooring f = FreeBollard(_front, _back, mine), k = FreeBollard(_back, _front, mine);
+            _rec.mooringFront = f.transform;
+            _rec.mooringBack = k.transform;
+            if (f != _front || k != _back)
+                Plugin.Note("Cape Mercy recovery point: a bollard is taken, the boat goes to bollards "
+                            + CapeMercyDock.Bollards.IndexOf(k) + " and " + CapeMercyDock.Bollards.IndexOf(f) + ".");
+        }
+
+        // the usual bollard, or the nearest free one further out on the same side of the boat
+        private static GPButtonDockMooring FreeBollard(GPButtonDockMooring usual, GPButtonDockMooring other, Rigidbody mine)
+        {
+            if (Free(usual, mine)) return usual;
+            GPButtonDockMooring best = usual;
+            Vector3 at = usual.transform.position, away = at - other.transform.position;
+            float d = 40f;
+            foreach (GPButtonDockMooring m in CapeMercyDock.Bollards)
             {
-                Transform boat = GameState.lastOwnedBoat != null ? GameState.lastOwnedBoat.transform : null;
-                BoatMooringRopes set = boat != null ? boat.GetComponent<BoatMooringRopes>() : null;
-                var front = _rec.mooringFront != null ? _rec.mooringFront.GetComponent<GPButtonDockMooring>() : null;
-                var back = _rec.mooringBack != null ? _rec.mooringBack.GetComponent<GPButtonDockMooring>() : null;
-                // not one of ours (the boat was not brought here)
-                if (set == null || set.ropes == null || front == null || back == null
-                    || (boat.position - front.transform.position).sqrMagnitude > 60f * 60f) return;
-
-                int before = 0;
-                foreach (PickupableBoatMooringRope r in set.ropes) if (r != null && r.IsMoored()) before++;
-                set.UnmoorAllRopes();
-
-                Rigidbody body = boat.GetComponent<Rigidbody>();
-                float drift = Vector3.Distance(boat.position, _rec.boatPos.position);
-                // the game puts it 12 m to the left when another boat has the place: that one stays
-                Vector3 aside = _rec.boatPos.position + _rec.boatPos.TransformDirection(Vector3.left) * 12f;
-                if (GameState.currentBoat == null && drift < 30f && Vector3.Distance(boat.position, aside) > 3f)
-                {
-                    if (body != null) { body.velocity = Vector3.zero; body.angularVelocity = Vector3.zero; }
-                    boat.position = new Vector3(_rec.boatPos.position.x, boat.position.y, _rec.boatPos.position.z);
-                    boat.rotation = _rec.boatPos.rotation;
-                    Physics.SyncTransforms();
-                }
-
-                string held = "";
-                GPButtonDockMooring f = FreeBollard(front, null, boat.position.x, body, ref held);
-                Vector3 ice = front.transform.position + back.transform.position;
-                ice = ice * 0.5f - boat.position;
-                PickupableBoatMooringRope a = f != null ? Pick(set, f.transform.position, boat.position, ice, null) : null;
-                string at1 = At(a, boat.position);
-                if (a != null) a.MoorTo(f);
-                GPButtonDockMooring k = FreeBollard(back, f, boat.position.x, body, ref held);
-                PickupableBoatMooringRope c = k != null ? Pick(set, k.transform.position, boat.position, ice, a) : null;
-                string at2 = At(c, boat.position);
-                if (c != null) c.MoorTo(k);
-                Plugin.Note("Cape Mercy recovery: the boat had " + before + " rope(s) tied by the game, " + drift.ToString("F1")
-                            + " m from its place; tied again: front " + (a != null && a.IsMoored()) + ", back " + (c != null && c.IsMoored())
-                            + " (" + set.ropes.Length + " ropes on the boat; tied from: front " + at1 + ", back " + at2 + ")" + (held.Length > 0 ? "; held bollards:" + held : "") + ".");
-            }
-            catch (Exception e) { Plugin.Note("ERROR: the recovered boat could not be tied: " + e.Message); }
-        }
-
-        // the wanted bollard if it can be taken, else the nearest other one on the same side of the boat (never across it)
-        private static GPButtonDockMooring FreeBollard(GPButtonDockMooring want, GPButtonDockMooring taken, float middle, Rigidbody mine, ref string held)
-        {
-            if (want != taken && Free(want, mine, ref held)) return want;
-            var near = new System.Collections.Generic.List<GPButtonDockMooring>(CapeMercyDock.Bollards);
-            near.RemoveAll(m => m == null || m == want || m == taken
-                                || (m.transform.position.x > middle) != (want.transform.position.x > middle)
-                                || (m.transform.position - want.transform.position).sqrMagnitude > 40f * 40f);
-            near.Sort((x, y) => (x.transform.position - want.transform.position).sqrMagnitude
-                                .CompareTo((y.transform.position - want.transform.position).sqrMagnitude));
-            foreach (GPButtonDockMooring m in near) if (Free(m, mine, ref held)) return m;
-            return null;
-        }
-
-        // free, or held by something without a rope on the bollard (then let go); a real rope of another boat stays
-        private static bool Free(GPButtonDockMooring m, Rigidbody mine, ref string held)
-        {
-            if (m.spring == null) return false;
-            Rigidbody other = m.spring.connectedBody;
-            if (other == null) return true;
-            // a rope on the bollard: another boat's stays, ours (seen: the stern rope) is taken off and tied anew
-            bool real = false;
-            foreach (PickupableBoatMooringRope r in UnityEngine.Object.FindObjectsOfType<PickupableBoatMooringRope>())
-                if (r.IsMoored() && r.GetBoatRigidbody() == other && (r.transform.position - m.transform.position).sqrMagnitude < 1f)
-                {
-                    if (other == mine) { r.Unmoor(); r.ResetRopePos(); }
-                    else real = true;
-                }
-            held += " '" + other.name + (real ? "' (its rope is there)" : "' (let go)");
-            if (real) return false;
-            m.spring.connectedBody = null;
-            m.spring.spring = 0f;
-            m.GetComponent<Collider>().enabled = true;
-            return true;
-        }
-
-        // the rope on the ice side of the boat and at the bollard's end of it: nothing crosses the deck
-        private static PickupableBoatMooringRope Pick(BoatMooringRopes set, Vector3 to, Vector3 middle, Vector3 ice, PickupableBoatMooringRope not)
-        {
-            PickupableBoatMooringRope best = null;
-            float d = float.MaxValue;
-            foreach (PickupableBoatMooringRope r in set.ropes)
-            {
-                if (r == null || r == not || r.IsMoored()) continue;
-                Vector3 at = r.transform.position - middle;
-                float q = Vector3.Distance(r.transform.position, to);
-                if (at.z * ice.z < 0f) q += 1000f;                  // the water side
-                if (at.x * (to.x - middle.x) < 0f) q += 500f;       // the other end
-                if (q < d) { d = q; best = r; }
+                if (m == null || m == usual || !Free(m, mine) || Vector3.Dot(m.transform.position - at, away) <= 0f) continue;
+                float q = Vector3.Distance(m.transform.position, at);
+                if (q < d) { d = q; best = m; }
             }
             return best;
         }
 
-        // for the log, before tying: where the rope sits on the boat (metres east, north of its middle)
-        private static string At(PickupableBoatMooringRope r, Vector3 middle)
+        // the recovered boat's own ropes are taken in by the game before it ties them
+        private static bool Free(GPButtonDockMooring m, Rigidbody mine)
         {
-            if (r == null) return "-";
-            Vector3 p = r.transform.position - middle;
-            return p.x.ToString("F1") + "/" + p.z.ToString("F1");
+            return m.spring != null && (m.spring.connectedBody == null || m.spring.connectedBody == mine);
         }
 
         // ------------------------------------------------------------ saving
@@ -270,7 +195,7 @@ namespace LampOilIsland
                 catch (Exception e) { Plugin.Note("ERROR: the old recovery point stays in the game's list: " + e.Message); }
             }
             if (_go != null) UnityEngine.Object.Destroy(_go);
-            _go = null; _rec = null;
+            _go = null; _rec = null; _front = null; _back = null;
         }
     }
 
