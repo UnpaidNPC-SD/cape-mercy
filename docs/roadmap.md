@@ -18,8 +18,9 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 
 ## Terrain / ice / textures (docs/terrain-ice.md, textures.md)
 - Done (terrain, dock, lighthouse).
-- Preparation in the main menu (2026-12-21): built, NOT yet tested in the game. Test: new save; load far away; load with a boat moored at the dock; a quick click in the menu.
-  Before: island 8.4 s, snow surface 2.0 s, ice at once 10.1 s. Next, by the new part times in the log: the snow surface's rest under the black screen, stone meshes.
+- Preparation in the main menu: played by the user 2026-12-21 (all four test points), no errors of ours in the last two logs. Island 8.4 s -> 1.7-2.0 s,
+  snow surface 2.0 s -> 0.2 s, ready 20-26 s after the menu starts; the quick click's log was not seen. Left: stone meshes 1.0 s; the ice built at once 9.5-10.4 s
+  (as before: its pictures were not the slow part; time its steps first).
 
 ## Climate / seasons (docs/seasons.md)
 - Seasonal floe field per save: deployed; F11 rebuild with a new layout per step verified in game, rest not yet (docs/terrain-ice.md "SEASONAL floe field").
