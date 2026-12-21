@@ -56,7 +56,7 @@ Facts only, no history. One fact lives in one place; topic files link here inste
   RecoveryPort sets lastVisitedPort when the player is within 1000 m (checked every 30 s). Costs 5/10/15/20 % of all money by distance (5/30/70 km).
   Recovery.ports (private static) is never emptied: a destroyed entry breaks FindClosestPort, remove your own.
 - WorldBorder: lon -12..32, lat 26..46, else recovery after 120 s. Cape Mercy (51 N) therefore NEEDS Border Expander (it moves the limits by Refs.islands).
-- FootstepsAudio: ray down 1.25 m; tag "Stone" = stone, "Terrain" = sand (wet in shallow water), everything else = wood. No snow sound.
+- FootstepsAudio: ray down 1.25 m; tag "Stone" = stone, "Terrain" = sand (wet in shallow water), everything else = wood. No snow sound. Ours: ground, ice sheet and floes "Terrain", rocks "Stone".
 - OceanFishes: fish by latitude (peakLatitude) or, inside a LocalFishesRegion (inner/outer radius, influence), that region's own list.
 - TavernRumorsDude (needs PortRumors on the port): a full bought drink given -> trader boat rumour, or 50 % one of its specialRumors.
 - InteriorEffectsTrigger: GameState.indoors + the indoor / semi-indoor sound mix by open doors.

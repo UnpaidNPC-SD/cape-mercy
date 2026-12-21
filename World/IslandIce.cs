@@ -656,7 +656,7 @@ namespace LampOilIsland
                     {
                         if (meshes[grp] == null) continue;
                         var go = new GameObject("ice " + ci + "_" + cj + (grp == 1 ? " shore-fast" : ""));
-                        go.layer = 14;
+                        go.layer = 14; go.tag = "Terrain";
                         go.transform.SetParent(grp == 1 ? fastParent.transform : parent.transform, false);
                         go.transform.localPosition = new Vector3(cx0, 0f, cz0);
                         go.AddComponent<MeshFilter>().sharedMesh = meshes[grp];

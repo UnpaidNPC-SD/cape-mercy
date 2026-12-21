@@ -429,7 +429,7 @@ namespace LampOilIsland
             j.Verts += b.v.Count; j.Tris += (b.top.Count + b.side.Count) / 3;
 
             var go = new GameObject("floes " + c.Key);
-            go.layer = 14;
+            go.layer = 14; go.tag = "Terrain";
             go.transform.SetParent(j.Parent.transform, false);
             go.transform.localPosition = c.Origin;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

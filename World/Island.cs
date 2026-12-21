@@ -552,7 +552,7 @@ namespace LampOilIsland
 
                     GameObject piece = new GameObject("ground " + ci + "," + cj);
                     piece.transform.SetParent(ground.transform, false);
-                    piece.layer = 14; // the game's island layer
+                    piece.layer = 14; piece.tag = "Terrain"; // the game's island layer
                     // the collider needs a mesh without the skirt; it overlaps the neighbours by one cell,
                     // so nobody can slip through at the chunk edges
                     int ki = Mathf.Max(0, ci - 1), kj = Mathf.Max(0, cj - 1);

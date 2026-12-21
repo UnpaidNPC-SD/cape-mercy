@@ -458,7 +458,7 @@ namespace LampOilIsland
             go.transform.SetParent(root, false);
             go.transform.localPosition = new Vector3(sx0 * scale, -baseY, sz0 * scale);
             go.transform.localRotation = Quaternion.identity;
-            go.layer = 14; // the game's island layer
+            go.layer = 14; go.tag = "Terrain";   // the game's island layer
             Terrain t = go.GetComponent<Terrain>();
             t.drawTreesAndFoliage = false;
             t.allowAutoConnect = false;

@@ -270,7 +270,7 @@ namespace LampOilIsland
             {
                 ChunkData cd = kv.Value;
                 var go = new GameObject("rocks " + nCh);
-                go.layer = 14;   // the game's island layer (it can be stood on)
+                go.layer = 14; go.tag = "Stone";   // the game's island layer (it can be stood on)
                 go.transform.SetParent(parent.transform, false);
                 go.transform.localPosition = cd.origin;
                 Mesh m = cd.ToMesh("cape mercy rocks " + nCh);
