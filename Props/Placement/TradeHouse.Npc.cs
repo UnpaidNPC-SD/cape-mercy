@@ -168,6 +168,20 @@ namespace LampOilIsland
                 foreach (Rigidbody rb in body.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
                 foreach (AudioSource au in body.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(au);
 
+                // only the figure: some templates bring things along (a lantern beside the merchant), which then hang in the air
+                string extras = "";
+                foreach (Light l in body.GetComponentsInChildren<Light>(true)) { extras += " light " + l.name + ";"; DestroyImmediate(l); }
+                foreach (Renderer r in body.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null || r is SkinnedMeshRenderer) continue;
+                    string path = "";
+                    for (Transform t = r.transform; t != null && t != body.transform; t = t.parent) path = t.name + "/" + path;
+                    bool lantern = path.ToLowerInvariant().Contains("lantern") || path.ToLowerInvariant().Contains("lamp");
+                    extras += " " + path + (lantern ? " (removed);" : ";");
+                    if (lantern) r.enabled = false;
+                }
+                if (extras.Length > 0) Plugin.Note("NPC " + label + ": the template brought along:" + extras);
+
                 string anim = "none";
                 foreach (Animator a in body.GetComponentsInChildren<Animator>(true))
                 {

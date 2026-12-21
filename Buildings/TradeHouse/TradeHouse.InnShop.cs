@@ -132,7 +132,7 @@ namespace LampOilIsland
             internal List<ShopItemSpawner> spawners;
             internal string label;
             private float _next;
-            private bool _linked, _loggedReg;
+            private bool _linked, _loggedReg, _listed;
 
             // Buying in the game = hold an UNSOLD item and right-click: ShipItem.OnAltActivate uses item.shopArea, which the game sets
             // only when the item's collider enters the area's trigger (AddToShop). If that physics event is missed, the click does
@@ -146,7 +146,9 @@ namespace LampOilIsland
                 {
                     if (sp == null) continue;
                     var it = itemField.GetValue(sp) as ShipItem;
-                    if (it == null || it.sold || shopAreaField.GetValue(it) != null) continue;
+                    if (it == null || it.sold) continue;
+                    BackToSlot(it, spawners, label);
+                    if (shopAreaField.GetValue(it) != null) continue;
                     it.AddToShop(area);
                     if (!_loggedReg) { _loggedReg = true; Plugin.Note(label + ": registered '" + it.name + "' with the shop area by code (the trigger had not)."); }
                 }
@@ -156,7 +158,17 @@ namespace LampOilIsland
             {
                 if (Time.unscaledTime < _next) return;
                 _next = Time.unscaledTime + 2f;
-                if (_linked) { if (area != null) RegisterItems(); return; }
+                if (_linked)
+                {
+                    if (area != null) RegisterItems();
+                    Camera cam = Camera.main;
+                    if (!_listed && label == "Market shop (fish)" && GameState.playing && cam != null && (cam.transform.position - transform.position).sqrMagnitude < 25f)
+                    {
+                        _listed = true;
+                        ListHallLanterns(transform.position);
+                    }
+                    return;
+                }
                 IslandEconomy eco = CapeMercyPort.EconomyOrNull;
                 if (eco == null || area == null) return;
                 Region region = null;
