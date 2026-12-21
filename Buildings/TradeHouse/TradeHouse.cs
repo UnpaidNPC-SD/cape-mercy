@@ -128,19 +128,26 @@ namespace LampOilIsland
 
         private static void MakeMaterials()
         {
-            Texture2D n;
-            _mWall = Mat("walls", DrawPlanks(new Color(0.36f, 0.17f, 0.13f), 8, true, 0.10f, "red boards", out n), n);
-            _mFloor = Mat("floor", DrawPlanks(new Color(0.42f, 0.32f, 0.22f), 10, false, 0.14f, "floor boards", out n), n);
-            _mTimber = Mat("timber", DrawPlanks(new Color(0.40f, 0.29f, 0.19f), 6, false, 0.12f, "timber", out n), n);
-            _mRoof = Mat("roof", DrawShingles(out n), n);
-            Texture2D sn;
-            _mStone = Mat("stone", Lighthouse.DrawBlocks(true, out sn), sn);
             _mTrim = Lighthouse.Plain("trading house trim", new Color(0.72f, 0.69f, 0.62f), 0f, 0.15f);
             string how;
             _mGlass = Lighthouse.GlassMaterial(out how);
             _mIron = Lighthouse.Plain("trading house iron", new Color(0.1f, 0.1f, 0.1f), 0.4f, 0.35f);
             _mDark = Lighthouse.Plain("trading house dark", new Color(0.06f, 0.05f, 0.045f), 0f, 0.05f);
             UseWoodPictures();
+            DrawMissing();
+        }
+
+        // drawn in code only where there is no picture (drawing all of them cost time at every start for nothing)
+        private static void DrawMissing()
+        {
+            Texture2D n;
+            if (_mWall == null) _mWall = Mat("walls", DrawPlanks(new Color(0.36f, 0.17f, 0.13f), 8, true, 0.10f, "red boards", out n), n);
+            if (_mFloor == null) _mFloor = Mat("floor", DrawPlanks(new Color(0.42f, 0.32f, 0.22f), 10, false, 0.14f, "floor boards", out n), n);
+            if (_mTimber == null) _mTimber = Mat("timber", DrawPlanks(new Color(0.40f, 0.29f, 0.19f), 6, false, 0.12f, "timber", out n), n);
+            if (_mRoof == null) _mRoof = Mat("roof", DrawShingles(out n), n);
+            if (_mStone == null) _mStone = Mat("stone", Lighthouse.DrawBlocks(true, out n), n);
+            if (_mDeck == null) _mDeck = _mFloor;
+            if (_mPile == null) _mPile = _mTimber;
         }
 
         private static Material Mat(string name, Texture2D tex, Texture2D nrm)

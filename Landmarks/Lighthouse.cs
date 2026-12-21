@@ -82,6 +82,17 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ building
 
+        /// <summary>Main menu: the pictures of the walls and the plinth in the background (arguments as in StoneMaterial).</summary>
+        internal static void Prepare(string dataDir)
+        {
+            if (_cfgOn == null || !_cfgOn.Value) return;
+            string dir = Path.Combine(dataDir, "textures");
+            IslandTerrain.PrepColor(IslandTerrain.FindFile(dir, _cfgWallTex.Value, "_Color.jpg"), 1f, null, 0f, true);
+            IslandTerrain.PrepNormal(IslandTerrain.FindFile(dir, _cfgWallTex.Value, "_NormalGL.jpg"), true);
+            IslandTerrain.PrepColor(IslandTerrain.FindFile(dir, _cfgBaseTex.Value, "_Color.jpg"), 0.9f, IslandTerrain.StoneHue, IslandTerrain.StoneCold, true);
+            IslandTerrain.PrepNormal(IslandTerrain.FindFile(dir, _cfgBaseTex.Value, "_NormalGL.jpg"), true);
+        }
+
         internal static string Build(Transform root, string dataDir)
         {
             if (_cfgOn == null || !_cfgOn.Value) return "lighthouse: switched off";

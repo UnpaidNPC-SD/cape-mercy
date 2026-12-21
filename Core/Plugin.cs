@@ -100,6 +100,7 @@ namespace LampOilIsland
             CfgSpawnGlobeKey = Dev.File.Bind("Test", "SpawnSnowGlobeKey", KeyCode.J,
                 "This key spawns an empty snow globe in front of the player (for testing).");
 
+            MenuPrep.BindConfig(Dev.File);
             Island.BindConfig(Dev.File);
             CapeMercySeason.BindConfig(Dev.User);
             ShopSurvey.BindConfig(Dev.File);
@@ -131,6 +132,7 @@ namespace LampOilIsland
                 catch (Exception e) { Note("ERROR while spawning the snow globe: " + e); }
             }
             // each system guarded on its own: one failing never stops the others
+            try { MenuPrep.Tick(); } catch (Exception e) { NoteOnce("ERROR in the menu preparation: " + e); }
             try { Island.Tick(); } catch (Exception e) { NoteOnce("ERROR in the island tick: " + e); }
             try { CapeMercySeason.Tick(); } catch (Exception e) { NoteOnce("ERROR in the season tick: " + e); }
             try { ShopSurvey.Tick(); } catch (Exception e) { NoteOnce("ERROR in the shop survey: " + e); }

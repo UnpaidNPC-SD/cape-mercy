@@ -120,3 +120,12 @@
 - Land sinks by the game's curvature (from 1800 m, full from 4000 m). Ice, dock, wreck, monolith, beacons do NOT move.
 - New land objects must be built inside `IslandRange.Land(...)` in Island.Build, or they float when the island sinks.
 - Objects made LATER over a land piece (e.g. the snow surface) go through `IslandRange.Follow(t, like)`. Pitfall: a new save starts far away with the land sunk; the snow surface copied the sunk ground height and stayed underground when the land rose (load near the island was fine). `Terrain.SampleHeight` ignores the terrain's own y, so such an offset does not show in a height difference.
+## Preparation in the main menu (Core/MenuPrep.cs, internal setting [Loading] PrepareInMenu)
+- While the menu is up, background threads work out what does not depend on the save: heights and layer weights, snow cover sums and
+  trodden paths, places and shapes of the stones, the snow surface's cleared cells, and all pictures (decoded on the main thread, one a frame).
+- Nothing is put into the scene in the menu: `Island.Build` runs at the same time and in the same order as before (docking a saved boat
+  depends on that). It takes the finished results; what is not ready is waited for or worked out on the spot by the same function.
+- The steps run in order on one thread: snow cover (finds the paths) before the stones and the snow surface.
+- A new picture (`LoadColor` / `LoadNormal` call): add the same arguments to the `Prepare` / `PreparePictures` beside it, else it is
+  made at the start of the game; the log lists it ("N worked out now: ...").
+- Log: "Menu preparation ready: ..." (how long it took) and "parts: ... ms" in the terrain, rocks and snow surface lines.

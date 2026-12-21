@@ -140,6 +140,7 @@ namespace LampOilIsland
             }
 
             if (!CfgOn.Value || _failed || _root != null) return;
+            if (!_prepared) PrepareInMenu();
             if (Time.unscaledTime < _nextTry) return;
             _nextTry = Time.unscaledTime + 2f;
             if (!GameState.playing || GameState.currentlyLoading) return;
@@ -155,6 +156,36 @@ namespace LampOilIsland
             }
         }
 
+        // Main menu: the sums and pictures of the island are begun on background threads (Core/MenuPrep.cs). Nothing is put
+        // into the scene: Build places everything at the same time and in the same order, it only finds the results ready.
+        // The steps' order matters: the stones and the snow surface use the trodden paths that the snow cover's sums find.
+        private static bool _prepared;
+        private static void PrepareInMenu()
+        {
+            _prepared = true;
+            if (!MenuPrep.On || GameState.playing || !CfgTerrain.Value) return;
+            try
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                LoadMap();
+                string dir = DataDir();
+                float s = Mathf.Clamp(CfgScale.Value, 0.02f, 1f), sv = Mathf.Clamp(CfgHeightScale.Value, 0.02f, 1f);
+                float S, sx0, sz0;
+                IslandTerrain.Square(_nx, _nz, _g, _x0, _z0, out S, out sx0, out sz0);
+                IslandTerrain.Prepare(_nx, _nz, _g, _x0, _z0, _h, _mat, sv, dir);
+                CapeMercySnow.Prepare(IslandTerrain.AR, sx0, sz0, S, _nx, _nz, _g, _x0, _z0, _h, _mat);
+                IslandRocks.Prepare(_nx, _nz, _g, _x0, _z0, _h, _mat);
+                Lighthouse.Prepare(dir);
+                TradeHouse.PreparePictures();
+                SnowSurface.Prepare(sx0 * s, sz0 * s, S * s, dir);
+                IslandIce.PreparePictures(dir);
+                IceFloes.PreparePictures(dir);
+                MenuPrep.Start();
+                Plugin.Note("Cape Mercy: preparation begun in the main menu (" + sw.ElapsedMilliseconds + " ms).");
+            }
+            catch (Exception e) { Plugin.Note("ERROR in the menu preparation (the island is then built as before): " + e); }
+        }
+
         // ------------------------------------------------------------ loading the map
 
         private static string DataDir()
@@ -165,6 +196,12 @@ namespace LampOilIsland
         private static void LoadMap()
         {
             if (_h != null) return;
+            try { ReadMap(); }
+            catch { _h = null; throw; }   // no half-read map for the next try
+        }
+
+        private static void ReadMap()
+        {
             string file = Path.Combine(DataDir(), "cm_ground.bin");
             if (!File.Exists(file)) throw new Exception("map not found: " + file);
             using (var br = new BinaryReader(File.OpenRead(file)))
@@ -516,7 +553,8 @@ namespace LampOilIsland
                     // The dock's bollards must exist when the game ties a saved boat to them, so the dock is built now, not with the ice.
                     try { IslandIce.Prepare(_nx, _nz, _g, _x0, _z0, _h, IceOthers()); BuildDock(); }
                     catch (Exception de) { Plugin.Note("ERROR: the dock was not built: " + de); }
-                    Plugin.Note("Cape Mercy: the island itself (land, houses, shore things) was built in " + sw.ElapsedMilliseconds + " ms; the ice waits for the player.");
+                    Plugin.Note("Cape Mercy: the island itself (land, houses, shore things) was built in " + sw.ElapsedMilliseconds + " ms; the ice waits for the player. " + MenuPrep.Report() + ".");
+                    MenuPrep.IslandDone();
                     _iceSteps.Clear(); _iceNames.Clear(); _iceRun = null; _icePending = true; _iceSave = null; _iceCheck = 0f;
                     TickIce();
                     return;
@@ -639,6 +677,7 @@ namespace LampOilIsland
                 if (GameState.recovering && Plugin.MainCam != null && Flat(Plugin.MainCam.transform.position) < IceNowDistance)
                 {
                     RunIceSteps();
+                    MenuPrep.IceDone();
                     Plugin.Note("Cape Mercy: the rest of the ice was built at once (recovery at the island).");
                     return;
                 }
@@ -653,6 +692,7 @@ namespace LampOilIsland
                 int ms = (int)((Time.realtimeSinceStartup - t0) * 1000f);
                 if (ms > 60 && !sheet) _iceWait = Time.unscaledTime + 0.4f;
                 if (ms > 60) Plugin.Note("Cape Mercy: a late ice step (" + (sheet ? "ice sheet slice" : _iceName) + ") took " + ms + " ms.");
+                if (_iceRun == null && _iceSteps.Count == 0) MenuPrep.IceDone();
                 if (_iceRun == null && _iceSteps.Count == 0) Plugin.Note("Cape Mercy: the ice and what stands on it was built in " + (long)((Time.realtimeSinceStartup - _iceStart) * 1000f) + " ms (over several frames).");
                 return;
             }
@@ -673,6 +713,8 @@ namespace LampOilIsland
             if (close || own)
             {
                 BuildIce();
+                MenuPrep.IceDone();
+                Plugin.Note("Cape Mercy ice: " + MenuPrep.Report() + ".");
                 Plugin.Note("Cape Mercy: the ice and what stands on it was built at once in " + (long)((Time.realtimeSinceStartup - _iceStart) * 1000f) + " ms (" + (close ? "you are at the island" : "your boat or things are near") + ").");
                 return;
             }

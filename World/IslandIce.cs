@@ -166,6 +166,21 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ picture of bare, bluish ice (made in code)
 
+        private static readonly Color IceTint = new Color(0.70f, 0.86f, 1.0f);
+
+        /// <summary>Main menu: the ice sheet's pictures in the background (arguments as in BuildSteps).</summary>
+        internal static void PreparePictures(string dataDir)
+        {
+            if (CfgOn == null || !CfgOn.Value) return;
+            foreach (string pack in new[] { _cfgSnow.Value, _cfgBaySnow.Value })
+            {
+                IslandTerrain.PrepColor(IslandTerrain.FindFile(dataDir, pack, "_Color.jpg"), _cfgSnowBright.Value, late: true);
+                IslandTerrain.PrepNormal(IslandTerrain.FindFile(dataDir, pack, "_NormalGL.jpg"), late: true);
+            }
+            IslandTerrain.PrepColor(IslandTerrain.FindFile(dataDir, _cfgIce.Value, "_Color.jpg"), _cfgIceBright.Value, IceTint, Mathf.Clamp01(_cfgIceBlue.Value), late: true);
+            IslandTerrain.PrepNormal(IslandTerrain.FindFile(dataDir, _cfgIce.Value, "_NormalGL.jpg"), late: true);
+        }
+
         private static Texture2D MakeBlueIce()
         {
             const int N = 256, P = 16; // P grid cells per repeat: the picture's edges match
@@ -356,7 +371,7 @@ namespace LampOilIsland
             Texture2D snowNrm = IslandTerrain.LoadNormal(IslandTerrain.FindFile(dataDir, _cfgSnow.Value, "_NormalGL.jpg"), "ice snow");
             Texture2D iceCol = bf != null
                 ? IslandTerrain.LoadColor(bf, _cfgIceBright.Value, new Color(0.45f, 0.55f, 0.55f), "bare ice",
-                                          new Color(0.70f, 0.86f, 1.0f), Mathf.Clamp01(_cfgIceBlue.Value))
+                                          IceTint, Mathf.Clamp01(_cfgIceBlue.Value))
                 : MakeBlueIce();
             Texture2D iceNrm = IslandTerrain.LoadNormal(IslandTerrain.FindFile(dataDir, _cfgIce.Value, "_NormalGL.jpg"), "bare ice");
             string tf = IslandTerrain.FindFile(dataDir, _cfgBaySnow.Value, "_Color.jpg");

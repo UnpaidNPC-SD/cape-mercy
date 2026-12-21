@@ -25,6 +25,16 @@ namespace LampOilIsland
             _cfgGapMin, _cfgGapMax, _cfgLeads, _cfgPack, _cfgSize;
         private static ConfigEntry<bool> _cfgBlocks, _cfgShadows;
 
+        private const float SnowBright = 0.85f;
+
+        /// <summary>Main menu: the floes' snow picture in the background (the sides use the ice sheet's material).</summary>
+        internal static void PreparePictures(string dataDir)
+        {
+            if (!IslandIce.CfgOn.Value) return;
+            IslandTerrain.PrepColor(IslandTerrain.FindFile(dataDir, _cfgSnow.Value, "_Color.jpg"), SnowBright, late: true);
+            IslandTerrain.PrepNormal(IslandTerrain.FindFile(dataDir, _cfgSnow.Value, "_NormalGL.jpg"), late: true);
+        }
+
         internal static void BindConfig(ConfigFile cfg)
         {
             CfgOn = cfg.Bind("IceFloes", "Enabled", true, "Whether there is an outer ice floe field.");
@@ -321,7 +331,7 @@ namespace LampOilIsland
 
             string sf = IslandTerrain.FindFile(dataDir, _cfgSnow.Value, "_Color.jpg");
             string jf = IslandTerrain.FindFile(dataDir, _cfgIce.Value, "_Color.jpg");
-            _snowMat = MakeMat(IslandTerrain.LoadColor(sf, 0.85f, new Color(0.8f, 0.82f, 0.86f), "floe snow"),
+            _snowMat = MakeMat(IslandTerrain.LoadColor(sf, SnowBright, new Color(0.8f, 0.82f, 0.86f), "floe snow"),
                                        IslandTerrain.LoadNormal(IslandTerrain.FindFile(dataDir, _cfgSnow.Value, "_NormalGL.jpg"), "floe snow"),
                                        0.05f, "floe snow");
             // the sides use the ice sheet's wall material (the same colour); our own only if there is no ice sheet

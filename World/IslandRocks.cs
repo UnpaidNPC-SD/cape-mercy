@@ -200,6 +200,25 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ building
 
+        private sealed class Layout { internal List<Stone> stones; internal Shape[] small, big; }
+
+        // where the stones go and their shapes (any thread, after the snow cover's sums: no stones on the paths)
+        private static Layout Compute(int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat)
+        {
+            var o = new Layout { stones = Place(nx, nz, g, x0, z0, h, mat, Mathf.Max(0f, _cfgDensity.Value), Mathf.Clamp(_cfgSize.Value, 0.2f, 4f)) };
+            // shapes: simpler for small ones, more detailed for big ones
+            o.small = new Shape[NSmall]; o.big = new Shape[NBig];
+            for (int q = 0; q < NSmall; q++) o.small[q] = MakeShape(1, 101 + q * 17);
+            for (int q = 0; q < NBig; q++) o.big[q] = MakeShape(2, 503 + q * 29);
+            return o;
+        }
+        private const int NSmall = 10, NBig = 8;
+
+        internal static void Prepare(int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat)
+        {
+            if (_cfgOn != null && _cfgOn.Value) MenuPrep.AddStep("stones", () => Compute(nx, nz, g, x0, z0, h, mat));
+        }
+
         internal static string Build(Transform root, int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat)
         {
             if (_cfgOn == null || !_cfgOn.Value) return "rocks: switched off";
@@ -209,7 +228,11 @@ namespace LampOilIsland
             TerrainData td = ter.terrainData;
             TerrainLayer rockL = td.terrainLayers != null && td.terrainLayers.Length > 1 ? td.terrainLayers[1] : null;
 
-            List<Stone> stones = Place(nx, nz, g, x0, z0, h, mat, Mathf.Max(0f, _cfgDensity.Value), Mathf.Clamp(_cfgSize.Value, 0.2f, 4f));
+            var laps = new Laps();
+            Layout lay = MenuPrep.Take("stones", () => Compute(nx, nz, g, x0, z0, h, mat));
+            List<Stone> stones = lay.stones;
+            Shape[] small = lay.small, big = lay.big;
+            laps.Mark("places");
             RockSnow.Reset();   // Climate thread: seasonal snow on the stones (only with [Season] SnowCover + RockSnow)
 
             Shader std = Shader.Find("Standard");
@@ -223,12 +246,6 @@ namespace LampOilIsland
                 mat0.SetTexture("_BumpMap", rockL.normalMapTexture);
                 mat0.EnableKeyword("_NORMALMAP");
             }
-
-            // shapes: simpler for small ones, more detailed for big ones
-            const int NSmall = 10, NBig = 8;
-            var small = new Shape[NSmall]; var big = new Shape[NBig];
-            for (int q = 0; q < NSmall; q++) small[q] = MakeShape(1, 101 + q * 17);
-            for (int q = 0; q < NBig; q++) big[q] = MakeShape(2, 503 + q * 29);
 
             float tile = Mathf.Max(0.3f, _cfgTile.Value);
             Vector3 tpos = ter.transform.position;
@@ -263,6 +280,7 @@ namespace LampOilIsland
                 switch (s.kind) { case ROCK: nRock++; break; case SHORE: nShore++; break; case SNOW: nSnow++; break; default: nTundra++; break; }
             }
 
+            laps.Mark("stones");
             var parent = new GameObject("Cape Mercy rocks");
             parent.transform.SetParent(root, false);
             int nCh = 0;
@@ -287,11 +305,12 @@ namespace LampOilIsland
                 RockSnow.ChunkMade(kv.Key, go, cd.origin, lg);
                 nCh++;
             }
+            laps.Mark("meshes");
             string snowInfo = null;
             try { snowInfo = RockSnow.Finish(ter, root); } catch (Exception e) { Plugin.Note("ERROR in the rock snow: " + e); }
             return (snowInfo != null ? snowInfo + "; " : "") + "rocks: " + (nRock + nShore + nTundra + nSnow) + " (rocky part " + nRock + ", shore " + nShore + ", tundra " + nTundra
                    + ", snow " + nSnow + "; of these " + nBig + " larger, with colliders), " + tris + " triangles, in " + nCh + " chunks; "
-                   + "picture: " + (rockL != null && rockL.diffuseTexture != null ? rockL.diffuseTexture.name : "plain grey") + "; " + sw.ElapsedMilliseconds + " ms";
+                   + "picture: " + (rockL != null && rockL.diffuseTexture != null ? rockL.diffuseTexture.name : "plain grey") + "; " + laps + "; " + sw.ElapsedMilliseconds + " ms";
         }
 
         private sealed class ChunkData

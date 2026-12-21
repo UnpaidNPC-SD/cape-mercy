@@ -112,9 +112,40 @@ namespace LampOilIsland
                                       int tundra, int tundraBig, int snow, int snowBig, int pathLayer, string dataDir)
         {
             _td = null;
-            TrailPaths.Reset();
-            if (CfgOn == null || !CfgOn.Value || CapeMercySeason.CfgOn == null || !CapeMercySeason.CfgOn.Value) return null;
+            if (!Wanted()) { TrailPaths.Reset(); return null; }
             DataDir = dataDir;
+            _pathLayer = pathLayer;
+            _ar = baseWeights.GetLength(0); _nl = baseWeights.GetLength(2);
+            _tundra = tundra; _tundraBig = tundraBig; _snow = snow; _snowBig = snowBig;
+            int ar = _ar;
+            Sums m = MenuPrep.Take("snow cover", () => Compute(ar, sx0, sz0, S, nx, nz, g, x0, z0, h, mat));
+            _sorted = m.sorted;
+            if (_sorted.Length == 0) return "seasonal snow: no land cells";
+            _band = m.band; _p = m.p; _mix = m.mix; _path = m.path;
+            _sx0 = sx0; _sz0 = sz0; _astep = S / _ar;
+            _base = baseWeights;
+            _out = new float[_ar, _ar, _nl];
+            _td = td;
+            _applied = -1f; _row = -1;
+            SnowSettings s = Settings();
+            return "seasonal snow ON: summer " + (s.SummerShare * 100f).ToString("0") + "% .. winter " + (s.WinterShare * 100f).ToString("0")
+                + "% of the land, wind from " + s.WindFrom.ToString("0") + " deg; " + m.trails;
+        }
+
+        private static bool Wanted() { return CfgOn != null && CfgOn.Value && CapeMercySeason.CfgOn != null && CapeMercySeason.CfgOn.Value; }
+
+        /// <summary>Main menu: the cover's sums in the background (and the trodden paths, which the stones need after it).</summary>
+        internal static void Prepare(int ar, float sx0, float sz0, float S, int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat)
+        {
+            if (Wanted()) MenuPrep.AddStep("snow cover", () => Compute(ar, sx0, sz0, S, nx, nz, g, x0, z0, h, mat));
+        }
+
+        private sealed class Sums { internal float[] sorted, p, mix, path; internal float band; internal string trails; }
+
+        // any thread, but never two at once: it fills TrailPaths
+        private static Sums Compute(int ar, float sx0, float sz0, float S, int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat)
+        {
+            TrailPaths.Reset();
             string trails = "trails off";
             if (CfgPaths.Value)
             {
@@ -122,21 +153,16 @@ namespace LampOilIsland
                 trails = TrailPaths.Ensure(CfgTrails.Value, nx, nz, g, x0, z0, h, mat,
                     (bx, bz) => TradeHouse.BlocksAny(bx, bz) || Lighthouse.Blocks(bx, bz));
             }
-            _pathLayer = pathLayer;
-
             SnowSettings s = Settings();
             float[] grid = SnowMap.Persistence(nx, nz, g, x0, z0, h, mat, s);
-            _sorted = SnowMap.SortedValid(grid);
-            if (_sorted.Length == 0) return "seasonal snow: no land cells";
-            _band = 0.012f * (_sorted[_sorted.Length - 1] - _sorted[0]);
+            var o = new Sums { sorted = SnowMap.SortedValid(grid), trails = trails };
+            if (o.sorted.Length == 0) return o;
+            o.band = 0.012f * (o.sorted[o.sorted.Length - 1] - o.sorted[0]);
 
-            _ar = baseWeights.GetLength(0); _nl = baseWeights.GetLength(2);
-            _tundra = tundra; _tundraBig = tundraBig; _snow = snow; _snowBig = snowBig;
-            _p = new float[_ar * _ar]; _mix = new float[_ar * _ar]; _path = new float[_ar * _ar];
-            float astep = S / _ar;
-            _sx0 = sx0; _sz0 = sz0; _astep = astep;
-            for (int r = 0; r < _ar; r++)
-                for (int c = 0; c < _ar; c++)
+            o.p = new float[ar * ar]; o.mix = new float[ar * ar]; o.path = new float[ar * ar];
+            float astep = S / ar;
+            for (int r = 0; r < ar; r++)
+                for (int c = 0; c < ar; c++)
                 {
                     float x = sx0 + (c + 0.5f) * astep, z = sz0 + (r + 0.5f) * astep;
                     // the same "shaken" sampling as the base layers, so the edges match
@@ -145,16 +171,11 @@ namespace LampOilIsland
                     int gi = Mathf.RoundToInt((x + jx - x0) / g), gj = Mathf.RoundToInt((z + jz - z0) / g);
                     float v = float.NaN;
                     if (gi >= 0 && gj >= 0 && gi < nx && gj < nz) v = Bilinear(grid, nx, nz, (x - x0) / g, (z - z0) / g, grid[gj * nx + gi]);
-                    _p[r * _ar + c] = v;
-                    _path[r * _ar + c] = TrailPaths.Ready ? TrailPaths.Weight(x, z) : 0f;
-                    _mix[r * _ar + c] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, IslandTerrain.Fbm(x / 38f, z / 38f)));
+                    o.p[r * ar + c] = v;
+                    o.path[r * ar + c] = TrailPaths.Ready ? TrailPaths.Weight(x, z) : 0f;
+                    o.mix[r * ar + c] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, IslandTerrain.Fbm(x / 38f, z / 38f)));
                 }
-            _base = baseWeights;
-            _out = new float[_ar, _ar, _nl];
-            _td = td;
-            _applied = -1f; _row = -1;
-            return "seasonal snow ON: summer " + (s.SummerShare * 100f).ToString("0") + "% .. winter " + (s.WinterShare * 100f).ToString("0")
-                + "% of the land, wind from " + s.WindFrom.ToString("0") + " deg; " + trails;
+            return o;
         }
 
         // bilinear between the 4 cells, NaN cells left out; "fallback" when none is valid

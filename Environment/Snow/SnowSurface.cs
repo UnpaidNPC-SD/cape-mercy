@@ -41,7 +41,7 @@ namespace LampOilIsland
             if (cf == null) { Plugin.Note("Snow surface: the trodden snow picture '" + pack + "' was not found, the paths are plain snow."); return null; }
             string nf = IslandTerrain.FindFile(CapeMercySnow.DataDir, pack, "_NormalGL.jpg");
             var tl = new TerrainLayer { name = "Cape Mercy trodden snow" };
-            tl.diffuseTexture = IslandTerrain.LoadColor(cf, 0.8f, new Color(0.62f, 0.64f, 0.68f), "Trodden snow");
+            tl.diffuseTexture = IslandTerrain.LoadColor(cf, TroddenBright, new Color(0.62f, 0.64f, 0.68f), "Trodden snow");
             if (nf != null) tl.normalMapTexture = IslandTerrain.LoadNormal(nf, "Trodden snow");
             tl.normalScale = 1f;
             tl.tileSize = new Vector2(2f, 2f);   // footprints at about their real size
@@ -128,6 +128,54 @@ namespace LampOilIsland
             return e;
         }
 
+        private const float TroddenBright = 0.8f;
+
+        private sealed class Sums { internal bool[] blocked; internal float[] edge, path; internal float[,,] w; }
+
+        // the parts that never change: cleared cells, the edges round them, the paths, the snow pictures' shares
+        // (any thread, after the snow cover's sums). px, pz: the terrain's corner, island-local
+        private static Sums Compute(int hr, float px, float pz, float sizeX, float sizeZ, int nl)
+        {
+            var o = new Sums { path = new float[hr * hr] };
+            float stepX = sizeX / (hr - 1), stepZ = sizeZ / (hr - 1);
+            var blocked = new bool[hr * hr];
+            for (int r = 0; r < hr; r++)
+                for (int c = 0; c < hr; c++)
+                {
+                    float x = px + c * stepX, z = pz + r * stepZ;
+                    blocked[r * hr + c] = TradeHouse.BlocksAny(x, z) || Lighthouse.Blocks(x, z);
+                    o.path[r * hr + c] = CapeMercySnow.PathAt(x, z);
+                }
+            // the yards' rects and circles leave heaps of snow standing between them: grow them, then shrink back
+            o.blocked = Spread(Spread(blocked, hr, true, GapM / stepX), hr, false, GapM / stepX);
+            o.edge = Edge(o.blocked, hr, EdgeM / stepX);
+
+            int AR = TrailPaths.Ready && TrailPaths.Lines.Count > 0 ? 1024 : 256;   // the path needs ~1 m pixels
+            o.w = new float[AR, AR, nl];
+            for (int r = 0; r < AR; r++)
+                for (int c = 0; c < AR; c++)
+                {
+                    float x = px + (c + 0.5f) * sizeX / AR, z = pz + (r + 0.5f) * sizeZ / AR;
+                    float mix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, IslandTerrain.Fbm(x / 38f, z / 38f)));
+                    float pw = nl > 2 ? CapeMercySnow.PathAt(x, z) : 0f;
+                    o.w[r, c, 0] = (1f - mix) * (1f - pw); o.w[r, c, 1] = mix * (1f - pw);
+                    if (nl > 2) o.w[r, c, 2] = pw;
+                }
+            return o;
+        }
+
+        /// <summary>Main menu: the unchanging parts and the trodden snow's pictures in the background.</summary>
+        internal static void Prepare(float px, float pz, float size, string dataDir)
+        {
+            if (CfgOn == null || !CfgOn.Value || CapeMercySnow.CfgOn == null || !CapeMercySnow.CfgOn.Value) return;
+            string cf = IslandTerrain.FindFile(dataDir, CapeMercySnow.CfgTrodden.Value, "_Color.jpg");
+            MenuPrep.AddStep("snow surface", () => Compute(1025, px, pz, size, size, cf != null && TrailPaths.Ready && TrailPaths.Lines.Count > 0 ? 3 : 2));
+            IslandTerrain.PrepColor(cf, TroddenBright, late: true);
+            IslandTerrain.PrepNormal(IslandTerrain.FindFile(dataDir, CapeMercySnow.CfgTrodden.Value, "_NormalGL.jpg"), late: true);
+        }
+
+        private static float[] _path;
+
         private static void Rebuild()
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -139,19 +187,20 @@ namespace LampOilIsland
             Vector3 lp = _main.transform.localPosition;   // island-local (the terrain hangs under the island's root)
             float stepX = size.x / (hr - 1), stepZ = size.z / (hr - 1);
             bool first = _snow == null;
-
-            if (_blocked == null)
+            var laps = new Laps();
+            TerrainLayer[] ml = md.terrainLayers;
+            TerrainLayer a = ml.Length > 2 ? ml[2] : null, b = ml.Length > 7 ? ml[7] : a;   // the snow pictures of the ground, at two sizes
+            TerrainLayer trod = null; Sums sums = null;
+            if (first || _blocked == null)
             {
-                _blocked = new bool[hr * hr];
-                for (int r = 0; r < hr; r++)
-                    for (int c = 0; c < hr; c++)
-                    {
-                        float x = lp.x + c * stepX, z = lp.z + r * stepZ;
-                        _blocked[r * hr + c] = TradeHouse.BlocksAny(x, z) || Lighthouse.Blocks(x, z);
-                    }
-                // the yards' rects and circles leave heaps of snow standing between them: grow them, then shrink back
-                _blocked = Spread(Spread(_blocked, hr, true, GapM / stepX), hr, false, GapM / stepX);
-                _edge = Edge(_blocked, hr, EdgeM / stepX);
+                if (a == null) throw new Exception("the ground has no snow layer");
+                trod = Trodden(a);
+                laps.Mark("pictures");
+                int nl = trod != null ? 3 : 2;
+                sums = MenuPrep.Take("snow surface", () => Compute(hr, lp.x, lp.z, size.x, size.z, nl));
+                if (sums.w.GetLength(2) != nl || sums.blocked.Length != hr * hr) sums = Compute(hr, lp.x, lp.z, size.x, size.z, nl);
+                _blocked = sums.blocked; _edge = sums.edge; _path = sums.path;
+                laps.Mark("sums");
             }
 
             // read the ground fresh (the houses lower it under themselves after the terrain is made)
@@ -164,37 +213,22 @@ namespace LampOilIsland
                     float cover = _blocked[r * hr + c] ? 0f : CapeMercySnow.CoverAt(x, z) * _edge[r * hr + c];
                     // full depth at full cover; under the ground below about 45% cover (the edge thins out)
                     float thick = depth * cover - 0.25f * (1f - cover);
-                    float pw = CapeMercySnow.PathAt(x, z);
+                    float pw = _path[r * hr + c];
                     if (pw > 0f && thick > packed) thick = Mathf.Lerp(thick, packed, pw);   // packed down on the trodden path
                     if (thick > 0.01f) snowy++;
                     h[r, c] = Mathf.Clamp01(h[r, c] + thick / size.y);
                 }
 
+            laps.Mark("heights");
             if (first)
             {
                 _std = new TerrainData { name = "Cape Mercy snow surface" };
                 _std.heightmapResolution = hr;
                 _std.size = size;
-                // only the snow pictures (layers 2 and 7 of the ground: the snow at two sizes)
-                TerrainLayer[] ml = md.terrainLayers;
-                TerrainLayer a = ml.Length > 2 ? ml[2] : null, b = ml.Length > 7 ? ml[7] : a;
-                if (a == null) throw new Exception("the ground has no snow layer");
-                TerrainLayer trod = Trodden(a);
                 _std.terrainLayers = trod != null ? new[] { a, b, trod } : new[] { a, b };
-                int nl = _std.terrainLayers.Length;
-                int AR = TrailPaths.Ready && TrailPaths.Lines.Count > 0 ? 1024 : 256;   // the path needs ~1 m pixels
-                _std.alphamapResolution = AR;
-                var w = new float[AR, AR, nl];
-                for (int r = 0; r < AR; r++)
-                    for (int c = 0; c < AR; c++)
-                    {
-                        float x = lp.x + (c + 0.5f) * size.x / AR, z = lp.z + (r + 0.5f) * size.z / AR;
-                        float mix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, IslandTerrain.Fbm(x / 38f, z / 38f)));
-                        float pw = nl > 2 ? CapeMercySnow.PathAt(x, z) : 0f;
-                        w[r, c, 0] = (1f - mix) * (1f - pw); w[r, c, 1] = mix * (1f - pw);
-                        if (nl > 2) w[r, c, 2] = pw;
-                    }
-                _std.SetAlphamaps(0, 0, w);
+                _std.alphamapResolution = sums.w.GetLength(0);
+                _std.SetAlphamaps(0, 0, sums.w);
+                laps.Mark("layers");
             }
             _std.SetHeights(0, 0, h);
 
@@ -222,8 +256,9 @@ namespace LampOilIsland
                 IslandRange.Follow(go.transform, _main.transform);
             }
             _snow.Flush();
+            laps.Mark("object");
             Plugin.Note("Snow surface " + (first ? "made" : "updated") + ": " + (100f * snowy / (hr * hr)).ToString("0.0")
-                + "% of the terrain square is " + depth.ToString("0.00") + " m snow deep at most; " + sw.ElapsedMilliseconds + " ms.");
+                + "% of the terrain square is " + depth.ToString("0.00") + " m snow deep at most; " + laps + "; " + sw.ElapsedMilliseconds + " ms.");
         }
     }
 }

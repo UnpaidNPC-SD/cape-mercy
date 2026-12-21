@@ -89,9 +89,51 @@ namespace LampOilIsland
             Texture2D tex;
             if (file != null)
             {
-                var tmp = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                tmp.LoadImage(File.ReadAllBytes(file));
-                Color32[] px = tmp.GetPixels32();
+                MenuPrep.Pixels p = MenuPrep.TakePicture(ColorKey(file, bright, tint, tintAmount, building), file, false,
+                    (px, w, h) => ColorPixels(px, w, h, bright, tint, tintAmount, building));
+                tex = new Texture2D(p.W, p.H, TextureFormat.RGBA32, true);
+                tex.SetPixels32(p.Px);
+            }
+            else
+            {
+                tex = new Texture2D(4, 4, TextureFormat.RGBA32, true);
+                var px = new Color32[16];
+                Color32 c = new Color(fallback.r, fallback.g, fallback.b, 0f);
+                for (int i = 0; i < 16; i++) px[i] = c;
+                tex.SetPixels32(px);
+            }
+            tex.name = "cape mercy " + name;
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.anisoLevel = 4;
+            tex.Apply(true, false);
+            return tex;
+        }
+
+        // the same picture will be asked for with LoadColor / LoadNormal: worked out in the main menu (MenuPrep).
+        // late = used after the island itself is built (snow surface, ice)
+        internal static void PrepColor(string file, float bright, Color? tint = null, float tintAmount = 0f, bool building = false, bool late = false)
+        {
+            MenuPrep.AddPicture(ColorKey(file, bright, tint, tintAmount, building), file, false, late,
+                (px, w, h) => ColorPixels(px, w, h, bright, tint, tintAmount, building));
+        }
+
+        internal static void PrepNormal(string file, bool building = false, bool late = false)
+        {
+            MenuPrep.AddPicture(NormalKey(file, building), file, true, late, (px, w, h) => NormalPixels(px, w, h, building));
+        }
+
+        private static string ColorKey(string file, float bright, Color? tint, float tintAmount, bool building)
+        {
+            bool tinted = tint.HasValue && tintAmount != 0f;
+            return "c|" + file + "|" + bright.ToString("R") + "|" + building
+                + (tinted ? "|" + tint.Value.r.ToString("R") + "," + tint.Value.g.ToString("R") + "," + tint.Value.b.ToString("R") + "|" + tintAmount.ToString("R") : "");
+        }
+
+        private static string NormalKey(string file, bool building) { return "n|" + file + "|" + building; }
+
+        // any thread: only arrays and settings
+        private static MenuPrep.Pixels ColorPixels(Color32[] px, int w, int h, float bright, Color? tint, float tintAmount, bool building)
+        {
                 for (int i = 0; i < px.Length; i++)
                 {
                     float r = px[i].r, g = px[i].g, b = px[i].b;
@@ -110,28 +152,11 @@ namespace LampOilIsland
                     px[i].b = (byte)Mathf.Clamp(b * bright, 0f, 255f);
                     px[i].a = 0; // the terrain shader takes alpha as "smoothness": matt surface
                 }
-                int w = tmp.width, h = tmp.height;
-                UnityEngine.Object.Destroy(tmp);
                 if (_cfgStyleOn != null && _cfgStyleOn.Value)
                     px = Painterly(px, ref w, ref h, building ? _cfgSoftB.Value : _cfgSoftG.Value,
                                    building ? _cfgContrastB.Value : _cfgContrastG.Value, building ? _cfgSatB.Value : 1f,
                                    building ? _cfgPaintB.Value : _cfgPaintG.Value);
-                tex = new Texture2D(w, h, TextureFormat.RGBA32, true);
-                tex.SetPixels32(px);
-            }
-            else
-            {
-                tex = new Texture2D(4, 4, TextureFormat.RGBA32, true);
-                var px = new Color32[16];
-                Color32 c = new Color(fallback.r, fallback.g, fallback.b, 0f);
-                for (int i = 0; i < 16; i++) px[i] = c;
-                tex.SetPixels32(px);
-            }
-            tex.name = "cape mercy " + name;
-            tex.wrapMode = TextureWrapMode.Repeat;
-            tex.anisoLevel = 4;
-            tex.Apply(true, false);
-            return tex;
+                return new MenuPrep.Pixels { Px = px, W = w, H = h };
         }
 
         // The game's own look: soft, painted surfaces. The photo is averaged in soft x soft blocks (fine grain and
@@ -234,10 +259,18 @@ namespace LampOilIsland
         internal static Texture2D LoadNormal(string file, string name, bool building = false)
         {
             if (file == null) return null;
-            var tmp = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
-            tmp.LoadImage(File.ReadAllBytes(file));
-            Color32[] px = tmp.GetPixels32();
-            int w = tmp.width, h = tmp.height;
+            MenuPrep.Pixels p = MenuPrep.TakePicture(NormalKey(file, building), file, true, (px, w, h) => NormalPixels(px, w, h, building));
+            var tex = new Texture2D(p.W, p.H, TextureFormat.RGBA32, true, true);
+            tex.SetPixels32(p.Px);
+            tex.name = "cape mercy " + name + " normal";
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.anisoLevel = 4;
+            tex.Apply(true, false);
+            return tex;
+        }
+
+        private static MenuPrep.Pixels NormalPixels(Color32[] px, int w, int h, bool building)
+        {
             if (_cfgStyleOn != null && _cfgStyleOn.Value)
             {
                 // softened like the colour picture, and the slopes flattened (x, y towards 128)
@@ -254,14 +287,7 @@ namespace LampOilIsland
                 byte x = px[i].r, y = px[i].g;
                 px[i] = new Color32(255, y, y, x);
             }
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true, true);
-            tex.SetPixels32(px);
-            UnityEngine.Object.Destroy(tmp);
-            tex.name = "cape mercy " + name + " normal";
-            tex.wrapMode = TextureWrapMode.Repeat;
-            tex.anisoLevel = 4;
-            tex.Apply(true, false);
-            return tex;
+            return new MenuPrep.Pixels { Px = px, W = w, H = h };
         }
 
         // ------------------------------------------------------------ one of the game's terrains as a template
@@ -287,17 +313,34 @@ namespace LampOilIsland
         // The height measured on the map (grid) at any point; outside the map, sea floor.
         private delegate float HeightAt(float x, float z);
 
-        internal static string Build(Transform root, int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat,
-                                     float scale, float hscale, string dataDir)
+        // the ground's sums: heights and layer weights (any thread; only the map and settings)
+        internal sealed class Ground
+        {
+            internal float S, sx0, sz0, baseY, sizeY;
+            internal float[,] heights;
+            internal float[,,] soft;
+            internal int mossPix, tundraPix;
+        }
+        private const int HR = 1025;
+        internal const int AR = 1024;
+
+        // where the square terrain starts and how big it is
+        internal static void Square(int nx, int nz, float g, float x0, float z0, out float S, out float sx0, out float sz0)
+        {
+            float wx = (nx - 1) * g, wz = (nz - 1) * g;
+            S = Mathf.Max(wx, wz) + 40f;
+            sx0 = x0 + wx * 0.5f - S * 0.5f; sz0 = z0 + wz * 0.5f - S * 0.5f;
+        }
+
+        private static Ground Compute(int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat, float hscale)
         {
             const float seabed = -18f;
             float maxH = 0f;
             foreach (float v in h) maxH = Mathf.Max(maxH, v);
 
             // the terrain is square; the map is in its middle
-            float wx = (nx - 1) * g, wz = (nz - 1) * g;
-            float S = Mathf.Max(wx, wz) + 40f;
-            float sx0 = x0 + wx * 0.5f - S * 0.5f, sz0 = z0 + wz * 0.5f - S * 0.5f;
+            float S, sx0, sz0;
+            Square(nx, nz, g, x0, z0, out S, out sx0, out sz0);
             float baseY = -seabed + 2f;                       // the terrain's bottom is this far below sea level
             float sizeY = baseY + maxH * hscale + 2f;
 
@@ -311,10 +354,6 @@ namespace LampOilIsland
                 return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fz);
             };
 
-            var td = new TerrainData { name = "Cape Mercy terrain" };
-            const int HR = 1025;
-            td.heightmapResolution = HR;
-            td.size = new Vector3(S * scale, sizeY, S * scale);
             var heights = new float[HR, HR];
             float step = S / (HR - 1);
             for (int r = 0; r < HR; r++)
@@ -323,43 +362,8 @@ namespace LampOilIsland
                     float y = sample(sx0 + c * step, sz0 + r * step) * hscale;
                     heights[r, c] = Mathf.Clamp01((y + baseY) / sizeY);
                 }
-            td.SetHeights(0, 0, heights);
 
-            // layers
-            var layers = new TerrainLayer[NL];
-            var said = new string[NBASE];
-            for (int i = 0; i < NBASE; i++)
-            {
-                string pack = _cfgPack[i].Value;
-                string cf = FindFile(dataDir, pack, "_Color.jpg");
-                string nf = FindFile(dataDir, pack, "_NormalGL.jpg");
-                Color fb = i == L_TUNDRA || i == L_MOSS ? new Color(0.15f, 0.15f, 0.11f) : i == L_ROCK ? new Color(0.17f, 0.17f, 0.18f)
-                         : i == L_SNOW ? new Color(0.7f, 0.72f, 0.76f) : new Color(0.19f, 0.18f, 0.17f);
-                var tl = new TerrainLayer();
-                tl.name = "Cape Mercy " + LayerNames[i];
-                // every layer except snow is greyer (ash grey) and darker, by the settings
-                // the moss keeps its own colour (its own saturation, no overall land darkening), else it vanishes in the tundra
-                bool land = i != L_SNOW, moss = i == L_MOSS;
-                float grey = moss ? 1f - Mathf.Clamp(_cfgMossSat.Value, 0f, 2f) : 1f - Mathf.Clamp(_cfgGray.Value, 0f, 2f);
-                tl.diffuseTexture = LoadColor(cf, _cfgBright[i].Value * (land && !moss ? _cfgLandDark.Value : 1f), fb, LayerNames[i],
-                                              land ? (Color?)Color.white : null,
-                                              land ? grey : 0f);
-                tl.normalMapTexture = LoadNormal(nf, LayerNames[i]);
-                tl.normalScale = 1f;
-                tl.tileSize = new Vector2(_cfgTile[i].Value, _cfgTile[i].Value);
-                tl.metallic = 0f;
-                tl.smoothness = 0f;
-                layers[i] = tl;
-                said[i] = LayerNames[i] + ": " + (cf != null ? Path.GetFileName(cf) : "NO PICTURE, plain colour")
-                        + (nf != null ? " + normal" : "");
-            }
-            // Against repetition: the same pictures at a larger size, with another offset.
-            // Noise mixes them, so the pattern does not form a grid.
-            layers[L_TUNDRA_BIG] = Variant(layers[L_TUNDRA], "Tundra big", 2.7f, new Vector2(1.37f, 0.61f));
-            layers[L_SNOW_BIG] = Variant(layers[L_SNOW], "Snow big", 2.9f, new Vector2(2.45f, 1.18f));
             float patchShare = Mathf.Clamp01(_cfgPatchShare.Value), mossShare = Mathf.Clamp01(_cfgMossShare.Value);
-            td.terrainLayers = layers;
-
             // moss threshold: measured on the tundra itself, so MossShare is the real share (the noise's spread is uneven)
             float mossScale = Mathf.Max(2f, _cfgMossPatch.Value) * 0.5f;
             Func<float, float, float> MossNoise = (mx, mz) => Fbm(mx / mossScale - 70f, mz / mossScale + 40f);
@@ -382,8 +386,6 @@ namespace LampOilIsland
             int mossPix = 0, tundraPix = 0;
 
             // which layer where: from the surface types, with a slightly blurred edge
-            const int AR = 1024;
-            td.alphamapResolution = AR;
             float astep = S / AR;
             var w = new float[AR, AR, NL];
             for (int r = 0; r < AR; r++)
@@ -446,11 +448,89 @@ namespace LampOilIsland
                     for (int l = 0; l < NL; l++) sum += acc[l];
                     for (int l = 0; l < NL; l++) soft[r, c, l] = acc[l] / sum;
                 }
+            return new Ground { S = S, sx0 = sx0, sz0 = sz0, baseY = baseY, sizeY = sizeY, heights = heights, soft = soft, mossPix = mossPix, tundraPix = tundraPix };
+        }
+
+        /// <summary>Main menu: the ground's sums in the background, its pictures too.</summary>
+        internal static void Prepare(int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat, float hscale, string dataDir)
+        {
+            MenuPrep.AddStep("ground", () => Compute(nx, nz, g, x0, z0, h, mat, hscale));
+            for (int i = 0; i < NBASE; i++)
+            {
+                float bright, grey; Color? tint;
+                Look(i, out bright, out tint, out grey);
+                PrepColor(FindFile(dataDir, _cfgPack[i].Value, "_Color.jpg"), bright, tint, grey);
+                PrepNormal(FindFile(dataDir, _cfgPack[i].Value, "_NormalGL.jpg"));
+            }
+        }
+
+        // every layer except snow is greyer (ash grey) and darker, by the settings
+        // the moss keeps its own colour (its own saturation, no overall land darkening), else it vanishes in the tundra
+        private static void Look(int i, out float bright, out Color? tint, out float grey)
+        {
+            bool land = i != L_SNOW, moss = i == L_MOSS;
+            grey = !land ? 0f : moss ? 1f - Mathf.Clamp(_cfgMossSat.Value, 0f, 2f) : 1f - Mathf.Clamp(_cfgGray.Value, 0f, 2f);
+            bright = _cfgBright[i].Value * (land && !moss ? _cfgLandDark.Value : 1f);
+            tint = land ? (Color?)Color.white : null;
+        }
+
+        internal static string Build(Transform root, int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat,
+                                     float scale, float hscale, string dataDir)
+        {
+            var laps = new Laps();
+            Ground gr = MenuPrep.Take("ground", () => Compute(nx, nz, g, x0, z0, h, mat, hscale));
+            float S = gr.S, sx0 = gr.sx0, sz0 = gr.sz0, baseY = gr.baseY, sizeY = gr.sizeY;
+            float[,,] soft = gr.soft;
+            int mossPix = gr.mossPix, tundraPix = gr.tundraPix;
+            laps.Mark("sums");
+
+            var td = new TerrainData { name = "Cape Mercy terrain" };
+            const int HR = 1025;
+            td.heightmapResolution = HR;
+            td.size = new Vector3(S * scale, sizeY, S * scale);
+            td.SetHeights(0, 0, gr.heights);
+            laps.Mark("heights");
+
+            // layers
+            var layers = new TerrainLayer[NL];
+            var said = new string[NBASE];
+            for (int i = 0; i < NBASE; i++)
+            {
+                string pack = _cfgPack[i].Value;
+                string cf = FindFile(dataDir, pack, "_Color.jpg");
+                string nf = FindFile(dataDir, pack, "_NormalGL.jpg");
+                Color fb = i == L_TUNDRA || i == L_MOSS ? new Color(0.15f, 0.15f, 0.11f) : i == L_ROCK ? new Color(0.17f, 0.17f, 0.18f)
+                         : i == L_SNOW ? new Color(0.7f, 0.72f, 0.76f) : new Color(0.19f, 0.18f, 0.17f);
+                var tl = new TerrainLayer();
+                tl.name = "Cape Mercy " + LayerNames[i];
+                float bright, grey; Color? tint;
+                Look(i, out bright, out tint, out grey);
+                tl.diffuseTexture = LoadColor(cf, bright, fb, LayerNames[i], tint, grey);
+                tl.normalMapTexture = LoadNormal(nf, LayerNames[i]);
+                tl.normalScale = 1f;
+                tl.tileSize = new Vector2(_cfgTile[i].Value, _cfgTile[i].Value);
+                tl.metallic = 0f;
+                tl.smoothness = 0f;
+                layers[i] = tl;
+                said[i] = LayerNames[i] + ": " + (cf != null ? Path.GetFileName(cf) : "NO PICTURE, plain colour")
+                        + (nf != null ? " + normal" : "");
+            }
+            // Against repetition: the same pictures at a larger size, with another offset.
+            // Noise mixes them, so the pattern does not form a grid.
+            layers[L_TUNDRA_BIG] = Variant(layers[L_TUNDRA], "Tundra big", 2.7f, new Vector2(1.37f, 0.61f));
+            layers[L_SNOW_BIG] = Variant(layers[L_SNOW], "Snow big", 2.9f, new Vector2(2.45f, 1.18f));
+            td.terrainLayers = layers;
+
+            laps.Mark("pictures");
+            td.alphamapResolution = AR;
             td.SetAlphamaps(0, 0, soft);
+            laps.Mark("layers");
             // Climate thread: seasonal snow cover (off by default, [Season] SnowCover); it keeps "soft" as today's look
             string snowInfo = null;
             try { snowInfo = CapeMercySnow.Attach(td, soft, sx0, sz0, S, nx, nz, g, x0, z0, h, mat, L_TUNDRA, L_TUNDRA_BIG, L_SNOW, L_SNOW_BIG, L_PATCH, dataDir); }
             catch (Exception e) { Plugin.Note("ERROR in the seasonal snow: " + e); }
+
+            laps.Mark("snow cover");
 
             // the terrain object
             GameObject go = Terrain.CreateTerrainGameObject(td);
@@ -482,9 +562,10 @@ namespace LampOilIsland
                 matFrom = "Unity built-in terrain shader (" + sh.name + ")";
             }
             t.Flush();
+            laps.Mark("object");
 
             return "terrain " + S.ToString("F0") + " m, " + HR + " height points, layers: " + string.Join("; ", said)
-                + "; moss on " + (tundraPix > 0 ? 100f * mossPix / tundraPix : 0f).ToString("0.0") + "% of the tundra" + "; material: " + matFrom + (snowInfo != null ? "; " + snowInfo : "");
+                + "; moss on " + (tundraPix > 0 ? 100f * mossPix / tundraPix : 0f).ToString("0.0") + "% of the tundra" + "; material: " + matFrom + (snowInfo != null ? "; " + snowInfo : "") + "; " + laps;
         }
 
         private static TerrainLayer Variant(TerrainLayer src, string name, float sizeMul, Vector2 offsetFrac)

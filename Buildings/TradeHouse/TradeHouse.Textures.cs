@@ -60,6 +60,29 @@ namespace LampOilIsland
             return Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(TradeHouse).Assembly.Location), "CapeMercy"), "textures");
         }
 
+        /// <summary>Main menu: the buildings' pictures in the background (the same packs as UseWoodPictures, the lighthouse and the woodsheds).</summary>
+        internal static void PreparePictures()
+        {
+            if (_cfgTexFloor == null) return;
+            string dir = TexDir(), timber = _cfgTexTimber.Value;
+            string[] packs = { _cfgTexIron.Value, _cfgTexCopper.Value, timber, _cfgTexFloor.Value, _cfgTexDeck.Value, _cfgTexPile.Value, _cfgTexRoof.Value,
+                               _cfgTexWall.Value, _cfgTexRope.Value, _cfgTexLogs.Value };
+            foreach (string p in packs) PreparePack(dir, p, 0f);
+            PreparePack(dir, _cfgTexStone.Value, IslandTerrain.StoneCold);
+            if (string.IsNullOrEmpty(timber) || timber.IndexOf("siding", System.StringComparison.OrdinalIgnoreCase) < 0) return;
+            int boards = Mathf.Clamp(_cfgStripBoards.Value, 1, 32);
+            string cf = IslandTerrain.FindFile(dir, timber, "_Color.jpg"), nf = IslandTerrain.FindFile(dir, timber, "_NormalGL.jpg");
+            MenuPrep.AddPicture(StripKey(cf, boards, false), cf, false, false, (px, w, h) => StripPixels(px, w, h, boards, false));
+            MenuPrep.AddPicture(StripKey(nf, boards, true), nf, true, false, (px, w, h) => StripPixels(px, w, h, boards, true));
+        }
+
+        private static void PreparePack(string dir, string pack, float cold)
+        {
+            if (string.IsNullOrEmpty(pack)) return;
+            IslandTerrain.PrepColor(IslandTerrain.FindFile(dir, pack, "_Color.jpg"), cold > 0f ? 0.9f : 1f, IslandTerrain.StoneHue, cold, true);
+            IslandTerrain.PrepNormal(IslandTerrain.FindFile(dir, pack, "_NormalGL.jpg"), true);
+        }
+
         // tint multiplies the picture (e.g. darker iron); metallic / gloss as the Standard shader takes them
         internal static Material Pack(string pack, bool turn, string name, Color tint, float metallic, float gloss, float cold = 0f)
         {
@@ -124,11 +147,17 @@ namespace LampOilIsland
 
         private static Texture2D Strip(string file, int boards, bool normal)
         {
-            var src = new Texture2D(2, 2, TextureFormat.RGBA32, false, normal);
-            src.LoadImage(File.ReadAllBytes(file));
-            int w = src.width, h = src.height;
-            Color32[] s = src.GetPixels32();
-            Object.Destroy(src);
+            MenuPrep.Pixels p = MenuPrep.TakePicture(StripKey(file, boards, normal), file, normal, (px, pw, ph) => StripPixels(px, pw, ph, boards, normal));
+            var tex = new Texture2D(p.W, p.H, TextureFormat.RGBA32, true, normal) { name = "cape mercy timber strips" + (normal ? " normal" : ""), wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            tex.SetPixels32(p.Px);
+            tex.Apply(true, false);
+            return tex;
+        }
+
+        private static string StripKey(string file, int boards, bool normal) { return "strip|" + file + "|" + boards + "|" + normal; }
+
+        private static MenuPrep.Pixels StripPixels(Color32[] s, int w, int h, int boards, bool normal)
+        {
             var o = new Color32[w * h];
             float bh = h / (float)boards;
             // Unity rows go bottom-up; the seams sit at the board edges either way
@@ -164,10 +193,7 @@ namespace LampOilIsland
                 for (int i = 0; i < o.Length; i++) o[i].a = 0;
                 o = IslandTerrain.SoftBuilding(o, ref nw, ref nh);
             }
-            var tex = new Texture2D(nw, nh, TextureFormat.RGBA32, true, normal) { name = "cape mercy timber strips" + (normal ? " normal" : ""), wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
-            tex.SetPixels32(o);
-            tex.Apply(true, false);
-            return tex;
+            return new MenuPrep.Pixels { Px = o, W = nw, H = nh };
         }
 
         // transposes the picture (u <-> v); a normal map (packed 1, y, y, x) gets its x and y swapped too
@@ -224,12 +250,11 @@ namespace LampOilIsland
         private static void UseWoodPictures()
         {
             _texNotes = "";
-            _mDeck = _mFloor; _mPile = _mTimber;
+            _mWall = _mFloor = _mTimber = _mRoof = _mStone = _mDeck = _mPile = null;   // DrawMissing makes what stays null
             Material m;
             if (_cfgTexFloor == null) return;
             if ((m = WoodPack(_cfgTexFloor.Value, false, "floor planks")) != null) { _mFloor = m; _texNotes += " floors " + _cfgTexFloor.Value; }
             if ((m = WoodPack(_cfgTexDeck.Value, false, "deck planks")) != null) { _mDeck = m; _texNotes += ", decks " + _cfgTexDeck.Value + DeckSeams(m); }
-            else _mDeck = _mFloor;
             if ((m = WoodPack(_cfgTexPile.Value, true, "piles")) != null) { _mPile = m; _texNotes += ", piles " + _cfgTexPile.Value; }
             if ((m = WoodPack(_cfgTexRoof.Value, true, "roof")) != null) { _mRoof = m; _texNotes += ", roofs " + _cfgTexRoof.Value; }
             if ((m = WoodPack(_cfgTexWall.Value, false, "walls")) != null) { _mWall = m; _texNotes += ", walls " + _cfgTexWall.Value; }
