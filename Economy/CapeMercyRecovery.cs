@@ -162,11 +162,15 @@ namespace LampOilIsland
             if (m.spring == null) return false;
             Rigidbody other = m.spring.connectedBody;
             if (other == null) return true;
+            // a rope on the bollard: another boat's stays, ours (seen: the stern rope) is taken off and tied anew
             bool real = false;
-            if (other != mine)
-                foreach (PickupableBoatMooringRope r in UnityEngine.Object.FindObjectsOfType<PickupableBoatMooringRope>())
-                    if (r.IsMoored() && r.GetBoatRigidbody() == other && (r.transform.position - m.transform.position).sqrMagnitude < 1f) real = true;
-            held += " '" + other.name + (real ? "' (its rope is there)" : "' (no rope there, let go)");
+            foreach (PickupableBoatMooringRope r in UnityEngine.Object.FindObjectsOfType<PickupableBoatMooringRope>())
+                if (r.IsMoored() && r.GetBoatRigidbody() == other && (r.transform.position - m.transform.position).sqrMagnitude < 1f)
+                {
+                    if (other == mine) { r.Unmoor(); r.ResetRopePos(); }
+                    else real = true;
+                }
+            held += " '" + other.name + (real ? "' (its rope is there)" : "' (let go)");
             if (real) return false;
             m.spring.connectedBody = null;
             m.spring.spring = 0f;
