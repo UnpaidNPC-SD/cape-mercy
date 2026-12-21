@@ -8,13 +8,14 @@ Status summary updated 2026-12-17. This file describes the current implementatio
 - Sea smoke's seasonal/time gate was tested in game on 2026-12-17. It runs December–February, 04:00–10:00 game time; onset is at T <= -12 °C and wind < 10, with hysteresis to T <= -9 °C and wind < 13. Ground wisps require nearby open water.
 - The experimental climate override is separate and opt-in. F5 enables modeled wind, daily cloud states, and cloud-conditioned precipitation visuals inside Cape Mercy; it is on by default since 2026-12-18 (cfg [Weather] ClimateModel, key ClimateModelKey, default F5). Modeled rain uses the game's particle path; modeled snow and mixed precipitation use CapeMercySnowfall. Modeled rain has the strength of the game's own (see weather.md), so rain water and rain collection follow it.
 - More snow by design (user): in months with a mean below -1 C at least half of the days have precipitation (`ColdWetDayShare`), and a snow day's visual strength is 0.4-0.9. A copy of the formulas gives about 33 snow days and 5 whiteout days in a 92-day year; not yet verified in game.
-- Game's wandering storms with F5 on (user choice): when the game's state at the player is `rain` / `storm`, the model ramps (60 s) to overcast, open wind 11 m/s and heavy snow (rain when warm), so whiteout can follow. Lightning and thunder stay off in snow, sleet and frost (NoThunderInSnowPatch). Not yet verified in game.
+- Game's wandering storms with F5 on (user choice): when the game's state at the player is `rain` / `storm`, the model ramps (60 s) to overcast, open wind 12 m/s (so the village can get a whiteout in a SW wind too) and heavy snow (rain when warm), so whiteout can follow. Lightning and thunder stay off in snow, sleet and frost (NoThunderInSnowPatch). Not yet verified in game.
 - F6 selects diagnostic scenes, F7 reports live values, and F8 runs/reports the annual model. F10 provides snowfall diagnostics.
 
 ## Verification still needed
 
 - Run F5 through modeled clear, rain, snow, and mixed conditions; inspect cloud and precipitation visuals and rain audio.
 - Wind turns, wandering storm (rain in summer, snow in winter, no aurora clearing) and the grey sky of dry overcast days (2026-12-21): not yet verified in game.
+- Own weather per save and year, gusts, the wind at the region border (7-8 km out), precipitation starting and ending at any hour, freeze-up mist, whiteout in the village (2026-12-21): not yet verified in game. A copy of the formulas over 40 seeds gives about 36 wet days (24-47) and 5 freeze-up mist mornings in a 92-day year, and the wind never sits on its lower limit.
 - Verify F5 disable and region exit restore the game's original wind and particle values.
 - Known, left as is: the sea smoke window (Dec-Feb, 04:00-10:00) counts months by the year fraction, while the season clock puts winter in the first quarter of a short year; the temperature rule still gates it, so no change without a design decision.
 - Confirm RainCollector/gameplay precipitation remains unaffected during modeled local rain and snow.

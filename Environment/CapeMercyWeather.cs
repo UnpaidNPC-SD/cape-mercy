@@ -189,7 +189,7 @@ namespace LampOilIsland
             // Fogs around 0 C: in spring the thaw fog (cloudy days, or night / morning), in autumn the freeze-up mist (mornings).
             bool morning = _hour >= 3f && _hour < 10.5f;
             CapeMercySeason.Phase ph = CapeMercySeason.Current;
-            bool autumn = CapeMercySeason.DayOfYear >= year * 0.75f;
+            bool autumn = CapeMercySeason.DayOfYear >= year * 0.65f;   // late August: the air goes through 0 C in September, before the last quarter
             bool o = old.HasFlag(Situation.ThawFog);
             if (!autumn && Mathf.Abs(t) < (o ? 3f : 2f) && _wind < (o ? 13f : 10f) && (!clear || morning || _hour >= 21f || _hour < 3f)) s |= Situation.ThawFog;
             o = old.HasFlag(Situation.FreezeMist);
@@ -431,7 +431,8 @@ namespace LampOilIsland
         private static void ReadGame()
         {
             _hour = Sun.sun != null ? Mathf.Clamp(Sun.sun.localTime, 0f, 24f) : 12f;
-            _wind = Wind.currentWind.magnitude;
+            float steady = CapeMercyClimateExperiment.SteadyWind;      // without the gusts, so nothing flickers around a threshold
+            _wind = steady >= 0f ? steady : Wind.currentWind.magnitude;
             WeatherStorms ws = WeatherStorms.instance;
             _state = ws != null && ws.outCurrentWeather != null ? ws.outCurrentWeather.ToLowerInvariant() : "?";
             Weather w = Weather.instance;

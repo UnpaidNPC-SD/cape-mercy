@@ -117,7 +117,7 @@ namespace LampOilIsland
                 try
                 {
                     Update(); Plugin.Note("Season (key): " + Describe());
-                    Plugin.Note(CapeMercyClimateExperiment.Describe(DayOfYear, YearLength, Sun.sun != null ? Sun.sun.localTime : 12f));
+                    Plugin.Note(CapeMercyClimateExperiment.Describe(AbsDay, YearLength, Sun.sun != null ? Sun.sun.localTime : 12f));
                     Plugin.Note("Snowfall (key): " + CapeMercySnowfall.Describe());
                     CapeMercyWeather.Update(); Plugin.Note("Weather (key): " + CapeMercyWeather.Describe());
                     Plugin.Note("Clouds (key): " + CloudMeter.Describe() + "; " + CapeMercyClimateExperiment.GateReport());
@@ -151,7 +151,7 @@ namespace LampOilIsland
                     {
                         _lapseLogDay = ld;
                         Plugin.Note("TIMELAPSE day +" + ld + ": " + Describe() + ", depth " + (CapeMercySnow.Depth() * 100f).ToString("0") + " cm, " + CapeMercyWeather.Short());
-                        Plugin.Note(CapeMercyClimateExperiment.Describe(DayOfYear, YearLength, Sun.sun != null ? Sun.sun.localTime : 12f));
+                        Plugin.Note(CapeMercyClimateExperiment.Describe(AbsDay, YearLength, Sun.sun != null ? Sun.sun.localTime : 12f));
                     }
                     if (_lapseLeft <= 0f) { _lapse = false; _lapseDays = 0f; Plugin.Note("TIMELAPSE finished (back to the game's date)."); }
                 }
@@ -184,8 +184,7 @@ namespace LampOilIsland
         private static void Update()
         {
             YearLength = ReadYearLength();
-            float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
-            AbsDay = (GameState.day + CfgDayOffset.Value) + _lapseDays + Mathf.Clamp(hour, 0f, 24f) / 24f;
+            AbsDay = GameState.day + CfgDayOffset.Value + _lapseDays + DayFraction();
             float d = Mod(AbsDay, YearLength);
             DayOfYear = d;
 
@@ -197,14 +196,22 @@ namespace LampOilIsland
             Current = phase;
         }
 
+        /// <summary>Local time as a part of GameState.day. The game counts the day at GLOBAL midnight, but localTime wraps at local
+        /// midnight: used alone, the date fell back a whole day between the two. So this may be a little under 0 or over 1.</summary>
+        private static float DayFraction()
+        {
+            if (Sun.sun == null) return 0.5f;
+            float ahead = Mathf.Repeat(Sun.sun.localTime - Sun.sun.globalTime + 12f, 24f) - 12f;
+            return (Sun.sun.globalTime + ahead) / 24f;
+        }
+
         /// <summary>The ice floe field's clock: the snow cover by the GAME's date (test offset and ForceSnow count, the F8
         /// timelapse does not), the ice year, which starts in the middle of summer (smallest field), and whether it is in its
         /// second, melting half (after mid-winter).</summary>
         internal static void IceClock(out float snow, out int iceYear, out bool melting)
         {
             int year = ReadYearLength();
-            float hour = Sun.sun != null ? Sun.sun.localTime : 12f;
-            float abs = (GameState.day + (CfgDayOffset != null ? CfgDayOffset.Value : 0)) + Mathf.Clamp(hour, 0f, 24f) / 24f;
+            float abs = GameState.day + (CfgDayOffset != null ? CfgDayOffset.Value : 0) + DayFraction();
             int season; float progress, len; int sd;
             Locate(Mod(abs, year), year, out season, out progress, out len, out sd);
             Phase ph;

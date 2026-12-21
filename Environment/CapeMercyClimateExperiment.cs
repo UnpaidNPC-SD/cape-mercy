@@ -41,7 +41,13 @@ namespace LampOilIsland
         private const float WindShelterNe = 0.82f;       // secondary flow entering from the bay mouth
         private const float GameWindUnitsPerMetrePerSecond = 1.94384f; // experimental conversion to knots
         private const float WindFrontAmplitudeMs = 6.1f;
-        private const float MinExposedWindMs = 3.5f;
+        private const float LightWindMs = 3.3f;          // the bottom of the calmest front
+        private const float MinExposedWindMs = 2.7f;
+        private const float WindSwellMs = 0.6f;          // freshening and easing within hours
+        // Gusts and small shifts in real time (seconds); only the wind itself has them, the weather situations use the steady wind.
+        private const float GustShortS = 9f, GustLongS = 70f, GustShort = 0.35f, GustLong = 0.2f, GustTurnDeg = 8f;
+        private const float SpellShiftDays = 11.5f / 24f; // a day's weather begins up to 11.5 h before / after midnight (under 12, or two starts could cross)
+        private const float SpellRampDays = 1f / 24f;    // and blends with its neighbour's over +- 1 h
         private const float MaxExposedWindMs = 12f;
         private const float FullyShelteredRadiusM = 400f;
         private const float ExposedWindRadiusM = 600f;
@@ -61,17 +67,13 @@ namespace LampOilIsland
         private static ConfigEntry<bool> CfgModel;
         // A wandering storm of the game that reaches the player inside the region turns into a blizzard (rain when warm):
         // overcast, strong wind, heavy precipitation. 0 = none .. 1 = fully inside its rain / storm zone.
-        private const float StormWindMs = 11f;          // open wind in a full storm (about 21 game units)
+        private const float StormWindMs = 12f;          // open wind in a full storm (about 23 game units; behind the SW shelter still over the whiteout's 15)
         private const float StormRampSeconds = 60f;
         private static float _storm;
         private static bool _windTestOn;
         private static bool _cloudTestOn;
         private static float _modeledCloudDensity;
         private static float _lastAppliedCloudDensity = -1f;
-        private static int _weatherStateYearLength = -1;
-        private static bool[] _cloudyDayStates = new bool[0];
-        private static bool[] _overcastDayStates = new bool[0];
-        private static bool[] _precipitationDayStates = new bool[0];
         private static Transform _player;
         private static FieldInfo _fMagnitude, _fBaseWind, _fRotation, _fCloudParticles;
         private static float _lastShelter = 1f, _lastGameWind, _lastDistance, _lastVillageDistance;
@@ -82,10 +84,33 @@ namespace LampOilIsland
 
         internal static bool WindTestOn { get { return _windTestOn; } }
 
+        // ------------------------------------------------------------ this save's own weather
+        // One random number per save, kept in the save's notes: every save and every year has its own weather, a reload the same one.
+        private const string SeedKey = "CapeMercy.WeatherSeed";
+        private static int _seed;
+        private static object _seedOwner;
+
+        private static void SeedTick()
+        {
+            if (GameState.currentlyLoading || GameState.modData == null || ReferenceEquals(_seedOwner, GameState.modData)) return;
+            _seedOwner = GameState.modData;
+            string v; int seed = 0;
+            bool known = GameState.modData.TryGetValue(SeedKey, out v)
+                && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out seed);
+            if (!known)
+            {
+                seed = new System.Random().Next(1, int.MaxValue);
+                GameState.modData[SeedKey] = seed.ToString(CultureInfo.InvariantCulture);
+            }
+            _seed = seed;
+            _cDay = float.NaN;
+            Plugin.Note("Climate model: weather seed " + seed + (known ? " (from the save)" : " (new, stored with the next save)"));
+        }
+
         /// <summary>Experimental diamond-dust gate: model temperature and harbor wind, with real clear-sky and dawn gates.</summary>
         internal static bool DiamondDustCandidate(float localHour, bool clear, bool alreadyActive, out string report)
         {
-            Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, localHour);
+            Sample s = Evaluate(CapeMercySeason.AbsDay, CapeMercySeason.YearLength, localHour);
             float temperatureLimit = alreadyActive ? -15f : -18f;
             float windLimit = alreadyActive ? 3.5f : 3f;
             bool cold = s.TemperatureC <= temperatureLimit;
@@ -128,6 +153,7 @@ namespace LampOilIsland
                 _nextCover = 0f; _gateOpen = false; SkyGrey = 0f;
                 return;
             }
+            SeedTick();
             bool keyPressed = CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Dev.KeyDown(CfgToggleKey.Value);
             if (keyPressed && CfgModel != null) CfgModel.Value = !CfgModel.Value;
             // The cfg value (default ON) is the single switch: the key and the Configuration Manager both change it.
@@ -235,8 +261,7 @@ namespace LampOilIsland
             // Approximate liquid equivalent: 1 cm of fresh Arctic snow ~= 1 mm water. Normalize to a visual 0..1 intensity.
             intensity = Mathf.Clamp01((s.ExpectedRainMmToday + s.ExpectedSnowCmToday) / 8f);
             if (phase != CapeMercyWeather.Precip.Rain)   // each snow day has its own strength, light to heavy
-                intensity = Mathf.Max(intensity, Mathf.Lerp(MinSnowIntensity, MaxSnowIntensityFloor,
-                    Hash01(Mathf.FloorToInt(CapeMercySeason.DayOfYear) * 7919 + 977)));
+                intensity = Mathf.Max(intensity, s.SnowStrength);
             intensity = Mathf.Max(intensity, s.Storm);
             return true;
         }
@@ -279,6 +304,7 @@ namespace LampOilIsland
             internal float SnowCmPerMonth;
             internal float WetDaysPerMonth;
             internal bool PrecipitationDay;
+            internal float SnowStrength;
             internal float ExpectedRainMmToday;
             internal float ExpectedSnowCmToday;
             internal float DirectionDeg;
@@ -293,11 +319,11 @@ namespace LampOilIsland
         // reads the same result, recomputed only when the day/hour moved noticeably.
         private static Sample _cached; private static float _cDay = float.NaN, _cHour; private static int _cYear;
 
-        internal static Sample Evaluate(float dayOfYear, int yearLength, float localHour)
+        internal static Sample Evaluate(float absDay, int yearLength, float localHour)
         {
-            if (_cYear == yearLength && Mathf.Abs(dayOfYear - _cDay) < 0.01f && Mathf.Abs(localHour - _cHour) < 0.05f) return _cached;
-            _cached = EvaluateRaw(dayOfYear, yearLength, localHour);
-            _cDay = dayOfYear; _cHour = localHour; _cYear = yearLength;
+            if (_cYear == yearLength && Mathf.Abs(absDay - _cDay) < 0.01f && Mathf.Abs(localHour - _cHour) < 0.05f) return _cached;
+            _cached = EvaluateRaw(absDay, yearLength, localHour);
+            _cDay = absDay; _cHour = localHour; _cYear = yearLength;
             return _cached;
         }
 
@@ -313,7 +339,7 @@ namespace LampOilIsland
         /// <summary>The modelled sample of this moment, with the game's wandering storm added on top.</summary>
         private static Sample Live()
         {
-            Sample s = Evaluate(CapeMercySeason.DayOfYear, CapeMercySeason.YearLength, Sun.sun != null ? Sun.sun.localTime : 12f);
+            Sample s = Evaluate(CapeMercySeason.AbsDay, CapeMercySeason.YearLength, Sun.sun != null ? Sun.sun.localTime : 12f);
             float k = _storm;
             if (k <= 0f) return s;
             s.Storm = k;
@@ -341,10 +367,10 @@ namespace LampOilIsland
             return ws.outCurrentWeather == "rain" ? Mathf.Clamp01(ws.outCurrentLerp) : 0f;
         }
 
-        private static Sample EvaluateRaw(float dayOfYear, int yearLength, float localHour)
+        private static Sample EvaluateRaw(float absDay, int yearLength, float localHour)
         {
             int year = Mathf.Max(1, yearLength);
-            float day = Mathf.Repeat(dayOfYear, year);
+            float day = Mathf.Repeat(absDay, year);   // the season; everything random uses absDay, so no two years are alike
             float monthPos = day / year * 12f - 0.5f;
             float mean = Interpolate(MeanC, monthPos);
             float max = Interpolate(MaxC, monthPos);
@@ -361,45 +387,61 @@ namespace LampOilIsland
             float daily = halfRange * lightFactor * 0.35f
                 * Mathf.Cos((Mathf.Repeat(localHour, 24f) - 15f) / 24f * 2f * Mathf.PI);
 
-            float front = InterpolateNoise(day / FrontDays, 1103) * Mathf.Lerp(0.55f, 0.9f, Mathf.InverseLerp(-35f, 10f, mean));
+            float front = InterpolateNoise(absDay / FrontDays, 1103) * Mathf.Lerp(0.55f, 0.9f, Mathf.InverseLerp(-35f, 10f, mean));
             float temperature = mean + daily + front;
 
             // The chosen wind regime is stable for several days. Angles are meteorological FROM directions.
-            int modeBlock = Mathf.FloorToInt(day / WindModeDays);
+            int modeBlock = Mathf.FloorToInt(absDay / WindModeDays);
             bool ne;
             float direction = ModeDirection(modeBlock, out ne);
             float shelter = ShelterForDirection(direction, ne);
             // The wind turns to the new regime over WindTurnDays, never at once (the wandering storms drift with it too).
-            float turn = Mathf.SmoothStep(0f, 1f, (day - modeBlock * WindModeDays) / WindTurnDays);
+            float turn = Mathf.SmoothStep(0f, 1f, (absDay - modeBlock * WindModeDays) / WindTurnDays);
             if (turn < 1f)
             {
-                int before = modeBlock > 0 ? modeBlock - 1 : Mathf.FloorToInt((year - 0.001f) / WindModeDays);
                 bool neBefore;
-                float from = ModeDirection(before, out neBefore);
+                float from = ModeDirection(modeBlock - 1, out neBefore);
                 shelter = Mathf.Lerp(ShelterForDirection(from, neBefore), shelter, turn);
                 direction = Mathf.Repeat(from + Mathf.DeltaAngle(from, direction) * turn, 360f);
             }
 
-            // Smooth multi-day fronts plus short gust variation, centered on the seasonal mean.
-            float windFront = InterpolateNoise(day / 2.2f, 2909) * WindFrontAmplitudeMs;
-            float gust = 0.18f * Mathf.Sin((day * 24f + localHour) * 2f * Mathf.PI / 3.2f);
-            float exposedWind = Mathf.Clamp(windMean + windFront + gust, MinExposedWindMs, MaxExposedWindMs);
+            // Smooth multi-day fronts around the seasonal mean: up by WindFrontAmplitudeMs, down only to a light wind (a symmetric
+            // front pressed a third of the days flat onto the lower limit). The gusts of seconds are added in ApplyWind.
+            float windNoise = InterpolateNoise(absDay / 2.2f, 2909);
+            float windFront = windNoise * (windNoise > 0f ? WindFrontAmplitudeMs : Mathf.Max(0f, windMean - LightWindMs));
+            float swell = InterpolateNoise(absDay * 24f / 1.5f, 6211) * WindSwellMs;
+            float exposedWind = Mathf.Clamp(windMean + windFront + swell, MinExposedWindMs, MaxExposedWindMs);
             float harborWind = exposedWind * shelter;
             // CloudyPct is the frequency of cloudy/overcast DAYS, not cloud cover. Build a deterministic,
             // mildly persistent daily sequence, then derive cloud cover and precipitation from that state.
-            int dayIndex = Mathf.FloorToInt(day);
-            EnsureDailyWeatherStates(year);
-            bool cloudyDay = _cloudyDayStates[dayIndex];
-            bool overcastDay = _overcastDayStates[dayIndex];
-            float cloudDensity = CloudDensityForDay(dayIndex, localHour, cloudyDay, overcastDay);
-            bool precipDay = _precipitationDayStates[dayIndex];
+            // The change from one day's weather to the next is not at midnight but up to 11.5 h earlier or later (SpellStart), sky and
+            // precipitation together; within an hour of it the precipitation of the two days blends.
+            int dayIndex = Mathf.FloorToInt(absDay);
+            if (absDay < SpellStart(dayIndex)) dayIndex--;
+            else if (absDay >= SpellStart(dayIndex + 1)) dayIndex++;
+            bool cloudyDay, overcastDay, wetDay;
+            DayState(dayIndex, year, out cloudyDay, out overcastDay, out wetDay);
+            float cloudDensity = CloudDensityForDay(dayIndex, absDay, cloudyDay, overcastDay);
+            float wet = wetDay ? 1f : 0f, snowStrength = SnowDayStrength(dayIndex, wetDay);
+            float sinceStart = absDay - SpellStart(dayIndex), toEnd = SpellStart(dayIndex + 1) - absDay;
+            float toEdge = Mathf.Min(sinceStart, toEnd);
+            if (toEdge < SpellRampDays)
+            {
+                int other = sinceStart < toEnd ? dayIndex - 1 : dayIndex + 1;
+                bool c, o, otherWet;
+                DayState(other, year, out c, out o, out otherWet);
+                float own = Mathf.SmoothStep(0f, 1f, 0.5f + 0.5f * toEdge / SpellRampDays);
+                wet = Mathf.Lerp(otherWet ? 1f : 0f, wet, own);
+                snowStrength = Mathf.Lerp(SnowDayStrength(other, otherWet), snowStrength, own);
+            }
+            bool precipDay = wet > 0.02f;
 
             // Cape Mercy compresses a 365-day climatological year into its configured game year. Monthly wet-day
             // counts stay real-day counts (the daily state above uses their share of a real month); daily rain/snow
             // totals divide the corresponding normals by them.
             // Keep the observed monthly rain and snowfall normals separate; both may occur in shoulder-season wet periods.
-            float dailyRain = precipDay ? rainMonth / Mathf.Max(0.1f, wetDaysMonth) : 0f;
-            float dailySnow = precipDay ? snowMonth / Mathf.Max(0.1f, wetDaysMonth) : 0f;
+            float dailyRain = wet * rainMonth / Mathf.Max(0.1f, wetDaysMonth);
+            float dailySnow = wet * snowMonth / Mathf.Max(0.1f, wetDaysMonth);
 
             return new Sample
             {
@@ -414,6 +456,7 @@ namespace LampOilIsland
                 SnowCmPerMonth = snowMonth,
                 WetDaysPerMonth = wetDaysMonth,
                 PrecipitationDay = precipDay,
+                SnowStrength = snowStrength,
                 ExpectedRainMmToday = dailyRain,
                 ExpectedSnowCmToday = dailySnow,
                 DirectionDeg = direction,
@@ -425,15 +468,39 @@ namespace LampOilIsland
             };
         }
 
-        private static void EnsureDailyWeatherStates(int yearLength)
-        {
-            int year = Mathf.Max(1, yearLength);
-            if (_weatherStateYearLength == year && _cloudyDayStates.Length == year) return;
+        // The daily states of one game year. Two are kept (even / odd year), because a spell may reach over the year's end.
+        private sealed class YearStates { internal int Year, Index, Seed; internal bool[] Cloudy, Overcast, Wet; }
+        private static readonly YearStates[] _years = new YearStates[2];
 
-            _weatherStateYearLength = year;
-            _cloudyDayStates = new bool[year];
-            _overcastDayStates = new bool[year];
-            _precipitationDayStates = new bool[year];
+        /// <summary>Everything random in the model hangs on the absolute day and on this save's own seed.</summary>
+        private static float SeedHash(int value) { unchecked { return Hash01(value + _seed); } }
+
+        private static void DayState(int absDay, int year, out bool cloudy, out bool overcast, out bool wet)
+        {
+            int index = Mathf.FloorToInt(absDay / (float)year);
+            int day = Mod(absDay, year);
+            int slot = Mod(index, 2);
+            YearStates y = _years[slot];
+            if (y == null || y.Year != year || y.Index != index || y.Seed != _seed)
+                _years[slot] = y = BuildYear(year, index);
+            cloudy = y.Cloudy[day]; overcast = y.Overcast[day]; wet = y.Wet[day];
+        }
+
+        /// <summary>When the weather of this absolute day begins, in days: up to SpellShiftDays before or after its midnight.</summary>
+        private static float SpellStart(int absDay)
+        {
+            return absDay + (SeedHash(absDay * 6007 + 5531) * 2f - 1f) * SpellShiftDays;
+        }
+
+        /// <summary>Strength of a snow day, light to heavy; 0 on a dry day.</summary>
+        private static float SnowDayStrength(int absDay, bool wet)
+        {
+            return wet ? Mathf.Lerp(MinSnowIntensity, MaxSnowIntensityFloor, SeedHash(absDay * 7919 + 977)) : 0f;
+        }
+
+        private static YearStates BuildYear(int year, int index)
+        {
+            var y = new YearStates { Year = year, Index = index, Seed = _seed, Cloudy = new bool[year], Overcast = new bool[year], Wet = new bool[year] };
             bool previousCloudy = false;
             bool previousWet = false;
             // The wet-day table counts REAL days per real month (about 30.4), so the share of wet days is that count over the real
@@ -452,8 +519,8 @@ namespace LampOilIsland
                 float cloudChance = day == 0 ? cloudyShare : previousCloudy
                     ? cloudyShare + CloudStatePersistence * (1f - cloudyShare)
                     : cloudyShare * (1f - CloudStatePersistence);
-                bool cloudy = Hash01(day * 7919 + 7301) < cloudChance;
-                bool overcast = cloudy && Hash01(day * 92821 + 7319) < OvercastShareWithinCloudyDays;
+                bool cloudy = SeedHash((index * year + day) * 7919 + 7301) < cloudChance;
+                bool overcast = cloudy && SeedHash((index * year + day) * 92821 + 7319) < OvercastShareWithinCloudyDays;
 
                 // Preserve the monthly wet-day probability while strongly favouring cloudy days. In months
                 // where wet days outnumber cloudy days, the excess wet probability falls on clear days too.
@@ -485,37 +552,37 @@ namespace LampOilIsland
                     wetChance = previousWet
                         ? wetChance + PrecipitationPersistence * (1f - wetChance)
                         : wetChance * (1f - PrecipitationPersistence);
-                bool wet = Hash01(day * 7919 + 4441) < wetChance;
+                bool wet = SeedHash((index * year + day) * 7919 + 4441) < wetChance;
 
-                _cloudyDayStates[day] = cloudy;
-                _overcastDayStates[day] = overcast;
-                _precipitationDayStates[day] = wet;
+                y.Cloudy[day] = cloudy;
+                y.Overcast[day] = overcast;
+                y.Wet[day] = wet;
                 previousCloudy = cloudy;
                 previousWet = wet;
             }
+            return y;
         }
 
-        private static float CloudDensityForDay(int dayIndex, float localHour, bool cloudy, bool overcast)
+        private static float CloudDensityForDay(int dayIndex, float absDay, bool cloudy, bool overcast)
         {
             if (overcast) return 1f; // 100% actual cloud cover is 1.00 particle density.
 
-            float variation = Hash01(dayIndex * 263 + 1327);
+            float variation = SeedHash(dayIndex * 263 + 1327);
             float density = cloudy
                 ? Mathf.Lerp(0.68f, 0.88f, variation)
                 : Mathf.Lerp(0.04f, 0.32f, variation);
-            float hour = Mathf.Repeat(localHour, 24f);
-            float withinDayDrift = InterpolateNoise(dayIndex * 4f + hour / 6f, 7319) * 0.05f;
+            float withinDayDrift = InterpolateNoise(absDay * 4f, 7319) * 0.05f;
             return Mathf.Clamp01(density + withinDayDrift);
         }
 
-        internal static string Describe(float dayOfYear, int yearLength, float localHour)
+        internal static string Describe(float absDay, int yearLength, float localHour)
         {
-            Sample s = Evaluate(dayOfYear, yearLength, localHour);
+            Sample s = Evaluate(absDay, yearLength, localHour);
             return "EXPERIMENT ONLY: Gjoa Haven T " + F(s.TemperatureC) + " C; exposed wind " + F(s.ExposedWindMs)
                 + " m/s Bft" + s.ExposedBeaufort + "; harbor estimate " + F(s.HarborWindMs) + " m/s Bft" + s.HarborBeaufort
                 + " (shelter x" + F(s.ShelterFactor) + "); from " + DirectionName(s.DirectionDeg) + " "
-                + F(s.DirectionDeg) + " deg; " + s.Potential + "; day " + F(Mathf.Repeat(dayOfYear, Mathf.Max(1, yearLength)))
-                + "/" + Mathf.Max(1, yearLength) + "; cloudy/overcast-day frequency " + F(s.CloudyDayPct) + "%"
+                + F(s.DirectionDeg) + " deg; " + s.Potential + "; day " + F(Mathf.Repeat(absDay, Mathf.Max(1, yearLength)))
+                + "/" + Mathf.Max(1, yearLength) + " (seed " + _seed + ")" + "; cloudy/overcast-day frequency " + F(s.CloudyDayPct) + "%"
                 + "; sky " + (s.OvercastDay ? "overcast" : s.CloudyDay ? "cloudy" : "clear")
                 + " (modeled cloud density " + F(s.CloudDensity) + ")"
                 + "; precip normals " + F(s.RainMmPerMonth) + " mm rain + " + F(s.SnowCmPerMonth) + " cm snow/month"
@@ -531,8 +598,25 @@ namespace LampOilIsland
                 + ". Cloud and rain visuals are locally overridden only while F5 is on inside Cape Mercy; fog and other regions remain game-controlled.";
         }
 
+        // The game eases Wind.currentWind from its own last value. Left with ours in it, the game's wind became ours too and the fade at
+        // the border had nothing to fade into (the jump came at the very edge). So the game gets its own value back before each Update.
+        private static Vector3 _gameOwnWind, _written;
+        private static bool _haveWritten;
+
+        /// <summary>The wind here without its gusts, in game units (for the weather situations); negative = our wind is not in use.</summary>
+        internal static float SteadyWind { get { return _wasApplied ? _steadyWind : -1f; } }
+        private static float _steadyWind;
+
+        private static float Gust(float exposedMs)
+        {
+            float t = Time.time;
+            float g = GustShort * (Mathf.PerlinNoise(t / GustShortS, 3.7f) * 2f - 1f) + GustLong * (Mathf.PerlinNoise(t / GustLongS, 11.3f) * 2f - 1f);
+            return Mathf.Clamp(1f + g * Mathf.Lerp(0.7f, 1.1f, Mathf.InverseLerp(3f, 11f, exposedMs)), 0.6f, 1.45f);
+        }
+
         private static void ApplyWind(Wind wind)
         {
+            _gameOwnWind = Wind.currentWind;
             if (!_windTestOn || !GameState.playing) { _wasApplied = false; return; }
             try
             {
@@ -558,22 +642,29 @@ namespace LampOilIsland
                     Mathf.InverseLerp(FullyShelteredRadiusM, Mathf.Min(ExposedWindRadiusM, radius), villageDistance));
                 float factor = Mathf.Lerp(s.ShelterFactor, 1f, shelterBlend);
                 float speed = s.ExposedWindMs * factor * GameWindUnitsPerMetrePerSecond;
-                float radians = s.DirectionDeg * Mathf.Deg2Rad;
+                float gust = Gust(s.ExposedWindMs);
+                float radians = (s.DirectionDeg + GustTurnDeg * (Mathf.PerlinNoise(Time.time / 40f, 23.9f) * 2f - 1f)) * Mathf.Deg2Rad;
                 Vector3 vector = new Vector3(-Mathf.Sin(radians), 0f, -Mathf.Cos(radians)) * speed;
 
                 // Fade our wind out over the last 1 km of the region, so there is no jump at the border: the game's own
                 // wind (Wind.currentWind has just been written by Wind.Update) takes over smoothly.
                 float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(radius, Mathf.Max(0f, radius - 1000f), distance));
-                if (edge < 0.999f) vector = Vector3.Lerp(Wind.currentWind, vector, edge);
+                _steadyWind = Vector3.Lerp(_gameOwnWind, vector, edge).magnitude;
+                vector = Vector3.Lerp(_gameOwnWind, vector * gust, edge);
 
                 Wind.currentWind = vector;
+                _written = vector; _haveWritten = true;
                 if (_fMagnitude == null) _fMagnitude = typeof(Wind).GetField("outCurrentMagnitude", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (_fBaseWind == null) _fBaseWind = typeof(Wind).GetField("outCurrentBaseWind", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (_fRotation == null) _fRotation = typeof(Wind).GetField("windRotation", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                 if (_fMagnitude != null) _fMagnitude.SetValue(wind, vector.magnitude);
                 if (_fBaseWind != null) _fBaseWind.SetValue(wind, vector);
-                if (_fRotation != null && vector.sqrMagnitude > 0.0001f)
-                    _fRotation.SetValue(null, Quaternion.LookRotation(vector.normalized, Vector3.up));
+                if (vector.sqrMagnitude > 0.0001f)
+                {
+                    Quaternion rotation = Quaternion.LookRotation(vector.normalized, Vector3.up);
+                    wind.transform.rotation = rotation;     // the game copies windRotation from here
+                    if (_fRotation != null) _fRotation.SetValue(null, rotation);
+                }
                 _lastGameWind = vector.magnitude; _lastVector = vector; _lastShelter = factor; _lastDistance = distance; _lastVillageDistance = villageDistance; _wasApplied = true;
             }
             catch (Exception e)
@@ -586,6 +677,14 @@ namespace LampOilIsland
         [HarmonyPatch(typeof(Wind), "Update")]
         private static class ExperimentalWindPatch
         {
+            [HarmonyPrefix, HarmonyPriority(Priority.First)]
+            private static void Prefix()
+            {
+                // only if nobody wrote another wind since (a loaded game, ForceNewWind, another mod)
+                if (_haveWritten && Wind.currentWind == _written) Wind.currentWind = _gameOwnWind;
+                _haveWritten = false;
+            }
+
             [HarmonyPostfix, HarmonyPriority(Priority.Last)]
             private static void Postfix(Wind __instance) { ApplyWind(__instance); }
         }
@@ -601,8 +700,8 @@ namespace LampOilIsland
         /// <summary>The settled wind direction (meteorological FROM angle) of one regime block.</summary>
         private static float ModeDirection(int block, out bool ne)
         {
-            ne = Hash01(block * 17 + 231) < NeFrequency;
-            float within = Hash01(block * 47 + 113);
+            ne = SeedHash(block * 17 + 231) < NeFrequency;
+            float within = SeedHash(block * 47 + 113);
             return ne ? Mathf.Lerp(35f, 55f, within) : Mathf.Lerp(225f, 315f, within);
         }
 
@@ -627,7 +726,7 @@ namespace LampOilIsland
             int i = Mathf.FloorToInt(x);
             float t = x - i;
             t = t * t * (3f - 2f * t);
-            return Mathf.Lerp(Hash01(i * 92821 + salt) * 2f - 1f, Hash01((i + 1) * 92821 + salt) * 2f - 1f, t);
+            return Mathf.Lerp(SeedHash(i * 92821 + salt) * 2f - 1f, SeedHash((i + 1) * 92821 + salt) * 2f - 1f, t);
         }
 
         private static int Beaufort(float ms)
