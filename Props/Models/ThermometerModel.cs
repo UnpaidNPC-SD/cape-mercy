@@ -24,6 +24,7 @@ namespace LampOilIsland
         private const double TubeVx = -0.013;
         private const double Face = BoardT / 2, Plate = Face + 0.0015, Paint = Plate + 0.0007, TubeZ = Plate + 0.0042;
 
+        public const double StringR = 0.0011, ArcR = 0.013;
         public const double BoardBottomY = BoardTop - BoardH;
         public static double BoardBottom { get { return BoardBottomY; } }
 
@@ -75,9 +76,8 @@ namespace LampOilIsland
                 m.Box("brass", P(TubeVx, y, Plate + 0.0003), V3.X, V3.Y, V3.Z, TubeR + 0.0040, 0.0014, 0.0005);
             }
 
-            // the string: out of two holes, together in a knot, a small loop for the hook
-            const double r = 0.0011;
-            V3 knot = new V3(0, -0.0165, 0);
+            // the string: out of two holes, up and in an arc over the hook's rod (about 2 cm thick: the string must go round it, not through it)
+            const double r = StringR, ar = ArcR;
             foreach (int s in new[] { -1, 1 })
             {
                 V3 hole = P(s * 0.024, BoardTop - 0.012, Face);
@@ -85,11 +85,10 @@ namespace LampOilIsland
                 Ball(m, "string", hole + V3.Z * 0.0008, 0.0021);
                 V3 edge = P(s * 0.022, BoardTop + r * 0.5, Face + r);   // over the front edge of the board
                 m.Rod("string", hole + V3.Z * 0.001, edge, r, r, 6);
-                m.Rod("string", edge, knot, r, r, 6);
+                m.Rod("string", edge, P(s * ar, -r - ar, 0), r, r, 6);
             }
-            Ball(m, "string", knot, 0.0027);
-            const int n = 14;
-            for (int i = 0; i < n; i++) m.Rod("string", Loop(i, n, r), Loop(i + 1, n, r), r, r, 6);
+            const int n = 12;
+            for (int i = 0; i < n; i++) m.Rod("string", Arc(i, n), Arc(i + 1, n), r, r, 6);
             return m.T;
         }
 
@@ -97,11 +96,11 @@ namespace LampOilIsland
 
         private static V3 P(double vx, double y, double z) { return new V3(-vx, y, z); }
 
-        // a loop from the knot up to y 0 (its rope's middle a rope radius lower)
-        private static V3 Loop(int i, int n, double r)
+        // half a circle over the hook, its top at y 0 (the rope's middle a rope radius lower)
+        private static V3 Arc(int i, int n)
         {
-            double a = 2 * Math.PI * i / n, h = 0.0165 - r;
-            return new V3(0.0058 * Math.Sin(a), -0.0165 + h * (1 - Math.Cos(a)) / 2, 0);
+            double a = Math.PI * i / n;
+            return new V3(ArcR * Math.Cos(a), -StringR - ArcR + ArcR * Math.Sin(a), 0);
         }
 
         // a slab with cut corners, lying in the x-y plane between z0 and z1

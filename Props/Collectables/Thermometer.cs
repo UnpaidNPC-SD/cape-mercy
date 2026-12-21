@@ -19,6 +19,7 @@ namespace LampOilIsland
         // the pivot is the middle of the whole thing (hand, inventory and physics turn it there); the string's loop is this far above it
         internal const float LoopUp = (float)(-ThermometerModel.BoardBottomY * 0.5);
         private const int Value = 90;
+        internal const float HoldDistance = 0.55f;   // m from the eye, liked by the user; the snow globes use it too
         private static readonly Dictionary<int, GameObject> _items = new Dictionary<int, GameObject>();
         private static readonly Dictionary<string, Material> _mats = new Dictionary<string, Material>();
         private static GameObject _holder;
@@ -96,7 +97,7 @@ namespace LampOilIsland
             si.inventoryScale *= 0.9f / 0.29f;      // the chimes are 0.9 m long: the same size in the slot
             si.inventoryRotation = 180f;            // the slots show the other side than the hand
             string was = si.holdDistance + " m, height " + si.holdHeight + ", tilt " + si.heldRotationOffset;
-            si.holdDistance = 0.55f;                // the chimes are held far away and tilted flat
+            si.holdDistance = HoldDistance;                // the chimes are held far away and tilted flat
             si.holdHeight = -0.12f;                 // the loop near the middle of the view: the hook stays visible while hanging it up
             si.heldRotationOffset = 0f;
             Plugin.Note("thermometer: held at " + si.holdDistance + " m, upright (the template: " + was + ").");
@@ -130,6 +131,8 @@ namespace LampOilIsland
     internal sealed class ThermometerMercury : MonoBehaviour
     {
         private const float Lag = 40f;               // seconds to follow about two thirds of a change
+        internal Collider SeatHook;                  // the hook SeatPoint and SeatAxis belong to (its own frame)
+        internal Vector3 SeatPoint, SeatAxis;
         private Mesh _mesh;
         private Vector3[] _v;
         private readonly List<int> _top = new List<int>();
@@ -172,18 +175,127 @@ namespace LampOilIsland
         private void OnDestroy() { if (_mesh != null) Destroy(_mesh); }
     }
 
-    // On the hook only X and Z are held by the game; the scale is turned away from the hook's wall, towards the room.
+    // On the hook the game puts the pivot at a fixed point and holds only X and Z. Here the string's arc rests on the hook's rod
+    // (found in the hook's mesh) and the board stands across the rod, so the string goes round it.
     [HarmonyPatch(typeof(HangableItem), "LateUpdate")]
     internal static class ThermometerHangPatch
     {
         private static void Postfix(HangableItem __instance, Collider ___currentHook)
         {
-            if (___currentHook == null || __instance.GetComponent<ThermometerMercury>() == null) return;
-            __instance.transform.position += Vector3.down * Thermometer.LoopUp;   // the game has just put the pivot on the hook: the loop goes there
-            Vector3 f = ___currentHook.transform.forward;    // into the wall; the item's back (+z) looks that way
+            if (___currentHook == null) return;
+            ThermometerMercury th = __instance.GetComponent<ThermometerMercury>();
+            if (th == null) return;
+            Transform hook = ___currentHook.transform;
+            if (th.SeatHook != ___currentHook) { th.SeatHook = ___currentHook; HookSeat.Find(hook, out th.SeatPoint, out th.SeatAxis); }
+            __instance.transform.position = hook.TransformPoint(th.SeatPoint) + Vector3.up * ((float)ThermometerModel.StringR * 2f - Thermometer.LoopUp);
+            Vector3 f = hook.forward;                        // into the wall; the item's back (+z) looks that way
             f.y = 0f;
-            if (f.sqrMagnitude < 0.05f) return;              // a hook on a ceiling or floor: as it was hung
+            if (f.sqrMagnitude < 0.25f)                      // a hook on a ceiling: along the rod, on the side it was hung
+            {
+                if (th.SeatAxis == Vector3.zero) return;
+                f = hook.TransformDirection(th.SeatAxis);
+                f.y = 0f;
+                if (f.sqrMagnitude < 0.05f) return;
+                if (Vector3.Dot(f, __instance.transform.forward) < 0f) f = -f;
+            }
             __instance.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
+        }
+    }
+
+    // Where a string rests on a lamp hook: the top of the rod under the game's hanging point, in the hook's own frame.
+    internal static class HookSeat
+    {
+        private const float HangOut = 0.128f;                // the game's hanging point (HangableItem.LateUpdate)
+        private const float Above = 0.012f, Below = 0.05f, Step = 0.003f;
+        private const int Steps = 10;
+
+        internal static void Find(Transform hook, out Vector3 point, out Vector3 axis)
+        {
+            // up in the hook's frame, straightened to an axis (a rolling boat must not change the result)
+            Vector3 u = hook.InverseTransformDirection(Vector3.up);
+            float ax = Mathf.Abs(u.x), ay = Mathf.Abs(u.y), az = Mathf.Abs(u.z);
+            u = ax > ay && ax > az ? new Vector3(Mathf.Sign(u.x), 0f, 0f) : ay > az ? new Vector3(0f, Mathf.Sign(u.y), 0f) : new Vector3(0f, 0f, Mathf.Sign(u.z));
+            Vector3 mid = hook.InverseTransformPoint(hook.position - hook.forward * HangOut);
+            point = mid - u * 0.008f;                        // seen in the game: about here on a ceiling hook
+            axis = Vector3.zero;
+            string how = "hook mesh not readable, a fixed place is used";
+            try
+            {
+                var tris = new List<Vector3>();
+                foreach (MeshFilter mf in hook.GetComponentsInChildren<MeshFilter>())
+                {
+                    Mesh m = mf.sharedMesh;
+                    if (m == null || !m.isReadable) continue;
+                    Matrix4x4 mm = hook.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                    Vector3[] v = m.vertices;
+                    foreach (int i in m.triangles) tris.Add(mm.MultiplyPoint3x4(v[i]));
+                }
+                if (tris.Count > 0)
+                {
+                    how = "no rod under the hanging point, a fixed place is used";
+                    Vector3 a = Mathf.Abs(u.z) > 0.5f ? Vector3.right : Vector3.forward, b = Vector3.Cross(u, a);
+                    int best = 0; float low = float.MaxValue;
+                    foreach (Vector3 dir in new[] { a, b })
+                    {
+                        int hits = 0; float dirLow = float.MaxValue; Vector3 dirPoint = point;
+                        for (int i = -Steps; i <= Steps; i++)
+                        {
+                            float d;
+                            Vector3 from = mid + dir * (i * Step) + u * Above;
+                            if (!Down(tris, from, -u, out d)) continue;
+                            hits++;
+                            // the string slides to the lowest place near the middle
+                            if (Mathf.Abs(i) <= Steps / 2 && -d < dirLow - 0.0005f) { dirLow = -d; dirPoint = from - u * d; }
+                        }
+                        if (hits > best) { best = hits; axis = dir; if (dirLow < float.MaxValue) { point = dirPoint; low = dirLow; } }
+                    }
+                    if (low < float.MaxValue) how = "rod found, " + ((low + Above) * 1000f).ToString("F0") + " mm from the hanging point, along " + axis.ToString("F0") + " (" + best + " hits)";
+                }
+            }
+            catch (Exception e) { how = "ERROR " + e.Message; }
+            Plugin.Note("thermometer: hung on '" + hook.name + "': " + how + "; up " + u.ToString("F0") + ", seat " + point.ToString("F3") + ".");
+        }
+
+        // the first surface facing up on the way down
+        private static bool Down(List<Vector3> t, Vector3 from, Vector3 dir, out float dist)
+        {
+            dist = float.MaxValue;
+            for (int i = 0; i + 2 < t.Count; i += 3)
+            {
+                Vector3 e1 = t[i + 1] - t[i], e2 = t[i + 2] - t[i], n = Vector3.Cross(e1, e2);   // Unity: clockwise front, outward normal
+                float nd = Vector3.Dot(n, dir);
+                if (nd > -1e-12f) continue;
+                float d = Vector3.Dot(t[i] - from, n) / nd;
+                if (d < 0f || d > Above + Below || d >= dist) continue;
+                Vector3 p = from + dir * d;
+                if (Vector3.Dot(Vector3.Cross(e1, p - t[i]), n) < 0f || Vector3.Dot(Vector3.Cross(t[i + 2] - t[i + 1], p - t[i + 1]), n) < 0f
+                    || Vector3.Dot(Vector3.Cross(-e2, p - t[i + 2]), n) < 0f) continue;
+                dist = d;
+            }
+            return dist < float.MaxValue;
+        }
+    }
+
+    // Put down: laid on its back, scale up. Let go upright (as it is held) the thin board stays standing on its edge.
+    [HarmonyPatch(typeof(ShipItem), "OnDrop")]
+    internal static class ThermometerDropPatch
+    {
+        private static readonly AccessTools.FieldRef<HangableItem, Collider> Hook = AccessTools.FieldRefAccess<HangableItem, Collider>("currentHook");
+
+        private static void Postfix(ShipItem __instance)
+        {
+            if (!__instance.sold || __instance.GetComponent<ThermometerMercury>() == null) return;
+            HangableItem hang = __instance.GetComponent<HangableItem>();
+            if (hang != null && Hook(hang) != null) return;               // it was just hung up
+            ItemRigidbody body = __instance.GetItemRigidbody();
+            if (body == null || body.GetCurrentInventorySlot() != null) return;
+            Transform t = __instance.transform;
+            Vector3 up = Vector3.up;   // not the boat's own axes: its model may be turned
+            Vector3 top = Vector3.ProjectOnPlane(t.forward, up);           // its top away from the player
+            if (top.sqrMagnitude < 0.01f) top = Vector3.ProjectOnPlane(t.up, up);
+            t.rotation = Quaternion.LookRotation(-up, top);
+            if (__instance.currentActualBoat != null) body.ForceRigidbodyToWalkCol();   // the body lives in the boat's still copy
+            else body.transform.rotation = t.rotation;
         }
     }
 }
