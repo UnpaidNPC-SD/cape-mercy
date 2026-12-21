@@ -119,6 +119,9 @@ namespace LampOilIsland
                     Plugin.Note(CapeMercyClimateExperiment.Describe(DayOfYear, YearLength, Sun.sun != null ? Sun.sun.localTime : 12f));
                     Plugin.Note("Snowfall (key): " + CapeMercySnowfall.Describe());
                     CapeMercyWeather.Update(); Plugin.Note("Weather (key): " + CapeMercyWeather.Describe());
+                    Plugin.Note("Clouds (key): " + CloudMeter.Describe());
+                    if (NotificationUi.instance != null && !float.IsNaN(CloudMeter.Cover))
+                        NotificationUi.instance.ShowNotification("Clouds: about " + Mathf.RoundToInt(CloudMeter.Cover * 100f) + "% of the sky\n(" + CloudMeter.Alive + " clouds)", 5f);
                     Plugin.Note("Ground drift (key): " + CapeMercyGroundDrift.Describe());
                     Plugin.Note("Aurora (key): " + CapeMercyAurora.Describe());
                 }
