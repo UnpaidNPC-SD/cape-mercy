@@ -98,8 +98,9 @@ namespace LampOilIsland
                         + ", boat at z " + boatZ.ToString("F0") + ", tied to bollards " + west + " and " + east + ice + ".");
         }
 
-        // The user saw only one rope after a recovery: the game's two calls can end on the same rope. So after the recovery
-        // every rope is taken in and one is tied to each of our two bollards.
+        // The user saw only one rope after a recovery: the game ties nothing to a bollard that already holds something, and
+        // says nothing. So after the recovery every rope is taken in, the boat is put back to its place and one rope is tied
+        // to each of our two bollards (or to the nearest free one).
         private static void TieBoat()
         {
             try
@@ -108,31 +109,69 @@ namespace LampOilIsland
                 BoatMooringRopes set = boat != null ? boat.GetComponent<BoatMooringRopes>() : null;
                 var front = _rec.mooringFront != null ? _rec.mooringFront.GetComponent<GPButtonDockMooring>() : null;
                 var back = _rec.mooringBack != null ? _rec.mooringBack.GetComponent<GPButtonDockMooring>() : null;
-                // not one of ours (another boat took the place, or the boat was not brought here)
+                // not one of ours (the boat was not brought here)
                 if (set == null || set.ropes == null || front == null || back == null
                     || (boat.position - front.transform.position).sqrMagnitude > 60f * 60f) return;
 
                 int before = 0;
                 foreach (PickupableBoatMooringRope r in set.ropes) if (r != null && r.IsMoored()) before++;
                 set.UnmoorAllRopes();
-                Free(front, boat); Free(back, boat);
-                PickupableBoatMooringRope a = Closest(set, front.transform.position, null);
-                if (a != null && front.spring.connectedBody == null) a.MoorTo(front);
-                PickupableBoatMooringRope b = Closest(set, back.transform.position, a);
-                if (b != null && back.spring.connectedBody == null) b.MoorTo(back);
-                Plugin.Note("Cape Mercy recovery: the boat had " + before + " rope(s) tied by the game; tied again: front "
-                            + (a != null && a.IsMoored()) + ", back " + (b != null && b.IsMoored()) + " (" + set.ropes.Length + " ropes on the boat).");
+
+                Rigidbody body = boat.GetComponent<Rigidbody>();
+                float drift = Vector3.Distance(boat.position, _rec.boatPos.position);
+                // the game puts it 12 m to the left when another boat has the place: that one stays
+                Vector3 aside = _rec.boatPos.position + _rec.boatPos.TransformDirection(Vector3.left) * 12f;
+                if (GameState.currentBoat == null && drift < 30f && Vector3.Distance(boat.position, aside) > 3f)
+                {
+                    if (body != null) { body.velocity = Vector3.zero; body.angularVelocity = Vector3.zero; }
+                    boat.position = new Vector3(_rec.boatPos.position.x, boat.position.y, _rec.boatPos.position.z);
+                    boat.rotation = _rec.boatPos.rotation;
+                    Physics.SyncTransforms();
+                }
+
+                string held = "";
+                GPButtonDockMooring f = FreeBollard(front, null, body, ref held);
+                PickupableBoatMooringRope a = f != null ? Closest(set, f.transform.position, null) : null;
+                if (a != null) a.MoorTo(f);
+                GPButtonDockMooring k = FreeBollard(back, f, body, ref held);
+                PickupableBoatMooringRope c = k != null ? Closest(set, k.transform.position, a) : null;
+                if (c != null) c.MoorTo(k);
+                Plugin.Note("Cape Mercy recovery: the boat had " + before + " rope(s) tied by the game, " + drift.ToString("F1")
+                            + " m from its place; tied again: front " + (a != null && a.IsMoored()) + ", back " + (c != null && c.IsMoored())
+                            + " (" + set.ropes.Length + " ropes on the boat)" + (held.Length > 0 ? "; held bollards:" + held : "") + ".");
             }
             catch (Exception e) { Plugin.Note("ERROR: the recovered boat could not be tied: " + e.Message); }
         }
 
-        // a bollard still holding this boat without a rope on it is let go
-        private static void Free(GPButtonDockMooring m, Transform boat)
+        // the wanted bollard if it can be taken, else the nearest other one of ours
+        private static GPButtonDockMooring FreeBollard(GPButtonDockMooring want, GPButtonDockMooring taken, Rigidbody mine, ref string held)
         {
-            if (m.spring == null || m.spring.connectedBody == null || m.spring.connectedBody.transform != boat) return;
+            if (want != taken && Free(want, mine, ref held)) return want;
+            var near = new System.Collections.Generic.List<GPButtonDockMooring>(CapeMercyDock.Bollards);
+            near.RemoveAll(m => m == null || m == want || m == taken
+                                || (m.transform.position - want.transform.position).sqrMagnitude > 40f * 40f);
+            near.Sort((x, y) => (x.transform.position - want.transform.position).sqrMagnitude
+                                .CompareTo((y.transform.position - want.transform.position).sqrMagnitude));
+            foreach (GPButtonDockMooring m in near) if (Free(m, mine, ref held)) return m;
+            return null;
+        }
+
+        // free, or held by something without a rope on the bollard (then let go); a real rope of another boat stays
+        private static bool Free(GPButtonDockMooring m, Rigidbody mine, ref string held)
+        {
+            if (m.spring == null) return false;
+            Rigidbody other = m.spring.connectedBody;
+            if (other == null) return true;
+            bool real = false;
+            if (other != mine)
+                foreach (PickupableBoatMooringRope r in UnityEngine.Object.FindObjectsOfType<PickupableBoatMooringRope>())
+                    if (r.IsMoored() && r.GetBoatRigidbody() == other && (r.transform.position - m.transform.position).sqrMagnitude < 1f) real = true;
+            held += " '" + other.name + (real ? "' (its rope is there)" : "' (no rope there, let go)");
+            if (real) return false;
             m.spring.connectedBody = null;
             m.spring.spring = 0f;
             m.GetComponent<Collider>().enabled = true;
+            return true;
         }
 
         private static PickupableBoatMooringRope Closest(BoatMooringRopes set, Vector3 to, PickupableBoatMooringRope not)

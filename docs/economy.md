@@ -73,4 +73,4 @@
 - Pitfall: the game saves the last port's NUMBER; 40 would make the save unloadable without the mods. HoldForSave gives it "none", ours is modData "CapeMercy.LastPort".
 - Late ice not built yet: Island.TickIce builds the rest at once while GameState.recovering.
 
-- Pitfall: after a recovery the user saw only one rope (cause not proven); TieBoat() ties one rope to each bollard again and logs "Cape Mercy recovery: ...". F9 = position line in LogOutput.log, works without DevTools.
+- Pitfall: the game ties nothing to a held bollard (user saw one rope, the boat drifted); TieBoat() puts the boat back, frees or swaps the bollard, logs "Cape Mercy recovery: ..." with the holder. F9 = position line in LogOutput.log, works without DevTools.
