@@ -41,7 +41,7 @@
 - Reputation limits mission distance, so far ports show these only later.
 
 ## Why lamp oil vanished and the mission board was empty (IL read 2026-12-14, fixed, to be tested)
-- IslandMissionOffice.MarketCycle BUYS goods from its market into goodsInWarehouse (slots below capacity/2, one unit each,
+- IslandMissionOffice.MarketCycle BUYS goods from its market into goodsInWarehouse (all slots, one unit each,
   needs HasGood = stock >= 1). Copied capacity 160 -> the office swallowed all lamp oil. Now [Port] MissionWarehouse = 24 (12 gave only 2-3
   goods missions a day; 24 to be tested). Destinations beyond the top reputation limit (Chronos) are left out.
 - GenerateMissions skips a destination unless market.knownPrices[dest.portIndex] is non-null AND approved. A new port knows
@@ -51,7 +51,8 @@
 ## Island economy table (step 2, to be tuned after play)
 `CapeMercyPort.Economy` holds the good NAME (resolved at runtime; see the "Economy good" log lines), per day (+made / -used) and new-game start stock. Export: lamp oil (slot 45, config), trout, north fish, salmon (+4/day, start 25; salmon added 2026-12-18), water (+4, start 25), rum (+2, start 10, never above 12: `EconEntry.Cap`; both exports since 2026-12-20). Import (negative, start -10..-20 = high price): lumber, logs, iron, fruit (dates, coconuts, bananas, oranges, apples), grain, rice, cheese, beer/wine, tea/coffee, salt, leather, wool, tools, nails, medicine, goods. Config `[Port] ExportMultiplier` / `ImportMultiplier` scale the rates. Saves restore the stored stock, so use a NEW save to see the start stock.
 - Matching is by good name, never by a fixed number: the numbers differ from the trade book's list order (the old number table sold tea where trout was meant). `ResolveSlots` runs once; the log shows `Economy good 'x' -> good index N` per name, and `Economy ERROR` if a name is missing.
-- Export floor: `ExportFloor` (2 units) in `KeepExportsStocked`, applied for lamp oil and every export (per day > 0). The game's production scales with stock, so an empty shelf barely restocks; without the floor exports can stop for good. Change the constant to tune.
+- NO export floor (removed: refilled every frame it gave endless goods at a fixed price). EconCycle makes goods FASTEST at stock 0 and stops at |stock| = softCap*0.33 = 33. The table rates are per market cycle, not per day. Only `EconEntry.Cap` (rum 12) is enforced.
+- Mission warehouse: the game saves it but loads it before our port exists, so our own save string holds it (5th field, `RestoreOffice`). The office fills ALL its slots from the stock (first half: only goods with rep level 0) and later swaps them. To be tested.
 - Pitfall: `docs/weather-plan.md` may show as uncommitted (another plan, not economy); the deploy then reports `-dirty`, which does not affect the economy build.
 
 ## Trader boats (CapeMercyRoutes.LinkBoats) - to be tested in the game

@@ -40,7 +40,7 @@ Facts only, no history. One fact lives in one place; topic files link here inste
 ## Market and trade (Assembly-CSharp, inspected 2026-12-20)
 - Port object = Port + IslandMarket (supply, prices) + IslandEconomy (demand, re-rolled 1..base each new day) + IslandMarketWarehouseArea.
 - currentSupply[65] may go negative (= shortage, high price). EconCycle every ~0.2 time units: supply += production * rnd(0..0.42)
-  * InverseLerp(softCap*0.33, 0, |supply|) -> a full shelf barely grows, an empty one fills slowly. 50 cycles preheat at Start.
+  * InverseLerp(softCap*0.33, 0, |supply|) -> a full shelf barely grows, an empty one fills fastest. 50 cycles preheat at Start.
 - Price: base item value (food crate: value*amount+20, x2) shifted by a quadratic curve to the soft cap, * priceVariationMult.
   Buy = price*(1+spread), sell = price at supply+1 *(1-spread), spread 0.5%..0.01% (1000..30000). Buyable only if supply >=
   supplyPurchaseLimit; Good.uniqueOriginPort locks a good to one port.
