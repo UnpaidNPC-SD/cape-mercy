@@ -12,12 +12,16 @@ namespace LampOilIsland
         private sealed class Box
         {
             public double X, Z, FloorY, C, S;
-            public bool Mirror;
+            public bool Mirror, Cold;
             public double IX0, IX1, IZ0, IZ1, IY1;   // the room, house-local (IY1 = top of the walls above the floor)
             public double AX0, AX1, AZ0, AZ1;        // everything built, house-local
         }
 
         private static readonly Dictionary<string, Box> _boxes = new Dictionary<string, Box>();
+
+        // no fire that warms the whole room: breath shows in there (ColdBreath)
+        private static readonly string[] Unheated =
+            { "Cape Mercy market hall", "Cape Mercy fish house", "Cape Mercy boathouse", "Cape Mercy whale station" };
 
         internal static void Register(Model m, bool mirror)
         {
@@ -47,6 +51,7 @@ namespace LampOilIsland
                 var b = new Box
                 {
                     X = m.X, Z = m.Z, FloorY = m.FloorY, Mirror = mirror,
+                    Cold = Array.IndexOf(Unheated, m.Name) >= 0,
                     C = Math.Cos(m.Yaw * Math.PI / 180.0), S = Math.Sin(m.Yaw * Math.PI / 180.0),
                     IX0 = minX + t, IX1 = maxX - t, IZ0 = minZ + t, IZ1 = maxZ - t, IY1 = top,
                     AX0 = minX, AX1 = maxX, AZ0 = minZ, AZ1 = maxZ
@@ -65,8 +70,13 @@ namespace LampOilIsland
 
         // 0 = not at any building, 1 = in a room (inside the exterior walls), 2 = at a building but not in its room
         // (porch, steps, eaves, the wall itself): there the snow stays. p = island-local position.
-        internal static int Where(Vector3 p)
+        internal static int Where(Vector3 p) { bool cold; return Where(p, out cold); }
+
+        internal static bool InColdRoom(Vector3 p) { bool cold; return Where(p, out cold) == 1 && cold; }
+
+        private static int Where(Vector3 p, out bool cold)
         {
+            cold = false;
             int result = 0;
             foreach (Box b in _boxes.Values)
             {
@@ -76,7 +86,7 @@ namespace LampOilIsland
                 double ly = p.y - b.FloorY;
                 if (ly < -1.0 || ly > b.IY1 + 6.0) continue;
                 if (lx < b.AX0 - 0.15 || lx > b.AX1 + 0.15 || lz < b.AZ0 - 0.15 || lz > b.AZ1 + 0.15) continue;
-                if (lx >= b.IX0 && lx <= b.IX1 && lz >= b.IZ0 && lz <= b.IZ1 && ly > -0.6 && ly < b.IY1 + 3.0) return 1;
+                if (lx >= b.IX0 && lx <= b.IX1 && lz >= b.IZ0 && lz <= b.IZ1 && ly > -0.6 && ly < b.IY1 + 3.0) { cold = b.Cold; return 1; }
                 result = 2;
             }
             return result;

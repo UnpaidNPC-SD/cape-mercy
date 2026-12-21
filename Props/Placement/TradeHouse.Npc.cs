@@ -10,14 +10,15 @@ namespace LampOilIsland
     internal static partial class TradeHouse
     {
         // puts a figure at feet (house frame), looking towards yaw (0 = +z, the house's front). template: preferred NPC root name.
-        private static GameObject AddNpc(string label, string template, Vector3 feet, float yaw)
+        // coldRoom: stands in an unheated building, the breath shows (ColdBreath)
+        private static GameObject AddNpc(string label, string template, Vector3 feet, float yaw, bool coldRoom = false)
         {
             var site = new GameObject("npc " + label);
             site.transform.SetParent(_root, false);
             site.transform.localPosition = feet;
             site.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             var npc = site.AddComponent<NpcFigure>();
-            npc.label = label; npc.template = template;
+            npc.label = label; npc.template = template; npc.coldRoom = coldRoom;
             return site;
         }
 
@@ -68,7 +69,8 @@ namespace LampOilIsland
             private Transform _head, _chest;
             private Quaternion _headRest, _chestRest;
             private bool _animated;      // an animator poses the bones anew every frame
-            private float _yaw, _nod, _phase;
+            private float _yaw, _nod, _phase, _nextPuff;
+            internal bool ColdRoom;
 
             internal void Init(Transform body, bool animated, string label)
             {
@@ -89,9 +91,10 @@ namespace LampOilIsland
                     if (_chest != null) _chest.localRotation = _chestRest;
                     if (_head != null) _head.localRotation = _headRest;
                 }
+                float cycle = Mathf.Repeat((Time.time + _phase) / BreathSeconds, 1f);   // in up to 0.5, then out
                 if (_chest != null)
                 {
-                    float breath = 0.5f - 0.5f * Mathf.Cos((Time.time + _phase) * 2f * Mathf.PI / BreathSeconds);
+                    float breath = 0.5f - 0.5f * Mathf.Cos(cycle * 2f * Mathf.PI);
                     _chest.rotation = Quaternion.AngleAxis(-BreathDeg * breath, transform.right) * _chest.rotation;
                 }
                 if (_head == null) return;
@@ -110,6 +113,10 @@ namespace LampOilIsland
                 float k = 1f - Mathf.Exp(-4f * Time.deltaTime);
                 _yaw = Mathf.Lerp(_yaw, yaw, k); _nod = Mathf.Lerp(_nod, nod, k);
                 _head.rotation = transform.rotation * Quaternion.Euler(_nod, _yaw, 0f) * Quaternion.Inverse(transform.rotation) * _head.rotation;
+                if (!ColdRoom) return;
+                // the head bone sits at the top of the neck: the mouth is a little higher and in front
+                Quaternion face = transform.rotation * Quaternion.Euler(_nod, _yaw, 0f);
+                ColdBreath.Npc(_head.position + face * new Vector3(0f, 0.06f, 0.14f), face * new Vector3(0f, -0.2f, 1f), cycle, ref _nextPuff);
             }
         }
 
@@ -117,6 +124,7 @@ namespace LampOilIsland
         internal sealed class NpcFigure : MonoBehaviour
         {
             internal string label, template;
+            internal bool coldRoom;
             private float _next, _ground;
             private int _tries;
             private Transform _body;
@@ -200,7 +208,9 @@ namespace LampOilIsland
                 var cap = solid.AddComponent<CapsuleCollider>();
                 cap.center = new Vector3(0f, 0.9f, 0f); cap.height = 1.8f; cap.radius = 0.25f;
 
-                gameObject.AddComponent<NpcLife>().Init(body.transform, anim != "none", label);
+                var life = gameObject.AddComponent<NpcLife>();
+                life.ColdRoom = coldRoom;
+                life.Init(body.transform, anim != "none", label);
 
                 _body = body.transform;
                 _ground = Time.time + 1f;

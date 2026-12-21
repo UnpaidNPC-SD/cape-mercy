@@ -98,7 +98,7 @@ namespace LampOilIsland
             // ---- the big processing table in the middle of the workshop (the user's F9 point)
             if (_cfgFishBigTable.Value) BigFishTable(done, fish, ref n, ref missing);
             // the worker behind the big table, looking to the dock (decoration only)
-            AddNpc("fish worker", "BOAT NPC medi small", new Vector3(BigX, 0f, BigZ - BigW * 0.5f - 0.35f), 0f);
+            AddNpc("fish worker", "BOAT NPC medi small", new Vector3(BigX, 0f, BigZ - BigW * 0.5f - 0.35f), 0f, true);
             PutItem(done, fire, turn, new Vector3(-9.3f, 0f, 3.0f), true, true, "", ref n, ref missing, "crate of firewood");
 
             // ---- fish baskets at the front edge, where the catch comes up the steps; a fish or two in each

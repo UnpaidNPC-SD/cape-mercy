@@ -6,7 +6,7 @@
   leave changing them to the Effects thread.
 - Existing effects (2026-12-12): Lighthouse.cs (point light, beams, far glow/halo, lens); TradeHouse.Smoke.cs (ChimneySmoke +
   SmokeWind, used by BuildModel and the whale tryworks); TradeHouse.LitWindows.cs (emissive panes + glow quads);
-  oil lamps (below); fireplace fires (below); snow globe shake flakes (Effects/GlobeSnow.cs, docs/snowglobes.md). sounds: see "Ice sounds" below.
+  oil lamps (below); fireplace fires (below); snow globe shake flakes (Effects/GlobeSnow.cs, docs/snowglobes.md); cold breath (below). sounds: see "Ice sounds" below.
 - NEW (to be tested) OIL LAMPS (TradeHouse.Lamps.cs; user: model = the game's 'lantern M big', lit evening to morning, places:
   entrances outside + walkable rooms inside + harbour/paths). MakeLamp = static copy of the lantern's LOOKS + from the game's own
   ShipItemLight (private fields via AccessTools): its flame ParticleSystem (Instantiate of that child, everything but renderers/
@@ -51,6 +51,15 @@
 
 - Range (tested in game, OK): smoke is hidden past 1000 m (SmokeRange in TradeHouse.Smoke.cs, all styles; the zigzag also fades from 750 m). Without it the
   ZigzagMinPixels floor kept the line visible across the whole map. Verified in game.
+
+## Cold breath (Effects/ColdBreath.cs, 2026-12-22, TO BE TESTED in game)
+- Player: everywhere in the world, from AirTemperature.At: none above +7 C, 25 % at 0 C, full at -15 C. One breath per 4 s, 2 s after ~6 s of running.
+  None under water, asleep, or under a roof (CapeMercySnowfall.Sheltered: heated room, ship's cabin), except in the unheated buildings
+  (CapeMercyInteriors.Unheated: market hall, fish house, boathouse, whale station).
+- NPCs: only those placed with AddNpc(..., coldRoom: true) (market sellers, fish worker), within 12 m, in step with NpcLife's chest.
+- One particle system only draws; the puffs are moved in code in Refs.shiftingWorld's space (inherit the mouth's speed, slowed to half
+  the wind) and fade within 0.5 m of the eye. Cfg (live): [Breath] Enabled, Strength. No breathing sound (only if asked).
+- Test: F6 cold scene, standing, running, wind, night, entering a house, on a sailing boat, market hall sellers.
 
 ## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, tested in game, OK) = DEFAULT
 - Reference: The Long Dark menu scene (youtube plvbZ7Hb8MM from 0:35): one thin ANGULAR slate line, darker than the sky, see-through.

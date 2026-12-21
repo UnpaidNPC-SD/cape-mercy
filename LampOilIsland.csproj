@@ -51,6 +51,8 @@
   <ItemGroup>
     <UnityDlls Include="$(ManagedDir)\UnityEngine*.dll" />
     <UnityDlls Include="$(ManagedDir)\Unity.*.dll" />
+    <!-- the player controller and the game's key bindings (GameInput) -->
+    <UnityDlls Include="$(ManagedDir)\Oculus.VR.dll" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="@(UnityDlls)">

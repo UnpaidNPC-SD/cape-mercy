@@ -95,6 +95,7 @@ namespace LampOilIsland
             CapeMercyClimateExperiment.BindConfig();
             SnowSky.BindConfig();
             CapeMercyAurora.BindConfig();
+            ColdBreath.BindConfig();
         }
 
         internal static void Tick()
@@ -110,6 +111,8 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("ERROR in the local weather: " + e); }
             try { CapeMercyGroundDrift.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the ground drift: " + e); }
+            try { ColdBreath.Tick(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the cold breath: " + e); }
             try { CapeMercyAurora.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the aurora: " + e); }
             if (CfgKey.Value != KeyCode.None && Dev.KeyDown(CfgKey.Value))
