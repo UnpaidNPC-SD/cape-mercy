@@ -16,7 +16,7 @@ namespace LampOilIsland
     //                              of north fish and trout and a table with salt barrels. The fish on the tray, these
     //                              crates and the table's salt barrels are REAL items for sale (Sell / MarketShop, InnShop.cs).
     //   1  TOOLS & NAVIGATION (middle): oakum, buckets, knife, hammer, axe, a spyglass, compasses, a quadrant, a chronometer
-    //   2  LIGHT & OIL (east):     lamp oil bottles, small and big oil lanterns, two crates of candles, lamp hangers
+    //   2  LIGHT & OIL (east):     lamp oil bottles, small and big oil lanterns, two crates of candles, lamp hangers, thermometers
     // THE RULE (user, 2026-12-15): what stands BEHIND the counters is decoration only; what lies ON the counters (but the crabs) and
     // the crates and barrels in the customers' aisle are real items for sale. No lights but oil lanterns, not even as decoration;
     // candles only by the crate, on the oil counter.
@@ -387,6 +387,7 @@ namespace LampOilIsland
             {
                 case "axe": case "hammer": case "slicing knife m": case "spyglass tiny": case "lamp hanger generic": return LayFlat(k.b);
                 case "quadrant": return Quaternion.Euler(0f, 90f, 0f) * LayFlat(k.b);   // its short side along the counter
+                case Thermometer.KeyC: case Thermometer.KeyF: return Quaternion.Euler(0f, 180f, 0f) * Quaternion.Euler(90f, 0f, 0f);   // on its back, readable for the customers
                 default: return Quaternion.Euler(0f, 180f, 0f);   // the front (label) side of the item looks to +z, the customers
             }
         }
@@ -613,6 +614,7 @@ namespace LampOilIsland
                 new[] { new[] { small, small }, new[] { small, small } },
                 new[] { new[] { Big, Big }, new[] { Big, Big } },
                 new[] { new[] { Hook, Hook, Hook }, new[] { Hook, Hook, Hook } },
+                new[] { new[] { Thermometer.KeyC, Thermometer.KeyF } },
                 new[] { new[] { Candles } }, new[] { new[] { Candles } });
 
             // ---- the shelf of oil and lanterns, the lamp oil barrel under the high window (decoration)

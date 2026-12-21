@@ -606,6 +606,8 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.Note("chart ERROR while making the item: " + e); }
             try { SnowGlobe.Register(__instance); }
             catch (Exception e) { Plugin.Note("snow globe ERROR while making the item: " + e); }
+            try { Thermometer.Register(__instance); }
+            catch (Exception e) { Plugin.Note("thermometer ERROR while making the item: " + e); }
         }
     }
 

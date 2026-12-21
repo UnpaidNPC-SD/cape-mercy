@@ -73,7 +73,7 @@ namespace LampOilIsland
             if (box == null) box = go.AddComponent<BoxCollider>();
 
             Material[] mats;
-            go.GetComponent<MeshFilter>().sharedMesh = BuildMesh(tris, k.Id, out mats);
+            go.GetComponent<MeshFilter>().sharedMesh = BuildMesh(tris, "snow globe " + k.Id, SnowGlobeModel.Height / 2, false, Mat, out mats);
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
             mr.sharedMaterials = mats;
             mr.shadowCastingMode = ShadowCastingMode.On;
@@ -142,7 +142,7 @@ namespace LampOilIsland
 
         private static string _glassHow = "?";
 
-        private static Material Mat(string m)
+        internal static Material Mat(string m)
         {
             Material r;
             if (_mats.TryGetValue(m, out r) && r != null) return r;
@@ -167,11 +167,12 @@ namespace LampOilIsland
             return r;
         }
 
-        // one mesh, a submesh per material; normals smoothed across edges under 40 deg (round base, round dome).
-        // Shifted down by half the height: the pivot is the middle of the globe, like the game's own items (a pivot at
+        // one mesh, a submesh per material; normals smoothed across edges under 40 deg (round base, round dome). turn = half a turn
+        // round y (the thermometer uses it too). The globe is shifted down by half the height: the pivot is the middle of the globe, like the game's own items (a pivot at
         // the bottom puts the body's centre of mass 8 cm off the point the hand holds -> it spun when put down)
-        private static Mesh BuildMesh(List<BoatTri> tris, string id, out Material[] mats)
+        internal static Mesh BuildMesh(List<BoatTri> tris, string name, double down, bool turn, Func<string, Material> mat, out Material[] mats)
         {
+            float f = turn ? -1f : 1f;
             var order = new List<string>();
             var byMat = new Dictionary<string, List<BoatTri>>();
             foreach (BoatTri t in tris)
@@ -200,7 +201,7 @@ namespace LampOilIsland
             for (int s = 0; s < order.Count; s++)
             {
                 string m = order[s];
-                mats[s] = Mat(m);
+                mats[s] = mat(m);
                 var idx = new List<int>();
                 // glass: first the inside of the far wall (reversed faces), then the outside
                 for (int pass = m == "glass" ? 0 : 1; pass < 2; pass++)
@@ -213,8 +214,8 @@ namespace LampOilIsland
                             foreach (V3 fn in corner[Key(m, p)]) if (V3.Dot(fn, t.N) > 0.766) sum = sum + fn;
                             V3 nn = sum.Len > 1e-9 ? sum.Norm : t.N;
                             if (pass == 0) nn = -nn;
-                            v.Add(new Vector3((float)p.x, (float)(p.y - SnowGlobeModel.Height / 2), (float)p.z));
-                            n.Add(new Vector3((float)nn.x, (float)nn.y, (float)nn.z));
+                            v.Add(new Vector3(f * (float)p.x, (float)(p.y - down), f * (float)p.z));
+                            n.Add(new Vector3(f * (float)nn.x, (float)nn.y, f * (float)nn.z));
                         }
                         // (A, B, C) shows towards Cross(B - A, C - A) (see TradeHouse.TriModel); reversed for the inside
                         if (pass == 0) { idx.Add(i0); idx.Add(i0 + 2); idx.Add(i0 + 1); }
@@ -222,7 +223,7 @@ namespace LampOilIsland
                     }
                 subs.Add(idx);
             }
-            var mesh = new Mesh { name = "snow globe " + id };
+            var mesh = new Mesh { name = name };
             if (v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;   // big dioramas (tree, crab)
             mesh.SetVertices(v); mesh.SetNormals(n);
             mesh.subMeshCount = subs.Count;

@@ -69,6 +69,7 @@ a trade good only (no lantern refill). Design: CAPE_MERCY_design.md.
 | docs/thing.md | The Thing easter egg (frozen spider-head) |
 | docs/point_randy.md | Point Randy easter egg (frozen NPC, snow globe) |
 | docs/snowglobes.md | snow globe collectables (model, item, slots) |
+| docs/thermometer.md | mercury thermometer (item, hanging, temperature reading) |
 | docs/props.md | prop catalogue, showroom |
 | docs/shop-items.md | shop items, food, drink, what the player can buy or consume |
 | docs/config.md | cfg file, GUID, Dev.File / Dev.User settings |

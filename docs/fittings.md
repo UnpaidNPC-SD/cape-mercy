@@ -64,7 +64,7 @@
   salmon + eel in the west corner. RULE (user, 2026-12-15): behind the counters = decoration only; on the counters (not the crabs)
   and in the aisle = REAL items for sale. No lights but oil lanterns (no coloured ones, not even as decoration); candles only by the crate.
   Stall 1 TOOLS & NAVIGATION, counter: 2 oakum, 2 buckets, axe, hammer, knife, spyglass tiny, 3 x compass M (user 2026-12-19) + sun compass,
-  quadrant, chronometer M. Stall 2 LIGHT & OIL, counter: 4 oil bottles, 4 lantern m, 4 lantern m big, 6 lamp hangers, 2 candle
+  quadrant, chronometer M. Stall 2 LIGHT & OIL, counter: 4 oil bottles, 4 lantern m, 4 lantern m big, 6 lamp hangers, 2 thermometers (C, F), 2 candle
   crates. CounterGoods() lays them in columns by real size; what does not fit is left out and noted in the log ("no room on the
   counter"). Behind: shelves (top level 0.63 m high for the lanterns), oars, iron crate + rope coil, barrel, firewood.
   AISLE for sale: FishAisle() (user's F9, hall -5.8, 3.4: crates north fish + salmon, table with 3 salt barrels, 2 crates trout) and
