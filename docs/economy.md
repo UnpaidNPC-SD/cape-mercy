@@ -7,8 +7,8 @@
   it: reputation, currency, rates, day logs are fixed [4] arrays saved in the save, and other mods
   assume 4. Done instead: SharedLedgerPage.cs, a shared 5th LEDGER page "Far Isles" for modded ports (clone of the
   last region tab, GameObject "SharedIslandsPage"; other mods join by that name, see the file header). The port stays
-  Aestrin (crowns); the ledger opens on its page (OpenUI postfix). Fallback: Aestrin page. Not yet seen in game: tab
-  position/label (log line "Far Isles ledger page made" lists the tab positions).
+  Aestrin (crowns); the ledger opens on its page (OpenUI postfix). Fallback: Aestrin page. Verified in game (user). Tab
+  position/label: log line "Far Isles ledger page made" lists the tab positions.
 - CapeMercyPort.cs: port with the Tamarack method (MIT): Port/IslandEconomy/IslandMarket/WarehouseArea
   from code, FIXED slot 40 (`PortIndex`, announced on Discord; known others: Terra Incognita 7, Tamarack 8,
   unknown mod 67). Taken by another port -> not created, log says which. Old saves (slot 34) move to 40 in Restore. Aestrin region, lamp oil
