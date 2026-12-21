@@ -15,8 +15,8 @@ namespace LampOilIsland
     {
         private const string SaveKey = "CapeMercy.LastPort";
         private const float BoatFromIce = 9f;      // the boat's middle from the ice edge (half a big hull's width + room)
-        private const float PlayerFromEdge = 5f;   // the player stands on the ice, this far from its edge
-        private const float PlayerUp = 1.3f;       // the player's middle over the ice (a short drop, never inside it)
+        private const float PlayerX = -105f, PlayerZ = 136f, PlayerFacing = 353f;   // the player wakes here (the user's F9 mark)
+        private const float PlayerUp = 1.3f;       // the player's middle over the ground (a short drop, never inside it)
 
         private static GameObject _go;
         private static RecoveryPort _rec;
@@ -67,8 +67,15 @@ namespace LampOilIsland
             _go = new GameObject("recovery port Cape Mercy");
             _go.SetActive(false);
             _go.transform.SetParent(Refs.shiftingWorld, true);
-            _go.transform.position = root.TransformPoint(new Vector3(x, CapeMercyPort.CfgDockY.Value + PlayerUp, edge - PlayerFromEdge));
-            _go.transform.rotation = root.rotation * Quaternion.Euler(0f, 180f, 0f);      // looks at the village
+            // on the ice, or on whatever is higher there; the ray starts low enough to stay under any roof
+            float ground = root.TransformPoint(new Vector3(PlayerX, CapeMercyPort.CfgDockY.Value, PlayerZ)).y;
+            Vector3 spot = root.TransformPoint(new Vector3(PlayerX, CapeMercyPort.CfgDockY.Value, PlayerZ));
+            RaycastHit hit;
+            if (Physics.Raycast(spot + Vector3.up * 2.5f, Vector3.down, out hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                ground = Mathf.Max(ground, hit.point.y);
+            spot.y = ground + PlayerUp;
+            _go.transform.position = spot;
+            _go.transform.rotation = root.rotation * Quaternion.Euler(0f, PlayerFacing, 0f);
             var boat = new GameObject("boat pos").transform;
             boat.SetParent(_go.transform, false);
             boat.position = root.TransformPoint(new Vector3(x, 0f, boatZ));
@@ -87,7 +94,7 @@ namespace LampOilIsland
                 for (float dx = -12f; dx <= 12f; dx += 4f)
                     for (float dz = -5f; dz <= 5f; dz += 5f)
                         if (IslandIce.OpenAt(x + dx, boatZ + dz) < 0.5f) ice = "; WARNING: ice at the boat's place";
-            Plugin.Note("Cape Mercy recovery point: player at x " + x.ToString("F0") + ", z " + (edge - PlayerFromEdge).ToString("F0")
+            Plugin.Note("Cape Mercy recovery point: player at x " + PlayerX.ToString("F0") + ", z " + PlayerZ.ToString("F0")
                         + ", boat at z " + boatZ.ToString("F0") + ", tied to bollards " + west + " and " + east + ice + ".");
         }
 
