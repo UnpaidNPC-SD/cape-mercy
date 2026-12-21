@@ -110,6 +110,7 @@ namespace LampOilIsland
                 EventTick(dh, hour);
                 float ei, ea; EventLevel(out ei, out ea);
                 float ni, na; Natural(hour, out ni, out na);
+                ni *= 1f - Mathf.Clamp01(CapeMercyClimateExperiment.StormNow / 0.25f);   // a wandering storm keeps its clouds: the natural aurora fades out
                 float dark = Darkness(hour);
                 // forced event (from Rising) or a natural aurora night (while dark): the local sky clears
                 clearTarget = (_phase >= EventPhase.Rising || (ni > 0.01f && dark > 0.01f)) ? 1f : 0f;

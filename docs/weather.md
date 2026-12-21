@@ -9,6 +9,10 @@ Start here for the current weather behavior. This page is the short index; open 
 - F6 selects diagnostic weather scenes, F7 prints current diagnostics, and F8 runs/reports a year. F10 is used by snowfall diagnostics.
 - Pitfall: the game's `cloudDensity` is a cloud BIRTH RATE (lower = density/s, upper = 2x density/s), not a cover. F7 `Clouds (key)` estimates the real cover from the living particles. The sky needs ~2 minutes to fill (a cloud lives ~125 s).
 - Modelled snow / rain follows the measured cover (`CloudGateTick`, CapeMercyClimateExperiment.cs): starts at 60 %, stops under 52 %, full from 90 %. While it snows the cover is eased over 90 s and squalls run ~5 min (user: faster waves look nervous). `SnowSky.cs` greys sun, sky, haze and new clouds from 25 % cover on days with precipitation (`SnowSkyGrey`, internal). Pitfall: the sky is Skybox/Procedural, darkening it keeps it blue; only `_SkyTint` near (0.77, 0.50, 0.18) makes it grey. Colour strengths are first guesses, to be tuned from screenshots.
+- Dry cloudy / overcast days are greyed too, weaker than under snow (`DryGrey*`, from 45 % cover).
+- Wind regime (3.5 days): the direction and shelter turn into the next one over 0.35 day (`WindTurnDays`), also over the year's end. Pitfall: the game's wandering storms drift with `Wind.currentWind`, so they follow our direction.
+- Pitfall: the game's `rainDensity` is not 0..1: its rain weather is 5, storm 10. Modelled rain is scaled to 6 (10 in a wandering storm), so it also feeds `GameState.rainIntensity` (rain sound, rain water in the boat, ISA_RainCollector) like the game's own rain. Snow and sleet set it to 0.
+- Wandering storms here (region copied from Medi): 2 active, radius 3000 m, range 9000 m: precipitation from 6.6 km, full from 3.9 km. A natural aurora fades out and does not clear the sky in one (`StormNow`); the forced monolith aurora still does.
 - Sea smoke thins from 08:30 to 11:00 (`SeaSmokeK`); every fog of ours clears with a 15 s time constant, not 5 s.
 - The region-only rule applies to all local overrides: do not alter weather outside Cape Mercy, and do not change RainCollector or other gameplay precipitation behavior.
 

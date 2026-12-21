@@ -32,6 +32,10 @@ namespace LampOilIsland
 
         private const float NeFrequency = 0.15f;          // provisional, user requested NE as a secondary mode
         private const float FrontDays = 4.5f;
+        private const float WindModeDays = 3.5f;         // one wind regime
+        private const float WindTurnDays = 0.35f;        // the turn into the next one: ~8 game hours, ~17 real minutes
+        // The game's rainDensity scale (its own rain weather: 5, storm: 10); our intensity is 0..1.
+        private const float RainDensityFull = 6f, RainDensityStorm = 10f;
         private const float WindShelterSw = 0.68f;       // more sheltered cross-bay flow
         private const float WindShelterNw = 0.80f;       // more exposed, aligned with the north-facing bay mouth
         private const float WindShelterNe = 0.82f;       // secondary flow entering from the bay mouth
@@ -149,6 +153,7 @@ namespace LampOilIsland
         // 2 minutes to fill. So the modelled snow / rain follows the cover MEASURED from the living clouds (CloudMeter): none under
         // CoverStart, full strength from CoverFull. The sky greys earlier than it snows (GreyStart), like a coming front.
         private const float CoverStart = 0.60f, CoverStop = 0.52f, CoverFull = 0.90f, GreyStart = 0.25f;
+        private const float DryGreyStart = 0.45f, DryGreyOvercast = 0.55f, DryGreyCloudy = 0.30f;
         private const float MeasureEveryS = 1.5f, CoverEaseS = 8f, SnowingEaseS = 90f, GreyEaseS = 25f;
         private static float _cover, _coverRaw, _nextCover;
         private static bool _gateOpen;
@@ -172,8 +177,16 @@ namespace LampOilIsland
             _cover = Mathf.Lerp(_cover, _coverRaw, 1f - Mathf.Exp(-dt / (_gateOpen ? SnowingEaseS : CoverEaseS)));   // while it snows, follow slowly: no quick waves
             _gateOpen = _cover >= (_gateOpen ? CoverStop : CoverStart);
             CapeMercyWeather.Precip phase; float full;
-            float grey = ModeledPrecipitation(out phase, out full) && phase != CapeMercyWeather.Precip.None
-                ? Mathf.InverseLerp(GreyStart, CoverFull, _cover) * Mathf.Lerp(0.6f, 1f, full) * (1f - CapeMercyAurora.ClearSky) : 0f;
+            float grey;
+            if (ModeledPrecipitation(out phase, out full) && phase != CapeMercyWeather.Precip.None)
+                grey = Mathf.InverseLerp(GreyStart, CoverFull, _cover) * Mathf.Lerp(0.6f, 1f, full);
+            else
+            {
+                // dry but cloudy: the game's palette stays "clear", so grey it too, weaker than under falling snow
+                Sample s = Live();
+                grey = s.CloudyDay ? Mathf.InverseLerp(DryGreyStart, CoverFull, _cover) * (s.OvercastDay ? DryGreyOvercast : DryGreyCloudy) : 0f;
+            }
+            grey *= 1f - CapeMercyAurora.ClearSky;
             SkyGrey = Mathf.MoveTowards(SkyGrey, grey, dt / GreyEaseS);
         }
 
@@ -245,7 +258,7 @@ namespace LampOilIsland
                 CapeMercyWeather.Precip phase;
                 float intensity;
                 if (TryGetPrecipitation(out phase, out intensity))
-                    p.rainDensity = phase == CapeMercyWeather.Precip.Rain ? intensity : 0f;
+                    p.rainDensity = phase == CapeMercyWeather.Precip.Rain ? intensity * Mathf.Lerp(RainDensityFull, RainDensityStorm, _storm) : 0f;
                 SnowSky.TintClouds(p);
                 CapeMercyAurora.ApplyClearSky(p);   // an aurora event clears the local sky (same result in either prefix order)
                 _fCloudParticles.SetValue(__instance, p);
@@ -313,6 +326,12 @@ namespace LampOilIsland
             return s;
         }
 
+        /// <summary>0..1: the wandering storm over the player inside the region (eased with the F5 model on, raw without it).</summary>
+        internal static float StormNow
+        {
+            get { return !CapeMercyEnv.PlayerInside() ? 0f : _windTestOn ? _storm : GameStormStrength(); }
+        }
+
         // The game's own state from its nearest wandering storm: "clear" / "cloudy" / "rain" / "storm" + blend inside the zone.
         private static float GameStormStrength()
         {
@@ -346,17 +365,25 @@ namespace LampOilIsland
             float temperature = mean + daily + front;
 
             // The chosen wind regime is stable for several days. Angles are meteorological FROM directions.
-            int modeBlock = Mathf.FloorToInt(day / 3.5f);
-            float selector = Hash01(modeBlock * 17 + 231);
-            bool ne = selector < NeFrequency;
-            float withinMode = Hash01(modeBlock * 47 + 113);
-            float direction = ne ? Mathf.Lerp(35f, 55f, withinMode) : Mathf.Lerp(225f, 315f, withinMode);
+            int modeBlock = Mathf.FloorToInt(day / WindModeDays);
+            bool ne;
+            float direction = ModeDirection(modeBlock, out ne);
+            float shelter = ShelterForDirection(direction, ne);
+            // The wind turns to the new regime over WindTurnDays, never at once (the wandering storms drift with it too).
+            float turn = Mathf.SmoothStep(0f, 1f, (day - modeBlock * WindModeDays) / WindTurnDays);
+            if (turn < 1f)
+            {
+                int before = modeBlock > 0 ? modeBlock - 1 : Mathf.FloorToInt((year - 0.001f) / WindModeDays);
+                bool neBefore;
+                float from = ModeDirection(before, out neBefore);
+                shelter = Mathf.Lerp(ShelterForDirection(from, neBefore), shelter, turn);
+                direction = Mathf.Repeat(from + Mathf.DeltaAngle(from, direction) * turn, 360f);
+            }
 
             // Smooth multi-day fronts plus short gust variation, centered on the seasonal mean.
             float windFront = InterpolateNoise(day / 2.2f, 2909) * WindFrontAmplitudeMs;
             float gust = 0.18f * Mathf.Sin((day * 24f + localHour) * 2f * Mathf.PI / 3.2f);
             float exposedWind = Mathf.Clamp(windMean + windFront + gust, MinExposedWindMs, MaxExposedWindMs);
-            float shelter = ShelterForDirection(direction, ne);
             float harborWind = exposedWind * shelter;
             // CloudyPct is the frequency of cloudy/overcast DAYS, not cloud cover. Build a deterministic,
             // mildly persistent daily sequence, then derive cloud cover and precipitation from that state.
@@ -569,6 +596,14 @@ namespace LampOilIsland
             if (t <= -12f && wind <= 5f) return "sea-smoke wind/temperature window (open water required)";
             if (t < -2f && wind >= 7.5f) return "blowing-snow wind/temperature window";
             return "no wind-temperature window";
+        }
+
+        /// <summary>The settled wind direction (meteorological FROM angle) of one regime block.</summary>
+        private static float ModeDirection(int block, out bool ne)
+        {
+            ne = Hash01(block * 17 + 231) < NeFrequency;
+            float within = Hash01(block * 47 + 113);
+            return ne ? Mathf.Lerp(35f, 55f, within) : Mathf.Lerp(225f, 315f, within);
         }
 
         private static float ShelterForDirection(float direction, bool ne)
