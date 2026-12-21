@@ -149,7 +149,7 @@ namespace LampOilIsland
         // 2 minutes to fill. So the modelled snow / rain follows the cover MEASURED from the living clouds (CloudMeter): none under
         // CoverStart, full strength from CoverFull. The sky greys earlier than it snows (GreyStart), like a coming front.
         private const float CoverStart = 0.60f, CoverStop = 0.52f, CoverFull = 0.90f, GreyStart = 0.25f;
-        private const float MeasureEveryS = 1.5f, CoverEaseS = 8f, GreyEaseS = 25f;
+        private const float MeasureEveryS = 1.5f, CoverEaseS = 8f, SnowingEaseS = 90f, GreyEaseS = 25f;
         private static float _cover, _coverRaw, _nextCover;
         private static bool _gateOpen;
 
@@ -169,7 +169,7 @@ namespace LampOilIsland
                 if (first) _cover = _coverRaw;
             }
             float dt = Mathf.Max(0f, Time.deltaTime);
-            _cover = Mathf.Lerp(_cover, _coverRaw, 1f - Mathf.Exp(-dt / CoverEaseS));
+            _cover = Mathf.Lerp(_cover, _coverRaw, 1f - Mathf.Exp(-dt / (_gateOpen ? SnowingEaseS : CoverEaseS)));   // while it snows, follow slowly: no quick waves
             _gateOpen = _cover >= (_gateOpen ? CoverStop : CoverStart);
             CapeMercyWeather.Precip phase; float full;
             float grey = ModeledPrecipitation(out phase, out full) && phase != CapeMercyWeather.Precip.None

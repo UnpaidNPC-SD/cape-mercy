@@ -107,8 +107,8 @@ namespace LampOilIsland
             if (f > 0) return f == 1 ? 0.2f : f == 2 ? 0.5f : 1f;
             if (CfgNatural.Value && Current != Kind.None)
             {
-                // Continuous strength from the game's rain density, plus slow squalls (gusts of heavier snow, then a lull).
-                float squall = Mathf.Lerp(0.65f, 1.2f, Mathf.PerlinNoise(Time.time / 30f, 0.37f));
+                // Continuous strength from the game's rain density, plus gentle squalls (a heavier spell, then a lighter one, over ~5 minutes).
+                float squall = Mathf.Lerp(0.85f, 1.12f, Mathf.PerlinNoise(Time.time / 300f, 0.37f));
                 float s = Mathf.Lerp(0.12f, 1f, Mathf.Clamp01(Density)) * squall;
                 return Mathf.Clamp01(s * Mathf.Lerp(1f, 0.45f, Wetness()));
             }
