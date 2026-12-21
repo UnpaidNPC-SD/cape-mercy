@@ -2,7 +2,7 @@
 
 Sail north until the sea turns white. **Cape Mercy** is a small, harsh island locked in sea ice, hiding a sheltered village, a working port and a trade of its own: **lamp oil**.
 
-> Version 0.4.1, work in progress. Position: **51° N, 3° W**.
+> Version 0.5.0, work in progress. Position: **51° N, 3° W**.
 
 ## Features
 
@@ -19,6 +19,8 @@ Sail north until the sea turns white. **Cape Mercy** is a small, harsh island lo
 
 **Trade**
 - A real port with its own market, trade ledger and missions
+- Pass out after a visit and you wake on the dock ice, your boat moored beside you
+- A "Far Isles" page in the trade ledger for modded ports
 - New trade good: the **lamp oil barrel**
 - Exports lamp oil, fish, water and rum; pays well for timber, iron, food, cloth, tools and medicine
 - Other ports send missions to Cape Mercy
@@ -137,6 +139,8 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 - It **pays well** for timber, iron, fruit, grain, rice, cheese, beer, wine, tea, coffee, salt, leather, wool,
   tools, nails, medicine and general goods.
 - The lamp oil barrel is a heavy, valuable cargo (base price 12,000) to sell elsewhere.
+- The trade ledger has its own "Far Isles" page, shared with other modded ports that use it.
+- Passing out after a visit brings you and your boat back to the dock at Cape Mercy.
 - Other ports offer missions to Cape Mercy. As in the base game, the farther ones need more reputation.
 
 ### Settings and test keys
@@ -167,7 +171,7 @@ All hotkeys are **off by default**. They are testing tools, enabled with `[Devel
 ## Installation
 
 1. Install BepInEx 5 and Custom Island API.
-2. Download `CapeMercy-0.4.1.zip` and extract it into `Sailwind\BepInEx\plugins\`, so that you get
+2. Download `CapeMercy-0.5.0.zip` and extract it into `Sailwind\BepInEx\plugins\`, so that you get
    `plugins\LampOilIsland\LampOilIsland.dll`.
 3. Start a new game and set course for 51° N, 3° W.
 
