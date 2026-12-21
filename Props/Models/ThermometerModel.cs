@@ -24,7 +24,8 @@ namespace LampOilIsland
         private const double TubeVx = -0.013;
         private const double Face = BoardT / 2, Plate = Face + 0.0015, Paint = Plate + 0.0007, TubeZ = Plate + 0.0042;
 
-        public static double BoardBottom { get { return BoardTop - BoardH; } }
+        public const double BoardBottomY = BoardTop - BoardH;
+        public static double BoardBottom { get { return BoardBottomY; } }
 
         /// <summary>The height of the top of the mercury at this temperature (stops at the scale's ends and at the freezing point).</summary>
         public static double ColumnTop(double tempC)

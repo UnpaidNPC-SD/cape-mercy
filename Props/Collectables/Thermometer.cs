@@ -16,6 +16,8 @@ namespace LampOilIsland
         internal const string KeyC = "thermometer (celsius)", KeyF = "thermometer (fahrenheit)";   // names in the market's code
         private const int TemplateIndex = 136, SlotC = 438, SlotF = 439;
         private const float Mass = 0.3f;
+        // the pivot is the middle of the whole thing (hand, inventory and physics turn it there); the string's loop is this far above it
+        internal const float LoopUp = (float)(-ThermometerModel.BoardBottomY * 0.5);
         private const int Value = 90;
         private static readonly Dictionary<int, GameObject> _items = new Dictionary<int, GameObject>();
         private static readonly Dictionary<string, Material> _mats = new Dictionary<string, Material>();
@@ -73,13 +75,13 @@ namespace LampOilIsland
             // the box reaches over the loop: after a load the item hangs itself up again when its box touches the hook's
             const float over = 0.015f;
             float h = over - (float)ThermometerModel.BoardBottom;
-            box.center = new Vector3(0f, over - h * 0.5f, -0.004f);
+            box.center = new Vector3(0f, LoopUp + over - h * 0.5f, -0.004f);
             box.size = new Vector3((float)ThermometerModel.BoardW, h, 0.022f);
 
             MeshFilter mf = go.GetComponent<MeshFilter>();
             if (mf == null) mf = go.AddComponent<MeshFilter>();
             Material[] mats;
-            mf.sharedMesh = SnowGlobe.BuildMesh(ThermometerModel.Build(fahrenheit, 0), "thermometer " + slot, 0, true, Mat, out mats);
+            mf.sharedMesh = SnowGlobe.BuildMesh(ThermometerModel.Build(fahrenheit, 0), "thermometer " + slot, -LoopUp, true, Mat, out mats);
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
             mr.enabled = true;
             mr.sharedMaterials = mats;
@@ -92,7 +94,12 @@ namespace LampOilIsland
             si.big = false;
             si.mass = Mass;
             si.inventoryScale *= 0.9f / 0.29f;      // the chimes are 0.9 m long: the same size in the slot
-            si.inventoryRotation = 0f;
+            si.inventoryRotation = 180f;            // the slots show the other side than the hand
+            string was = si.holdDistance + " m, height " + si.holdHeight + ", tilt " + si.heldRotationOffset;
+            si.holdDistance = 0.55f;                // the chimes are held far away and tilted flat
+            si.holdHeight = -0.12f;                 // the loop near the middle of the view: the hook stays visible while hanging it up
+            si.heldRotationOffset = 0f;
+            Plugin.Note("thermometer: held at " + si.holdDistance + " m, upright (the template: " + was + ").");
             si.inventoryRotationX = 0f;
             Rigidbody rb = go.GetComponent<Rigidbody>();
             if (rb != null) rb.mass = Mass;
@@ -141,7 +148,7 @@ namespace LampOilIsland
             for (int s = 0; s < mats.Length && s < _mesh.subMeshCount; s++)
             {
                 if (mats[s] == null || !mats[s].name.EndsWith("thermometer mercury")) continue;
-                foreach (int i in new HashSet<int>(_mesh.GetTriangles(s))) if (_v[i].y > (float)ThermometerModel.ColumnFoot) _top.Add(i);
+                foreach (int i in new HashSet<int>(_mesh.GetTriangles(s))) if (_v[i].y > (float)ThermometerModel.ColumnFoot + Thermometer.LoopUp) _top.Add(i);
             }
             if (_top.Count == 0) Plugin.NoteOnce("thermometer ERROR: the mercury column was not found in the mesh.");
         }
@@ -157,7 +164,7 @@ namespace LampOilIsland
             _last = Time.time;
             if (Mathf.Abs(_shown - _drawn) < 0.05f) return;   // false for the first, NaN
             _drawn = _shown;
-            float y = (float)ThermometerModel.ColumnTop(_shown);
+            float y = (float)ThermometerModel.ColumnTop(_shown) + Thermometer.LoopUp;
             foreach (int i in _top) _v[i].y = y;
             _mesh.vertices = _v;
         }
@@ -172,6 +179,7 @@ namespace LampOilIsland
         private static void Postfix(HangableItem __instance, Collider ___currentHook)
         {
             if (___currentHook == null || __instance.GetComponent<ThermometerMercury>() == null) return;
+            __instance.transform.position += Vector3.down * Thermometer.LoopUp;   // the game has just put the pivot on the hook: the loop goes there
             Vector3 f = ___currentHook.transform.forward;    // into the wall; the item's back (+z) looks that way
             f.y = 0f;
             if (f.sqrMagnitude < 0.05f) return;              // a hook on a ceiling or floor: as it was hung

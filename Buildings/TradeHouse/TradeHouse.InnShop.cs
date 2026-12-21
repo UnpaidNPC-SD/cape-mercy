@@ -132,7 +132,7 @@ namespace LampOilIsland
             internal List<ShopItemSpawner> spawners;
             internal string label;
             private float _next;
-            private bool _linked, _loggedReg, _listed;
+            private bool _linked, _loggedReg;
 
             // Buying in the game = hold an UNSOLD item and right-click: ShipItem.OnAltActivate uses item.shopArea, which the game sets
             // only when the item's collider enters the area's trigger (AddToShop). If that physics event is missed, the click does
@@ -161,12 +161,6 @@ namespace LampOilIsland
                 if (_linked)
                 {
                     if (area != null) RegisterItems();
-                    Camera cam = Camera.main;
-                    if (!_listed && label == "Market shop (fish)" && GameState.playing && cam != null && (cam.transform.position - transform.position).sqrMagnitude < 25f)
-                    {
-                        _listed = true;
-                        ListHallLanterns(transform.position);
-                    }
                     return;
                 }
                 IslandEconomy eco = CapeMercyPort.EconomyOrNull;
