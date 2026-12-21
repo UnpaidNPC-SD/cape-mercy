@@ -59,6 +59,60 @@ namespace LampOilIsland
             }
         }
 
+        // What the game's NPCs do (NPCAnimations): breathe, and turn the head to a player who stands close in front of them.
+        // Our figures have their scripts removed; the turns here are made about the figure's own axes, so any rig fits.
+        internal sealed class NpcLife : MonoBehaviour
+        {
+            private const float Near = 4f, MaxTurn = 70f, MaxNod = 30f;   // metres; degrees from straight ahead
+            private const float BreathSeconds = 4f, BreathDeg = 1.5f;
+            private Transform _head, _chest;
+            private Quaternion _headRest, _chestRest;
+            private bool _animated;      // an animator poses the bones anew every frame
+            private float _yaw, _nod, _phase;
+
+            internal void Init(Transform body, bool animated, string label)
+            {
+                var bones = body.GetComponentsInChildren<Transform>(true);
+                _head = bones.FirstOrDefault(t => t.name == "Head");
+                _chest = bones.FirstOrDefault(t => t.name == "Spine_02");
+                if (_head == null || _chest == null) Plugin.Note("WARNING: NPC " + label + ": no " + (_head == null ? "Head" : "Spine_02") + " bone, it does not move fully.");
+                if (_head != null) _headRest = _head.localRotation;
+                if (_chest != null) _chestRest = _chest.localRotation;
+                _animated = animated;
+                _phase = UnityEngine.Random.value * BreathSeconds;   // not all in step
+            }
+
+            private void LateUpdate()
+            {
+                if (!_animated)
+                {
+                    if (_chest != null) _chest.localRotation = _chestRest;
+                    if (_head != null) _head.localRotation = _headRest;
+                }
+                if (_chest != null)
+                {
+                    float breath = 0.5f - 0.5f * Mathf.Cos((Time.time + _phase) * 2f * Mathf.PI / BreathSeconds);
+                    _chest.rotation = Quaternion.AngleAxis(-BreathDeg * breath, transform.right) * _chest.rotation;
+                }
+                if (_head == null) return;
+                float yaw = 0f, nod = 0f;
+                Camera cam = Camera.main;
+                if (cam != null)
+                {
+                    Vector3 d = transform.InverseTransformDirection(cam.transform.position - _head.position);
+                    float turn = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                    if (d.sqrMagnitude < Near * Near && Mathf.Abs(turn) < MaxTurn)
+                    {
+                        yaw = turn;
+                        nod = Mathf.Clamp(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, -MaxNod, MaxNod);
+                    }
+                }
+                float k = 1f - Mathf.Exp(-4f * Time.deltaTime);
+                _yaw = Mathf.Lerp(_yaw, yaw, k); _nod = Mathf.Lerp(_nod, nod, k);
+                _head.rotation = transform.rotation * Quaternion.Euler(_nod, _yaw, 0f) * Quaternion.Inverse(transform.rotation) * _head.rotation;
+            }
+        }
+
         // waits for a loaded NPC template, copies it, then puts its feet on the floor once the animator has posed it
         internal sealed class NpcFigure : MonoBehaviour
         {
@@ -131,6 +185,8 @@ namespace LampOilIsland
                 solid.transform.SetParent(transform, false);
                 var cap = solid.AddComponent<CapsuleCollider>();
                 cap.center = new Vector3(0f, 0.9f, 0f); cap.height = 1.8f; cap.radius = 0.25f;
+
+                gameObject.AddComponent<NpcLife>().Init(body.transform, anim != "none", label);
 
                 _body = body.transform;
                 _ground = Time.time + 1f;

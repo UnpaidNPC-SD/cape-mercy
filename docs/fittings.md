@@ -121,7 +121,7 @@
 
 ## NPC figures (TradeHouse.Npc.cs)
 
-- Figure = copy of a loaded "Modular NPC" without scripts/colliders; picture only. Selling = the Shopkeeper trigger (InnShop.cs).
+- Figure = copy of a loaded "Modular NPC" without scripts/colliders; picture only. NpcLife: breathes (Spine_02) and turns the head to a player within 4 m, 70 deg in front (to be tested). Point Randy stays still. Selling = the Shopkeeper trigger (InnShop.cs).
 - Pitfall: the game opens the buy / sell window at the Shopkeeper object's position: it must stand at the seller (ShopCounter
   `seller`), and each stall needs its own ShopArea + keeper.
 - Plan (user): inn + 3 market stalls = real keepers (buy and sell; market closed 18-7, inn always); trading house and fish
