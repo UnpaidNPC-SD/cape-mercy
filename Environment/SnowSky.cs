@@ -49,7 +49,7 @@ namespace LampOilIsland
                     if (k <= 0.001f) return;
                     ___finalPalette.sunColor = Grey(___finalPalette.sunColor, 0.7f * k, 1f - 0.5f * k);
                     ___finalPalette.ambientColor = Grey(___finalPalette.ambientColor, 0.7f * k, 1f - 0.12f * k);
-                    ___finalPalette.fog = Grey(___finalPalette.fog, 0.8f * k, 1f - 0.15f * k);
+                    ___finalPalette.fog = Grey(___finalPalette.fog, 0.8f * k, 1f - 0.22f * k);
                     ___finalPalette.waterColor = Grey(___finalPalette.waterColor, 0.3f * k, 1f - 0.15f * k);
                     ___finalPalette.surfaceColor = Grey(___finalPalette.surfaceColor, 0.3f * k, 1f - 0.15f * k);
                     ___finalPalette.skyLightIntensity *= 1f - 0.12f * k;
@@ -61,6 +61,7 @@ namespace LampOilIsland
                     float t = Mathf.Clamp01(k * 1.25f);
                     if (m.HasProperty("_SkyTint")) m.SetColor("_SkyTint", Color.Lerp(m.GetColor("_SkyTint"), OvercastTint, t));
                     if (m.HasProperty("_AtmosphereThickness")) m.SetFloat("_AtmosphereThickness", Mathf.Lerp(m.GetFloat("_AtmosphereThickness"), 1.05f, t));
+                    if (m.HasProperty("_Exposure")) m.SetFloat("_Exposure", m.GetFloat("_Exposure") * (1f - 0.22f * k));   // the bright horizon band
                 }
                 catch (Exception e) { Plugin.NoteOnce("ERROR in the snow sky: " + e); }
             }
