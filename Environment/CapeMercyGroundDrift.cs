@@ -36,7 +36,7 @@ namespace LampOilIsland
             {
                 if (white || now.HasFlag(CapeMercyWeather.Situation.BlowingSnow))
                     tDrift = Mathf.Max(test ? 0.7f : 0.15f, Mathf.InverseLerp(10f, 25f, wind));
-                if (now.HasFlag(CapeMercyWeather.Situation.SeaSmoke)) tSmoke = 1f;
+                if (now.HasFlag(CapeMercyWeather.Situation.SeaSmoke)) tSmoke = CapeMercyWeather.SeaSmokeK;
                 if (now.HasFlag(CapeMercyWeather.Situation.DiamondDust)) tDust = 1f;
             }
             float dt = Time.deltaTime;

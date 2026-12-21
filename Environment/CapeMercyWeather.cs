@@ -229,7 +229,7 @@ namespace LampOilIsland
             float bank = Mathf.Lerp(0.75f, 1.3f, Mathf.PerlinNoise(Time.time / 150f, 9.1f));
             float noon = _test > 0 ? 1f : Mathf.Lerp(1f, 1.5f, Mathf.InverseLerp(8f, 12f, _hour) * Mathf.InverseLerp(20f, 16f, _hour));
             float lift = _test > 0 ? 1f : 1f + 3f * Mathf.InverseLerp(7.5f, 10.5f, _hour);   // morning fogs dissolve
-            if (Now.HasFlag(Situation.SeaSmoke)) d = Mathf.Max(d, Dens(CfgSmoke.Value * bank));
+            if (Now.HasFlag(Situation.SeaSmoke)) d = Mathf.Max(d, Dens(CfgSmoke.Value * bank) * SeaSmokeK);
             if (Now.HasFlag(Situation.ThawFog)) d = Mathf.Max(d, Dens(CfgThaw.Value * bank * noon));
             if (Now.HasFlag(Situation.FreezeMist)) d = Mathf.Max(d, Dens(CfgMist.Value * bank * lift));
             if (Now.HasFlag(Situation.SummerFog)) d = Mathf.Max(d, Dens(CfgSummerFog.Value * bank * lift));
@@ -240,7 +240,9 @@ namespace LampOilIsland
         private static void FogTick()
         {
             float target = TargetDensity();
-            _fogD = Mathf.Lerp(_fogD, target, 1f - Mathf.Exp(-Mathf.Min(Time.unscaledDeltaTime, 0.1f) / 5f)); // ~95 % after 15 s
+            // a fog comes in ~15 s but thins out slower (~45 s); quick again when the player leaves the region
+            float tau = target < _fogD && GameState.playing && CapeMercyEnv.PlayerInside() ? 15f : 5f;
+            _fogD = Mathf.Lerp(_fogD, target, 1f - Mathf.Exp(-Mathf.Min(Time.unscaledDeltaTime, 0.1f) / tau)); // ~95 % after 3 x tau
             if (target <= 0f && _fogD < 0.00005f) _fogD = 0f;
             // the light scattering only a little stronger (the sun glows in the fog)
             _scatter = 1f + 0.5f * Mathf.InverseLerp(0.002f, 0.02f, _fogD);
@@ -453,13 +455,22 @@ namespace LampOilIsland
 
         private static string C(float v) { return v.ToString("0.0", CultureInfo.InvariantCulture); }
 
+        // Sea smoke thins out through the late morning instead of ending at one moment.
+        private const float SmokeThinH = 8.5f, SmokeEndH = 11f;
+
+        /// <summary>Strength of the sea smoke at this hour, 1 until 08:30, then easing to 0 at 11:00 (always 1 in an F6 scene).</summary>
+        internal static float SeaSmokeK
+        {
+            get { return _test > 0 ? 1f : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(SmokeThinH, SmokeEndH, _hour)); }
+        }
+
         private static bool IsSeaSmokeWindow(float hour)
         {
             int year = Mathf.Max(1, CapeMercySeason.YearLength);
             float day = Mathf.Repeat(CapeMercySeason.DayOfYear, year);
             int month = Mathf.FloorToInt(day / year * 12f); // 0 = January ... 11 = December.
             bool winter = month == 11 || month == 0 || month == 1;
-            bool morning = hour >= 4f && hour < 10f;
+            bool morning = hour >= 4f && hour < SmokeEndH;
             return winter && morning;
         }
 
@@ -474,7 +485,7 @@ namespace LampOilIsland
                 + (_test > 0 ? " (TEST scene " + Scenes[_test].Name + ")" : CfgForceT.Value > -100f ? " (FORCED by [Weather] ForceTempC)" : "")
                 + ", game weather " + _state + ", rain density " + _rain.ToString("0.00", CultureInfo.InvariantCulture)
                 + ", clouds " + _clouds.ToString("0.00", CultureInfo.InvariantCulture) + ", wind " + C(_wind)
-                + "; sea-smoke seasonal/time window " + (IsSeaSmokeWindow(_hour) ? "OPEN" : "closed") + " (Dec-Feb, 04:00-10:00)"
+                + "; sea-smoke seasonal/time window " + (IsSeaSmokeWindow(_hour) ? "OPEN" : "closed") + " (Dec-Feb, 04:00-11:00, thinning from 08:30)"
                 + ", falling " + Falling + ", situations " + Now
                 + (CapeMercyClimateExperiment.WindTestOn && _test == 0
                     ? "; " + CapeMercyClimateExperiment.DiamondDustReport(_hour, ClearSky, Now.HasFlag(Situation.DiamondDust))

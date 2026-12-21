@@ -7,7 +7,9 @@ Start here for the current weather behavior. This page is the short index; open 
 - Cape Mercy's established local weather layer handles seasonal temperature, snow and sleet visuals, situation effects, and distance fog. The game still owns its ordinary weather and gameplay rain outside the explicitly enabled experimental climate override.
 - The Gjoa Haven climate model is on by default (`[Weather] ClimateModel`, F5 toggles it): it enables modeled local wind, daily cloud states, and cloud-conditioned rain/snow visuals inside Cape Mercy. In-game verification of transitions, restoration on disable/exit, visuals, sound, and gameplay rain collection remains incomplete; see [current report](weather-report.md).
 - F6 selects diagnostic weather scenes, F7 prints current diagnostics, and F8 runs/reports a year. F10 is used by snowfall diagnostics.
-- Pitfall: the game's `cloudDensity` is a cloud BIRTH RATE (lower = density/s, upper = 2x density/s), not a cover. F7 `Clouds (key)` estimates the real cover from the living particles. OPEN: snow can fall from a nearly clear sky (sky palette stays "clear", snow starts before the clouds fill in, its strength ignores the cover); calibrate with this measurement first.
+- Pitfall: the game's `cloudDensity` is a cloud BIRTH RATE (lower = density/s, upper = 2x density/s), not a cover. F7 `Clouds (key)` estimates the real cover from the living particles. The sky needs ~2 minutes to fill (a cloud lives ~125 s).
+- Modelled snow / rain follows the measured cover (`CloudGateTick`, CapeMercyClimateExperiment.cs): starts at 60 %, stops under 52 %, full from 90 %. `SnowSky.cs` greys sun, sky, haze and new clouds from 40 % cover on days with precipitation (`SnowSkyGrey`, internal). Colour strengths are first guesses, to be tuned from screenshots.
+- Sea smoke thins from 08:30 to 11:00 (`SeaSmokeK`); every fog of ours clears with a 15 s time constant, not 5 s.
 - The region-only rule applies to all local overrides: do not alter weather outside Cape Mercy, and do not change RainCollector or other gameplay precipitation behavior.
 
 ## Choose a document

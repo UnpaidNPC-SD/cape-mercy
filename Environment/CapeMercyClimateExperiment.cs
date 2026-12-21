@@ -121,6 +121,7 @@ namespace LampOilIsland
                 if (_windTestOn || _cloudTestOn) SetWeatherTest(false, false);
                 _modeledCloudDensity = 0f;
                 _storm = 0f;
+                _nextCover = 0f; _gateOpen = false; SkyGrey = 0f;
                 return;
             }
             bool keyPressed = CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Dev.KeyDown(CfgToggleKey.Value);
@@ -140,6 +141,59 @@ namespace LampOilIsland
             _modeledCloudDensity = Mathf.Lerp(_modeledCloudDensity, targetCloudDensity,
                 1f - Mathf.Exp(-Mathf.Max(0f, Time.deltaTime) / 30f));
             if (Mathf.Abs(_modeledCloudDensity - targetCloudDensity) < 0.002f) _modeledCloudDensity = targetCloudDensity;
+            CloudGateTick();
+        }
+
+        // ------------------------------------------------------------ precipitation needs real clouds
+        // cloudDensity is only a birth rate: after an aurora night, a loaded game or the way into the region the sky needs about
+        // 2 minutes to fill. So the modelled snow / rain follows the cover MEASURED from the living clouds (CloudMeter): none under
+        // CoverStart, full strength from CoverFull. The sky greys earlier than it snows (GreyStart), like a coming front.
+        private const float CoverStart = 0.60f, CoverStop = 0.52f, CoverFull = 0.90f, GreyStart = 0.40f;
+        private const float MeasureEveryS = 1.5f, CoverEaseS = 8f, GreyEaseS = 25f;
+        private static float _cover, _coverRaw, _nextCover;
+        private static bool _gateOpen;
+
+        /// <summary>0..1, eased: how grey the precipitation clouds make the sky and the light (SnowSky).</summary>
+        internal static float SkyGrey { get; private set; }
+
+        private static void CloudGateTick()
+        {
+            if (!_cloudTestOn || !CapeMercyEnv.PlayerInside()) { _cover = 0f; _coverRaw = 0f; _nextCover = 0f; _gateOpen = false; SkyGrey = 0f; return; }
+            if (Time.unscaledTime >= _nextCover)
+            {
+                bool first = _nextCover <= 0f;
+                _nextCover = Time.unscaledTime + MeasureEveryS;
+                try { _coverRaw = CloudMeter.Sample(); }
+                catch (Exception e) { _coverRaw = float.NaN; Plugin.NoteOnce("ERROR measuring the clouds: " + e); }
+                if (float.IsNaN(_coverRaw)) _coverRaw = Mathf.Clamp01(_modeledCloudDensity);   // cannot measure: trust the model
+                if (first) _cover = _coverRaw;
+            }
+            float dt = Mathf.Max(0f, Time.deltaTime);
+            _cover = Mathf.Lerp(_cover, _coverRaw, 1f - Mathf.Exp(-dt / CoverEaseS));
+            _gateOpen = _cover >= (_gateOpen ? CoverStop : CoverStart);
+            CapeMercyWeather.Precip phase; float full;
+            float grey = ModeledPrecipitation(out phase, out full) && phase != CapeMercyWeather.Precip.None
+                ? Mathf.InverseLerp(GreyStart, CoverFull, _cover) * Mathf.Lerp(0.6f, 1f, full) * (1f - CapeMercyAurora.ClearSky) : 0f;
+            SkyGrey = Mathf.MoveTowards(SkyGrey, grey, dt / GreyEaseS);
+        }
+
+        internal static string GateReport()
+        {
+            CapeMercyWeather.Precip phase; float full;
+            ModeledPrecipitation(out phase, out full);
+            return "model wants " + phase + " " + full.ToString("0.00", CultureInfo.InvariantCulture) + ", cover " + _cover.ToString("0.00", CultureInfo.InvariantCulture)
+                + " -> gate " + (_gateOpen ? "open x" + GateFactor().ToString("0.00", CultureInfo.InvariantCulture) : "CLOSED") + ", sky grey " + SkyGrey.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        private static float GateFactor() { return _gateOpen ? Mathf.Lerp(0.15f, 1f, Mathf.InverseLerp(CoverStart, CoverFull, _cover)) : 0f; }
+
+        /// <summary>The modelled precipitation as it may fall now: scaled by the real cloud cover, None while the sky is too clear.</summary>
+        internal static bool TryGetPrecipitation(out CapeMercyWeather.Precip phase, out float intensity)
+        {
+            if (!ModeledPrecipitation(out phase, out intensity)) return false;
+            intensity *= GateFactor();
+            if (intensity <= 0f) { phase = CapeMercyWeather.Precip.None; intensity = 0f; }
+            return true;
         }
 
         private static void SetWeatherTest(bool on, bool notify)
@@ -156,8 +210,8 @@ namespace LampOilIsland
             Plugin.Note(message);
         }
 
-        /// <summary>Modeled local precipitation for F5 visuals; collector/gameplay integration is intentionally not included.</summary>
-        internal static bool TryGetPrecipitation(out CapeMercyWeather.Precip phase, out float intensity)
+        /// <summary>What the model wants to fall (before the cloud cover is asked); collector/gameplay integration is intentionally not included.</summary>
+        private static bool ModeledPrecipitation(out CapeMercyWeather.Precip phase, out float intensity)
         {
             phase = CapeMercyWeather.Precip.None;
             intensity = 0f;
@@ -192,6 +246,7 @@ namespace LampOilIsland
                 float intensity;
                 if (TryGetPrecipitation(out phase, out intensity))
                     p.rainDensity = phase == CapeMercyWeather.Precip.Rain ? intensity : 0f;
+                SnowSky.TintClouds(p);
                 CapeMercyAurora.ApplyClearSky(p);   // an aurora event clears the local sky (same result in either prefix order)
                 _fCloudParticles.SetValue(__instance, p);
             }

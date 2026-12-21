@@ -5,12 +5,13 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // Measures the clouds that are really in the sky (F7 report only; changes nothing). The game's cloudDensity is a birth RATE
+    // Measures the clouds that are really in the sky: a full report for F7, and a cheap Sample() that decides when the modelled
+    // snow may fall (CapeMercyClimateExperiment). Changes nothing itself. The game's cloudDensity is a birth RATE
     // (lower clouds = density / s, upper = 2x density / s), not a cover, so the cover is estimated from the living particles:
     // many directions over the sky, and for each one whether a cloud particle lies in the way.
     internal static class CloudMeter
     {
-        private const int Rays = 800;
+        private const int ReportRays = 800, SampleRays = 160;
         private const float MinElevationDeg = 10f, LowSkyDeg = 40f;   // the hills and the haze hide what is lower
         private const float SolidPart = 0.7f;                         // cloud textures are soft: the outer rim is not counted as cloud
         private static readonly string[] Fields = { "lowerClouds", "upperClouds" };
@@ -20,33 +21,67 @@ namespace LampOilIsland
         internal static float Cover { get; private set; } = float.NaN;
         internal static int Alive { get; private set; }
 
-        internal static string Describe()
+        private static Vector3[] _dirs;                               // the cheap sample keeps its arrays
+        private static bool[] _hit;
+        private static float[] _clear;
+
+        /// <summary>Share of the sky (0..1) with a cloud in it now; NaN = cannot be measured. About 60 000 simple sums: call it every second or two.</summary>
+        internal static float Sample()
         {
-            Cover = float.NaN; Alive = 0;
+            if (_dirs == null) { _dirs = Directions(SampleRays); _hit = new bool[SampleRays]; _clear = new float[SampleRays]; }
+            for (int i = 0; i < SampleRays; i++) { _hit[i] = false; _clear[i] = 1f; }
+            if (!MeasureAll(_dirs, _hit, _clear, null)) return float.NaN;
+            int n = 0;
+            foreach (bool h in _hit) if (h) n++;
+            return n / (float)SampleRays;
+        }
+
+        private static Vector3[] Directions(int rays)
+        {
+            var dirs = new Vector3[rays];
+            float yMin = Mathf.Sin(MinElevationDeg * Mathf.Deg2Rad);
+            for (int i = 0; i < rays; i++)                            // even spread over the sky (golden angle spiral)
+            {
+                float y = Mathf.Lerp(yMin, 1f, (i + 0.5f) / rays), r = Mathf.Sqrt(1f - y * y), a = i * 2.39996323f;
+                dirs[i] = new Vector3(r * Mathf.Cos(a), y, r * Mathf.Sin(a));
+            }
+            return dirs;
+        }
+
+        // Both cloud layers; the report text only when sb is given. False = no camera, weather or cloud system.
+        private static bool MeasureAll(Vector3[] dirs, bool[] hit, float[] clear, StringBuilder sb)
+        {
             Camera cam = Plugin.MainCam;
             Weather w = Weather.instance;
-            if (cam == null || w == null) return "not measured (no camera or weather)";
+            if (cam == null || w == null) return false;
+            if (_systems == null || _owner != w || System.Array.Exists(_systems, p => p == null))
+            {
+                var list = new System.Collections.Generic.List<ParticleSystem>();
+                foreach (string name in Fields)
+                {
+                    FieldInfo f = typeof(Weather).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                    ParticleSystem root = f != null ? f.GetValue(w) as ParticleSystem : null;
+                    if (root != null) list.AddRange(root.GetComponentsInChildren<ParticleSystem>(true));
+                }
+                _systems = list.ToArray(); _owner = w;
+            }
+            Vector3 eye = cam.transform.position;
+            foreach (ParticleSystem ps in _systems) Measure(ps, eye, dirs, hit, clear, sb);
+            return _systems.Length > 0;
+        }
+        private static ParticleSystem[] _systems;
+        private static Weather _owner;
 
+        internal static string Describe()
+        {
+            const int Rays = ReportRays;
+            Cover = float.NaN; Alive = 0;
             var hit = new bool[Rays];
             var clear = new float[Rays];                              // light left along each direction, 1 = open sky
-            var dirs = new Vector3[Rays];
-            float yMin = Mathf.Sin(MinElevationDeg * Mathf.Deg2Rad);
-            for (int i = 0; i < Rays; i++)                            // even spread over the sky (golden angle spiral)
-            {
-                float y = Mathf.Lerp(yMin, 1f, (i + 0.5f) / Rays), r = Mathf.Sqrt(1f - y * y), a = i * 2.39996323f;
-                dirs[i] = new Vector3(r * Mathf.Cos(a), y, r * Mathf.Sin(a));
-                clear[i] = 1f;
-            }
-
+            for (int i = 0; i < Rays; i++) clear[i] = 1f;
+            Vector3[] dirs = Directions(Rays);
             var sb = new StringBuilder();
-            foreach (string name in Fields)
-            {
-                FieldInfo f = typeof(Weather).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                ParticleSystem root = f != null ? f.GetValue(w) as ParticleSystem : null;
-                if (root == null) { sb.Append("; ").Append(name).Append(" NOT FOUND"); continue; }
-                foreach (ParticleSystem ps in root.GetComponentsInChildren<ParticleSystem>(true))
-                    sb.Append("; ").Append(ps == root ? name : name + "/" + ps.name).Append(": ").Append(Measure(ps, cam.transform.position, dirs, hit, clear));
-            }
+            if (!MeasureAll(dirs, hit, clear, sb)) return "not measured (no camera, weather or cloud system)";
 
             int all = 0, low = 0, lowHit = 0; float opaque = 0f;
             float yLow = Mathf.Sin(LowSkyDeg * Mathf.Deg2Rad);
@@ -61,14 +96,14 @@ namespace LampOilIsland
                 + "), weighted by opacity " + Pct(opaque / Rays) + ", living clouds " + Alive + sb;
         }
 
-        private static string Measure(ParticleSystem ps, Vector3 eye, Vector3[] dirs, bool[] hit, float[] clear)
+        private static void Measure(ParticleSystem ps, Vector3 eye, Vector3[] dirs, bool[] hit, float[] clear, StringBuilder sb)
         {
             var main = ps.main;
             var rend = ps.GetComponent<ParticleSystemRenderer>();
             bool drawn = rend != null && rend.enabled && ps.gameObject.activeInHierarchy;
             if (_buf.Length < ps.particleCount) _buf = new ParticleSystem.Particle[ps.particleCount + 64];
             int n = ps.GetParticles(_buf);
-            Alive += n;
+            if (sb != null) Alive += n;
 
             Transform space = main.simulationSpace == ParticleSystemSimulationSpace.Local ? ps.transform
                 : main.simulationSpace == ParticleSystemSimulationSpace.Custom ? main.customSimulationSpace : null;
@@ -100,12 +135,13 @@ namespace LampOilIsland
                 }
             }
 
+            if (sb == null) return;
             float m = Mathf.Max(1, n);
-            return n + " alive of max " + main.maxParticles + (drawn ? "" : " (NOT DRAWN)")
+            sb.Append("; " + ps.name + ": " + n + " alive of max " + main.maxParticles + (drawn ? "" : " (NOT DRAWN)")
                 + ", born " + F(ps.emission.rateOverTime.constantMax) + "/s, life " + F(lifeSum / m) + " s, speed x" + F(main.simulationSpeed)
                 + ", size " + F(sizeSum / m) + " m, alpha " + F(alphaSum / m) + " x tint " + F(tint)
                 + ", distance " + F(distSum / m) + " m, elevation " + F(elevSum / m) + " deg, start colour " + main.startColor.colorMax
-                + ", " + main.simulationSpace + "/" + main.scalingMode + (rend != null ? "/" + rend.renderMode : "") + (mat != null ? ", " + mat.shader.name : "");
+                + ", " + main.simulationSpace + "/" + main.scalingMode + (rend != null ? "/" + rend.renderMode : "") + (mat != null ? ", " + mat.shader.name : ""));
         }
 
         private static string Pct(float v) { return (v * 100f).ToString("0", CultureInfo.InvariantCulture) + "%"; }
