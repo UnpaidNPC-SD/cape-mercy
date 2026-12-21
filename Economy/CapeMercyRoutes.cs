@@ -149,6 +149,7 @@ namespace LampOilIsland
 
         // game rule (PlayerReputation.GetMaxDistance): a mission needs distance <= the limit of the ORIGIN region's rep level
         private static readonly float[] RepDistance = { 96.45f, 514.4f, 964.5f, 1286f, 1446.75f, 1768.25f, 1929f, 2250.5f };
+        internal static float MaxMissionDistance { get { return RepDistance[RepDistance.Length - 1]; } }
 
         private static void LogDistances(Port ours, Port[] dest)
         {

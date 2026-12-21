@@ -42,7 +42,8 @@
 
 ## Why lamp oil vanished and the mission board was empty (IL read 2026-12-14, fixed, to be tested)
 - IslandMissionOffice.MarketCycle BUYS goods from its market into goodsInWarehouse (slots below capacity/2, one unit each,
-  needs HasGood = stock >= 1). Copied capacity 160 -> the office swallowed all lamp oil. Now [Port] MissionWarehouse = 12.
+  needs HasGood = stock >= 1). Copied capacity 160 -> the office swallowed all lamp oil. Now [Port] MissionWarehouse = 24 (12 gave only 2-3
+  goods missions a day; 24 to be tested). Destinations beyond the top reputation limit (Chronos) are left out.
 - GenerateMissions skips a destination unless market.knownPrices[dest.portIndex] is non-null AND approved. A new port knows
   none: CapeMercyPort.SeedReports feeds ReceivePriceReports from every Aestrin market (daily, first time at load).
 - The day log line shows "destination price reports N/M" and the stock: N should be M, stock should grow.

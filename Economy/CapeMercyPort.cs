@@ -60,7 +60,7 @@ namespace LampOilIsland
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
             CfgReserveDelivery = Dev.User.Bind("Port", "ReserveDelivery", true,
                 "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");
-            CfgMissionWarehouse = cfg.Bind("Port", "MissionWarehouse", 12,
+            CfgMissionWarehouse = cfg.Bind("Port", "MissionWarehouse", 24,
                 "Size of the mission office's warehouse. The office buys goods from the market into it (half of the slots, one each): "
                 + "the game's ports have 160, which would swallow Cape Mercy's small stock.");
             CfgLedgerSpread = cfg.Bind("Port", "LedgerSpread", 2.2f,
@@ -347,6 +347,8 @@ namespace LampOilIsland
             foreach (Port p in like.GetDestinationPorts())
                 if (p != null && p.portIndex != _port.portIndex) dest.Add(p);
             dest.Add(like);
+            // beyond the game's top reputation limit a mission is never offered (Chronos)
+            dest.RemoveAll(p => Mission.GetDistance(_port, p) > CapeMercyRoutes.MaxMissionDistance);
             SetField(_port, "destinationPorts", dest.ToArray());
             var office = _go.AddComponent<IslandMissionOffice>();
             foreach (string n in new[] { "warehouseCapacity", "maxGoodsPerMission" })
