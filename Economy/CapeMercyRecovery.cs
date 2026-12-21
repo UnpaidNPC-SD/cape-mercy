@@ -20,7 +20,7 @@ namespace LampOilIsland
 
         private static GameObject _go;
         private static RecoveryPort _rec;
-        private static bool _loaded, _noDockSaid;
+        private static bool _loaded, _noDockSaid, _recovering;
         private static Port _held;                 // our port, taken out of the game's field while it writes a save
         private static float _heldUntil;
 
@@ -28,6 +28,12 @@ namespace LampOilIsland
         internal static void Tick(Transform root, Port port)
         {
             if (_held != null && Time.unscaledTime > _heldUntil) GiveBack();   // the save stopped half way
+            if (GameState.recovering) _recovering = true;
+            else if (_recovering)
+            {
+                _recovering = false;
+                if (_rec != null && GameState.lastVisitedPort == _rec.parentPort) TieBoat();
+            }
             if (_rec == null || _rec.mooringFront == null || _rec.mooringBack == null)
             {
                 if (GameState.recovering) return;
@@ -85,6 +91,56 @@ namespace LampOilIsland
                         + ", boat at z " + boatZ.ToString("F0") + ", tied to bollards " + west + " and " + east + ice + ".");
         }
 
+        // The user saw only one rope after a recovery: the game's two calls can end on the same rope. So after the recovery
+        // every rope is taken in and one is tied to each of our two bollards.
+        private static void TieBoat()
+        {
+            try
+            {
+                Transform boat = GameState.lastOwnedBoat != null ? GameState.lastOwnedBoat.transform : null;
+                BoatMooringRopes set = boat != null ? boat.GetComponent<BoatMooringRopes>() : null;
+                var front = _rec.mooringFront != null ? _rec.mooringFront.GetComponent<GPButtonDockMooring>() : null;
+                var back = _rec.mooringBack != null ? _rec.mooringBack.GetComponent<GPButtonDockMooring>() : null;
+                // not one of ours (another boat took the place, or the boat was not brought here)
+                if (set == null || set.ropes == null || front == null || back == null
+                    || (boat.position - front.transform.position).sqrMagnitude > 60f * 60f) return;
+
+                int before = 0;
+                foreach (PickupableBoatMooringRope r in set.ropes) if (r != null && r.IsMoored()) before++;
+                set.UnmoorAllRopes();
+                Free(front, boat); Free(back, boat);
+                PickupableBoatMooringRope a = Closest(set, front.transform.position, null);
+                if (a != null && front.spring.connectedBody == null) a.MoorTo(front);
+                PickupableBoatMooringRope b = Closest(set, back.transform.position, a);
+                if (b != null && back.spring.connectedBody == null) b.MoorTo(back);
+                Plugin.Note("Cape Mercy recovery: the boat had " + before + " rope(s) tied by the game; tied again: front "
+                            + (a != null && a.IsMoored()) + ", back " + (b != null && b.IsMoored()) + " (" + set.ropes.Length + " ropes on the boat).");
+            }
+            catch (Exception e) { Plugin.Note("ERROR: the recovered boat could not be tied: " + e.Message); }
+        }
+
+        // a bollard still holding this boat without a rope on it is let go
+        private static void Free(GPButtonDockMooring m, Transform boat)
+        {
+            if (m.spring == null || m.spring.connectedBody == null || m.spring.connectedBody.transform != boat) return;
+            m.spring.connectedBody = null;
+            m.spring.spring = 0f;
+            m.GetComponent<Collider>().enabled = true;
+        }
+
+        private static PickupableBoatMooringRope Closest(BoatMooringRopes set, Vector3 to, PickupableBoatMooringRope not)
+        {
+            PickupableBoatMooringRope best = null;
+            float d = float.MaxValue;
+            foreach (PickupableBoatMooringRope r in set.ropes)
+            {
+                if (r == null || r == not || r.IsMoored()) continue;
+                float q = (r.transform.position - to).sqrMagnitude;
+                if (q < d) { d = q; best = r; }
+            }
+            return best;
+        }
+
         // ------------------------------------------------------------ saving
 
         // before the game starts to write a save
@@ -121,7 +177,7 @@ namespace LampOilIsland
         internal static void TakeDown()
         {
             Destroy();
-            _loaded = false; _noDockSaid = false; _held = null;
+            _loaded = false; _noDockSaid = false; _recovering = false; _held = null;
         }
 
         // the game never empties its list; a destroyed entry in it would stop every later recovery with an error

@@ -132,7 +132,8 @@ namespace LampOilIsland
                 PerfMeter.Mark("WaveCalm");
                 PerfMeter.End();
             }
-            if (Dev.KeyDown(CfgWhereKey.Value))
+            // not a Dev key: the user marks places with it, DevTools on or off
+            if (CfgWhereKey.Value != KeyCode.None && Input.GetKeyDown(CfgWhereKey.Value))
             {
                 try { SayWhere(); }
                 catch (Exception e) { Plugin.Note("ERROR while telling the island's position: " + e); }

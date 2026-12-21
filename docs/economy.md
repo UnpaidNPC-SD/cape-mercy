@@ -72,3 +72,5 @@
   bollards 2 and 4 (CapeMercyDock.Bollards). Made with the port; log line "Cape Mercy recovery point: ...", with a WARNING if ice is at the boat's place.
 - Pitfall: the game saves the last port's NUMBER; 40 would make the save unloadable without the mods. HoldForSave gives it "none", ours is modData "CapeMercy.LastPort".
 - Late ice not built yet: Island.TickIce builds the rest at once while GameState.recovering.
+
+- Pitfall: after a recovery the user saw only one rope (cause not proven); TieBoat() ties one rope to each bollard again and logs "Cape Mercy recovery: ...". Player spot still to move to the user's mark (F9 = position line in LogOutput.log, works without DevTools).
