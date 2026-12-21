@@ -10,6 +10,9 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Market hall: furnished (2026-12-15, commit 3f1208d); fireplace, tray fish and salmon confirmed in game; goods on the counters and in the aisle need fine-tuning (docs/fittings.md, TO TUNE).
 - Inn: COMPLETE (user 2026-12-15). The game stove behind the bar was removed. Bar buying works in the game (user test 2026-12-15, commit dfdd1cd: every bar item picks up and buys; the copied inn's own shop removed). Fittings done and validated; rest-until-morning sign on guest door 2 works in the game (2026-12-15), also without a nearby vanilla tavern (template saved in the main menu, commit 73ee1b0). Open: the sign's price is the vanilla one (no config).
 
+## Mercury thermometer (docs/thermometer.md)
+- Planned, not built: C and F version, hangs on a lamp hook, sold at the light & oil stall.
+
 ## Effects (docs/effects.md)
 - Done. Only new requests from other threads.
 - Done (tested in game 2026-12-16): chimney smoke zigzag (docs/effects.md), thickness via F1 sliders. Later, only if asked: wind look (/12 guess), night brightness.
