@@ -14,7 +14,7 @@ namespace LampOilIsland
     internal static class CapeMercyRecovery
     {
         private const string SaveKey = "CapeMercy.LastPort";
-        private const float BoatFromIce = 9f;      // the boat's middle from the ice edge (half a big hull's width + room)
+        private const float BoatFromIce = 3f;      // the boat's middle from the ice edge (the user's choice; a wide hull may touch)
         private const float PlayerX = -105f, PlayerZ = 136f, PlayerFacing = 353f;   // the player wakes here (the user's F9 mark)
         private const float PlayerUp = 1.3f;       // the player's middle over the ground (a short drop, never inside it)
 
@@ -92,7 +92,7 @@ namespace LampOilIsland
             string ice = "";
             if (IslandIce.OpenAt != null)
                 for (float dx = -12f; dx <= 12f; dx += 4f)
-                    for (float dz = -5f; dz <= 5f; dz += 5f)
+                    for (float dz = 0f; dz <= 5f; dz += 2.5f)
                         if (IslandIce.OpenAt(x + dx, boatZ + dz) < 0.5f) ice = "; WARNING: ice at the boat's place";
             Plugin.Note("Cape Mercy recovery point: player at x " + PlayerX.ToString("F0") + ", z " + PlayerZ.ToString("F0")
                         + ", boat at z " + boatZ.ToString("F0") + ", tied to bollards " + west + " and " + east + ice + ".");

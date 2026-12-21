@@ -67,8 +67,8 @@
 - The office gives its warehouse goods to missions by pay/km (PruneNoSupplyMissions), so far Cape Mercy got mail only. CapeMercyDelivery.cs gives the best Cape Mercy goods mission its goods first ([Port] ReserveDelivery). To be tested.
 - Cape Mercy's own office: same pruning left other regions with mail only; `CapeMercyDelivery.cs` now gives the best goods mission per foreign region its goods first (log "Cape Mercy offers goods missions to"). Verified in game.
 
-## Recovery point (CapeMercyRecovery.cs) - to be tested in the game
-- Passing out after a visit (within 1 km): the player wakes at x -105, z 136, facing 353 (the user's F9 mark), the boat 9 m off the ice edge, tied to
+## Recovery point (CapeMercyRecovery.cs) - both ropes verified in game
+- Passing out after a visit (within 1 km): the player wakes at x -105, z 136, facing 353 (the user's F9 mark), the boat 3 m off the ice edge, tied to
   bollards 2 and 4 (CapeMercyDock.Bollards). Made with the port; log line "Cape Mercy recovery point: ...", with a WARNING if ice is at the boat's place.
 - Pitfall: the game saves the last port's NUMBER; 40 would make the save unloadable without the mods. HoldForSave gives it "none", ours is modData "CapeMercy.LastPort".
 - Late ice not built yet: Island.TickIce builds the rest at once while GameState.recovering.
