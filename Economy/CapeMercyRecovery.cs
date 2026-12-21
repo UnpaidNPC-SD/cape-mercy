@@ -14,6 +14,7 @@ namespace LampOilIsland
     internal static class CapeMercyRecovery
     {
         private const string SaveKey = "CapeMercy.LastPort";
+        private const float BoatX = -104f;         // the boat's middle along the dock (the user's F9 mark)
         private const float BoatFromIce = 3f;      // the boat's middle from the ice edge (the user's choice; a wide hull may touch)
         private const float PlayerX = -105f, PlayerZ = 136f, PlayerFacing = 353f;   // the player wakes here (the user's F9 mark)
         private const float PlayerUp = 1.3f;       // the player's middle over the ground (a short drop, never inside it)
@@ -57,10 +58,18 @@ namespace LampOilIsland
                 if (!_noDockSaid) { _noDockSaid = true; Plugin.Note("Cape Mercy recovery point: not made, the dock has " + b.Count + " bollard(s) (2 needed)."); }
                 return;
             }
-            // two bollards round the middle of the row, about 25 m apart, the boat lies between them
-            int mid = b.Count / 2, west = Mathf.Max(0, mid - 1), east = Mathf.Min(b.Count - 1, mid + 1);
+            // the nearest bollard behind the boat (west) and the nearest ahead of it (east, the bow)
+            int west = -1, east = -1;
+            float wx = float.MinValue, ex = float.MaxValue;
+            for (int i = 0; i < b.Count; i++)
+            {
+                float bx = root.InverseTransformPoint(b[i].transform.position).x;
+                if (bx <= BoatX && bx > wx) { wx = bx; west = i; }
+                if (bx > BoatX && bx < ex) { ex = bx; east = i; }
+            }
+            if (west < 0 || east < 0) { west = 0; east = b.Count - 1; }
             Vector3 w = root.InverseTransformPoint(b[west].transform.position), e = root.InverseTransformPoint(b[east].transform.position);
-            float x = (w.x + e.x) * 0.5f, edge = CapeMercyDock.IceEdgeZ(x);
+            float x = BoatX, edge = CapeMercyDock.IceEdgeZ(x);
             if (float.IsNaN(edge)) edge = Mathf.Max(w.z, e.z);
             float boatZ = Mathf.Max(edge, Mathf.Max(w.z, e.z)) + BoatFromIce;
 
@@ -130,25 +139,30 @@ namespace LampOilIsland
                 }
 
                 string held = "";
-                GPButtonDockMooring f = FreeBollard(front, null, body, ref held);
-                PickupableBoatMooringRope a = f != null ? Closest(set, f.transform.position, null) : null;
+                GPButtonDockMooring f = FreeBollard(front, null, boat.position.x, body, ref held);
+                Vector3 ice = front.transform.position + back.transform.position;
+                ice = ice * 0.5f - boat.position;
+                PickupableBoatMooringRope a = f != null ? Pick(set, f.transform.position, boat.position, ice, null) : null;
+                string at1 = At(a, boat.position);
                 if (a != null) a.MoorTo(f);
-                GPButtonDockMooring k = FreeBollard(back, f, body, ref held);
-                PickupableBoatMooringRope c = k != null ? Closest(set, k.transform.position, a) : null;
+                GPButtonDockMooring k = FreeBollard(back, f, boat.position.x, body, ref held);
+                PickupableBoatMooringRope c = k != null ? Pick(set, k.transform.position, boat.position, ice, a) : null;
+                string at2 = At(c, boat.position);
                 if (c != null) c.MoorTo(k);
                 Plugin.Note("Cape Mercy recovery: the boat had " + before + " rope(s) tied by the game, " + drift.ToString("F1")
                             + " m from its place; tied again: front " + (a != null && a.IsMoored()) + ", back " + (c != null && c.IsMoored())
-                            + " (" + set.ropes.Length + " ropes on the boat)" + (held.Length > 0 ? "; held bollards:" + held : "") + ".");
+                            + " (" + set.ropes.Length + " ropes on the boat; tied from: front " + at1 + ", back " + at2 + ")" + (held.Length > 0 ? "; held bollards:" + held : "") + ".");
             }
             catch (Exception e) { Plugin.Note("ERROR: the recovered boat could not be tied: " + e.Message); }
         }
 
-        // the wanted bollard if it can be taken, else the nearest other one of ours
-        private static GPButtonDockMooring FreeBollard(GPButtonDockMooring want, GPButtonDockMooring taken, Rigidbody mine, ref string held)
+        // the wanted bollard if it can be taken, else the nearest other one on the same side of the boat (never across it)
+        private static GPButtonDockMooring FreeBollard(GPButtonDockMooring want, GPButtonDockMooring taken, float middle, Rigidbody mine, ref string held)
         {
             if (want != taken && Free(want, mine, ref held)) return want;
             var near = new System.Collections.Generic.List<GPButtonDockMooring>(CapeMercyDock.Bollards);
             near.RemoveAll(m => m == null || m == want || m == taken
+                                || (m.transform.position.x > middle) != (want.transform.position.x > middle)
                                 || (m.transform.position - want.transform.position).sqrMagnitude > 40f * 40f);
             near.Sort((x, y) => (x.transform.position - want.transform.position).sqrMagnitude
                                 .CompareTo((y.transform.position - want.transform.position).sqrMagnitude));
@@ -178,17 +192,29 @@ namespace LampOilIsland
             return true;
         }
 
-        private static PickupableBoatMooringRope Closest(BoatMooringRopes set, Vector3 to, PickupableBoatMooringRope not)
+        // the rope on the ice side of the boat and at the bollard's end of it: nothing crosses the deck
+        private static PickupableBoatMooringRope Pick(BoatMooringRopes set, Vector3 to, Vector3 middle, Vector3 ice, PickupableBoatMooringRope not)
         {
             PickupableBoatMooringRope best = null;
             float d = float.MaxValue;
             foreach (PickupableBoatMooringRope r in set.ropes)
             {
                 if (r == null || r == not || r.IsMoored()) continue;
-                float q = (r.transform.position - to).sqrMagnitude;
+                Vector3 at = r.transform.position - middle;
+                float q = Vector3.Distance(r.transform.position, to);
+                if (at.z * ice.z < 0f) q += 1000f;                  // the water side
+                if (at.x * (to.x - middle.x) < 0f) q += 500f;       // the other end
                 if (q < d) { d = q; best = r; }
             }
             return best;
+        }
+
+        // for the log, before tying: where the rope sits on the boat (metres east, north of its middle)
+        private static string At(PickupableBoatMooringRope r, Vector3 middle)
+        {
+            if (r == null) return "-";
+            Vector3 p = r.transform.position - middle;
+            return p.x.ToString("F1") + "/" + p.z.ToString("F1");
         }
 
         // ------------------------------------------------------------ saving
