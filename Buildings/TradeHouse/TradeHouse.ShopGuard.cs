@@ -53,14 +53,28 @@ namespace LampOilIsland
             return false;
         }
 
-        private static Exception Finalizer(Exception __exception, Shopkeeper __instance, ShipItem __0, ref int __result)
+        // the game's own price, before other mods' postfixes; + 1, so 0 = the game's GetPrice itself failed
+        [HarmonyPriority(Priority.First)]
+        private static void Postfix(int __result, ref int __state) { __state = __result + 1; }
+
+        // Another mod's postfix failed (buying from us and selling to us alike): the game's own price stays. EconomicEvents
+        // looks for a game island above the keeper; its events only ever hit the game's ports, so nothing is lost here.
+        private static Exception Finalizer(Exception __exception, Shopkeeper __instance, ShipItem __0, ref int __result, int __state)
         {
             if (__exception == null || __0 == null) return __exception;
             var mark = __instance.GetComponent<TradeHouse.InnKeeperMarker>();
-            if (mark == null || __0.sold) return __exception;
+            if (mark == null) return __exception;
+            if (__state > 0)
+            {
+                TradeHouse.GuardNote("price other mod", mark.label + ": another mod's price patch failed for '" + __0.name
+                    + "', the game's price " + (__state - 1) + " is used: " + __exception);
+                __result = __state - 1;
+                return null;
+            }
+            if (__0.sold) return __exception;
             TradeHouse.GuardNote("price " + __exception.GetType().Name, "ERROR: " + mark.label + ": no price for '" + __0.name + "' under '"
-                + TradeHouse.ScenePath(__0.transform.parent) + "', the game's own price is used: " + __exception);
-            if (__result <= 0) __result = __0.value;   // another mod's postfix failed: the game's own price is already there
+                + TradeHouse.ScenePath(__0.transform.parent) + "', its plain value is used: " + __exception);
+            __result = __0.value;
             return null;
         }
     }

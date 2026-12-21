@@ -122,7 +122,7 @@
 ## NPC figures (TradeHouse.Npc.cs)
 
 - Figure = copy of a loaded "Modular NPC" without scripts/colliders; picture only. NpcLife: breathes (Spine_02) and turns the head to a player within 4 m, 70 deg in front (verified in game). Point Randy stays still. Selling = the Shopkeeper trigger (InnShop.cs).
-- Shop pitfall (fixed, verified in game): only crates could be bought because the EconomicEvents mod's Shopkeeper.GetPrice postfix (EventPriceAdjust) throws a NullReferenceException at our keepers. TradeHouse.ShopGuard.cs: finalizer keeps the game's price; also puts goods back under their ShopItemSpawner (GetPrice reads it on the item's PARENT).
+- Shop pitfall (fixed, verified in game): only crates could be bought because the EconomicEvents mod's Shopkeeper.GetPrice postfix (EventPriceAdjust) throws a NullReferenceException at our keepers. TradeHouse.ShopGuard.cs: first-priority postfix stores the game's own price, the finalizer restores it when any other mod's postfix throws, for buying AND selling (selling to be tested); no reference to that mod; also puts goods back under their ShopItemSpawner (GetPrice reads it on the item's PARENT).
 - NPC templates bring things along: zw_merch_dc3 has a lit 'lantern E yellow' beside it (floated at the fish stall). NpcFigure.Build hides lanterns and removes lights (verified in game).
 - Pitfall: the game opens the buy / sell window at the Shopkeeper object's position: it must stand at the seller (ShopCounter
   `seller`), and each stall needs its own ShopArea + keeper.
