@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -273,6 +274,44 @@ namespace LampOilIsland
                 dist = d;
             }
             return dist < float.MaxValue;
+        }
+    }
+
+    // Every loose item gets the game's floater, and that turns the item's +y up as soon as it is lower than about 2 m above the sea,
+    // on land too: the thermometer stood up on its bottom while still falling. Here its face (-z) is turned up instead.
+    [HarmonyPatch(typeof(ItemRigidbody), "Start")]
+    internal static class ThermometerBodyPatch
+    {
+        private static void Postfix(ItemRigidbody __instance, Rigidbody ___rigidbody)
+        {
+            ShipItem item = __instance.GetShipItem();
+            if (item == null || ___rigidbody == null || item.GetComponent<ThermometerMercury>() == null) return;
+            // the floater's turning drag is far too strong for a thin board's own inertia: it would shake instead of coming to rest
+            ___rigidbody.inertiaTensor = new Vector3(0.003f, 0.003f, 0.003f);
+            ___rigidbody.inertiaTensorRotation = Quaternion.identity;
+            object floater = AccessTools.Field(typeof(ItemRigidbody), "floater").GetValue(__instance);
+            FieldInfo turn = floater != null ? AccessTools.Field(floater.GetType(), "_boyancyTorque") : null;
+            FieldInfo below = floater != null ? AccessTools.Field(floater.GetType(), "_forceHeightOffset") : null;
+            if (turn == null || below == null) { Plugin.NoteOnce("thermometer ERROR: the floater's turning was not found, it will stand up when dropped."); return; }
+            turn.SetValue(floater, 0f);
+            below.SetValue(floater, 0f);
+            __instance.gameObject.AddComponent<ThermometerLie>().Body = ___rigidbody;
+        }
+    }
+
+    // on the item's body: turns the scale up, softly
+    internal sealed class ThermometerLie : MonoBehaviour
+    {
+        internal Rigidbody Body;
+
+        private void FixedUpdate()
+        {
+            if (Body == null || Body.isKinematic || Body.IsSleeping()) return;
+            Vector3 face = -transform.forward;
+            if (face.y > 0.95f && Body.velocity.sqrMagnitude < 0.001f && Body.angularVelocity.sqrMagnitude < 0.01f) return;   // lies still: let it sleep
+            Vector3 axis = Vector3.Cross(face, Vector3.up);
+            if (Vector3.Dot(face, Vector3.up) < -0.99f) axis = transform.up;   // exactly upside down
+            Body.AddTorque(axis * 8f - Body.angularVelocity * 5f, ForceMode.Acceleration);
         }
     }
 
