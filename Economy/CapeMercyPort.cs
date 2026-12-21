@@ -48,7 +48,7 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             CfgOn = cfg.Bind("Port", "Enabled", true, "Cape Mercy's port and market (needs the Custom Island API).");
-            CfgOilMade = cfg.Bind("Port", "LampOilProduction", 3f, "How many lamp oil barrels the market produces (in game units, like the other ports).");
+            CfgOilMade = cfg.Bind("Port", "LampOilProduction", 3f, "How many lamp oil barrels the island makes per day (at an empty shelf; slower as the stock grows, none at 33).");
             CfgMadeMult = cfg.Bind("Port", "ExportMultiplier", 1f, new ConfigDescription("Multiplier on what the island makes per day (fish, water, rum).", new AcceptableValueRange<float>(0f, 5f)));
             CfgUsedMult = cfg.Bind("Port", "ImportMultiplier", 1f, new ConfigDescription("Multiplier on what the island uses per day (logs, lumber, iron, fruit, ...).", new AcceptableValueRange<float>(0f, 5f)));
             CfgOilStart = cfg.Bind("Port", "LampOilStartingStock", 30f, "Number of barrels in stock in a new game.");
@@ -107,7 +107,7 @@ namespace LampOilIsland
                 }
                 if (!GameState.playing || Time.unscaledTime < _errorUntil) return;
                 if (!_restored) { Restore(); return; }
-                SetProduction();
+                DailyFlow();
                 CapeMercyRecovery.Tick(root, _port);
                 DiagDay();
                 CapeMercyRoutes.StepMissionLog();
@@ -175,10 +175,17 @@ namespace LampOilIsland
                     }
                 Array produced = GetField(_port, "producedGoodPrefabs") as Array;
                 Plugin.Note("Cape Mercy day " + GameState.day + ": lamp oil stock " + oil.ToString("F2", CultureInfo.InvariantCulture)
-                            + ", production " + _market.production[Plugin.BarrelGoodIndex].ToString("0.##", CultureInfo.InvariantCulture)
+                            + ", production " + CfgOilMade.Value.ToString("0.##", CultureInfo.InvariantCulture) + " per day"
                             + ", produced goods " + (produced != null ? produced.Length.ToString(CultureInfo.InvariantCulture) : "?")
                             + ", destination price reports " + destOk + "/" + destTotal
                             + "," + (sb.Length > 0 ? sb.ToString() : " mission office: no list fields"));
+                if (s != null)
+                {
+                    var st = new StringBuilder("Cape Mercy stocks:");
+                    foreach (EconEntry e in Economy)
+                        if (e.Slot >= 0 && e.Slot < s.Length) st.Append(' ').Append(e.Name).Append(' ').Append(s[e.Slot].ToString("F1", CultureInfo.InvariantCulture)).Append(',');
+                    Plugin.Note(st.ToString().TrimEnd(','));
+                }
             }
             catch (Exception e) { Plugin.Note("ERROR in the day report: " + e.Message); }
         }
@@ -283,7 +290,6 @@ namespace LampOilIsland
                 _madeFrame = Time.frameCount;
                 _started = false;
                 _restored = false;
-                SetProduction();
                 _go.SetActive(true);
                 _supplyRef = _market.currentSupply;
                 Port.ports[idx] = _port;
@@ -365,7 +371,7 @@ namespace LampOilIsland
                         + ", max goods " + GetField(office, "maxGoodsPerMission") + "); destinations: " + names + ".");
         }
 
-        // The island's economy: good name, made (+) or used (-) (relative, per market cycle, not per day), stock in a new game. Negative stock = shortage
+        // The island's economy: good name, made (+) or used (-) per day (DailyFlow), stock in a new game. Negative stock = shortage
         // = high price, so the player sells imports here at a premium; positive stock = cheap exports. First guesses,
         // tune after play. Matched by the game's good NAME, never by a fixed number (the numbers differ from the trade
         // book's list order). Slot is filled in by ResolveSlots() on first use. 45 is our lamp oil (Plugin.BarrelGoodIndex).
@@ -431,30 +437,41 @@ namespace LampOilIsland
             _slotsResolved = true;
         }
 
-        private static void SetProduction()
+        // Real daily amounts by game time. The game's own cycle (market.production) is so slow at normal market speed that
+        // the shelves never filled again, so our market's production stays 0 there and this does the work.
+        private static float _flowAt, _flowNext;
+
+        private static float GameHours() { return GameState.day * 24f + Sun.sun.globalTime; }
+
+        private static void DailyFlow()
         {
-            if (_market == null || _market.production == null || _market.production.Length <= Plugin.BarrelGoodIndex) return;
-            ResolveSlots(_market.production.Length);
-            _market.production[Plugin.BarrelGoodIndex] = CfgOilMade.Value;
+            if (Time.unscaledTime < _flowNext || Sun.sun == null) return;
+            _flowNext = Time.unscaledTime + 1f;
+            float now = GameHours();
+            float days = Mathf.Clamp((now - _flowAt) / 24f, 0f, 2f);
+            _flowAt = now;
+            float[] sup = _market.currentSupply;
+            if (days <= 0f || sup == null) return;
+            // as in the game: full speed at an empty shelf, nothing at a third of the soft cap (33)
+            float full = (_market.goodsSoftCapOverride != 0f ? _market.goodsSoftCapOverride : DebugMarketTracker.goodsAmountSoftCap) * 0.33f;
+            if (full <= 0f) return;
+            Flow(sup, Plugin.BarrelGoodIndex, CfgOilMade.Value * days, full);
             foreach (EconEntry e in Economy)
             {
-                if (e.Slot < 0 || e.Slot >= _market.production.Length) continue;
-                _market.production[e.Slot] = e.PerDay * (e.PerDay > 0 ? CfgMadeMult.Value : CfgUsedMult.Value);
+                Flow(sup, e.Slot, e.PerDay * (e.PerDay > 0f ? CfgMadeMult.Value : CfgUsedMult.Value) * days, full);
+                // small stocks (a tiny place)
+                if (e.Cap > 0f && e.Slot >= 0 && e.Slot < sup.Length && sup[e.Slot] > e.Cap) sup[e.Slot] = e.Cap;
             }
-            CapExports();
+            // the ledger sells at the REPORT's price (0 = was out of stock), so it must follow every stock change
+            _market.UpdateSelfPriceReportForPlayer();
         }
 
-        // Small stocks (EconEntry.Cap). No lower limit: the game makes goods fastest on an empty shelf, and a floor
-        // refilled every frame gave the player endless goods at a fixed price.
-        private static void CapExports()
+        private static void Flow(float[] sup, int slot, float amount, float full)
         {
-            float[] sup = _market.currentSupply;
-            if (sup == null) return;
-            foreach (EconEntry e in Economy)
-            {
-                if (e.PerDay <= 0f || e.Slot < 0 || e.Slot >= sup.Length) continue;
-                if (e.Cap > 0f && sup[e.Slot] > e.Cap) sup[e.Slot] = e.Cap;
-            }
+            if (slot < 0 || slot >= sup.Length) return;
+            float s = sup[slot];
+            // using up a surplus always goes at full speed, however large it is
+            sup[slot] = s + amount * (s * amount < 0f ? 1f : Mathf.InverseLerp(full, 0f, Mathf.Abs(s)));
         }
 
         private static void StartStock(float[] sup)
@@ -836,6 +853,8 @@ namespace LampOilIsland
             if (_market.knownPrices[_idx] == null) _market.knownPrices[_idx] = new PriceReport();
             _day = GameState.day;
             _supplyRef = _market.currentSupply;
+            ResolveSlots(sup.Length);
+            _flowAt = GameHours();
             _restored = true;
             try
             {
