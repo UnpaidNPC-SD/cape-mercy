@@ -1,6 +1,6 @@
 # Mercury thermometer (hangs on a lamp hook, sold in the market hall)
 
-PLAN, nothing built yet. Facts marked (read) come from the decompiled game code; the rest is to be checked while building.
+Step 1 (model + picture) is built, the rest is a PLAN. Facts marked (read) come from the decompiled game code; the rest is to be checked while building.
 
 ## Item
 - Two items: "Thermometer (Celsius)" and "Thermometer (Fahrenheit)". Proposed fixed slots 438 / 439 (440-449 belong to the globes).
@@ -12,8 +12,10 @@ PLAN, nothing built yet. Facts marked (read) come from the decompiled game code;
 - Mass 0.3, value 90 (compass M 120, lamp hanger 65). Tune later.
 
 ## Code
-- Props/Models/ThermometerModel.cs: pure C# model (List<BoatTri>), drawn by build-check -CheckArgs like the globes.
-- Props/Collectables/Thermometer.cs: Register (PrefabsDirectory.Start prefix, Core/Plugin.cs), scale texture, reading component.
+- Props/Models/ThermometerModel.cs: DONE. Pure C# model; `build-check -CheckArgs thermometer` -> rajzok/homero_c.png, homero_f.png.
+  Numbers are flat strokes (no texture). Unity is left-handed: the viewer of the front has +x on the left (see the file head).
+  The game moves only the "mercury" corners above ColumnFoot to ColumnTop(tempC).
+- Props/Collectables/Thermometer.cs: Register (PrefabsDirectory.Start prefix, Core/Plugin.cs), materials, reading component.
 - Template: item 136 "wind chimes bamboo" (ShipItemHangable, read in the shop survey). Remove Windchimes, its sounds and children.
   ShipItemHangable + HangableItem already do click on hook, take off, and hang again after a load (read).
 - HangableItem puts the item's PIVOT at hook.position - 0.128 * hook.forward every LateUpdate (read) -> pivot = the string's loop.

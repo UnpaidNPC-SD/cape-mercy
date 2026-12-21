@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "tools" || a == "bench" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "tools" || a == "bench" || a == "thermometer" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -57,6 +57,22 @@ namespace LampOilIsland
                     List<BoatTri> t = SnowGlobeDioramas.Build(k, out scale);
                     if (scale > 0) Console.WriteLine(k.Id + ": diorama 1:" + Math.Round(1 / scale));
                     rc |= ModelPicture(dir, t, 1040, new V3(0, 0.153, 0), k.Id == "empty" ? "hogomb.png" : "hogomb_" + k.Id + ".png", "snow globe " + k.Id, 420);
+                }
+                return rc;
+            }
+            if (Array.IndexOf(args, "thermometer") >= 0)
+            {
+                int rc = 0;
+                foreach (bool f in new[] { false, true })
+                {
+                    List<BoatTri> t = ThermometerModel.Build(f, -12);
+                    // the pictures are right-handed, the game left-handed: mirrored, so that the numbers look like in the game
+                    foreach (BoatTri q in t)
+                    {
+                        V3 a = Mirror(q.A), b = Mirror(q.C), c = Mirror(q.B);
+                        q.A = a; q.B = b; q.C = c; q.N = Mirror(q.N);
+                    }
+                    rc |= ModelPicture(dir, t, 2900, new V3(0, ThermometerModel.BoardBottom / 2, 0), f ? "homero_f.png" : "homero_c.png", f ? "thermometer F" : "thermometer C", 900);
                 }
                 return rc;
             }
@@ -275,6 +291,8 @@ namespace LampOilIsland
         }
 
         // 6 views of a small model (x = forward, y = up, z = left): side, top, back, front, two 3/4 views from above
+        private static V3 Mirror(V3 p) { return new V3(-p.x, p.y, p.z); }
+
         private static int ModelPicture(string dir, List<BoatTri> tris, double sc, V3 mid, string file, string what, int ch = 330)
         {
             var views = new[]
@@ -351,7 +369,7 @@ namespace LampOilIsland
                 case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";
                 case "brass": return "#b08a3e"; case "log": return "#6e4a2c"; case "logend": return "#c9a36e";
                 case "lanred": return "#d63a30"; case "langreen": return "#3fa046"; case "lanyellow": return "#f2c230"; case "glass": return "#d6e8ee";
-                default: { string hex; float mt, gl; return SnowGlobeDioramas.Look(mat, out hex, out mt, out gl) ? hex : "#999999"; }
+                default: { string hex; float mt, gl; if (ThermometerModel.Look(mat, out hex, out mt, out gl)) return hex; return SnowGlobeDioramas.Look(mat, out hex, out mt, out gl) ? hex : "#999999"; }
             }
         }
 
