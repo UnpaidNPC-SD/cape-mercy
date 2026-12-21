@@ -13,7 +13,7 @@ namespace LampOilIsland
     {
         private const int ReportRays = 800, SampleRays = 160;
         private const float MinElevationDeg = 10f, LowSkyDeg = 40f;   // the hills and the haze hide what is lower
-        private const float SolidPart = 0.7f;                         // cloud textures are soft: the outer rim is not counted as cloud
+        private const float SolidPart = 0.42f;                        // cloud textures are streaky and soft: tuned by eye to two screenshots (2026-12-21)
         private static readonly string[] Fields = { "lowerClouds", "upperClouds" };
         private static ParticleSystem.Particle[] _buf = new ParticleSystem.Particle[0];
 

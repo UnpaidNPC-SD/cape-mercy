@@ -148,7 +148,7 @@ namespace LampOilIsland
         // cloudDensity is only a birth rate: after an aurora night, a loaded game or the way into the region the sky needs about
         // 2 minutes to fill. So the modelled snow / rain follows the cover MEASURED from the living clouds (CloudMeter): none under
         // CoverStart, full strength from CoverFull. The sky greys earlier than it snows (GreyStart), like a coming front.
-        private const float CoverStart = 0.60f, CoverStop = 0.52f, CoverFull = 0.90f, GreyStart = 0.40f;
+        private const float CoverStart = 0.60f, CoverStop = 0.52f, CoverFull = 0.90f, GreyStart = 0.25f;
         private const float MeasureEveryS = 1.5f, CoverEaseS = 8f, GreyEaseS = 25f;
         private static float _cover, _coverRaw, _nextCover;
         private static bool _gateOpen;
