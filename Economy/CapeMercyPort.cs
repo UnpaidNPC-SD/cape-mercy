@@ -108,6 +108,7 @@ namespace LampOilIsland
                 if (!GameState.playing || Time.unscaledTime < _errorUntil) return;
                 if (!_restored) { Restore(); return; }
                 SetProduction();
+                CapeMercyRecovery.Tick(root, _port);
                 DiagDay();
                 CapeMercyRoutes.StepMissionLog();
                 ListSync();
@@ -890,7 +891,8 @@ namespace LampOilIsland
 
         private static void Forget()
         {
-if ((object)_port != null) CapeMercyRoutes.Unlink(_port);
+            CapeMercyRecovery.TakeDown();
+            if ((object)_port != null) CapeMercyRoutes.Unlink(_port);
             _go = null; _holder = null; _ledger = null; _plainBook = null; _copies = null; _ledgerRetryAt = 0f; _port = null; _eco = null; _market = null; _dude = null;
             _idx = -1; _started = false; _restored = false; _supplyRef = null;
         }
@@ -914,6 +916,8 @@ if ((object)_port != null) CapeMercyRoutes.Unlink(_port);
         {
             try { CapeMercyPort.WriteForSave(); }
             catch (Exception e) { Plugin.Note("ERROR: the port's stock was not saved: " + e.Message); }
+            try { CapeMercyRecovery.WriteForSave(); }
+            catch (Exception e) { Plugin.Note("ERROR: the last visited port was not saved: " + e.Message); }
         }
     }
 

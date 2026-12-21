@@ -18,6 +18,9 @@ namespace LampOilIsland
         // the row of mooring posts: along the northern edge of the bay's ice strip, between x -150..-74
         private const float X0 = -150f, X1 = -74f;
 
+        // the bollards of the present dock, west to east (the recovery point ties the boat to two of them)
+        internal static readonly List<GPButtonDockMooring> Bollards = new List<GPButtonDockMooring>();
+
         internal static void BindConfig(ConfigFile cfg)
         {
             _cfgOn = cfg.Bind("Dock", "Enabled", true, "Wooden posts at the edge of the port's ice, with a mooring bollard on top.");
@@ -29,6 +32,7 @@ namespace LampOilIsland
 
         internal static string Build(Transform root)
         {
+            Bollards.Clear();
             if (_cfgOn == null || !_cfgOn.Value) return "dock: switched off";
             float top = _cfgPostTop.Value;
             var parent = new GameObject("Cape Mercy dock");
@@ -168,7 +172,16 @@ namespace LampOilIsland
                 // carries its original's index, so after a load the rope would be tied to that far bollard. With 0 the game
                 // keeps the rope where it was saved and ties it again when it touches this bollard (as the game does it for
                 // old saves); Tamarack's shared dock hold keeps the boat still until then.
-                foreach (GPButtonDockMooring gm in go.GetComponentsInChildren<GPButtonDockMooring>(true)) gm.mooringIndex = 0;
+                foreach (GPButtonDockMooring gm in go.GetComponentsInChildren<GPButtonDockMooring>(true))
+                {
+                    gm.mooringIndex = 0;
+                    // a boat moored to the original would be tied to the copy as well
+                    SpringJoint sj = gm.GetComponent<SpringJoint>();
+                    if (sj != null && sj.connectedBody != null) { sj.connectedBody = null; sj.spring = 0f; }
+                    Collider gc = gm.GetComponent<Collider>();
+                    if (gc != null) gc.enabled = true;
+                    Bollards.Add(gm);
+                }
                 return true;
             }
             catch (Exception e)

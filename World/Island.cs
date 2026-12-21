@@ -634,6 +634,13 @@ namespace LampOilIsland
         {
             if (_iceRun != null || _iceSteps.Count > 0)
             {
+                // the game has just put the passed out player here (Recovery): the rest at once, they must not fall into the water
+                if (GameState.recovering && Plugin.MainCam != null && Flat(Plugin.MainCam.transform.position) < IceNowDistance)
+                {
+                    RunIceSteps();
+                    Plugin.Note("Cape Mercy: the rest of the ice was built at once (recovery at the island).");
+                    return;
+                }
                 // one step a frame: a stall of a second or two instead of one long freeze
                 if (Time.unscaledTime < _iceWait) return;   // after a heavy step the game gets a breather
                 bool sheet = _iceRun != null;   // the ice sheet reads no land: no need to lift the land every frame
@@ -648,7 +655,7 @@ namespace LampOilIsland
                 if (_iceRun == null && _iceSteps.Count == 0) Plugin.Note("Cape Mercy: the ice and what stands on it was built in " + (long)((Time.realtimeSinceStartup - _iceStart) * 1000f) + " ms (over several frames).");
                 return;
             }
-            if (!_icePending || Time.unscaledTime < _iceCheck) return;
+            if (!_icePending || (Time.unscaledTime < _iceCheck && !GameState.recovering)) return;
             _iceCheck = Time.unscaledTime + 1f;
             if (!GameState.playing || GameState.currentlyLoading) return;
             bool newSave = !ReferenceEquals(_iceSave, GameState.modData);
@@ -722,6 +729,11 @@ namespace LampOilIsland
         private static void BuildIce()
         {
             QueueIce();
+            RunIceSteps();
+        }
+
+        private static void RunIceSteps()
+        {
             while (_iceSteps.Count > 0 || _iceRun != null)
             {
                 if (_iceRun != null) { if (!_iceRun.MoveNext()) _iceRun = null; }
