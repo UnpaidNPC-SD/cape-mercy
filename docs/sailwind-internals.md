@@ -60,3 +60,20 @@ Facts only, no history. One fact lives in one place; topic files link here inste
 - OceanFishes: fish by latitude (peakLatitude) or, inside a LocalFishesRegion (inner/outer radius, influence), that region's own list.
 - TavernRumorsDude (needs PortRumors on the port): a full bought drink given -> trader boat rumour, or 50 % one of its specialRumors.
 - InteriorEffectsTrigger: GameState.indoors + the indoor / semi-indoor sound mix by open doors.
+
+## Island loading at start-up (Assembly-CSharp + Tamarack 0.22.19 decompiled, Player.log, inspected 2026-12-21)
+- `LoadingScene` loads "the ocean" scene: it holds every island ROOT (IslandHorizon, tall terrain, Port, market) at once. The scenery
+  (houses, shopkeepers) is one additive scene per island, build index = `islandIndex`; `IslandSceneryScene` keeps it on its root.
+- `IslandHorizon.LateUpdate`: `LoadSceneAsync` when the player is < islandLoadDistance (1800 m), or `startingIsland && !GameState.playing`;
+  else `UnloadSceneAsync`. 12 s cooldown after each. islandIndex <= 0 = no scene, not in `Refs.islands`, but still counts for distanceToLand.
+- `IslandPerformanceSwitcher`: details active < islandLoadDistance, tall terrain < fullySunkDistance (10 km); in between it sinks with the curvature.
+- Main menu: scenes 21, 5, 11, 3 load (21, 11, 3 look like the startingIsland ones; 5 went away when the menu region changed).
+- New game: 7 s camera move -> `playing = true`, no black screen. Load: black -> `SaveLoadManager.LoadGame` -> fixed 1.5 s -> `playing = true`,
+  `currentlyLoading = false` -> ~2 s -> fade in. It does NOT wait for `GameState.loadingScenes`; only Recovery does.
+- Tamarack has no scene and no build index; everything is built in code by its plugin `Update`:
+  - in the menu already: port 8, the region trigger, the save entries (lighthouse 1252, tent 1254);
+  - `playing` true: tries every 2 s, at ANY distance: ground (one frame, ~4 s), next frame the rest + IslandHorizon (index -1), then the lighthouse;
+  - larch wood < 3600 m (default far setting) in a coroutine, pier and camp < 1800 m, the small docks < 1800 m of their own place;
+  - never unloaded, only SetActive: details past 1800 m, land past 10 km;
+  - after a LOAD: loose items kinematic (`Debugger.kinematicItemsTimer`) until it stands, 15 s at most ("the load hold let go").
+- Cape Mercy starts on the same condition (playing, not currentlyLoading, every 2 s), so the order of the two is not fixed: both orders seen.
