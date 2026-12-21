@@ -1,6 +1,7 @@
 # Mercury thermometer (hangs on a lamp hook, sold in the market hall)
 
-BUILT. Buying works in the game; hand distance (0.55 m, snow globes too) is good. Seat on the hook and laying down changed 2026-12-22, to be checked.
+BUILT. Buying works in the game; Confirmed in game: hand distance (0.55 m,
+snow globes too), hanging on a hook (boat and wall), save + load while hanging. Laying it down: not yet confirmed.
 
 ## Item
 - Two items: 438 "Thermometer (Celsius)", 439 "Thermometer (Fahrenheit)". FIXED slots (saves keep the index); a taken slot -> that
@@ -29,5 +30,5 @@ BUILT. Buying works in the game; hand distance (0.55 m, snow globes too) is good
 - Stall 2 (light & oil): one of each after the lamp hangers (CounterGoods in TradeHouse.MarketProps.cs, lying on its back by OnCounter).
 
 ## To test in the game
-- Look on the counter and in the hand (front towards the player), buy both, inventory size, hang on land and on a boat, save + load,
+- Look on the counter, buy both, inventory size,
   dropped on the ground (does it spin?), F6 scenes move the column, HooksHangMore mod, sail 12 km away.
