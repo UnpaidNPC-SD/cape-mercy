@@ -81,3 +81,4 @@
 
 - The game moves and ties the boat itself (Recovery.RecoverBoat). It silently skips a held bollard (seen: another boat's rope), so ChooseBollards() offers free ones when a recovery starts.
 - Pitfall: never touch boats or ropes on GameState.recovering: other things (teleports) flip it too; the old TieBoat() retied the player's boat then. F9 = position line in LogOutput.log, works without DevTools.
+- Pitfall: the game's tea and coffee boxes are tagged "Good" without a Good component, so PortDude.OnTriggerEnter threw on them. PortDudeTriggerPatch leaves them alone (verified in game, delivery still works).
