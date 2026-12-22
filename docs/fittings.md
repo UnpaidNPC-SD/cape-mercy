@@ -145,7 +145,8 @@
   lines and built from the game's parts, without that mod; only patterns (stripes, chevron) need it installed. innkeeper = Innkeeper, trader = Harbormaster,
   fish worker = Fisher, market fish = Fish-Merch, market tools (middle stall) = Middle-Merch, market light = Item-Merch. Source figure: a standing
   'Modular NPC' of the ocean scene that still has all 741 parts; none found = the old template figure. To change one: paste the new line.
-  Pitfall: a copy keeps its original's pose of that moment (arms crossed, hands on hips), so NpcPose.Stand sets every bone first (not yet verified in game).
+  Pitfall: a copy keeps its original's pose of that moment (arms crossed, hands on hips), so NpcPose.Stand sets every bone first (verified in game).
+  Only the fish worker wears gloves (not yet verified in game); bare hands under our coat need the game's bare forearm, or the sleeve looks empty.
 - The same clothes for the PLAYER (InuitWearable.cs; verified in game: closed wrists, hood, coat from below, legs when walking, sitting, both boots' colours, old saved outfits unchanged): if the Sailwind Player Model mod is installed, its
   Character screen offers them as the LAST choice of Hood, Torso, Hips, Legs and Gloves; colours and patterns are that mod's own
   (Cloth = coat, Trim = inserts + trousers, Leather = boots, mittens, bands, Metal = fur). Done by adding our parts to the lists of its

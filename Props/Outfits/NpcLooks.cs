@@ -13,6 +13,7 @@ namespace LampOilIsland
     // The looks of our NPCs, put together by the user in the Character screen of the mod "Sailwind Player Model" and copied here in
     // that mod's own words (BepInEx/config/com.diamondminer99.playermodel.outfits.txt). They are built from the game's own parts, so
     // that mod is not needed; only the woven patterns (stripes, chevrons) are drawn by its shader, and without it stay one colour.
+    // Changed by the user's wish: only the fish worker wears gloves (gloves=1 is the bare hand).
     // A number = the n-th part of its list; one more than the game has = our Inuit piece (as InuitWearable offers it).
     internal static class NpcLooks
     {
@@ -26,7 +27,7 @@ namespace LampOilIsland
                 "legs.c_secondary_pat=none,128,DBB497" },
             { "trader",   // the user's "Harbormaster"
                 "gender=1;head=5;hair=19;eyebrow=4;facialhair=1;headgear=0;torso=30;hips=5;legs=21;hood=9;face=0;back=15;shoulders=0;elbows=0;" +
-                "knees=0;belt=0;gloves=4;c_skin=2;c_hair=11;c_primary=5;c_secondary=5;c_leather=6;c_metal=1;stubble=2;facialhair_none=1;" +
+                "knees=0;belt=0;gloves=1;c_skin=2;c_hair=11;c_primary=5;c_secondary=5;c_leather=6;c_metal=1;stubble=2;facialhair_none=1;" +
                 "torso.c_primary=EAE5D8;torso.c_secondary=473323;torso.c_leather=9E724C;hips.c_primary=A8845B;hips.c_secondary=725138;" +
                 "hips.c_leather=9E724C;legs.c_primary=725138;legs.c_secondary=A8845B;legs.c_leather=9E724C;hood.c_primary=FFFFFF;" +
                 "hood.c_leather=BDB2A8;hood.c_metal=BABABA;gloves.c_primary=CCB284;gloves.c_leather=9E724C;c_secondary_pat=stripes,128,DBB497;" +
@@ -42,7 +43,7 @@ namespace LampOilIsland
                 "hood.c_primary_pat=none,128,DBD3CD;hood.c_secondary_pat=none,128,DBB497;gloves.c_secondary_pat=none,128,DBB497" },
             { "market fish",   // the user's "Fish-Merch"
                 "gender=2;head=5;hair=21;eyebrow=5;facialhair=10;headgear=0;torso=30;hips=30;legs=21;hood=0;face=0;back=0;shoulders=0;elbows=0;" +
-                "knees=0;belt=0;gloves=19;c_skin=3;c_hair=2;c_primary=5;c_secondary=5;c_leather=6;c_metal=1;stubble=2;facialhair_none=1;" +
+                "knees=0;belt=0;gloves=1;c_skin=3;c_hair=2;c_primary=5;c_secondary=5;c_leather=6;c_metal=1;stubble=2;facialhair_none=1;" +
                 "torso.c_primary=CCB284;torso.c_secondary=725138;torso.c_leather=9E724C;torso.c_metal=C6CCD1;hips.c_primary=A8845B;" +
                 "hips.c_secondary=CCB284;hips.c_leather=473021;hips.c_metal=C6CCD1;legs.c_primary=725138;legs.c_secondary=B64582;" +
                 "legs.c_leather=9E724C;legs.c_metal=C6CCD1;hood.c_primary=CCB284;hood.c_leather=7A3828;hood.c_metal=BABABA;gloves.c_primary=CCB284;" +
@@ -60,7 +61,7 @@ namespace LampOilIsland
                 "gloves.c_secondary_pat=none,128,DBB497" },
             { "market light",   // the user's "Item-Merch"
                 "gender=1;head=5;hair=23;eyebrow=4;facialhair=10;headgear=0;torso=30;hips=30;legs=21;hood=0;face=0;back=0;shoulders=0;elbows=0;" +
-                "knees=0;belt=0;gloves=19;c_skin=1;c_hair=9;c_primary=5;c_secondary=5;c_leather=6;c_metal=1;stubble=2;facialhair_none=1;" +
+                "knees=0;belt=0;gloves=1;c_skin=1;c_hair=9;c_primary=5;c_secondary=5;c_leather=6;c_metal=1;stubble=2;facialhair_none=1;" +
                 "torso.c_primary=A8845B;torso.c_secondary=721E23;torso.c_leather=9E724C;torso.c_metal=C6CCD1;hips.c_primary=A8845B;" +
                 "hips.c_secondary=CCB284;hips.c_leather=473021;hips.c_metal=C6CCD1;legs.c_primary=EAE5D8;legs.c_secondary=473323;" +
                 "legs.c_leather=6B4933;legs.c_metal=C6CCD1;hood.c_primary=CCB284;hood.c_leather=7A3828;hood.c_metal=BABABA;gloves.c_primary=CCB284;" +
@@ -171,6 +172,12 @@ namespace LampOilIsland
                     if (l.Count == 0) missing += " " + g.Key; else { GameObject part = l[(n - 1) % l.Count]; worn[part] = g.Key; if (name.EndsWith("Right", StringComparison.Ordinal)) right.Add(part); }
                 }
             }
+            if (coat && Num(look, "gloves") <= Parts(body, Groups["gloves"][0], sex).Count)   // no long mitten: the bare forearm (the first) fills the sleeve
+                foreach (string name in Arms.Skip(2))
+                {
+                    List<GameObject> l = Parts(body, name, sex);
+                    if (l.Count == 0) missing += " forearm"; else { worn[l[0]] = "torso"; if (name.EndsWith("Right", StringComparison.Ordinal)) right.Add(l[0]); }
+                }
             if (!coat)   // the arms go with the torso, by its number, counted round
                 foreach (string name in Arms)
                 {
