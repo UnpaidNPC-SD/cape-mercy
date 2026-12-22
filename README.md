@@ -2,7 +2,7 @@
 
 Sail north until the sea turns white. **Cape Mercy** is a small, harsh island locked in sea ice, hiding a sheltered village, a working port and a trade of its own: **lamp oil**.
 
-> Version 0.7.0, work in progress. Position: **51° N, 3° W**.
+> Version 0.7.1, work in progress. Position: **51° N, 3° W**.
 
 ## Features
 
@@ -177,7 +177,7 @@ All hotkeys are **off by default**. They are testing tools, enabled with `[Devel
 ## Installation
 
 1. Install BepInEx 5 and Custom Island API.
-2. Download `CapeMercy-0.7.0.zip` and extract it into `Sailwind\BepInEx\plugins\`, so that you get
+2. Download `CapeMercy-0.7.1.zip` and extract it into `Sailwind\BepInEx\plugins\`, so that you get
    `plugins\LampOilIsland\LampOilIsland.dll`.
 3. Start a new game and set course for 51° N, 3° W.
 
