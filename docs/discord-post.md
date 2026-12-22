@@ -10,5 +10,5 @@ Sail north until the sea turns white. A small rocky island locked in sea ice, an
 
 📍 **51° N, 3° W**
 ⚙️ Border Expander · BepInEx 5 · Custom Island API 1.1.0 · **new save recommended**
-🚧 v0.5.0, work in progress – bug reports and screenshots welcome!
-🔗 https://github.com/UnpaidNPC-SD/cape-mercy/releases/tag/v0.5.0
+🚧 v0.6.0, work in progress – bug reports and screenshots welcome!
+🔗 https://github.com/UnpaidNPC-SD/cape-mercy/releases/tag/v0.6.0
