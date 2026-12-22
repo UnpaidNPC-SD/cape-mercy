@@ -161,7 +161,7 @@ namespace LampOilIsland
             if (Time.time < _next || !GameState.playing || _top.Count == 0) return;
             _next = Time.time + 1f;
             float t;
-            try { t = AirTemperature.At(transform); }
+            try { t = AirTemperature.WithRooms(transform); }
             catch (Exception e) { Plugin.NoteOnce("thermometer ERROR: no temperature: " + e); return; }
             _shown = float.IsNaN(_shown) ? t : Mathf.Lerp(_shown, t, 1f - Mathf.Exp(-(Time.time - _last) / Lag));
             _last = Time.time;

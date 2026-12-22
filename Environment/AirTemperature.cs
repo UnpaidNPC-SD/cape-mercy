@@ -28,6 +28,18 @@ namespace LampOilIsland
             return k <= 0f ? sea : Mathf.Lerp(sea, Island(), k);
         }
 
+        // The same, but in the rooms of our buildings: a heated one is warm, an unheated one only keeps off the worst cold.
+        internal static float WithRooms(Transform at)
+        {
+            float air = At(at);
+            Transform island = LampOilIsland.Island.RootTransform;
+            if (island == null) return air;
+            Vector3 p = island.InverseTransformPoint(at.position);
+            if (CapeMercyInteriors.Where(p) != 1) return air;
+            if (CapeMercyInteriors.InColdRoom(p)) return air < 5f ? Mathf.Lerp(air, 5f, 0.3f) : air;   // -20 outside: -12
+            return Mathf.Max(air, 19f + 0.1f * air);                                                     // -20 outside: 17, +10: 20
+        }
+
         private static float Hour { get { return Sun.sun != null ? Sun.sun.localTime : 12f; } }
 
         // Outside the region CapeMercyWeather falls back to its older seasonal model: ask the climate model itself then
