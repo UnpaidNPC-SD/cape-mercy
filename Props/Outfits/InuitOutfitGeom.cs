@@ -243,7 +243,12 @@ namespace LampOilIsland
             float top = 0.90f - 0.07f * Math.Max(0f, Math.Min(1f, -p.z / 0.13f));   // later at the back: it covers the seat when sitting
             float t = Math.Max(0f, Math.Min(1f, (top - p.y) / 0.26f)), side = Math.Max(0f, Math.Min(1f, 0.5f + 0.5f * p.x / 0.12f));
             t = t * t * (3f - 2f * t) * 0.85f;
-            return new OWeight("Hips", "UpperLeg_R", t * side, "UpperLeg_L", t * (1f - side));
+            // Only TWO bones per corner, the strongest first: the game may ignore a third one, and then the left leg came through the coat.
+            float h = 1f - t, r = t * side, l = t * (1f - side);
+            string near = r >= l ? "UpperLeg_R" : "UpperLeg_L", far = r >= l ? "UpperLeg_L" : "UpperLeg_R";
+            float n = Math.Max(r, l), f = Math.Min(r, l);
+            if (h < f) return new OWeight(near, far, f / (n + f));
+            return h >= n ? new OWeight("Hips", near, n / (h + n)) : new OWeight(near, "Hips", h / (h + n));
         }
 
         private static void Parka()

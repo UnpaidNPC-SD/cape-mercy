@@ -12,6 +12,7 @@ namespace LampOilIsland
         const int W = 460, H = 900, SS = 2;
 
         // the figure bent at the hips, knees, shoulders and elbows (degrees forwards; right, left), to see how the clothes follow
+        internal static bool Two = Environment.GetEnvironmentVariable("TWO_BONES") != null;   // as a game set to two bones per corner drops the third
         static float _pitch = 0.08f;   // the camera's height; below 0 = seen from below
         static float[] _hip = { 0f, 0f }, _knee = { 0f, 0f }, _arm = { 0f, 0f }, _elbow = { 0f, 0f };
 
@@ -31,10 +32,63 @@ namespace LampOilIsland
             return p;
         }
 
-        static O3 Posed(O3 p, OWeight w) { return By(p, w.a) * (1f - w.t - w.u) + By(p, w.b) * w.t + By(p, w.c) * w.u; }
+        static O3 Posed(O3 p, OWeight w) { if (Two && w.t + w.u < 1f) { float k = 1f - w.u; return By(p, w.a) * ((1f - w.t - w.u) / k) + By(p, w.b) * (w.t / k); } return By(p, w.a) * (1f - w.t - w.u) + By(p, w.b) * w.t + By(p, w.c) * w.u; }
+
+        // The Player Model mod's own walk (28 degrees at the hip, up to 40 at the knee): how far do the trousers come through the coat?
+        // A trouser corner is outside if a ray from it, straight away from the thigh's middle line, meets no coat although it is above the hem there.
+        static void WalkCheck()
+        {
+            List<OTri> tris = InuitOutfitGeom.Build();
+            for (int step = 0; step < 16; step++)
+            {
+                double ph = step * Math.PI / 8;
+                for (int i = 0; i < 2; i++)
+                {
+                    double q = ph + (i == 0 ? Math.PI : 0);   // the right leg is half a turn behind
+                    _hip[i] = (float)(-28 * Math.Sin(q)); _knee[i] = (float)(-40 * Math.Max(0, Math.Sin(q + 1.1)));
+                }
+                var coat = new List<O3[]>();
+                foreach (OTri t in tris) if (t.part == OPart.Coat && t.color != InuitOutfitGeom.Dark) coat.Add(new[] { Posed(t.a, t.wa), Posed(t.b, t.wb), Posed(t.c, t.wc) });
+                var worst = new float[2]; var at = new O3[2]; var count = new int[2];
+                foreach (OTri t in tris)
+                {
+                    if (t.part != OPart.Trousers) continue;
+                    foreach (O3 p in new[] { Posed(t.a, t.wa), Posed(t.b, t.wb), Posed(t.c, t.wc) })
+                    {
+                        // along the level line from the body's axis through p: where is the coat?
+                        float len = MathF.Sqrt(p.x * p.x + p.z * p.z); if (len < 0.05f) continue;
+                        float far = -1f;
+                        foreach (O3[] c in coat) far = Math.Max(far, Hit(p.y, p.x / len, p.z / len, c));
+                        if (far < 0f || len <= far + 0.001f) continue;
+                        int s = p.x < 0f ? 1 : 0; count[s]++;
+                        if (len - far > worst[s]) { worst[s] = len - far; at[s] = p; }
+                    }
+                }
+                Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "step {0,2} hip R {1,4:0} L {2,4:0} | out R {3} {4:0.000} at {5:0.00},{6:0.00},{7:0.00} | out L {8} {9:0.000} at {10:0.00},{11:0.00},{12:0.00}",
+                    step, _hip[0], _hip[1], count[0], worst[0], at[0].x, at[0].y, at[0].z, count[1], worst[1], at[1].x, at[1].y, at[1].z));
+            }
+        }
+
+        // distance from the axis at which the level ray (dx, dz) at height y goes through the triangle; -1 = not at all
+        static float Hit(float y, float dx, float dz, O3[] c)
+        {
+            float far = -1f; var cut = new List<O3>();
+            for (int i = 0; i < 3; i++)
+            {
+                O3 a = c[i], b = c[(i + 1) % 3];
+                if ((a.y > y) == (b.y > y)) continue;
+                cut.Add(a + (b - a) * ((y - a.y) / (b.y - a.y)));
+            }
+            if (cut.Count < 2) return far;
+            float s0 = cut[0].x * dz - cut[0].z * dx, s1 = cut[1].x * dz - cut[1].z * dx;
+            if (s0 * s1 > 0f || s0 == s1) return far;
+            O3 h = cut[0] + (cut[1] - cut[0]) * (s0 / (s0 - s1));
+            return h.x * dx + h.z * dz;
+        }
 
         static void Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "walkcheck") { WalkCheck(); return; }
             if (args.Length > 4) _pitch = float.Parse(args[4], CultureInfo.InvariantCulture);
             if (args.Length > 3)
             {

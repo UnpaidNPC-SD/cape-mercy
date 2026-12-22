@@ -135,6 +135,8 @@
   without our parts, or the player's old outfits would get other arms. Poses: tools\OutfitPreview body.txt out.png head.png walk|sit -0.5
   (last number below 0 = seen from below). Pitfalls: that mod colours Legs only in the RIGHT leg's list, so both boots are one part there;
   the shaders show no back faces, so every open end (hem, cuff, trouser leg) needs a `Lining`.
+  At most TWO bones per corner (a third seems to be ignored in game: the left leg came through the coat; fix not yet verified in game).
+  tools\OutfitPreview walkcheck = the trousers against the coat through that mod's whole step; every line must say R 0 and L 0.
 - Pitfall: the game opens the buy / sell window at the Shopkeeper object's position: it must stand at the seller (ShopCounter
   `seller`), and each stall needs its own ShopArea + keeper.
 - Plan (user): inn + 3 market stalls = real keepers (buy and sell; market closed 18-7, inn always); trading house and fish
