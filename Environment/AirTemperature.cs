@@ -31,11 +31,20 @@ namespace LampOilIsland
         // The same, but in the rooms of our buildings: a heated one is warm, an unheated one only keeps off the worst cold.
         internal static float WithRooms(Transform at)
         {
-            float air = At(at);
+            bool room;
+            return InRoom(At(at), at.position, out room);
+        }
+
+        /// <summary>The temperature at a world position when it is "air" outside; room = it is in a room of our buildings.
+        /// Also used by ColdBreath.</summary>
+        internal static float InRoom(float air, Vector3 world, out bool room)
+        {
+            room = false;
             Transform island = LampOilIsland.Island.RootTransform;
             if (island == null) return air;
-            Vector3 p = island.InverseTransformPoint(at.position);
+            Vector3 p = island.InverseTransformPoint(world);
             if (CapeMercyInteriors.Where(p) != 1) return air;
+            room = true;
             if (CapeMercyInteriors.InColdRoom(p)) return air < 5f ? Mathf.Lerp(air, 5f, 0.3f) : air;   // -20 outside: -12
             return Mathf.Max(air, (CapeMercyInteriors.InMildRoom(p) ? 19f : 24f) + 0.1f * air);          // -20 outside: 17 / 22, +10: 20 / 25
         }

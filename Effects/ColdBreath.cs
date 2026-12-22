@@ -3,8 +3,9 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // Visible breath in cold air (docs/effects.md "Cold breath"): the player's everywhere in the world, and that of our NPCs who
-    // stand in an unheated building. How dense it is comes from AirTemperature; a heated room or a ship's cabin has none.
+    // Visible breath in cold air (docs/effects.md "Cold breath"): the player's everywhere in the world, and that of our NPCs.
+    // How dense it is comes from the temperature at the mouth: AirTemperature, in our buildings the room's own. Other roofs (a ship's
+    // cabin, houses of other islands) have no known temperature and count as warm.
     // All puffs share one particle system that only DRAWS: they are moved here, in the shifting world's space (an origin shift
     // moves them along). A puff starts with the speed of the mouth (a walking player, a sailing ship) and is slowed to the
     // wind's, and it fades close to the eye, so walking or sailing into one's own breath never flashes over the screen.
@@ -32,8 +33,10 @@ namespace LampOilIsland
         private static Transform _space;
         private static bool _failed;
 
-        private static float _nextTemp, _cold;                        // _cold: 0 none .. 1 full, from the air temperature
-        private static float _phase, _nextPuff, _effort, _warmRoom;
+        private static float _nextTemp, _outC, _cold;                 // the air outside; _cold: its density, 0 none .. 1 full
+        private static float _phase, _nextPuff, _effort, _warmRoof;
+        private static float _nextRoom, _roomC, _mouthC;              // the temperature at the player's mouth: wanted, now
+        private static bool _inRoom;
         private static Vector3 _lastCam, _camVel;
         private static bool _hasLast;
 
@@ -44,7 +47,7 @@ namespace LampOilIsland
 
         internal static void BindConfig()
         {
-            _cfgOn = Dev.User.Bind("Breath", "Enabled", false, "Visible breath in cold air (the player and the people in unheated buildings).");
+            _cfgOn = Dev.User.Bind("Breath", "Enabled", true, "Visible breath in cold air (the player and the people of Cape Mercy).");
             _cfgStrength = Dev.User.Bind("Breath", "Strength", 1f, new ConfigDescription(
                 "How dense the visible breath is (1 = normal).", new AcceptableValueRange<float>(0.2f, 2f)));
         }
@@ -66,7 +69,8 @@ namespace LampOilIsland
             if (Time.time >= _nextTemp)
             {
                 _nextTemp = Time.time + 1f;
-                _cold = Density(AirTemperature.At(eye));
+                _outC = AirTemperature.At(eye);
+                _cold = Density(_outC);                               // no room is colder than the air outside
             }
             if (_cold > 0f && (_ps != null || Build())) Player(eye, dt);
             else _hasLast = false;
@@ -102,7 +106,7 @@ namespace LampOilIsland
         private static void Player(Transform eye, float dt)
         {
             bool outside = BoatCamera.on;
-            if (outside != _outside) { _outside = outside; _hasLast = false; _mouthSeen = false; _nextRoof = 0f; }   // the view changed: no jump in speed
+            if (outside != _outside) { _outside = outside; _hasLast = false; _mouthSeen = false; _nextRoof = _nextRoom = 0f; }   // the view changed: no jump in speed
             if (outside && !_mouthSeen) { _hasLast = false; return; }
             Vector3 mouth, dir;
             if (outside)
@@ -125,22 +129,26 @@ namespace LampOilIsland
             bool running = GameInput.GetKey(InputName.Run) && Refs.charController != null && Refs.charController.velocity.sqrMagnitude > 1f;
             _effort = Mathf.MoveTowards(_effort, running ? 1f : 0f, dt / (running ? 6f : 15f));
 
-            // a roof means a heated room or a cabin, except in our unheated buildings
+            if (Time.time >= _nextRoom)
+            {
+                _nextRoom = Time.time + 0.25f;
+                _roomC = AirTemperature.InRoom(_outC, mouth, out _inRoom);
+            }
+            _mouthC = Mathf.Lerp(_mouthC, _roomC, 1f - Mathf.Exp(-2f * dt));   // a doorway is no sharp edge
+            float cold = Density(_mouthC);
             float shelter = Shelter(eye, mouth, dir, dt);
-            Transform island = Island.RootTransform;
-            bool coldRoom = island != null && CapeMercyInteriors.InColdRoom(island.InverseTransformPoint(mouth));
-            _warmRoom = Mathf.MoveTowards(_warmRoom, coldRoom ? 0f : shelter, dt);
+            _warmRoof = Mathf.MoveTowards(_warmRoof, _inRoom ? 0f : shelter, dt);
 
             float before = _phase;
             _phase += dt / Mathf.Lerp(RestCycle, RunCycle, _effort);
             if (_phase >= 1f) _phase = Random.Range(0f, 0.12f);       // never quite even
             if (before < ExhaleFrom && _phase >= ExhaleFrom) _nextPuff = 0f;
             bool under = outside ? PlayerSwimming.swimming && !PlayerSwimming.swimmingOnSurface : SwimEffects.isUnderwater;
-            if (under || GameState.sleeping || _warmRoom > 0.95f) return;
+            if (under || GameState.sleeping || cold <= 0f || _warmRoof > 0.95f) return;
             if (_phase < ExhaleFrom || _phase > ExhaleTo || Time.time < _nextPuff) return;
             _nextPuff = Time.time + PuffEvery;
 
-            Exhale(mouth, dir, _camVel, 1f - shelter, (1f - _warmRoom) * Mathf.Lerp(1f, 1.2f, _effort), Mathf.Lerp(0.9f, 1.4f, _effort));
+            Exhale(mouth, dir, _camVel, 1f - shelter, cold, (1f - _warmRoof) * Mathf.Lerp(1f, 1.2f, _effort), Mathf.Lerp(0.9f, 1.4f, _effort));
         }
 
         // in the player's own view the snowfall's shelter (measured at the camera), from outside our own at the figure's head
@@ -159,7 +167,7 @@ namespace LampOilIsland
             return _roof = Mathf.MoveTowards(_roof, _roofTarget, dt * 2f);
         }
 
-        /// <summary>One frame of an NPC's breathing in still, cold air. phase = 0..1 of its breath (breathes out from 0.5 on);
+        /// <summary>One frame of an NPC's breathing in still air, by the temperature of its room. phase = 0..1 of its breath (breathes out from 0.5 on);
         /// nextPuff is the caller's own timer.</summary>
         internal static void Npc(Vector3 mouth, Vector3 dir, float phase, ref float nextPuff)
         {
@@ -167,11 +175,14 @@ namespace LampOilIsland
             Camera cam = Plugin.MainCam;
             if (cam == null || (cam.transform.position - mouth).sqrMagnitude > NpcRange * NpcRange) return;
             nextPuff = Time.time + PuffEvery;
-            Exhale(mouth, dir, Vector3.zero, 0f, 1f, 0.8f);
+            bool room;
+            float cold = Density(AirTemperature.InRoom(_outC, mouth, out room));
+            if (cold > 0f) Exhale(mouth, dir, Vector3.zero, 0f, cold, 1f, 0.8f);
         }
 
-        // mouth, dir: world; carried: the mouth's own speed in the shifting world's space; open: 0 = still air, 1 = the full wind
-        private static void Exhale(Vector3 mouth, Vector3 dir, Vector3 carried, float open, float amount, float speed)
+        // mouth, dir: world; carried: the mouth's own speed in the shifting world's space; open: 0 = still air, 1 = the full wind;
+        // cold: Density at the mouth
+        private static void Exhale(Vector3 mouth, Vector3 dir, Vector3 carried, float open, float cold, float amount, float speed)
         {
             if (_count >= Max) return;
             Vector3 wind = Wind.currentWind; wind.y = 0f;
@@ -183,10 +194,10 @@ namespace LampOilIsland
                 Pos = _space.InverseTransformPoint(mouth),
                 Vel = carried + _space.InverseTransformDirection(dir) * speed * Random.Range(0.8f, 1.15f),
                 Air = _space.InverseTransformDirection(wind + Vector3.up * 0.1f),
-                Life = Mathf.Lerp(1.2f, 2.5f, _cold) * Random.Range(0.8f, 1.1f) / (1f + 0.15f * w),
+                Life = Mathf.Lerp(1.2f, 2.5f, cold) * Random.Range(0.8f, 1.1f) / (1f + 0.15f * w),
                 Size = Random.Range(0.05f, 0.08f),
                 Grow = Random.Range(0.3f, 0.5f),
-                Alpha = PuffAlpha * _cold * amount * Random.Range(0.75f, 1.1f),
+                Alpha = PuffAlpha * cold * amount * Random.Range(0.75f, 1.1f),
                 Rot = Random.Range(0f, 360f),
                 Spin = Random.Range(-25f, 25f)
             };
@@ -258,7 +269,7 @@ namespace LampOilIsland
             r.minParticleSize = 0f; r.maxParticleSize = 2f;
             _ps.Play();
             _count = 0;
-            Plugin.Note("Cold breath: ready, air " + AirTemperature.At(Plugin.MainCam.transform).ToString("F1") + " C, density " + _cold.ToString("F2") + ".");
+            Plugin.Note("Cold breath: ready, air " + _outC.ToString("F1") + " C, density " + _cold.ToString("F2") + ".");
             return true;
         }
 

@@ -20,7 +20,7 @@ namespace LampOilIsland
 
         private static readonly Dictionary<string, Box> _boxes = new Dictionary<string, Box>();
 
-        // no fire that warms the whole room: breath shows in there (ColdBreath)
+        // no fire that warms the whole room (AirTemperature.InRoom)
         private static readonly string[] Unheated =
             { "Cape Mercy fish house", "Cape Mercy boathouse", "Cape Mercy whale station" };
 
