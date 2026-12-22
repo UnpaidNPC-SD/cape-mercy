@@ -68,14 +68,15 @@
   crates. CounterGoods() lays them in columns by real size; what does not fit is left out and noted in the log ("no room on the
   counter"). Behind: shelves (top level 0.63 m high for the lanterns), oars, iron crate + rope coil, barrel, firewood.
   MIDDLE STALL, behind the counter (user 2026-12-22: the even rows of FillRow looked artificial): the CLOTHES CORNER, ClothesCorner() +
-  Props/Outfits/InuitStallGeom.cs, all placed by hand: shelf of unequal bays (furs, tied rolls, folded piles, boots, mittens), basket of
+  Props/Outfits/InuitStallGeom.cs, all placed by hand: shelf of unequal bays (furs, tied rolls, folded piles, boots, mittens), bin of
   standing rolls, 2 oars + rope coil, rail with 3 parkas + trousers made from the Inuit clothes, crate of furs. Decoration only. Picture:
-  `dotnet run --project tools\OutfitPreview -- stall` -> rajzok\ruhastand_ellenorzes.png (game props not drawn, basket as a box). To be tested.
-  NEXT, planned with the user after this is approved in the game: the LIGHT & OIL stall as a lantern workshop (hand-placed bottle groups on a
-  narrower shelf, oil barrel lying on trestles with a tap + drip bucket, bench with an opened lantern, 3 lanterns hanging from a beam,
-  a stack of split firewood instead of the 10 equal crates). Counters, seller strips and ways stay as they are.
+  `dotnet run --project tools\OutfitPreview -- stall` -> rajzok\ruhastand_ellenorzes.png (game props not drawn).
+  Seen in the game and liked (2026-12-22), but the basket: `basket a` is a flat tray with a handle across, nothing can stand in it; now an own slatted bin.
+  LIGHT & OIL STALL, behind the counter: the LANTERN WORKSHOP, LampWorkshop() + Props/Outfits/LampStallGeom.cs: shelf of unequal bays, oil barrel
+  lying on a cradle with tap + drip bucket, bench (lantern on its side, funnel, wick, rag), 3 lanterns hanging from a wall pole, stack of split
+  firewood + 2 crates. `dotnet run --project tools\OutfitPreview -- lamps` draws it (game props as boxes) and checks overlaps / shelf bays. To be tested.
   PITFALL: a prefab may hold other sizes' parts under a switched-off parent (spyglass, clock A, chip log E); Looks() skips them (Shown),
-  else the bounds are too big and the item floats (spyglass, 2026-12-22; to be tested).
+  else the bounds are too big and the item floats (spyglass: fixed, seen in the game).
   AISLE for sale: FishAisle() (user's F9, hall -5.8, 3.4: crates north fish + salmon, table with 3 salt barrels, 2 crates trout) and
   AisleGoods(): rum west of the front door; oars, chip log E, 2 beer, 2 crates of hooks east of it; 4 crates of firewood beside the
   fireplace; water (west) and lamp oil (east, key "(45) lamp oil barrel") on the end walls. Open door leaves lie flat on the

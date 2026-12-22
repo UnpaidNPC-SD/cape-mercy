@@ -90,7 +90,8 @@ namespace LampOilIsland
         static void Main(string[] args)
         {
             if (args.Length == 1 && args[0] == "walkcheck") { WalkCheck(); return; }
-            if (args.Length > 0 && args[0] == "stall") { Stall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "ruhastand_ellenorzes.png")); return; }
+            if (args.Length > 0 && args[0] == "stall") { Stall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "ruhastand_ellenorzes.png"), false); return; }
+            if (args.Length > 0 && args[0] == "lamps") { Stall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "lampasmuhely_ellenorzes.png"), true); return; }
             if (args.Length > 4) _pitch = float.Parse(args[4], CultureInfo.InvariantCulture);
             if (args.Length > 3)
             {
@@ -100,10 +101,51 @@ namespace LampOilIsland
             Run(args);
         }
 
-        // the market stall's clothes corner: from the customers' side, then the left and the right half larger and from an angle
-        static void Stall(string png)
+        // the game props' sizes (PROPS_list.md), standing
+        static readonly Dictionary<string, O3> Size = new Dictionary<string, O3>
         {
-            const float BasketFloor = 0.06f;
+            { "lantern m", new O3(0.28f, 0.51f, 0.19f) }, { "lantern m big", new O3(0.35f, 0.56f, 0.28f) }, { "lantern oil bottle", new O3(0.20f, 0.35f, 0.21f) }, { "empty bottle", new O3(0.25f, 0.36f, 0.23f) },
+            { "bucket", new O3(0.34f, 0.27f, 0.30f) }, { "oakum", new O3(0.40f, 0.43f, 0.40f) }, { "barrel water", new O3(1.00f, 1.07f, 1.01f) }, { "crate of firewood", new O3(1.06f, 0.46f, 0.63f) }
+        };
+
+        static O3 SizeOf(InuitOutfitGeom.StallProp p)
+        {
+            O3 s = Size[p.key];
+            if (p.pose == InuitOutfitGeom.Pose.Barrel) s = new O3(s.x, s.z, s.y);
+            if (p.pose == InuitOutfitGeom.Pose.Flat) { float a = Math.Min(s.x, Math.Min(s.y, s.z)), c = Math.Max(s.x, Math.Max(s.y, s.z)); s = new O3(c, a, s.x + s.y + s.z - a - c); }
+            return Math.Abs(p.yaw % 180f) > 45f ? new O3(s.z, s.y, s.x) : s;
+        }
+
+        static void LampCheck(List<InuitOutfitGeom.StallProp> props, List<OTri> tris)
+        {
+            int faults = 0;
+            var lo = new List<O3>(); var hi = new List<O3>();
+            foreach (var p in props) { O3 s = SizeOf(p); float y = p.pose == InuitOutfitGeom.Pose.Hang ? p.at.y - s.y : p.at.y; lo.Add(new O3(p.at.x - s.x / 2, y, p.at.z - s.z / 2)); hi.Add(new O3(p.at.x + s.x / 2, y + s.y, p.at.z + s.z / 2)); }
+            Action<string> bad = m => { faults++; Console.WriteLine("FAULT " + m); };
+            for (int i = 0; i < props.Count; i++)
+            {
+                string me = props[i].key + " " + i;
+                if (lo[i].z < InuitOutfitGeom.WallZ || hi[i].x > 8.8f) bad(me + " in the wall");
+                if (props[i].on == "shelf")
+                {
+                    bool ok = false; float[] d = InuitOutfitGeom.LsDivs, l = InuitOutfitGeom.ShLevels;
+                    for (int k = 0; k + 1 < d.Length; k++) for (int q = 0; q < l.Length; q++)
+                        if (lo[i].x >= d[k] + 0.02f && hi[i].x <= d[k + 1] - 0.02f && lo[i].y >= l[q] + 0.014f && hi[i].y <= (q + 1 < l.Length ? l[q + 1] - 0.015f : 2.3f) && lo[i].z >= -4.78f && hi[i].z <= -4.3f) ok = true;
+                    if (!ok) bad(me + " out of its bay");
+                }
+                for (int j = i + 1; j < props.Count; j++)
+                    if (lo[i].x < hi[j].x - 0.002f && lo[j].x < hi[i].x - 0.002f && lo[i].y < hi[j].y - 0.002f && lo[j].y < hi[i].y - 0.002f && lo[i].z < hi[j].z - 0.002f && lo[j].z < hi[i].z - 0.002f) bad(me + " overlaps " + props[j].key + " " + j);
+                int inside = 0;
+                if (props[i].pose != InuitOutfitGeom.Pose.Barrel) foreach (OTri t in tris) { O3 c = (t.a + t.b + t.c) * (1f / 3f); if (c.x > lo[i].x + 0.01f && c.x < hi[i].x - 0.01f && c.y > lo[i].y + 0.01f && c.y < hi[i].y - 0.02f && c.z > lo[i].z + 0.01f && c.z < hi[i].z - 0.01f) inside++; }
+                if (inside > 0) bad(me + " has " + inside + " of our own triangles inside");
+            }
+            Console.WriteLine(faults == 0 ? "lamp stall props: NO FAULTS" : faults + " fault(s)");
+        }
+
+        // the market stall's clothes corner: from the customers' side, then the left and the right half larger and from an angle
+        static void Stall(string png, bool lamps)
+        {
+            float mid = lamps ? 5.95f : 0f;
             var faces = new List<Face>();
             Action<O3, O3, float> box = (at, size, k) =>
             {
@@ -120,14 +162,14 @@ namespace LampOilIsland
                         faces.Add(new Face { a = q[0], b = q[2], c = q[3], r = 0.40f * k, g = 0.29f * k, bl = 0.20f * k });
                     }
             };
-            foreach (InuitOutfitGeom.Board b in InuitOutfitGeom.StallBoards()) box(b.at, b.size, 1f);
-            box(new O3(0f, 1.3f, -4.83f), new O3(5.8f, 2.6f, 0.04f), 1.35f);                                         // the wall
-            foreach (int s in new[] { -1, 1 })                                                                    // the basket's walls, roughly
+            foreach (InuitOutfitGeom.Board b in lamps ? InuitOutfitGeom.LampBoards() : InuitOutfitGeom.StallBoards()) box(b.at, b.size, 1f);
+            box(new O3(mid, 1.3f, -4.83f), new O3(5.8f, 2.6f, 0.04f), 1.35f);                                         // the wall
+            List<OTri> tris = lamps ? InuitOutfitGeom.BuildLampStall() : InuitOutfitGeom.BuildStall();
+            if (lamps)
             {
-                box(new O3(InuitOutfitGeom.BasketX + s * 0.33f, 0.28f, InuitOutfitGeom.BasketZ), new O3(0.03f, 0.56f, 1.0f), 1.6f);
-                box(new O3(InuitOutfitGeom.BasketX, 0.28f, InuitOutfitGeom.BasketZ + s * 0.485f), new O3(0.69f, 0.56f, 0.03f), 1.6f);
+                LampCheck(InuitOutfitGeom.LampProps(), tris);
+                foreach (var p in InuitOutfitGeom.LampProps()) { O3 z = SizeOf(p); box(new O3(p.at.x, p.at.y + (p.pose == InuitOutfitGeom.Pose.Hang ? -0.5f : 0.5f) * z.y, p.at.z), z, p.key.StartsWith("lantern m") ? 2.2f : p.key == "empty bottle" ? 0.9f : 1.6f); }
             }
-            List<OTri> tris = InuitOutfitGeom.BuildStall(BasketFloor);
             O3 lo = new O3(9f, 9f, 9f), hi = new O3(-9f, -9f, -9f);
             foreach (OTri t in tris)
             {
@@ -141,10 +183,10 @@ namespace LampOilIsland
             W = 1500; H = 660; _pitch = 0.12f;
             var img = new byte[W * H * 2 * 3];
             Func<float, List<Face>> about = x => { var l = new List<Face>(); O3 o = new O3(x, 0f, -4.4f); foreach (Face f in faces) { Face g = f; g.a -= o; g.b -= o; g.c -= o; l.Add(g); } return l; };
-            Draw(about(0f), 0f, img, W, 0, 2.6f, 1.2f);
+            Draw(about(mid), 0f, img, W, 0, 2.6f, 1.2f);
             var low = new byte[W * H * 3]; W = 750;
-            Draw(about(1.75f), -22f, low, 1500, 0, 2.5f, 1.15f);
-            Draw(about(-1.5f), 22f, low, 1500, 750, 2.5f, 1.05f);
+            Draw(about(mid + 1.75f), -22f, low, 1500, 0, 2.5f, 1.15f);
+            Draw(about(mid - 1.5f), 22f, low, 1500, 750, 2.5f, 1.05f);
             Array.Copy(low, 0, img, 1500 * H * 3, low.Length);
             File.WriteAllBytes(png, Png(img, 1500, H * 2));
             Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0} triangles, x {1:0.00}..{2:0.00}, y {3:0.00}..{4:0.00}, z {5:0.00}..{6:0.00} -> {7}", tris.Count, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z, png));

@@ -17,7 +17,8 @@ namespace LampOilIsland
     //                              crates and the table's salt barrels are REAL items for sale (Sell / MarketShop, InnShop.cs).
     //   1  TOOLS & NAVIGATION (middle): oakum, buckets, knife, hammer, axe, a spyglass, compasses, a quadrant, a chronometer;
     //                              behind them the clothes corner (ClothesCorner, InuitStallGeom.cs)
-    //   2  LIGHT & OIL (east):     lamp oil bottles, small and big oil lanterns, two crates of candles, lamp hangers, thermometers
+    //   2  LIGHT & OIL (east):     lamp oil bottles, small and big oil lanterns, two crates of candles, lamp hangers, thermometers;
+    //                              behind them the lantern workshop (LampWorkshop, LampStallGeom.cs)
     // THE RULE (user, 2026-12-15): what stands BEHIND the counters is decoration only; what lies ON the counters (but the crabs) and
     // the crates and barrels in the customers' aisle are real items for sale. No lights but oil lanterns, not even as decoration;
     // candles only by the crate, on the oil counter.
@@ -119,7 +120,7 @@ namespace LampOilIsland
                 keepFree.Add(new KeyValuePair<string, Bounds>(sx < 0 ? "the west door's way" : "the east door's way", new Bounds(new Vector3(sx * 7.9f, 1f, 2.5f), new Vector3(1.8f, 2f, 1f))));
             keepFree.Add(new KeyValuePair<string, Bounds>("the fireplace and its hearth", new Bounds(new Vector3((float)MarketHallPlan.FireX, 1f, 3.9f), new Vector3((float)MarketHallPlan.FireW + 0.3f, 2f, 1.8f))));
             string missing = _mkMissing.Length > 0 ? "; NOT FOUND: " + _mkMissing : "";
-            return "; fittings: 3 stall counters (sellers' gaps at the outer ends), 2 shelves, clothes rail, " + _mkN + " game props, " + _mkCrabs + " king crab(s)" + shop + missing
+            return "; fittings: 3 stall counters (sellers' gaps at the outer ends), clothes corner, lantern workshop, " + _mkN + " game props, " + _mkCrabs + " king crab(s)" + shop + missing
                    + "; fittings check: " + CheckRoomFittings(_mkDone, -MkInX, MkInX, MkInZ, keepFree.ToArray(), _mkBays);
         }
 
@@ -571,8 +572,7 @@ namespace LampOilIsland
         // them artificial, 2026-12-22). Here its timber, colliders and the few game props that stand in it.
         private static void ClothesCorner()
         {
-            foreach (InuitOutfitGeom.Board b in InuitOutfitGeom.StallBoards())
-                Box(_mTimber, new Vector3(b.at.x, b.at.y, b.at.z), new Vector3(b.size.x, b.size.y, b.size.z), false, 1f);
+            Boards(InuitOutfitGeom.StallBoards());
 
             float sx0 = InuitOutfitGeom.ShX0, sx1 = InuitOutfitGeom.ShX1, sd = InuitOutfitGeom.ShD, top = InuitOutfitGeom.ShTop + 0.04f;
             MkBlock("clothes shelf", new Vector3((sx0 + sx1) * 0.5f, top * 0.5f, -MkInZ + sd * 0.5f), new Vector3(sx1 - sx0, top, sd), "");
@@ -580,15 +580,13 @@ namespace LampOilIsland
             MkBlock("clothes rail", new Vector3((rx0 + rx1) * 0.5f, 0.95f, InuitOutfitGeom.RailZ), new Vector3(rx1 - rx0 + 0.06f, 1.9f, 0.62f), "");
 
             // the lowest shelf: oakum in the middle bay, a bucket in the narrow one
-            float[] div = InuitOutfitGeom.ShDivs;
-            float y0 = InuitOutfitGeom.ShLevels[0] + 0.015f, y1 = InuitOutfitGeom.ShLevels[1] - 0.015f, zm = -MkInZ + 0.02f + (sd - 0.02f) * 0.5f;
-            for (int k = 1; k < 3; k++)
-                _mkBays.Add(new Bounds(new Vector3((div[k] + div[k + 1]) * 0.5f, (y0 + y1) * 0.5f, zm), new Vector3(div[k + 1] - div[k] - 0.04f, y1 - y0, sd - 0.02f)));
+            StallBays(InuitOutfitGeom.ShDivs);
+            float y0 = InuitOutfitGeom.ShLevels[0] + 0.015f, zm = -MkInZ + 0.02f + (sd - 0.02f) * 0.5f;
             Put("oakum", Quaternion.identity, new Vector3(1.86f, y0, zm), false, "shelf");
             Put("bucket", Quaternion.Euler(0f, 90f, 0f), new Vector3(2.47f, y0, zm + 0.03f), false, "shelf");
 
-            // between them, under the window: a basket with rolls standing in it, two oars leaning at the wall, a coil of rope before them
-            Put("basket A", Quaternion.Euler(0f, 90f, 0f), new Vector3(InuitOutfitGeom.BasketX, 0f, InuitOutfitGeom.BasketZ), true, "");
+            // between them, under the window: a bin with rolls standing in it, two oars leaning at the wall, a coil of rope before them
+            MkBlock("bin of rolls", new Vector3(InuitOutfitGeom.BinX, InuitOutfitGeom.BinH * 0.5f, InuitOutfitGeom.BinZ), new Vector3(InuitOutfitGeom.BinW + 0.04f, InuitOutfitGeom.BinH, InuitOutfitGeom.BinD), "");
             Kind oar = MkKind("oar");
             if (oar == null) MkMiss("oar");
             else
@@ -599,7 +597,27 @@ namespace LampOilIsland
                 }
             RopeCoil(_mRope ?? Lighthouse.Plain("rope", new Color(0.42f, 0.36f, 0.26f), 0f, 0.05f), new Vector3(0.36f, 0f, -4.08f), 0.22f, 0.1f, 2);
 
-            InuitOutfit.Still(_root, "market clothes", InuitOutfitGeom.BuildStall(_cfgFishBasketFloor.Value));
+            InuitOutfit.Still(_root, "market clothes", InuitOutfitGeom.BuildStall());
+        }
+
+        private static void Boards(List<InuitOutfitGeom.Board> boards)
+        {
+            foreach (InuitOutfitGeom.Board b in boards)
+                Box(_mTimber, new Vector3(b.at.x, b.at.y, b.at.z), new Vector3(b.size.x, b.size.y, b.size.z), false, 1f);
+        }
+
+        // the free room of every bay of a hand-filled shelf, for the check
+        private static void StallBays(float[] div)
+        {
+            float[] lv = InuitOutfitGeom.ShLevels;
+            float back = -MkInZ + 0.02f, front = -MkInZ + InuitOutfitGeom.ShD;
+            for (int l = 0; l < lv.Length; l++)
+                for (int k = 0; k + 1 < div.Length; k++)
+                {
+                    var b = new Bounds();
+                    b.SetMinMax(new Vector3(div[k] + 0.02f, lv[l] + 0.015f, back), new Vector3(div[k + 1] - 0.02f, (l + 1 < lv.Length ? lv[l + 1] - 0.015f : InuitOutfitGeom.ShTop), front));
+                    _mkBays.Add(b);
+                }
         }
 
         // a solid block recorded for the check
@@ -635,37 +653,34 @@ namespace LampOilIsland
                 new[] { new[] { Thermometer.KeyC, Thermometer.KeyF } },
                 new[] { new[] { Candles } }, new[] { new[] { Candles } });
 
-            // ---- the shelf of oil and lanterns, the lamp oil barrel under the high window (decoration)
-            List<Bounds>[] s = MarketShelf(3.2f, 5.3f, 3);
-            Row(s[0], "bucket", Oil);
-            Row(s[1], Oil);
-            Row(s[2], Oil, "empty bottle");
-            Row(s[3], small, Big);
-            Kind barrel = MkKind("barrel water");     // the lamp oil barrel's model
-            if (barrel != null)
-            {
-                Bounds bb = RotBounds(barrel, none);
-                Bounds c = Put("barrel water", none, new Vector3(5.9f, 0f, -MkInZ + bb.size.z * 0.5f + 0.04f), true, "");
-                Put("bucket", Quaternion.Euler(0f, 25f, 0f), new Vector3(c.center.x, c.max.y, c.center.z), false, "barrel");
-            }
-            else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "barrel water";
+            LampWorkshop(small);
+        }
 
-            // ---- the firewood: crates of firewood stacked against the back wall (three high) and in a second row (two high)
-            Kind fire = MkKind("crate of firewood");
-            if (fire != null)
+        // Behind the light & oil counter (decoration): the lantern workshop, laid out by hand in LampStallGeom.cs.
+        private static void LampWorkshop(string small)
+        {
+            Boards(InuitOutfitGeom.LampBoards());
+            float x0 = InuitOutfitGeom.LsX0, x1 = InuitOutfitGeom.LsX1, sd = InuitOutfitGeom.ShD, top = InuitOutfitGeom.ShTop + 0.04f;
+            MkBlock("lamp shelf", new Vector3((x0 + x1) * 0.5f, top * 0.5f, -MkInZ + sd * 0.5f), new Vector3(x1 - x0, top, sd), "");
+            MkBlock("oil barrel on its cradle", new Vector3(InuitOutfitGeom.BarX, 0.63f, InuitOutfitGeom.BarZ), new Vector3(1.0f, 1.26f, 1.07f), "");
+            x0 = InuitOutfitGeom.BenchX0; x1 = InuitOutfitGeom.BenchX1;
+            MkBlock("lamp bench", new Vector3((x0 + x1) * 0.5f, InuitOutfitGeom.BenchH * 0.5f, InuitOutfitGeom.BenchZ), new Vector3(x1 - x0, InuitOutfitGeom.BenchH, InuitOutfitGeom.BenchD), "");
+            x0 = InuitOutfitGeom.LogX0 - 0.06f; x1 = InuitOutfitGeom.LogX1 + 0.06f;
+            MkBlock("firewood stack", new Vector3((x0 + x1) * 0.5f, InuitOutfitGeom.LogH * 0.5f, InuitOutfitGeom.LogZ), new Vector3(x1 - x0, InuitOutfitGeom.LogH, 0.48f), "");
+            StallBays(InuitOutfitGeom.LsDivs);
+
+            foreach (InuitOutfitGeom.StallProp p in InuitOutfitGeom.LampProps())
             {
-                Bounds fb = RotBounds(fire, none);
-                float z1 = -MkInZ + fb.size.z * 0.5f + 0.04f, z2 = z1 + fb.size.z + 0.04f;
-                foreach (float fx in new[] { 7.15f, 8.2f })
-                {
-                    Bounds c = Put("crate of firewood", none, new Vector3(fx, 0f, z1), true, "");
-                    for (int h = 1; h < 3; h++)
-                        c = Put("crate of firewood", Quaternion.Euler(0f, h * 3f - 2f, 0f), new Vector3(fx, c.max.y, z1), false, "crate");
-                    Bounds d = Put("crate of firewood", none, new Vector3(fx, 0f, z2), true, "");
-                    Put("crate of firewood", Quaternion.Euler(0f, 4f, 0f), new Vector3(fx, d.max.y, z2), false, "crate");
-                }
+                string key = p.key == "lantern m" ? small : p.key;
+                Kind k = MkKind(key);
+                if (k == null) { MkMiss(key); continue; }
+                Quaternion q = Quaternion.Euler(0f, p.yaw, 0f);
+                if (p.pose == InuitOutfitGeom.Pose.Flat) q = q * LayFlat(k.b);
+                if (p.pose == InuitOutfitGeom.Pose.Barrel) q = q * Quaternion.Euler(90f, 0f, 0f);
+                float y = p.pose == InuitOutfitGeom.Pose.Hang ? p.at.y - RotBounds(k, q).size.y : p.at.y;
+                Put(key, q, new Vector3(p.at.x, y, p.at.z), key == "crate of firewood", p.on);
             }
-            else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "crate of firewood";
+            InuitOutfit.Still(_root, "lantern workshop", InuitOutfitGeom.BuildLampStall());
         }
     }
 }

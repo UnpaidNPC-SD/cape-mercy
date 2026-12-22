@@ -5,7 +5,7 @@ namespace LampOilIsland
 {
     // The clothes corner of the market hall's middle stall (decoration behind the counter, user 2026-12-22): a rail with three
     // parkas and a pair of trousers, a shelf of UNEQUAL bays with furs, tied rolls, folded piles, boots and mittens, a crate of furs
-    // and a basket's worth of standing rolls. Placed by hand on purpose: different sizes, small turns, gaps left empty.
+    // and a bin of standing rolls. Placed by hand on purpose: different sizes, small turns, gaps left empty.
     // Hall frame (MarketHallPlan: floor y 0, back wall z -4.8, the customers look towards -z, so +x is on their left).
     // No Unity types: tools\OutfitPreview "stall" draws the same thing. Timber = StallBoards(), the clothes = BuildStall().
     internal static partial class InuitOutfitGeom
@@ -15,19 +15,14 @@ namespace LampOilIsland
         internal const float WallZ = -4.8f, ShX0 = 0.7f, ShX1 = 2.8f, ShD = 0.5f, ShTop = 2.3f;
         internal const float RailX0 = -2.74f, RailX1 = -0.76f, RailZ = -4.36f, RailY = 1.80f;
         internal const float CrateX = -2.12f, CrateZ = -4.28f, CrateL = 0.92f, CrateD = 0.56f, CrateH = 0.36f;
-        internal const float BasketX = -0.36f, BasketZ = -4.24f;
+        internal const float BinX = -0.37f, BinZ = -4.49f, BinW = 0.56f, BinD = 0.50f, BinH = 0.50f;
         internal static readonly float[] ShLevels = { 0.12f, 0.62f, 1.12f, 1.64f };
         internal static readonly float[] ShDivs = { 0.72f, 1.58f, 2.22f, 2.78f };   // sides + dividers (their middles)
 
         internal static List<Board> StallBoards()
         {
             var b = new List<Board>();
-            float zc = WallZ + ShD * 0.5f, xc = (ShX0 + ShX1) * 0.5f, w = ShX1 - ShX0;
-            b.Add(new Board(xc, ShTop * 0.5f, WallZ + 0.01f, w, ShTop, 0.02f));                       // back panel
-            foreach (float x in ShDivs) b.Add(new Board(x, ShTop * 0.5f, zc, 0.04f, ShTop, ShD));
-            foreach (float y in ShLevels) b.Add(new Board(xc, y, zc, w - 0.04f, 0.03f, ShD - 0.02f));
-            b.Add(new Board(xc, ShTop + 0.02f, zc + 0.02f, w + 0.06f, 0.04f, ShD + 0.04f));
-            b.Add(new Board(xc, 0.05f, WallZ + ShD - 0.01f, w - 0.04f, 0.1f, 0.02f));                 // kick board
+            ShelfBoards(b, ShX0, ShX1, ShDivs);
             // the clothes rail: two posts on cross feet, the rail through them
             foreach (float x in new[] { RailX0 + 0.04f, RailX1 - 0.04f })
             {
@@ -48,15 +43,37 @@ namespace LampOilIsland
                 foreach (int q in new[] { -1, 1 })
                     b.Add(new Board(CrateX + s * (CrateL * 0.5f - 0.05f), CrateH * 0.5f, CrateZ + q * (CrateD * 0.5f - 0.045f), 0.04f, CrateH, 0.04f));
             }
+            // a tall slatted bin for the standing rolls (the game's basket is a flat tray with a handle across: user, 2026-12-22)
+            b.Add(new Board(BinX, 0.05f, BinZ, BinW - 0.04f, 0.03f, BinD - 0.04f));
+            foreach (int s in new[] { -1, 1 })
+            {
+                foreach (float y in new[] { 0.09f, 0.21f, 0.33f, 0.45f })
+                {
+                    b.Add(new Board(BinX, y, BinZ + s * (BinD * 0.5f - 0.01f), BinW, 0.10f, 0.02f));
+                    b.Add(new Board(BinX + s * (BinW * 0.5f - 0.01f), y, BinZ, 0.02f, 0.10f, BinD - 0.04f));
+                }
+                foreach (int q in new[] { -1, 1 })
+                    b.Add(new Board(BinX + s * (BinW * 0.5f + 0.005f), BinH * 0.5f + 0.01f, BinZ + q * (BinD * 0.5f - 0.04f), 0.03f, BinH + 0.02f, 0.05f));
+            }
             return b;
+        }
+
+        // an open shelf at the back wall, x0..x1; divs = the middles of its sides and dividers
+        private static void ShelfBoards(List<Board> b, float x0, float x1, float[] divs)
+        {
+            float zc = WallZ + ShD * 0.5f, xc = (x0 + x1) * 0.5f, w = x1 - x0;
+            b.Add(new Board(xc, ShTop * 0.5f, WallZ + 0.01f, w, ShTop, 0.02f));                       // back panel
+            foreach (float x in divs) b.Add(new Board(x, ShTop * 0.5f, zc, 0.04f, ShTop, ShD));
+            foreach (float y in ShLevels) b.Add(new Board(xc, y, zc, w - 0.04f, 0.03f, ShD - 0.02f));
+            b.Add(new Board(xc, ShTop + 0.02f, zc + 0.02f, w + 0.06f, 0.04f, ShD + 0.04f));
+            b.Add(new Board(xc, 0.05f, WallZ + ShD - 0.01f, w - 0.04f, 0.1f, 0.02f));                 // kick board
         }
 
         // ------------------------------------------------------------ building
 
         private static List<OTri> _worn, _out;
 
-        // basketFloor = the height of the basket's inside bottom
-        internal static List<OTri> BuildStall(float basketFloor)
+        internal static List<OTri> BuildStall()
         {
             _worn = Build(); _out = new List<OTri>(); _t = new List<OTri>(); _seed = 41; _part = OPart.Coat;
 
@@ -73,12 +90,12 @@ namespace LampOilIsland
             FurRoll(new O3(CrateX - 0.12f, cy + 0.27f, CrateZ - 0.01f), 11f, 5f, 0.090f, 0.56f, Seal, Ruff);
             FoldedPile(new O3(CrateX + 0.28f, 0.05f, CrateZ), 0.27f, 0.42f, 4f, 0.064f, Ruff, Hide, White, Seal, Pale);
 
-            // ---- the basket: five rolls standing in it, leaning every which way
-            StandingRoll(new O3(BasketX - 0.17f, basketFloor, BasketZ - 0.20f), 7f, 0.072f, 0.74f, WoolBlue, false);
-            StandingRoll(new O3(BasketX + 0.13f, basketFloor, BasketZ - 0.22f), -8f, 0.085f, 0.66f, Hide, true);
-            StandingRoll(new O3(BasketX - 0.02f, basketFloor, BasketZ + 0.02f), 3f, 0.066f, 0.80f, Cream, false);
-            StandingRoll(new O3(BasketX + 0.17f, basketFloor, BasketZ + 0.18f), -10f, 0.070f, 0.58f, WoolOchre, false);
-            StandingRoll(new O3(BasketX - 0.18f, basketFloor, BasketZ + 0.21f), 9f, 0.080f, 0.52f, Seal, true);
+            // ---- the bin: five rolls standing on its floor, each leaning outwards against its side
+            StandingRoll(new O3(BinX - 0.155f, 0.065f, BinZ - 0.13f), 3f, -3f, 0.068f, 0.74f, WoolBlue, false);
+            StandingRoll(new O3(BinX + 0.000f, 0.065f, BinZ - 0.13f), 0f, -4f, 0.066f, 0.82f, Cream, false);
+            StandingRoll(new O3(BinX + 0.155f, 0.065f, BinZ - 0.13f), -3f, -2f, 0.070f, 0.63f, WoolOchre, false);
+            StandingRoll(new O3(BinX - 0.110f, 0.065f, BinZ + 0.09f), 4f, 3f, 0.082f, 0.60f, Seal, true);
+            StandingRoll(new O3(BinX + 0.110f, 0.065f, BinZ + 0.09f), -5f, 2f, 0.085f, 0.69f, Hide, true);
 
             // ---- the shelf. l = level, bay 0 (wide) .. 2 (narrow, on the customers' left)
             float z = WallZ + 0.27f;
@@ -315,8 +332,8 @@ namespace LampOilIsland
             Drop(p => TurnY(TurnZ(p, tip), yaw) + at);
         }
 
-        // a roll on its end; lean = degrees, the top towards -x
-        private static void StandingRoll(O3 at, float lean, float r, float len, int color, bool fur)
+        // a roll on its end; lean = degrees, the top towards -x; back = the top towards +z
+        private static void StandingRoll(O3 at, float lean, float back, float r, float len, int color, bool fur)
         {
             Roll(r, len, color, fur ? Ruff2 : color);
             if (fur)
@@ -325,7 +342,6 @@ namespace LampOilIsland
                 Fur(g.p, g.mid, X, 0.012f, 0.024f, new[] { 35f, 80f }, new[] { Ruff2, White }, None);
             }
             Twine(len * 0.22f, r); Twine(-len * 0.2f, r);
-            float back = -6f + 10f * Rnd();
             Drop(p => TurnX(TurnZ(TurnZ(p, 90f) + new O3(0f, len * 0.5f, 0f), lean), back) + at);
         }
 
