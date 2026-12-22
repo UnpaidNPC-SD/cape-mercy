@@ -11,7 +11,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Inn: COMPLETE (user 2026-12-15). The game stove behind the bar was removed. Bar buying works in the game (user test 2026-12-15, commit dfdd1cd: every bar item picks up and buys; the copied inn's own shop removed). Fittings done and validated; rest-until-morning sign on guest door 2 works in the game (2026-12-15), also without a nearby vanilla tavern (template saved in the main menu, commit 73ee1b0). Open: the sign's price is the vanilla one (no config).
 
 ## Mercury thermometer (docs/thermometer.md)
-- Built; hanging and save + load confirmed in game, the rest of the test list is open (docs/thermometer.md): C and F version, hangs on a lamp hook, sold at the light & oil stall.
+- Built; hanging, save + load and laying down confirmed in game, the rest of the test list is open (docs/thermometer.md): C and F version, hangs on a lamp hook, sold at the light & oil stall.
 
 ## Effects (docs/effects.md)
 - Done. Only new requests from other threads.
