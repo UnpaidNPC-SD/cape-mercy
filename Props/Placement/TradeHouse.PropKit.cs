@@ -32,7 +32,7 @@ namespace LampOilIsland
             }
             foreach (MeshRenderer r in g.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (r == null || !r.enabled || !r.gameObject.activeSelf) continue;
+                if (r == null || !r.enabled || !Shown(r.transform, g.transform)) continue;
                 if (lod0 != null && lg != null && r.transform.IsChildOf(lg.transform) && !lod0.Contains(r)) continue;
                 MeshFilter mf = r.GetComponent<MeshFilter>();
                 if (mf == null || mf.sharedMesh == null) continue;
@@ -41,6 +41,15 @@ namespace LampOilIsland
                 list.Add(r);
             }
             return list;
+        }
+
+        // Switched on, and so is every parent below the item itself: a prefab may hold the parts of its other sizes under a switched-off
+        // parent (each spyglass holds all three: the big one's parts made the tiny one 0.32 m thick, so it floated over the counter).
+        private static bool Shown(Transform t, Transform item)
+        {
+            if (!t.gameObject.activeSelf) return false;
+            for (; t != null && t != item; t = t.parent) if (!t.gameObject.activeSelf) return false;
+            return true;
         }
 
         // the looks' bounds in the item's own frame

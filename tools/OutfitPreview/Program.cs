@@ -9,7 +9,8 @@ namespace LampOilIsland
     internal static class Program
     {
         struct Face { public O3 a, b, c, n; public float r, g, bl; }
-        const int W = 460, H = 900, SS = 2;
+        const int SS = 2;
+        static int W = 460, H = 900;
 
         // the figure bent at the hips, knees, shoulders and elbows (degrees forwards; right, left), to see how the clothes follow
         internal static bool Two = Environment.GetEnvironmentVariable("TWO_BONES") != null;   // as a game set to two bones per corner drops the third
@@ -89,6 +90,7 @@ namespace LampOilIsland
         static void Main(string[] args)
         {
             if (args.Length == 1 && args[0] == "walkcheck") { WalkCheck(); return; }
+            if (args.Length > 0 && args[0] == "stall") { Stall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "ruhastand_ellenorzes.png")); return; }
             if (args.Length > 4) _pitch = float.Parse(args[4], CultureInfo.InvariantCulture);
             if (args.Length > 3)
             {
@@ -96,6 +98,56 @@ namespace LampOilIsland
                 if (args[3] == "sit") { _hip = new[] { 88f, 88f }; _knee = new[] { -88f, -88f }; _arm = new[] { 35f, 60f }; _elbow = new[] { 50f, 70f }; }
             }
             Run(args);
+        }
+
+        // the market stall's clothes corner: from the customers' side, then the left and the right half larger and from an angle
+        static void Stall(string png)
+        {
+            const float BasketFloor = 0.06f;
+            var faces = new List<Face>();
+            Action<O3, O3, float> box = (at, size, k) =>
+            {
+                for (int ax = 0; ax < 3; ax++)
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        O3 h = size * 0.5f;
+                        O3 n = ax == 0 ? new O3(s, 0, 0) : ax == 1 ? new O3(0, s, 0) : new O3(0, 0, s);
+                        O3 u = ax == 0 ? new O3(0, h.y, 0) : new O3(h.x, 0, 0), v = ax == 2 ? new O3(0, h.y, 0) : new O3(0, 0, h.z);
+                        O3 c = at + new O3(n.x * h.x, n.y * h.y, n.z * h.z);
+                        O3[] q = { c - u - v, c + u - v, c + u + v, c - u + v };
+                        if (O3.Dot(O3.Cross(q[1] - q[0], q[2] - q[0]), n) < 0f) Array.Reverse(q);
+                        faces.Add(new Face { a = q[0], b = q[1], c = q[2], r = 0.40f * k, g = 0.29f * k, bl = 0.20f * k });
+                        faces.Add(new Face { a = q[0], b = q[2], c = q[3], r = 0.40f * k, g = 0.29f * k, bl = 0.20f * k });
+                    }
+            };
+            foreach (InuitOutfitGeom.Board b in InuitOutfitGeom.StallBoards()) box(b.at, b.size, 1f);
+            box(new O3(0f, 1.3f, -4.83f), new O3(5.8f, 2.6f, 0.04f), 1.35f);                                         // the wall
+            foreach (int s in new[] { -1, 1 })                                                                    // the basket's walls, roughly
+            {
+                box(new O3(InuitOutfitGeom.BasketX + s * 0.33f, 0.28f, InuitOutfitGeom.BasketZ), new O3(0.03f, 0.56f, 1.0f), 1.6f);
+                box(new O3(InuitOutfitGeom.BasketX, 0.28f, InuitOutfitGeom.BasketZ + s * 0.485f), new O3(0.69f, 0.56f, 0.03f), 1.6f);
+            }
+            List<OTri> tris = InuitOutfitGeom.BuildStall(BasketFloor);
+            O3 lo = new O3(9f, 9f, 9f), hi = new O3(-9f, -9f, -9f);
+            foreach (OTri t in tris)
+            {
+                float k = InuitOutfitGeom.ShadeK[t.shade];
+                faces.Add(new Face { a = t.a, b = t.b, c = t.c, n = t.n, r = InuitOutfitGeom.Palette[t.color, 0] * k, g = InuitOutfitGeom.Palette[t.color, 1] * k, bl = InuitOutfitGeom.Palette[t.color, 2] * k });
+                foreach (O3 p in new[] { t.a, t.b, t.c })
+                {
+                    lo = new O3(Math.Min(lo.x, p.x), Math.Min(lo.y, p.y), Math.Min(lo.z, p.z)); hi = new O3(Math.Max(hi.x, p.x), Math.Max(hi.y, p.y), Math.Max(hi.z, p.z));
+                }
+            }
+            W = 1500; H = 660; _pitch = 0.12f;
+            var img = new byte[W * H * 2 * 3];
+            Func<float, List<Face>> about = x => { var l = new List<Face>(); O3 o = new O3(x, 0f, -4.4f); foreach (Face f in faces) { Face g = f; g.a -= o; g.b -= o; g.c -= o; l.Add(g); } return l; };
+            Draw(about(0f), 0f, img, W, 0, 2.6f, 1.2f);
+            var low = new byte[W * H * 3]; W = 750;
+            Draw(about(1.75f), -22f, low, 1500, 0, 2.5f, 1.15f);
+            Draw(about(-1.5f), 22f, low, 1500, 750, 2.5f, 1.05f);
+            Array.Copy(low, 0, img, 1500 * H * 3, low.Length);
+            File.WriteAllBytes(png, Png(img, 1500, H * 2));
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0} triangles, x {1:0.00}..{2:0.00}, y {3:0.00}..{4:0.00}, z {5:0.00}..{6:0.00} -> {7}", tris.Count, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z, png));
         }
 
         static void Run(string[] args)

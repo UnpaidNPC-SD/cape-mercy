@@ -15,7 +15,8 @@ namespace LampOilIsland
     //                              fish, crates of salmon + eel in the corner. Against the front wall opposite (user's F9): crates
     //                              of north fish and trout and a table with salt barrels. The fish on the tray, these
     //                              crates and the table's salt barrels are REAL items for sale (Sell / MarketShop, InnShop.cs).
-    //   1  TOOLS & NAVIGATION (middle): oakum, buckets, knife, hammer, axe, a spyglass, compasses, a quadrant, a chronometer
+    //   1  TOOLS & NAVIGATION (middle): oakum, buckets, knife, hammer, axe, a spyglass, compasses, a quadrant, a chronometer;
+    //                              behind them the clothes corner (ClothesCorner, InuitStallGeom.cs)
     //   2  LIGHT & OIL (east):     lamp oil bottles, small and big oil lanterns, two crates of candles, lamp hangers, thermometers
     // THE RULE (user, 2026-12-15): what stands BEHIND the counters is decoration only; what lies ON the counters (but the crabs) and
     // the crates and barrels in the customers' aisle are real items for sale. No lights but oil lanterns, not even as decoration;
@@ -118,7 +119,7 @@ namespace LampOilIsland
                 keepFree.Add(new KeyValuePair<string, Bounds>(sx < 0 ? "the west door's way" : "the east door's way", new Bounds(new Vector3(sx * 7.9f, 1f, 2.5f), new Vector3(1.8f, 2f, 1f))));
             keepFree.Add(new KeyValuePair<string, Bounds>("the fireplace and its hearth", new Bounds(new Vector3((float)MarketHallPlan.FireX, 1f, 3.9f), new Vector3((float)MarketHallPlan.FireW + 0.3f, 2f, 1.8f))));
             string missing = _mkMissing.Length > 0 ? "; NOT FOUND: " + _mkMissing : "";
-            return "; fittings: 3 stall counters (sellers' gaps at the outer ends), 3 shelves, " + _mkN + " game props, " + _mkCrabs + " king crab(s)" + shop + missing
+            return "; fittings: 3 stall counters (sellers' gaps at the outer ends), 2 shelves, clothes rail, " + _mkN + " game props, " + _mkCrabs + " king crab(s)" + shop + missing
                    + "; fittings check: " + CheckRoomFittings(_mkDone, -MkInX, MkInX, MkInZ, keepFree.ToArray(), _mkBays);
         }
 
@@ -563,32 +564,49 @@ namespace LampOilIsland
                 new[] { new[] { "quadrant" } },
                 new[] { new[] { "chronometer m" } });
 
-            // ---- two shelves on the back wall either side of the high window (x -0.5..0.5), oars leaning between them (decoration)
-            List<Bounds>[] a = MarketShelf(-2.8f, -0.7f, 3);
-            List<Bounds>[] b = MarketShelf(0.7f, 2.8f, 3);
-            Row(a[0], "oakum", "bucket");
-            Row(a[1], "empty bottle", "lantern oil bottle");
-            Row(a[2], "bucket", "oakum");
-            Row(a[3], SmallLantern(), "lantern m big");
-            Row(b[0], "bucket", "oakum");
-            Row(b[1], "oakum", "water bottle");
-            Row(b[2], "lantern oil bottle", "empty bottle");
-            Row(b[3], "lantern m big", SmallLantern());
-            Kind oar = MkKind("oar");
-            if (oar != null)
-            {
-                Quaternion lean = Quaternion.Euler(-9f, 0f, 0f);       // the top towards the back wall (-z)
-                Bounds ob = RotBounds(oar, lean);
-                for (int k = -1; k <= 1; k++)
-                    Put("oar", lean, new Vector3(k * (ob.size.x + 0.03f), 0f, -MkInZ + ob.size.z * 0.5f + 0.02f), false, "");
-            }
-            else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "oar";
+            ClothesCorner();
+        }
 
-            // ---- the floor: an iron crate against the west partition, a gear basket by the east one
-            Bounds iron = Put("crate iron", Quaternion.Euler(0f, 90f, 0f), new Vector3(-2.3f, 0f, -3.6f), true, "");
-            if (MkKind("crate iron") != null)
-                RopeCoil(_mRope ?? Lighthouse.Plain("rope", new Color(0.42f, 0.36f, 0.26f), 0f, 0.05f), new Vector3(iron.center.x, iron.max.y, iron.center.z), 0.22f, 0.1f, 2);
-            Put("basket A", Quaternion.Euler(0f, 5f, 0f), new Vector3(2.2f, 0f, -3.4f), true, "");
+        // Behind the middle counter (decoration): the clothes corner, laid out by hand in InuitStallGeom.cs (no even rows: the user found
+        // them artificial, 2026-12-22). Here its timber, colliders and the few game props that stand in it.
+        private static void ClothesCorner()
+        {
+            foreach (InuitOutfitGeom.Board b in InuitOutfitGeom.StallBoards())
+                Box(_mTimber, new Vector3(b.at.x, b.at.y, b.at.z), new Vector3(b.size.x, b.size.y, b.size.z), false, 1f);
+
+            float sx0 = InuitOutfitGeom.ShX0, sx1 = InuitOutfitGeom.ShX1, sd = InuitOutfitGeom.ShD, top = InuitOutfitGeom.ShTop + 0.04f;
+            MkBlock("clothes shelf", new Vector3((sx0 + sx1) * 0.5f, top * 0.5f, -MkInZ + sd * 0.5f), new Vector3(sx1 - sx0, top, sd), "");
+            float rx0 = InuitOutfitGeom.RailX0, rx1 = InuitOutfitGeom.RailX1;
+            MkBlock("clothes rail", new Vector3((rx0 + rx1) * 0.5f, 0.95f, InuitOutfitGeom.RailZ), new Vector3(rx1 - rx0 + 0.06f, 1.9f, 0.62f), "");
+
+            // the lowest shelf: oakum in the middle bay, a bucket in the narrow one
+            float[] div = InuitOutfitGeom.ShDivs;
+            float y0 = InuitOutfitGeom.ShLevels[0] + 0.015f, y1 = InuitOutfitGeom.ShLevels[1] - 0.015f, zm = -MkInZ + 0.02f + (sd - 0.02f) * 0.5f;
+            for (int k = 1; k < 3; k++)
+                _mkBays.Add(new Bounds(new Vector3((div[k] + div[k + 1]) * 0.5f, (y0 + y1) * 0.5f, zm), new Vector3(div[k + 1] - div[k] - 0.04f, y1 - y0, sd - 0.02f)));
+            Put("oakum", Quaternion.identity, new Vector3(1.86f, y0, zm), false, "shelf");
+            Put("bucket", Quaternion.Euler(0f, 90f, 0f), new Vector3(2.47f, y0, zm + 0.03f), false, "shelf");
+
+            // between them, under the window: a basket with rolls standing in it, two oars leaning at the wall, a coil of rope before them
+            Put("basket A", Quaternion.Euler(0f, 90f, 0f), new Vector3(InuitOutfitGeom.BasketX, 0f, InuitOutfitGeom.BasketZ), true, "");
+            Kind oar = MkKind("oar");
+            if (oar == null) MkMiss("oar");
+            else
+                for (int k = 0; k < 2; k++)
+                {
+                    Quaternion lean = Quaternion.Euler(-9f, 0f, k == 0 ? -3f : -1.5f);       // the top towards the back wall (-z)
+                    Put("oar", lean, new Vector3(k == 0 ? 0.47f : 0.15f, 0f, -MkInZ + RotBounds(oar, lean).size.z * 0.5f + 0.02f), false, "wall");
+                }
+            RopeCoil(_mRope ?? Lighthouse.Plain("rope", new Color(0.42f, 0.36f, 0.26f), 0f, 0.05f), new Vector3(0.36f, 0f, -4.08f), 0.22f, 0.1f, 2);
+
+            InuitOutfit.Still(_root, "market clothes", InuitOutfitGeom.BuildStall(_cfgFishBasketFloor.Value));
+        }
+
+        // a solid block recorded for the check
+        private static void MkBlock(string name, Vector3 mid, Vector3 size, string on)
+        {
+            Solid(Matrix4x4.identity, mid, size);
+            _mkDone.Add(new Placed { name = name, b = new Bounds(mid, size), inside = true, on = on });
         }
 
         // ------------------------------------------------------------ 2  firewood & oil (east)

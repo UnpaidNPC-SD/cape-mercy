@@ -138,6 +138,26 @@ namespace LampOilIsland
             return "Inuit clothes on: " + _tris.Count + " triangles, " + hidden + " own parts hidden, " + kept + " kept";
         }
 
+        // the same shapes and colours as one still model (the clothes on the market stall)
+        internal static GameObject Still(Transform parent, string name, List<OTri> tris)
+        {
+            int n = tris.Count * 3;
+            var v = new Vector3[n]; var nrm = new Vector3[n]; var uv = new Vector2[n]; var tri = new int[n];
+            for (int i = 0, k = 0; i < tris.Count; i++)
+            {
+                OTri t = tris[i];
+                var at = new Vector2((t.color + 0.5f) / InuitOutfitGeom.Colors, (t.shade + 0.5f) / InuitOutfitGeom.Shades);
+                for (int c = 0; c < 3; c++, k++) { v[k] = V(c == 0 ? t.a : c == 1 ? t.b : t.c); nrm[k] = V(t.n); uv[k] = at; tri[k] = k; }
+            }
+            var mesh = new Mesh { name = "cape mercy " + name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, vertices = v, normals = nrm, uv = uv, triangles = tri };
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = Cloth();
+            return go;
+        }
+
         private static Vector3 V(O3 p) { return new Vector3(p.x, p.y, p.z); }
 
         private static Transform Under(Transform root, string start)
@@ -147,7 +167,7 @@ namespace LampOilIsland
         }
 
         // one small picture holds all colours, one cell each
-        private static Material Cloth()
+        internal static Material Cloth()
         {
             if (_mat != null) return _mat;
             var tex = new Texture2D(InuitOutfitGeom.Colors, InuitOutfitGeom.Shades, TextureFormat.RGBA32, false)
