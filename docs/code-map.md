@@ -61,6 +61,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 
 ## Props (docs/props.md, fittings.md)
 - Placement/TradeHouse.Npc.cs: standing NPC figures (AddNpc; copies of the game's modular NPCs).
+- Outfits/InuitOutfitGeom.cs: shapes and colours of the Inuit clothes (no Unity types; tools/OutfitPreview draws them). Outfits/InuitOutfit.cs: `Dress(body)` skins them to an NPC.
 - Catalogue/TradeHouse.Props.cs: game prop catalogue + showroom (`BuildProps`, `PropKey` = the KEY of PROPS_list.md, writes CapeMercy_props.txt).
 - Placement/TradeHouse.PropKit.cs: the ONE shared way to place game props: `Kind`, `ItemKind(key)`, `Looks`, `VisualBounds`, `Prop`,
   `CopyVisual`, `PropAt` (+ `WithoutLabel`), `PutItem` + `Placed`, poses `RotBounds` / `TableUpright` / `LayFlat` / `HangDown`, `Overlap`.

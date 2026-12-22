@@ -124,6 +124,10 @@
 - Figure = copy of a loaded "Modular NPC" without scripts/colliders; picture only. NpcLife: breathes (Spine_02) and turns the head to a player within 4 m, 70 deg in front (verified in game). Point Randy stays still. Selling = the Shopkeeper trigger (InnShop.cs).
 - Shop pitfall (fixed, verified in game): only crates could be bought because the EconomicEvents mod's Shopkeeper.GetPrice postfix (EventPriceAdjust) throws a NullReferenceException at our keepers. TradeHouse.ShopGuard.cs: first-priority postfix stores the game's own price, the finalizer restores it when any other mod's postfix throws, for buying AND selling (buying and selling verified in game WITHOUT EconomicEvents; with it installed, not yet confirmed); no reference to that mod; also puts goods back under their ShopItemSpawner (GetPrice reads it on the item's PARENT).
 - NPC templates bring things along: zw_merch_dc3 has a lit 'lantern E yellow' beside it (floated at the fish stall). NpcFigure.Build hides lanterns and removes lights (verified in game).
+- Inuit clothes (Props/Outfits): own skinned mesh (hooded parka, trousers, mittens, mukluks) for any modular NPC, switched on by
+  `AddNpc(..., inuit: true)`; keeps head, eyebrows and beard, hides the other Chr_ parts. First figure: the innkeeper (not yet
+  confirmed in game). Look at a change with tools\OutfitPreview before deploying. Geometry is made for the measured skeleton
+  (reference pose in InuitOutfitGeom); it is hung on the bones from any pose. The hood turns with the head.
 - Pitfall: the game opens the buy / sell window at the Shopkeeper object's position: it must stand at the seller (ShopCounter
   `seller`), and each stall needs its own ShopArea + keeper.
 - Plan (user): inn + 3 market stalls = real keepers (buy and sell; market closed 18-7, inn always); trading house and fish

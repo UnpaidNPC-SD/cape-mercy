@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline picture of the Inuit clothes: uses the SAME InuitOutfitGeom.cs as the mod. Not part of the mod.
+         dotnet run (space) project switch (space) tools\OutfitPreview (space) [body.txt] [out.png]
+       -> rajzok\inuit_ruha_ellenorzes.png. body.txt (optional, never in git: measured from the game's files) = "P part" and
+       "T x y z x y z x y z" lines in the reference pose; its head, eyebrows and beard are drawn too. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>LampOilIsland</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Props\Outfits\InuitOutfitGeom.cs" Link="Shared\InuitOutfitGeom.cs" />
+  </ItemGroup>
+</Project>

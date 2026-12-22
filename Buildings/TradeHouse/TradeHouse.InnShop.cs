@@ -62,7 +62,7 @@ namespace LampOilIsland
                 var ab = new Bounds(); ab.SetMinMax(new Vector3(ShopAreaX0, ShopAreaY0, ShopAreaZ0), new Vector3(ShopAreaX1, ShopAreaY1, ShopAreaZ1));
                 var kb = new Bounds(); kb.SetMinMax(new Vector3(KeeperX0, ShopAreaY0, KeeperZ0), new Vector3(KeeperX1, ShopAreaY1, KeeperZ1));
                 ShopCounter("inn", "Inn shop", ab, kb, InnKeeperLocal, _innSpawners);
-                AddNpc("innkeeper", "zw_merch_fa", InnKeeperLocal, -90f);   // looks west, at the guests
+                AddNpc("innkeeper", "zw_merch_fa", InnKeeperLocal, -90f, true);   // looks west, at the guests
 
                 return "; shop: " + n + " goods on the bar boards" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
             }

@@ -10,14 +10,15 @@ namespace LampOilIsland
     internal static partial class TradeHouse
     {
         // puts a figure at feet (house frame), looking towards yaw (0 = +z, the house's front). template: preferred NPC root name.
-        private static GameObject AddNpc(string label, string template, Vector3 feet, float yaw)
+        // inuit: dressed in our own winter clothes (Props/Outfits/InuitOutfit.cs) instead of the template's
+        private static GameObject AddNpc(string label, string template, Vector3 feet, float yaw, bool inuit = false)
         {
             var site = new GameObject("npc " + label);
             site.transform.SetParent(_root, false);
             site.transform.localPosition = feet;
             site.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             var npc = site.AddComponent<NpcFigure>();
-            npc.label = label; npc.template = template;
+            npc.label = label; npc.template = template; npc.inuit = inuit;
             return site;
         }
 
@@ -121,6 +122,7 @@ namespace LampOilIsland
         internal sealed class NpcFigure : MonoBehaviour
         {
             internal string label, template;
+            internal bool inuit;
             private float _next, _ground;
             private int _tries;
             private Transform _body;
@@ -196,7 +198,8 @@ namespace LampOilIsland
                 }
                 body.SetActive(true);
                 holder.SetActive(true);
-                if (anim == "none") ArmsDown(body.transform);
+                if (anim == "none") ArmsDown(body.transform, inuit ? 0.30f : 0.15f);   // thick sleeves need more room
+                if (inuit) Plugin.Note("NPC " + label + ": " + InuitOutfit.Dress(body.transform) + ".");
 
                 // the player cannot walk through the figure
                 var solid = new GameObject("npc solid");
@@ -225,14 +228,14 @@ namespace LampOilIsland
                 Plugin.Note("NPC " + label + ": feet moved by " + (0.09f - low).ToString("F2") + " m to the floor.");
             }
 
-            private void ArmsDown(Transform body)
+            private void ArmsDown(Transform body, float spread)
             {
                 var bones = body.GetComponentsInChildren<Transform>(true);
                 foreach (string s in new[] { "_L", "_R" })
                 {
                     Transform sh = bones.FirstOrDefault(t => t.name == "Shoulder" + s), el = bones.FirstOrDefault(t => t.name == "Elbow" + s);
                     if (sh == null || el == null) continue;
-                    Vector3 dir = transform.TransformDirection(new Vector3(s == "_L" ? -0.15f : 0.15f, -1f, 0f));
+                    Vector3 dir = transform.TransformDirection(new Vector3(s == "_L" ? -spread : spread, -1f, 0f));
                     sh.rotation = Quaternion.FromToRotation(el.position - sh.position, dir) * sh.rotation;
                 }
             }
