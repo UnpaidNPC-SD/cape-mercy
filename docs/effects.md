@@ -64,8 +64,7 @@
   figure's mouth in LateUpdate; read in Application.onBeforeRender (order -1000). No figure (mod missing) = no breath. Shelter is measured at
   the figure's head (CapeMercySnowfall.ShelterAt). Not at the camera: that hangs behind the figure.
 - Verified in game: the player's own view; from outside the breath at the mouth while the camera turns, its size, switching views, on a sailing boat;
-  breath by room temperature (trading house warehouse against its heated room, fish house), the fish worker, shelter from outside (inn).
-- Not yet verified: running, wind and night.
+  breath by room temperature (trading house warehouse against its heated room, fish house), the fish worker, shelter from outside (inn), running, wind and night.
 
 ## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, tested in game, OK) = DEFAULT
 - Reference: The Long Dark menu scene (youtube plvbZ7Hb8MM from 0:35): one thin ANGULAR slate line, darker than the sky, see-through.
