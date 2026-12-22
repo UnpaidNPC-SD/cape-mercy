@@ -174,7 +174,7 @@ namespace LampOilIsland
         // as an empty sea map before). The boards are drawn by the caller's Flush. Returns a note for the log if the picture is missing.
         private static string WallPainting(List<Placed> done)
         {
-            const float PW = 0.66f, PH = 0.88f, Fr = 0.06f, Deep = 0.035f, Cy = 2.13f, Cz = -1.25f;    // the picture is 3 : 4
+            const float PW = 1.8f, PH = 2.4f, Fr = 0.09f, Deep = 0.045f, Cy = 2.80f, Cz = -1.45f;    // 3 : 4; user: big, two sea maps (0.9) wide
             string file = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(TradeHouse).Assembly.Location), "CapeMercy"), "textures"), "Painting_Lighthouse.jpg");
             if (!File.Exists(file)) return "; NO PAINTING (missing " + file + ")";
             var tex = new Texture2D(2, 2, TextureFormat.RGB24, true);
