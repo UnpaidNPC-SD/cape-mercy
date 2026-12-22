@@ -36,7 +36,7 @@
   - Shelves behind the counter (x 1.7..5.05, 6.45..8.7): decoration only (user: unmarked crates or tiny kegs, not goods):
     salt barrel kegs + coffee box crates with Kind.plain (PropAt drops the "box_label" material). ShelfDecoration: one word
     per bay (K keg, L lying keg, C crate, S two crates, . empty).
-  - CustomerSide (user: more crowded): stacks along the partition (sea map above), fireplace corner, front wall east of the
+  - CustomerSide (user: more crowded): stacks along the partition (framed lighthouse picture above, `WallPainting`, CapeMercy/textures/Painting_Lighthouse.jpg; to be tested), fireplace corner, front wall east of the
     door, east wall, an island of goods at (6.1, 0.1). No hanging lanterns (user): only the two counter lamps remain. keepFree boxes: doors, hearth,
     stove's place, passage round the counter's east end (nothing south of z -0.85 there), trader's floor.
   Verified in game: the tea and coffee boxes face the customers. Not seen in the game yet: buying, label-free crates, which way the map faces.

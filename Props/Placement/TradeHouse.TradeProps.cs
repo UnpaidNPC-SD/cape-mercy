@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using BepInEx.Configuration;
 using UnityEngine;
 
@@ -63,6 +64,7 @@ namespace LampOilIsland
             var bays = new List<Bounds>();
             List<Bounds>[] longShelf = ShopShelf(1.7f, 5.05f, 3, levels, ShTop, done, bays);
             List<Bounds>[] shortShelf = ShopShelf(6.45f, 8.7f, 2, levels, ShTop, done, bays);
+            string paint = WallPainting(done);
             _b.Flush(_root);
 
             // ---- the game's goods
@@ -85,7 +87,7 @@ namespace LampOilIsland
                 new KeyValuePair<string, Bounds>("the trader's floor", new Bounds(new Vector3((CtX0 + CtX1) * 0.5f, 1f, (CtZ - CtD * 0.5f - 0.08f + ShFront + 0.05f) * 0.5f), new Vector3(CtX1 - CtX0 - 0.4f, 2f, CtZ - CtD * 0.5f - 0.08f - ShFront - 0.05f))),
                 new KeyValuePair<string, Bounds>("the stove's place", new Bounds(new Vector3(8.0f, 1f, 1.5f), new Vector3(1.4f, 2f, 1.4f))),
             };
-            return "; fittings: shop counter (its middle free for the ledger), 2 shop shelves (" + bays.Count + " bays), " + n + " game props" + (missing.Length > 0 ? "; NOT FOUND: " + missing : "") + shop
+            return "; fittings: shop counter (its middle free for the ledger), 2 shop shelves (" + bays.Count + " bays), " + n + " game props" + (missing.Length > 0 ? "; NOT FOUND: " + missing : "") + paint + shop
                    + "; fittings check: " + CheckRoomFittings(done, TrX0, TrX1, TrZ, keepFree, bays)
                    + WarehouseFittings();
         }
@@ -168,26 +170,61 @@ namespace LampOilIsland
             }
         }
 
+        // The user's charcoal picture of the lighthouse in a dark wooden frame on the partition, above the stacked crates (it hung there
+        // as an empty sea map before). The boards are drawn by the caller's Flush. Returns a note for the log if the picture is missing.
+        private static string WallPainting(List<Placed> done)
+        {
+            const float PW = 0.66f, PH = 0.88f, Fr = 0.06f, Deep = 0.035f, Cy = 2.13f, Cz = -1.25f;    // the picture is 3 : 4
+            string file = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(TradeHouse).Assembly.Location), "CapeMercy"), "textures"), "Painting_Lighthouse.jpg");
+            if (!File.Exists(file)) return "; NO PAINTING (missing " + file + ")";
+            var tex = new Texture2D(2, 2, TextureFormat.RGB24, true);
+            tex.LoadImage(File.ReadAllBytes(file));
+            tex.name = "cape mercy lighthouse painting";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.anisoLevel = 4;
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+
+            var wood = new Material(_mTimber) { name = "cape mercy picture frame", color = new Color(0.45f, 0.38f, 0.32f) };
+            float x = TrX0 + Deep * 0.5f, hw = PW * 0.5f, hh = PH * 0.5f;
+            foreach (int s in new[] { -1, 1 })
+            {
+                Box(wood, new Vector3(x, Cy + s * (hh + Fr * 0.5f), Cz), new Vector3(Deep, Fr, PW + 2f * Fr), false, 1f);
+                Box(wood, new Vector3(x, Cy, Cz + s * (hw + Fr * 0.5f)), new Vector3(Deep, PH, Fr), false, 1f);
+            }
+
+            // seen from the room (looking to -x) the picture's right side is +z
+            var mesh = new Mesh { name = "lighthouse painting" };
+            mesh.vertices = new[] { new Vector3(0f, -hh, -hw), new Vector3(0f, hh, -hw), new Vector3(0f, hh, hw), new Vector3(0f, -hh, hw) };
+            mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) };
+            mesh.normals = new[] { Vector3.right, Vector3.right, Vector3.right, Vector3.right };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.RecalculateBounds();
+            var go = new GameObject("lighthouse painting");
+            go.transform.SetParent(_root, false);
+            go.transform.localPosition = new Vector3(TrX0 + 0.015f, Cy, Cz);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            Material m = Lighthouse.Plain("painting", Color.white, 0f, 0.05f);
+            m.mainTexture = tex;
+            go.AddComponent<MeshRenderer>().sharedMaterial = m;
+
+            done.Add(new Placed { name = "lighthouse painting", b = new Bounds(new Vector3(x, Cy, Cz), new Vector3(Deep, PH + 2f * Fr, PW + 2f * Fr)), inside = true, on = "wall" });
+            return "";
+        }
+
         // The customers' side (user: more crowded). Free: the way from the front door to the counter (x about 2.8..5.4), the
         // doors, the hearth, the stove's place, and the way round the counter's east end (nothing south of z -0.85 there).
         private static void CustomerSide(List<Placed> done, Kind keg, Kind box, ref int n, ref string missing)
         {
             Kind barrel = ItemKind("barrel water"), goods = ItemKind("crate generic goods"), hooks = ItemKind("crate of fishing hooks"), fire = ItemKind("crate of firewood"),
-                 basket = ItemKind("basket a"), bucket = ItemKind("bucket"), map = ItemKind("map ocean");
+                 basket = ItemKind("basket a"), bucket = ItemKind("bucket");
             Quaternion none = Quaternion.identity, turn = Quaternion.Euler(0f, 90f, 0f);
 
-            // west: two flat crates on each other along the partition, kegs on and beside them, a sea map on the wall above
+            // west: two flat crates on each other along the partition, kegs on and beside them (the lighthouse picture hangs above: WallPainting)
             Bounds w = AgainstWall(done, hooks, turn, -1, -1.25f, "crate of fishing hooks", ref n, ref missing);
             Bounds w2 = On(done, fire, turn, w, 0f, 0f, "crate of firewood", ref n, ref missing);
             On(done, keg, none, w2, 0f, -0.28f, "salt barrel", ref n, ref missing);
             On(done, box, turn, w2, 0f, 0.25f, "coffee box", ref n, ref missing);
             AgainstWall(done, keg, none, -1, -0.46f, "salt barrel", ref n, ref missing);
-            if (map != null)
-            {
-                Bounds mb = RotBounds(map, turn);
-                PutItem(done, map, turn, new Vector3(TrX0 + mb.size.x * 0.5f + 0.01f, 1.6f, -1.25f), false, true, "wall", ref n, ref missing, "map ocean");
-            }
-            else missing += (missing.Length > 0 ? ", " : "") + "map ocean";
 
             // the corner between the fireplace and the front wall, under window 3's sill (1.0)
             Bounds f = AgainstFront(done, hooks, none, 2.17f, "crate of fishing hooks", ref n, ref missing);
