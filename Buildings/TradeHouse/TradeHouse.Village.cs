@@ -102,7 +102,7 @@ namespace LampOilIsland
             Gather();
             string rep = "village things:";
             int fish = 0;
-            foreach (Spot s in _fishRacks) fish += FishRack(ter, island, s);
+            for (int i = 0; i < _fishRacks.Count; i++) fish += FishRack(ter, island, _fishRacks[i], i);
             rep += " " + _fishRacks.Count + " fish racks (" + fish + " fish)";
             foreach (Spot s in _netRacks) NetRack(ter, island, s);
             rep += ", " + _netRacks.Count + " net racks";
@@ -196,23 +196,30 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ fish drying rack
 
+        // one look per species, in a fixed order (north fish, salmon, trout), so every place that cycles the list shows salmon
         private static List<Kind> DryFish()
         {
             var l = new List<Kind>();
             if (_kFish == null) return l;
-            string[] north = { "north", "salmon", "trout", "cod", "herring", "char", "haddock", "pollock", "halibut", "mackerel" };
-            foreach (Kind k in _kFish)
-            {
-                string n = k.name.ToLowerInvariant();
-                if (n.Contains("slice") || n.Contains("fillet") || n.Contains("eel")) continue;
-                foreach (string w in north) if (n.Contains(w)) { l.Add(k); break; }
-            }
-            if (l.Count == 0)
-                foreach (Kind k in _kFish) if (!k.name.ToLowerInvariant().Contains("slice")) l.Add(k);
+            foreach (string w in new[] { "north fish", "salmon", "trout" })
+                foreach (Kind k in _kFish)
+                    if (k.name.ToLowerInvariant().Contains(w)) { l.Add(k); break; }
             return l;
         }
 
-        private static int FishRack(Terrain ter, Transform island, Spot s)
+        // How each rack is filled (by its place in the list, repeating): 0 nearly full, mixed; 1 mostly salmon;
+        // 2 half taken down (a whole stretch of the rails empty); 3 thinly hung, in small groups.
+        private static readonly float[] RackGap = { 0.25f, 0.45f, 0.55f, 0.85f };   // chance of a gap after a group
+
+        private static Kind RackFish(List<Kind> fish, int profile, float r)
+        {
+            if (profile == 1)
+                foreach (Kind k in fish)
+                    if (r < 0.75f && k.name.ToLowerInvariant().Contains("salmon")) return k;
+            return fish[(int)(r * 997f) % fish.Count];
+        }
+
+        private static int FishRack(Terrain ter, Transform island, Spot s, int rack)
         {
             BeginAt(ter, island, "Cape Mercy fish rack", s);
             const float Top = 2.75f, Spread = 0.95f;
@@ -234,18 +241,34 @@ namespace LampOilIsland
             _b.Flush(_root);
             List<Kind> fish = DryFish();
             if (fish.Count == 0) return 0;
-            int n = 0, i = 0;
+            int n = 0, profile = rack % RackGap.Length;
             var lines = new[] { new Vector2(Top - 0.05f, 0f), new Vector2(1.81f, -0.31f), new Vector2(1.81f, 0.31f) };
             for (int li = 0; li < lines.Length; li++)
+            {
+                // the fish hang in groups of one species (a catch hung up together), with 1-3 free places between some
+                int i = 0, run = 0, gap = 0, group = 0, seed = rack * 31 + li * 7;
+                Kind k = null;
                 for (float x = -2.85f; x <= 2.86f; x += 0.4f, i++)
                 {
                     bool nearLeg = false;
                     foreach (float sx in st) if (Mathf.Abs(x - sx) < 0.16f) nearLeg = true;
                     if (nearLeg) continue;
-                    Kind k = fish[(int)(Hash(i, li + (int)(s.x * 7f)) * 997f) % fish.Count];
-                    Quaternion q = Quaternion.Euler((Hash(i, 3) - 0.5f) * 10f, Hash(i, 5) * 360f, (Hash(i, 9) - 0.5f) * 10f) * HangDown(k.b);
-                    if (PropAt(k, q, new Vector3(x, lines[li].x, lines[li].y), true, false)) n++;
+                    if (profile == 2 && ((li == 2 && x > -1f) || (li == 0 && x > 1f))) continue;   // already taken down
+                    if (gap > 0) { gap--; continue; }
+                    if (run == 0)
+                    {
+                        group++;
+                        k = RackFish(fish, profile, Hash(seed + group, 11));
+                        run = 1 + (int)(Hash(seed + group, 13) * (profile == 3 ? 2.99f : 4.99f));
+                    }
+                    int h = seed * 17 + i;
+                    Quaternion q = Quaternion.Euler((Hash(h, 3) - 0.5f) * 14f, Hash(h, 5) * 360f, (Hash(h, 9) - 0.5f) * 14f) * HangDown(k.b);
+                    // only ever higher than the base line (into the pole), so no fish floats under its rail
+                    if (PropAt(k, q, new Vector3(x + (Hash(h, 21) - 0.5f) * 0.08f, lines[li].x + Hash(h, 23) * 0.04f, lines[li].y), true, false)) n++;
+                    if (--run == 0 && Hash(seed + group, 15) < RackGap[profile])
+                        gap = 1 + (int)(Hash(seed + group, 17) * (profile == 3 ? 2.99f : 1.99f));
                 }
+            }
             return n;
         }
 

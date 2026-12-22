@@ -8,7 +8,8 @@
   [Village] WellTemplate auto / a name / code), else a stone well with windlass built in code. The report lists the
   well candidates. Rocks skip 6 m round every spot.
   User round 2: ONLY two fish models anywhere (fish house too): "north fish" and "trout" (Gather filters). NO well
-  ([Village] Well2 = ""; the auto search had found the game's 'well_M'). Round 3: NetRacks3 "-171,135,45; -162,126,30; -153,126,20" (user's 2 new F9 points, 30/20 deg); fish slices/fillets excluded
+  ([Village] Well2 = ""; the auto search had found the game's 'well_M'). Round 3: NetRacks3 "-171,135,45; -162,126,30; -153,126,20" (user's 2 new F9 points, 30/20 deg); fish slices/fillets excluded (2026-12-22: salmon added as a third look;
+  each fish rack has its own fill: full / mostly salmon / half taken down / thin groups, RackGap in Village.cs)
   ("slice"/"fillet"). Earlier places from the user's F9: NetRacks2
   "-171,135,45; -162,135,40; -153,126,35" (bearing = the way the net faces), FishRacks2 "-144,135,0; -135,135,0;
   -126,135,0" (on the dock ice north of the fish house: GroundAt/GroundRel never go below the ice, 1.15 m).

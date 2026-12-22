@@ -45,7 +45,7 @@ namespace LampOilIsland
         {
             if (_cfgFishProps == null || !_cfgFishProps.Value) return "props: off";
             if (PrefabsDirectory.instance == null) return "props: the game's item list is not ready";
-            Gather();   // the two fish kinds (north fish, trout)
+            Gather();   // the fish kinds (north fish, salmon, trout)
             var done = new List<Placed>();
             int n = 0; string missing = "", tableHow = "";
             Kind table = ItemKind("table M large"), potBig = ItemKind("pot big"), pot = ItemKind("pot"), lantern = ItemKind("lantern M big"),
@@ -136,19 +136,19 @@ namespace LampOilIsland
                    + (missing.Length > 0 ? "; NOT FOUND: " + missing : "") + (pyr.Length > 0 ? "; " + pyr : "") + "; prop check: " + faults;
         }
 
-        // A big gutting / processing table built in code: a thick plank top with a lip on three sides, six legs, stretchers
-        // and a slatted shelf below. On it fish and the game's slicing knives, a bucket on the shelf.
+        // A big gutting / processing table built in code: a thick plank top with a lip on three sides (open towards the worker
+        // behind it, at -z), six legs, stretchers and a slatted shelf below. On it fish and the game's slicing knives, a bucket on the shelf.
         private const float BigX = -6.0f, BigZ = 0.0f, BigL = 3.0f, BigW = 1.1f, BigTop = 0.92f;
         private static void BigFishTable(List<Placed> done, List<Kind> fish, ref int n, ref string missing)
         {
             const float T = 0.08f, Leg = 0.12f, Shelf = 0.22f;
             Material w = _mTimber;
-            // top (two planks with a thin gap, so it reads as boards) and the lip on the back and both ends
+            // top (two planks with a thin gap, so it reads as boards) and the lip on the dock side and both ends
             for (int i = 0; i < 2; i++)
                 Box(w, new Vector3(BigX, BigTop - T * 0.5f, BigZ - BigW * 0.25f + i * BigW * 0.5f), new Vector3(BigL, T, BigW * 0.5f - 0.01f), true, 1f);
-            Box(w, new Vector3(BigX, BigTop + 0.04f, BigZ - BigW * 0.5f + 0.025f), new Vector3(BigL, 0.08f, 0.05f), true, 1f);
+            Box(w, new Vector3(BigX, BigTop + 0.04f, BigZ + BigW * 0.5f - 0.025f), new Vector3(BigL, 0.08f, 0.05f), true, 1f);
             foreach (int e in new[] { -1, 1 })
-                Box(w, new Vector3(BigX + e * (BigL * 0.5f - 0.025f), BigTop + 0.04f, BigZ + 0.025f), new Vector3(0.05f, 0.08f, BigW - 0.05f), true, 1f);
+                Box(w, new Vector3(BigX + e * (BigL * 0.5f - 0.025f), BigTop + 0.04f, BigZ - 0.025f), new Vector3(0.05f, 0.08f, BigW - 0.05f), true, 1f);
             // legs, an apron under the top, stretchers and the shelf
             foreach (float lx in new[] { -BigL * 0.5f + 0.15f, 0f, BigL * 0.5f - 0.15f })
                 foreach (int s in new[] { -1, 1 })
@@ -168,16 +168,16 @@ namespace LampOilIsland
             for (int i = 0; i < 6 && fish.Count > 0; i++)
             {
                 Kind f = fish[i % fish.Count];
-                PutItem(done, f, Quaternion.Euler(0f, 90f + (i % 2 == 0 ? 6f : -8f), 0f) * LayFlat(f.b),
-                        new Vector3(BigX - 1.1f + i * 0.36f, BigTop, BigZ - 0.15f), false, true, "big table", ref n, ref missing, "fish");
+                PutItem(done, f, Quaternion.Euler(0f, 270f + (i % 2 == 0 ? 6f : -8f), 0f) * LayFlat(f.b),
+                        new Vector3(BigX + 1.1f - i * 0.36f, BigTop, BigZ + 0.15f), false, true, "big table", ref n, ref missing, "fish");
             }
             if (knife != null)
             {
-                PutItem(done, knife, Quaternion.Euler(0f, 10f, 0f) * LayFlat(knife.b), new Vector3(BigX - 0.55f, BigTop, BigZ + 0.33f), false, true, "big table", ref n, ref missing, "slicing knife M");
-                PutItem(done, knife, Quaternion.Euler(0f, -25f, 0f) * LayFlat(knife.b), new Vector3(BigX + 0.6f, BigTop, BigZ + 0.3f), false, true, "big table", ref n, ref missing, "slicing knife M");
+                PutItem(done, knife, Quaternion.Euler(0f, 190f, 0f) * LayFlat(knife.b), new Vector3(BigX + 0.55f, BigTop, BigZ - 0.33f), false, true, "big table", ref n, ref missing, "slicing knife M");
+                PutItem(done, knife, Quaternion.Euler(0f, 155f, 0f) * LayFlat(knife.b), new Vector3(BigX - 0.6f, BigTop, BigZ - 0.3f), false, true, "big table", ref n, ref missing, "slicing knife M");
             }
             else missing += (missing.Length > 0 ? ", " : "") + "slicing knife M";
-            PutItem(done, bucket, Quaternion.Euler(0f, 15f, 0f), new Vector3(BigX + 0.8f, Shelf + 0.03f, BigZ), false, true, "big table", ref n, ref missing, "bucket");
+            PutItem(done, bucket, Quaternion.Euler(0f, 15f, 0f), new Vector3(BigX - 0.8f, Shelf + 0.03f, BigZ), false, true, "big table", ref n, ref missing, "bucket");
         }
 
         private static string BarrelPyramid(Terrain ter, Transform island, List<Placed> done, Kind barrel, ref int n, ref string missing)

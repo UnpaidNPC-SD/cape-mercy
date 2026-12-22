@@ -297,8 +297,8 @@ namespace LampOilIsland
             _kBarrels = new List<Kind>(); _kCrates = new List<Kind>(); _kFish = new List<Kind>();
             GameObject[] dir = PrefabsDirectory.instance != null ? PrefabsDirectory.instance.directory : null;
             if (dir == null) { _kBarrels = null; return; }
-            // only these two kinds of fish are used anywhere (the user's wish)
-            string[] fishWords = { "north fish", "trout" };
+            // only these kinds of fish are used anywhere (the user's wish; salmon is one of the port's exports)
+            string[] fishWords = { "north fish", "salmon", "trout" };
             string[] notFish = { "crate", "barrel", "rod", "bait", "net", "hook", "lure", "pole", "basket", "box", "jar", "bag", "sack", "charcoal", "chart", "wheel", "steel", "reel", "carpet", "peel" };
             var names = new HashSet<string>();
             foreach (GameObject g in dir)
