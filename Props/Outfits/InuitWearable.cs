@@ -64,31 +64,32 @@ namespace LampOilIsland
             var made = new List<GameObject>();
             Transform body = c.transform;
             string missing = "";
-            Action<List<GameObject>, string, OPart?> piece = (list, name, part) =>
+            Action<List<GameObject>, string, OPart?, OPart?> piece = (list, name, part, also) =>
             {
                 if (missing.Length > 0) return;
                 if (list == null || list.Count == 0 || list[0] == null) { missing = " list for " + name; return; }
                 string bones;
-                SkinnedMeshRenderer r = InuitOutfit.Hang(body, Mark + name, t => part != null && t.part == part.Value, Cell, c.mat, out bones);
+                SkinnedMeshRenderer r = InuitOutfit.Hang(body, Mark + name, t => part != null && t.part == part.Value || also != null && t.part == also.Value, Cell, c.mat, out bones);
                 if (r == null) { missing = bones; return; }
-                if (part == null) r.sharedMesh = null;   // an empty lower arm: our sleeve is one piece with the upper arm
+                if (part == null) r.sharedMesh = null;   // an empty place: the piece beside it holds it all
                 made.Add(r.gameObject);
                 plan.Add(new KeyValuePair<List<GameObject>, SkinnedMeshRenderer>(list, r));
             };
-            piece(c.allGender.headCoverings_No_Hair, "Hood", OPart.Hood);
+            piece(c.allGender.headCoverings_No_Hair, "Hood", OPart.Hood, null);
             foreach (CharacterObjectGroups g in new[] { c.male, c.female })
             {
                 string s = g == c.male ? "_Male" : "_Female";
-                piece(g.torso, "Coat" + s, OPart.Coat);
-                piece(g.arm_Upper_Right, "SleeveRight" + s, OPart.SleeveR);
-                piece(g.arm_Upper_Left, "SleeveLeft" + s, OPart.SleeveL);
-                piece(g.arm_Lower_Right, "NoArmRight" + s, null);
-                piece(g.arm_Lower_Left, "NoArmLeft" + s, null);
-                piece(g.hand_Right, "MittenRight" + s, OPart.MittenR);
-                piece(g.hand_Left, "MittenLeft" + s, OPart.MittenL);
-                piece(g.hips, "Trousers" + s, OPart.Trousers);
-                piece(g.leg_Right, "MuklukRight" + s, OPart.BootR);
-                piece(g.leg_Left, "MuklukLeft" + s, OPart.BootL);
+                piece(g.torso, "Coat" + s, OPart.Coat, null);
+                piece(g.arm_Upper_Right, "SleeveRight" + s, OPart.SleeveR, null);
+                piece(g.arm_Upper_Left, "SleeveLeft" + s, OPart.SleeveL, null);
+                piece(g.arm_Lower_Right, "NoArmRight" + s, null, null);
+                piece(g.arm_Lower_Left, "NoArmLeft" + s, null, null);
+                piece(g.hand_Right, "MittenRight" + s, OPart.MittenR, null);
+                piece(g.hand_Left, "MittenLeft" + s, OPart.MittenL, null);
+                piece(g.hips, "Trousers" + s, OPart.Trousers, null);
+                // both boots in the right one: that mod gives its colours for Legs only to the right leg's list
+                piece(g.leg_Right, "Mukluks" + s, OPart.BootR, OPart.BootL);
+                piece(g.leg_Left, "NoLeg" + s, null, null);
                 if (g.leg_Right.Count != g.leg_Left.Count) missing = " equal numbers of left and right legs";
             }
             if (missing.Length > 0)   // all or nothing

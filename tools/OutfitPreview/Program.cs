@@ -12,6 +12,7 @@ namespace LampOilIsland
         const int W = 460, H = 900, SS = 2;
 
         // the figure bent at the hips, knees, shoulders and elbows (degrees forwards; right, left), to see how the clothes follow
+        static float _pitch = 0.08f;   // the camera's height; below 0 = seen from below
         static float[] _hip = { 0f, 0f }, _knee = { 0f, 0f }, _arm = { 0f, 0f }, _elbow = { 0f, 0f };
 
         static O3 RotX(O3 p, O3 at, float deg)
@@ -34,6 +35,7 @@ namespace LampOilIsland
 
         static void Main(string[] args)
         {
+            if (args.Length > 4) _pitch = float.Parse(args[4], CultureInfo.InvariantCulture);
             if (args.Length > 3)
             {
                 if (args[3] == "walk") { _hip = new[] { 30f, -25f }; _knee = new[] { -10f, -35f }; _arm = new[] { -25f, 30f }; _elbow = new[] { 15f, 25f }; }
@@ -85,7 +87,7 @@ namespace LampOilIsland
             for (int i = 0; i < zb.Length; i++) { zb[i] = float.MaxValue; col[i * 3] = 0.52f; col[i * 3 + 1] = 0.60f; col[i * 3 + 2] = 0.66f; }
             float ya = yawDeg * MathF.PI / 180f, s = h / tall;
             // the camera circles the figure; at yaw 0 it stands in front (+z)
-            O3 toCam = new O3(MathF.Sin(ya), 0.08f, MathF.Cos(ya)).Unit;
+            O3 toCam = new O3(MathF.Sin(ya), _pitch, MathF.Cos(ya)).Unit;
             O3 right = O3.Cross(toCam, new O3(0f, 1f, 0f)).Unit * 1f, up = O3.Cross(right, toCam).Unit;
             O3 sun = (toCam * 0.55f + right * -0.5f + new O3(0f, 0.75f, 0f)).Unit;
             foreach (Face f in faces)

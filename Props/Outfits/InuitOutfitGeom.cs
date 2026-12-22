@@ -147,6 +147,26 @@ namespace LampOilIsland
             if (capEnd) Cap(rings[rings.Count - 1], rings[rings.Count - 2].mid, color(rings.Count - 2, 0));
         }
 
+        // The inside of an open end (hem, cuff), or one would look through the clothes there: from the edge inwards, closed at the end.
+        private static void Lining(Ring[] rings, float smaller)
+        {
+            var l = new List<Ring>();
+            for (int k = 0; k < rings.Length; k++)
+            {
+                Ring q = rings[k]; int n = q.p.Length;
+                var c = new Ring { p = new O3[n], mid = q.mid, w = q.w, skirt = q.skirt };
+                for (int i = 0; i < n; i++)
+                {
+                    O3 to = q.skirt ? new O3(q.mid.x, q.p[i].y, q.mid.z) : q.mid;   // the coat's hem is not level
+                    c.p[i] = k == 0 ? q.p[i] : O3.Lerp(q.p[i], to, smaller);
+                }
+                l.Add(c);
+            }
+            Loft(l, (k, i) => Dark, false, false, true);
+            Ring end = l[l.Count - 1];
+            Cap(end, end.mid * 2f - l[0].mid, Dark);
+        }
+
         private static void Cap(Ring r, O3 inside, int color)
         {
             for (int i = 0; i < r.p.Length; i++) Tri(r.mid, r.p[i], r.p[(i + 1) % r.p.Length], r.w, r.w, r.w, inside, color, 1);
@@ -169,17 +189,17 @@ namespace LampOilIsland
                 double a = deg * Math.PI / 180.0;
                 return line[i] + (away[i] * (float)Math.Cos(a) + along * (float)Math.Sin(a)) * thick;
             };
+            Func<O3, OWeight> w = p => skirt ? Skirt(p) : all;
             for (int i = 0; i < n; i++)
             {
                 int j = (i + 1) % n;
                 O3 core = (line[i] + line[j]) * 0.5f;
-                OWeight w = skirt ? Skirt(core) : all;
                 for (int s = 0; s < S; s++)
                 {
                     float a0 = 360f * s / S, a1 = 360f * (s + 1) / S;
                     int sh = (int)(Rnd() * 2.99f);
-                    Tri(skin(i, a0), skin(j, a0), skin(j, a1), w, w, w, core, colors[0], sh);
-                    Tri(skin(i, a0), skin(j, a1), skin(i, a1), w, w, w, core, colors[0], sh);
+                    Tri(skin(i, a0), skin(j, a0), skin(j, a1), w(line[i]), w(line[j]), w(line[j]), core, colors[0], sh);
+                    Tri(skin(i, a0), skin(j, a1), skin(i, a1), w(line[i]), w(line[j]), w(line[i]), core, colors[0], sh);
                 }
                 for (int k = 0; k < rows.Length; k++)
                 {
@@ -193,9 +213,9 @@ namespace LampOilIsland
                     O3 b0 = baseMid - side + over, b1 = baseMid + side + over, b2 = baseMid + side * 0.1f - over * 1.2f;
                     int c = colors[k % colors.Length], sh = (int)(Rnd() * 3.99f);
                     O3 mass = (b0 + b1 + b2 + tip) * 0.25f, soft = (dir + (away[i] + away[j]) * 0.5f).Unit;
-                    Tri(b0, b1, tip, w, w, w, mass, c, sh, soft);
-                    Tri(b1, b2, tip, w, w, w, mass, c, sh, soft);
-                    Tri(b2, b0, tip, w, w, w, mass, c, sh, soft);
+                    Tri(b0, b1, tip, w(b0), w(b1), w(tip), mass, c, sh, soft);
+                    Tri(b1, b2, tip, w(b1), w(b2), w(tip), mass, c, sh, soft);
+                    Tri(b2, b0, tip, w(b2), w(b0), w(tip), mass, c, sh, soft);
                 }
             }
         }
@@ -220,7 +240,7 @@ namespace LampOilIsland
         // the coat below the hips goes along with the thighs, so the legs do not come through it when walking or sitting
         private static OWeight Skirt(O3 p)
         {
-            float top = 0.90f - 0.17f * Math.Max(0f, Math.Min(1f, -p.z / 0.13f));   // later at the back: it covers the seat when sitting
+            float top = 0.90f - 0.07f * Math.Max(0f, Math.Min(1f, -p.z / 0.13f));   // later at the back: it covers the seat when sitting
             float t = Math.Max(0f, Math.Min(1f, (top - p.y) / 0.26f)), side = Math.Max(0f, Math.Min(1f, 0.5f + 0.5f * p.x / 0.12f));
             t = t * t * (3f - 2f * t) * 0.85f;
             return new OWeight("Hips", "UpperLeg_R", t * side, "UpperLeg_L", t * (1f - side));
@@ -240,13 +260,12 @@ namespace LampOilIsland
             OWeight hips = new OWeight("Hips"), s1 = new OWeight("Spine_01"), s2 = new OWeight("Spine_02"), s3 = new OWeight("Spine_03");
             var r = new List<Ring>
             {
-                at(0.600f, 0.200f, 0.130f, 0.160f, hips, 1f),    // the dark inside of the hem
-                at(0.585f, 0.262f, 0.188f, 0.222f, hips, 1f),
-                at(0.612f, 0.260f, 0.187f, 0.221f, hips, 1f),
-                at(0.630f, 0.258f, 0.186f, 0.220f, hips, 1f),
-                at(0.665f, 0.254f, 0.184f, 0.217f, hips, 1f),
-                at(0.760f, 0.242f, 0.177f, 0.207f, hips, 0.6f),
-                at(0.880f, 0.226f, 0.170f, 0.194f, hips, 0.2f),
+                at(0.585f, 0.262f, 0.188f, 0.240f, hips, 1f),
+                at(0.612f, 0.260f, 0.187f, 0.239f, hips, 1f),
+                at(0.630f, 0.258f, 0.186f, 0.238f, hips, 1f),
+                at(0.665f, 0.254f, 0.184f, 0.236f, hips, 1f),
+                at(0.760f, 0.242f, 0.177f, 0.226f, hips, 0.6f),
+                at(0.880f, 0.226f, 0.170f, 0.206f, hips, 0.2f),
                 at(1.000f, 0.212f, 0.166f, 0.182f, s1, 0f),
                 at(1.100f, 0.204f, 0.163f, 0.174f, new OWeight("Spine_01", "Spine_02", 0.5f), 0f),
                 at(1.200f, 0.206f, 0.162f, 0.176f, s2, 0f),
@@ -256,19 +275,18 @@ namespace LampOilIsland
                 at(1.468f, 0.128f, 0.098f, 0.140f, s3, 0f),
                 at(1.500f, 0.095f, 0.080f, 0.110f, s3, 0f)
             };
-            for (int k = 0; k <= 6; k++) r[k].skirt = true;
+            for (int k = 0; k <= 5; k++) r[k].skirt = true;
             Loft(r, (k, i) =>
             {
-                if (k == 0) return Dark;
-                if (k == 1) return White;
-                if (k == 2) return Red;
-                if (k == 3) return White;
-                bool gore = k >= 8 && k <= 12 && (i == 4 || i == 7);              // the two pale chest inserts
-                if (gore || (k == 9 || k == 10) && (i == 3 || i == 8)) return White;
-                bool back = k >= 9 && k <= 11 && i >= 16 && i <= 19;              // pale yoke at the back
+                if (k == 0 || k == 2) return White;
+                if (k == 1) return Red;
+                bool gore = k >= 7 && k <= 11 && (i == 4 || i == 7);              // the two pale chest inserts
+                if (gore || (k == 8 || k == 9) && (i == 3 || i == 8)) return White;
+                bool back = k >= 8 && k <= 10 && i >= 16 && i <= 19;              // pale yoke at the back
                 return back ? Pale : Hide;
             }, false, false);
-            Fur(r[1].p, new O3(0f, 0.585f, 0f), Y * -1f, 0.010f, 0.030f, new[] { 60f, 95f }, new[] { White, Pale }, hips, true);
+            Lining(new[] { r[0], r[3], r[4], r[5] }, 0.05f);
+            Fur(r[0].p, new O3(0f, 0.585f, 0f), Y * -1f, 0.010f, 0.030f, new[] { 60f, 95f }, new[] { White, Pale }, hips, true);
         }
 
         private static void Hood()
@@ -277,18 +295,23 @@ namespace LampOilIsland
             OWeight h = new OWeight("Head");
             // rings across z, from the face opening back to a slightly pointed crown
             Func<float, float, float, float, float, float, Ring> at = (z, y, rx, up, down, lean) =>
-                Make(new O3(0f, y, z), X, Y, rx, up, down, N, h, a => new O3(0f, 0f, lean * (float)Math.Sin(a)));
+                Make(new O3(0f, y, z), X, Y, rx, up, down, N, h, a =>
+                {
+                    // squarer than an ellipse above, as the heads are (not at the opening)
+                    float c = (float)Math.Cos(a), sn = (float)Math.Sin(a), full = z < 0.09f && sn > 0f ? 0.016f * Math.Abs(2f * c * sn) * Math.Min(1f, rx / 0.15f) : 0f;
+                    return new O3(Math.Sign(c) * full, full * 0.7f, lean * sn);
+                });
             var r = new List<Ring>
             {
-                at(0.100f, 1.620f, 0.158f, 0.200f, 0.180f, 0.022f),
-                at(0.055f, 1.622f, 0.174f, 0.214f, 0.196f, 0.016f),
-                at(-0.010f, 1.625f, 0.182f, 0.226f, 0.205f, 0f),
-                at(-0.080f, 1.628f, 0.178f, 0.222f, 0.200f, -0.008f),
-                at(-0.140f, 1.632f, 0.156f, 0.196f, 0.180f, -0.012f),
-                at(-0.190f, 1.642f, 0.112f, 0.148f, 0.140f, -0.012f),
-                at(-0.222f, 1.660f, 0.050f, 0.070f, 0.070f, -0.006f)
+                at(0.098f, 1.610f, 0.142f, 0.166f, 0.166f, 0.016f),
+                at(0.055f, 1.614f, 0.153f, 0.184f, 0.176f, 0.012f),
+                at(-0.010f, 1.618f, 0.158f, 0.198f, 0.180f, 0f),
+                at(-0.080f, 1.622f, 0.152f, 0.194f, 0.176f, -0.006f),
+                at(-0.128f, 1.628f, 0.130f, 0.168f, 0.158f, -0.008f),
+                at(-0.166f, 1.638f, 0.092f, 0.126f, 0.120f, -0.008f),
+                at(-0.188f, 1.652f, 0.042f, 0.060f, 0.060f, -0.004f)
             };
-            Loft(r, (k, i) => k <= 1 ? Pale : (i == 5 || i == 6) ? Pale : Hide, false, true);
+            Loft(r, (k, i) => k > 0 && (i == 5 || i == 6) ? Pale : Hide, false, true);
             var lining = new List<Ring>();
             foreach (Ring q in r) { var l = new Ring { p = new O3[N], mid = q.mid, w = h }; for (int i = 0; i < N; i++) l.p[i] = O3.Lerp(q.p[i], q.mid, 0.06f); lining.Add(l); }
             Loft(lining, (k, i) => Dark, false, false, true);
@@ -298,7 +321,7 @@ namespace LampOilIsland
                 float q = i * (float)N / edge.Length; int k = (int)q;
                 edge[i] = O3.Lerp(r[0].p[k], r[0].p[(k + 1) % N], q - k);
             }
-            Fur(edge, r[0].mid, Z, 0.030f, 0.046f, new[] { -40f, -8f, 24f, 56f, 88f }, new[] { Ruff, Ruff2, Ruff, Ruff2, Ruff }, h);
+            Fur(edge, r[0].mid, Z, 0.027f, 0.040f, new[] { -40f, -8f, 24f, 56f, 88f }, new[] { Ruff, Ruff2, Ruff, Ruff2, Ruff }, h);
         }
 
         private static void Sleeve()
@@ -321,10 +344,10 @@ namespace LampOilIsland
                 Across(Elbow + d2 * 0.120f, d2, 0.080f, 0.082f, N, low),
                 Across(Elbow + d2 * 0.200f, d2, 0.079f, 0.080f, N, low),
                 Across(Elbow + d2 * 0.215f, d2, 0.079f, 0.080f, N, low),
-                Across(end, d2, 0.078f, 0.079f, N, low),
-                Across(end - d2 * 0.010f, d2, 0.040f, 0.040f, N, low)
+                Across(end, d2, 0.078f, 0.079f, N, low)
             };
-            Loft(r, (k, i) => k == 3 || k == 11 ? White : k == 4 || k == 10 ? Red : k == 12 ? Dark : Hide, false, false);
+            Loft(r, (k, i) => k == 3 || k == 11 ? White : k == 4 || k == 10 ? Red : Hide, false, false);
+            Lining(new[] { r[12], r[10], r[9] }, 0.10f);
             Fur(Across(end, d2, 0.076f, 0.077f, 14, low).p, end, d2, 0.016f, 0.034f, new[] { 0f, 45f, 85f }, new[] { Ruff, White, Ruff2 }, low);
         }
 
@@ -336,9 +359,9 @@ namespace LampOilIsland
             Func<float, float, float, float, Ring> at = (l, thick, wide, z) => Across(Hand + d * l + new O3(0f, 0f, z), d, thick, wide, N, h);
             Loft(new List<Ring>
             {
-                at(-0.030f, 0.044f, 0.050f, 0f), at(0.020f, 0.043f, 0.052f, 0f), at(0.070f, 0.044f, 0.064f, 0f), at(0.120f, 0.044f, 0.068f, 0f),
+                at(-0.065f, 0.056f, 0.060f, 0f), at(-0.025f, 0.053f, 0.057f, 0f), at(0.020f, 0.046f, 0.053f, 0f), at(0.070f, 0.044f, 0.064f, 0f), at(0.120f, 0.044f, 0.068f, 0f),
                 at(0.170f, 0.041f, 0.063f, 0f), at(0.208f, 0.032f, 0.047f, 0f), at(0.226f, 0.015f, 0.023f, 0f)
-            }, (k, i) => k >= 2 && (i == 4 || i == 5 || i == 6) ? Seal : Pale, true, true);
+            }, (k, i) => k >= 3 && (i == 4 || i == 5 || i == 6) ? Seal : Pale, true, true);
             O3 t0 = new O3(0.392f, 0.768f, 0.012f), t1 = new O3(0.400f, 0.715f, 0.056f), t2 = new O3(0.402f, 0.668f, 0.078f), t3 = new O3(0.403f, 0.648f, 0.083f);
             Loft(new List<Ring>
             {
@@ -354,8 +377,8 @@ namespace LampOilIsland
             Func<float, float, float, float, Ring> at = (y, rx, f, b) => Make(new O3(0f, y, 0f), X, Z, rx, f, b, 18, h);
             Loft(new List<Ring>
             {
-                at(0.955f, 0.172f, 0.122f, 0.152f), at(0.935f, 0.176f, 0.124f, 0.156f), at(0.880f, 0.184f, 0.124f, 0.165f), at(0.800f, 0.186f, 0.116f, 0.160f),
-                at(0.745f, 0.150f, 0.085f, 0.125f), at(0.720f, 0.080f, 0.050f, 0.070f)
+                at(0.955f, 0.172f, 0.122f, 0.152f), at(0.935f, 0.176f, 0.124f, 0.156f), at(0.880f, 0.184f, 0.124f, 0.158f), at(0.800f, 0.180f, 0.110f, 0.140f),
+                at(0.745f, 0.140f, 0.080f, 0.095f), at(0.720f, 0.080f, 0.050f, 0.070f)
             }, (k, i) => k == 0 ? Pale : White, true, true);
         }
 
@@ -365,13 +388,14 @@ namespace LampOilIsland
             OWeight up = new OWeight("UpperLeg_R"), low = new OWeight("LowerLeg_R");
             Func<float, float, float, float, OWeight, Ring> at = (y, x, rx, rz, w) => Make(new O3(x, y, -0.026f), X, Z, rx, rz, rz, N, w);
             Ring hem = at(0.335f, 0.114f, 0.092f, 0.094f, low);
-            Loft(new List<Ring>
+            var r = new List<Ring>
             {
-                at(0.830f, 0.100f, 0.105f, 0.125f, up), at(0.700f, 0.104f, 0.103f, 0.120f, up), at(0.560f, 0.108f, 0.098f, 0.110f, up),
+                at(0.830f, 0.100f, 0.100f, 0.110f, up), at(0.700f, 0.104f, 0.102f, 0.116f, up), at(0.560f, 0.108f, 0.098f, 0.110f, up),
                 at(0.495f, 0.110f, 0.096f, 0.106f, new OWeight("UpperLeg_R", "LowerLeg_R", 0.15f)), at(0.435f, 0.111f, 0.094f, 0.102f, new OWeight("UpperLeg_R", "LowerLeg_R", 0.5f)),
-                at(0.380f, 0.113f, 0.093f, 0.097f, new OWeight("UpperLeg_R", "LowerLeg_R", 0.9f)), hem,
-                at(0.345f, 0.114f, 0.050f, 0.050f, low)
-            }, (k, i) => k == 6 ? Dark : k == 5 ? Pale : White, true, false);
+                at(0.380f, 0.113f, 0.093f, 0.097f, new OWeight("UpperLeg_R", "LowerLeg_R", 0.9f)), hem
+            };
+            Loft(r, (k, i) => k == 5 ? Pale : White, true, false);
+            Lining(new[] { hem, r[5], r[4] }, 0.08f);
             Fur(hem.p, hem.mid, Y * -1f, 0.011f, 0.026f, new[] { 20f, 80f }, new[] { White, Pale }, low);
         }
 
