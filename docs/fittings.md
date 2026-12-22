@@ -36,7 +36,7 @@
   - Shelves behind the counter (x 1.7..5.05, 6.45..8.7): decoration only (user: unmarked crates or tiny kegs, not goods):
     salt barrel kegs + coffee box crates with Kind.plain (PropAt drops the "box_label" material). ShelfDecoration: one word
     per bay (K keg, L lying keg, C crate, S two crates, . empty).
-  - CustomerSide (user: more crowded): stacks along the partition (framed lighthouse picture above, `WallPainting`, CapeMercy/textures/Painting_Lighthouse.jpg; to be tested), fireplace corner, front wall east of the
+  - CustomerSide (user: more crowded): stacks along the partition (framed lighthouse picture above, `WallPainting`, CapeMercy/textures/Painting_Lighthouse.jpg, 1.8 x 2.4 m, user: big; verified in game), fireplace corner, front wall east of the
     door, east wall, an island of goods at (6.1, 0.1). No hanging lanterns (user): only the two counter lamps remain. keepFree boxes: doors, hearth,
     stove's place, passage round the counter's east end (nothing south of z -0.85 there), trader's floor.
   Verified in game: the tea and coffee boxes face the customers. Not seen in the game yet: buying, label-free crates, which way the map faces.
@@ -75,7 +75,7 @@
   FISH STALL: FishStall() + Props/Outfits/FishStallGeom.cs, by hand. Counter: broken ice, 7 crabs in a loose heap (decoration, size = KingCrabScale),
   9 fish for sale (north fish, salmon, trout; 3 deep, leaning, a little askew, belly to the customers). Behind: 2 salt barrels + open salt tub, gutting
   table (half-cut salmon, knife, fillets, balance, bowl), rod with 5 fish hung by the tail + an empty hook + stockfish (user 2026-12-22: the hanging
-  fish had been removed by a misunderstanding, so they are wanted), salmon + eel crates with the fish basket, crab pot with buoy. To be tested.
+  fish had been removed by a misunderstanding, so they are wanted), salmon + eel crates with the fish basket, crab pot with buoy. Verified in game.
   `dotnet run --project tools\OutfitPreview -- fish [out.png] [props.txt]` draws it. The game's fish: length along x, tail at -x, belly at -z.
   PITFALL: a prefab may hold other sizes' parts under a switched-off parent (spyglass, clock A, chip log E); Looks() skips them (Shown),
   else the bounds are too big and the item floats (spyglass: fixed, seen in the game).
