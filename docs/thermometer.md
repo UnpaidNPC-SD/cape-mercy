@@ -26,8 +26,8 @@ snow globes too), look on the counter, buying, inventory size, hanging on a hook
 - Region of Cape Mercy: CapeMercyWeather.TempC. Outside that region TempC is NOT valid (it falls back to the older seasonal model).
 - Elsewhere: Climate mod if installed (Climate.API.WeatherService.GetTemperatureC(globe coords, hour, day), by reflection; untested, the mod
   is not installed), else simple values from latitude, season, hour, rain. Blend between 1 and 1.5 x the region radius.
-- Rooms of our buildings (CapeMercyInteriors): AirTemperature.WithRooms. Heated (inn, trading house, dwellings) about 17-20 C, unheated (market hall,
-  fish house, boathouse, whale station) a little milder than outside. To be checked in game. AirTemperature.At stays the OUTSIDE air (ColdBreath).
+- Rooms of our buildings (CapeMercyInteriors): AirTemperature.WithRooms. Heated: market hall 17-20 C; inn, trading room,
+  dwellings 22-25 C. Unheated: fish house, boathouse, whale station and the trading house's warehouse, a little milder than outside. Rooms work in game; these values to be checked. AirTemperature.At stays the OUTSIDE air (ColdBreath).
 - Not modelled: a stove nearby, ship's cabins, buildings of other islands.
 
 ## Shop

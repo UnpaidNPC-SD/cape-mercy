@@ -537,7 +537,7 @@ namespace LampOilIsland
                     // over the counter top, so a customer can hold an item to the seller
                     var keeper = new Bounds(); keeper.SetMinMax(new Vector3(MkC0[i], 0.9f, -2.6f), new Vector3(MkC1[i], 2f, MkCz + MkCD * 0.5f + 0.1f));
                     GameObject stall = ShopCounter("market " + names[i], "Market shop (" + names[i] + ")", area, keeper, MarketSellerLocal(i), spawners);
-                    ShopHours(stall, AddNpc("market " + names[i], sellers[i], MarketSellerLocal(i), 0f, true));
+                    ShopHours(stall, AddNpc("market " + names[i], sellers[i], MarketSellerLocal(i), 0f));   // a heated hall: no breath
                 }
                 return "; shop: " + _mkSale.Count + " items for sale";
             }

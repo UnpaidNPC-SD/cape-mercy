@@ -55,8 +55,8 @@
 ## Cold breath (Effects/ColdBreath.cs)
 - Player: everywhere in the world, from AirTemperature.At: none above +7 C, 25 % at 0 C, full at -15 C. One breath per 4 s, 2 s after ~6 s of running.
   None under water, asleep, or under a roof (CapeMercySnowfall.Sheltered: heated room, ship's cabin), except in the unheated buildings
-  (CapeMercyInteriors.Unheated: market hall, fish house, boathouse, whale station).
-- NPCs: only those placed with AddNpc(..., coldRoom: true) (market sellers, fish worker), within 12 m, in step with NpcLife's chest.
+  (CapeMercyInteriors.Unheated: fish house, boathouse, whale station; and the trading house's warehouse).
+- NPCs: only those placed with AddNpc(..., coldRoom: true) (fish worker), within 12 m, in step with NpcLife's chest.
 - One particle system only draws; the puffs are moved in code in Refs.shiftingWorld's space (inherit the mouth's speed, slowed to half
   the wind) and fade within 0.5 m of the eye. Cfg (live): [Breath] Enabled (default OFF for now, user 2026-12-22), Strength. No breathing sound (only if asked).
 - Seen from outside (Sailwind Player Model's follow view, V, or the ship view): the mouth = PipeExhaleEffect.instance, which that mod puts at the

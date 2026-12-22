@@ -37,7 +37,7 @@ namespace LampOilIsland
             Vector3 p = island.InverseTransformPoint(at.position);
             if (CapeMercyInteriors.Where(p) != 1) return air;
             if (CapeMercyInteriors.InColdRoom(p)) return air < 5f ? Mathf.Lerp(air, 5f, 0.3f) : air;   // -20 outside: -12
-            return Mathf.Max(air, 19f + 0.1f * air);                                                     // -20 outside: 17, +10: 20
+            return Mathf.Max(air, (CapeMercyInteriors.InMildRoom(p) ? 19f : 24f) + 0.1f * air);          // -20 outside: 17 / 22, +10: 20 / 25
         }
 
         private static float Hour { get { return Sun.sun != null ? Sun.sun.localTime : 12f; } }
