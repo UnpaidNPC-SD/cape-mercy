@@ -133,9 +133,16 @@ namespace LampOilIsland
                 _next = Time.time + 5f;
                 try
                 {
+                    // our own look (NpcLooks) needs a figure with all the game's parts; without one: a plain copy, as before
+                    if (NpcLooks.Has(label) && _tries < 6)
+                    {
+                        GameObject full = NpcLooks.Source();
+                        if (full != null) Build(full, true); else _tries++;
+                        return;
+                    }
                     // the preferred NPC may load a little later than others: wait for it for the first tries
                     GameObject src = Template(template, _tries >= 3);
-                    if (src != null) Build(src);
+                    if (src != null) Build(src, false);
                     else if (++_tries == 60) { Plugin.Note("WARNING: NPC " + label + ": no NPC template found."); enabled = false; }
                 }
                 catch (Exception e) { Plugin.Note("ERROR: NPC " + label + " was not created: " + e); enabled = false; }
@@ -156,7 +163,7 @@ namespace LampOilIsland
                     .Any(r => r.gameObject.activeSelf && r.name.StartsWith("Chr_Torso_Male", StringComparison.Ordinal)));
             }
 
-            private void Build(GameObject src)
+            private void Build(GameObject src, bool look)
             {
                 // copied under an inactive holder, so no script of the NPC ever runs
                 var holder = new GameObject("npc body");
@@ -169,7 +176,12 @@ namespace LampOilIsland
                 // some assets carry a foreign scale (zw_merch_grc: 1.8, a giant): keep only a near-human one
                 float scale = src.transform.lossyScale.y;
                 body.transform.localScale = Vector3.one * (scale > 0.8f && scale < 1.15f ? scale : 1f);
-                foreach (MonoBehaviour mb in body.GetComponentsInChildren<MonoBehaviour>(true).Reverse()) if (mb != null) DestroyImmediate(mb);
+                foreach (MonoBehaviour mb in body.GetComponentsInChildren<MonoBehaviour>(true).Reverse())
+                {
+                    if (mb == null) continue;
+                    if (look && mb is PsychoticLab.CharacterCustomizer) mb.enabled = false;   // only its part lists are used, it never runs
+                    else DestroyImmediate(mb);
+                }
                 foreach (Collider c in body.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
                 foreach (Rigidbody rb in body.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
                 foreach (AudioSource au in body.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(au);
@@ -198,8 +210,9 @@ namespace LampOilIsland
                 }
                 body.SetActive(true);
                 holder.SetActive(true);
-                if (anim == "none") ArmsDown(body.transform, inuit ? 0.30f : 0.15f);   // thick sleeves need more room
-                if (inuit) Plugin.Note("NPC " + label + ": " + InuitOutfit.Dress(body.transform) + ".");
+                if (anim == "none") ArmsDown(body.transform, (look ? NpcLooks.ThickSleeves(label) : inuit) ? 0.30f : 0.15f);   // thick sleeves need more room
+                if (look) Plugin.Note("NPC " + label + ": " + NpcLooks.Dress(body.transform, label) + ".");
+                else if (inuit) Plugin.Note("NPC " + label + ": " + InuitOutfit.Dress(body.transform) + ".");
 
                 // the player cannot walk through the figure
                 var solid = new GameObject("npc solid");

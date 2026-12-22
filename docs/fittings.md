@@ -128,6 +128,10 @@
   `AddNpc(..., inuit: true)`; keeps head, eyebrows and beard, hides the other Chr_ parts. First figure: the innkeeper (verified in
   game: fit, hood turning with the head, arms clear of the counter, colours). Look at a change with tools\OutfitPreview before deploying. Geometry is made for the measured skeleton
   (reference pose in InuitOutfitGeom); it is hung on the bones from any pose. The hood turns with the head.
+- Looks of the six figures (Props/Outfits/NpcLooks.cs, not yet verified in game): outfits the user made in the Player Model mod, copied in as its text
+  lines and built from the game's parts, without that mod; only patterns (stripes, chevron) need it installed. innkeeper = Innkeeper, trader = Harbormaster,
+  fish worker = Fisher, market fish = Fish-Merch, market tools (middle stall) = Middle-Merch, market light = Item-Merch. Source figure: a standing
+  'Modular NPC' of the ocean scene that still has all 741 parts; none found = the old template figure. To change one: paste the new line.
 - The same clothes for the PLAYER (InuitWearable.cs; verified in game: closed wrists, hood, coat from below, legs when walking, sitting, both boots' colours, old saved outfits unchanged): if the Sailwind Player Model mod is installed, its
   Character screen offers them as the LAST choice of Hood, Torso, Hips, Legs and Gloves; colours and patterns are that mod's own
   (Cloth = coat, Trim = inserts + trousers, Leather = boots, mittens, bands, Metal = fur). Done by adding our parts to the lists of its

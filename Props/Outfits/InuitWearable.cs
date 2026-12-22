@@ -174,7 +174,7 @@ namespace LampOilIsland
 
         private static Vector2 At(float x, float y) { return new Vector2(x / 1024f, 1f - y / 1024f); }
 
-        private static Vector2 Cell(OTri t)
+        internal static Vector2 Cell(OTri t)
         {
             bool boot = t.part == OPart.BootR || t.part == OPart.BootL, mitten = t.part == OPart.MittenR || t.part == OPart.MittenL;
             switch (t.color)

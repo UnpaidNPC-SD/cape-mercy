@@ -63,6 +63,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Placement/TradeHouse.Npc.cs: standing NPC figures (AddNpc; copies of the game's modular NPCs).
 - Outfits/InuitOutfitGeom.cs: shapes and colours of the Inuit clothes (no Unity types; tools/OutfitPreview draws them). Outfits/InuitOutfit.cs: `Dress(body)` skins them to an NPC.
   Outfits/InuitWearable.cs: the same clothes in the Character screen of the Sailwind Player Model mod (soft dependency).
+  Outfits/NpcLooks.cs: the looks of our NPCs (the user's saved outfits as text, `Dress(body, label)`).
 - Catalogue/TradeHouse.Props.cs: game prop catalogue + showroom (`BuildProps`, `PropKey` = the KEY of PROPS_list.md, writes CapeMercy_props.txt).
 - Placement/TradeHouse.PropKit.cs: the ONE shared way to place game props: `Kind`, `ItemKind(key)`, `Looks`, `VisualBounds`, `Prop`,
   `CopyVisual`, `PropAt` (+ `WithoutLabel`), `PutItem` + `Placed`, poses `RotBounds` / `TableUpright` / `LayFlat` / `HangDown`, `Overlap`.
