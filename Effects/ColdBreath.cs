@@ -8,6 +8,8 @@ namespace LampOilIsland
     // All puffs share one particle system that only DRAWS: they are moved here, in the shifting world's space (an origin shift
     // moves them along). A puff starts with the speed of the mouth (a walking player, a sailing ship) and is slowed to the
     // wind's, and it fades close to the eye, so walking or sailing into one's own breath never flashes over the screen.
+    // Seen from outside (BoatCamera.on) the player's breath comes from the game's pipe smoke point (PipeExhaleEffect): the
+    // Sailwind Player Model mod puts it at the figure's mouth. Not put there = no figure to be seen = no breath.
     internal static class ColdBreath
     {
         private const float WarmC = 7f, FreezeC = 0f, DeepC = -15f;   // none above WarmC, FreezeShare at FreezeC, full at DeepC
@@ -35,6 +37,11 @@ namespace LampOilIsland
         private static Vector3 _lastCam, _camVel;
         private static bool _hasLast;
 
+        // the figure's mouth, seen from outside (in the space of the puffs)
+        private static bool _hooked, _mouthSeen, _outside;
+        private static Vector3 _mouthPos, _mouthDir;
+        private static float _nextRoof, _roof, _roofTarget;
+
         internal static void BindConfig()
         {
             _cfgOn = Dev.User.Bind("Breath", "Enabled", false, "Visible breath in cold air (the player and the people in unheated buildings).");
@@ -54,6 +61,7 @@ namespace LampOilIsland
             }
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             if (dt <= 0f) return;
+            if (!_hooked) { _hooked = true; Application.onBeforeRender += ReadMouth; }
             Transform eye = cam.transform;
             if (Time.time >= _nextTemp)
             {
@@ -74,9 +82,40 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ who breathes
 
+        // The mod sets the mouth point in LateUpdate, but the point hangs on the camera and moves off with it in the next Update:
+        // read it in between, and before the mod's own last camera step (order 0).
+        [BeforeRenderOrder(-1000)]
+        private static void ReadMouth()
+        {
+            _mouthSeen = false;
+            if (!BoatCamera.on || _space == null || Refs.observerMirror == null || PipeExhaleEffect.instance == null) return;
+            Camera cam = Plugin.MainCam;
+            if (cam == null) return;
+            Transform t = PipeExhaleEffect.instance.transform;
+            if ((t.position - Refs.observerMirror.transform.position).sqrMagnitude > 1.5f * 1.5f) return;   // not at the player
+            if ((t.position - cam.transform.position).sqrMagnitude < 0.6f * 0.6f) return;                   // still at the camera
+            _mouthPos = _space.InverseTransformPoint(t.position);
+            _mouthDir = _space.InverseTransformDirection(t.forward);
+            _mouthSeen = true;
+        }
+
         private static void Player(Transform eye, float dt)
         {
-            Vector3 p = _space.InverseTransformPoint(eye.position);
+            bool outside = BoatCamera.on;
+            if (outside != _outside) { _outside = outside; _hasLast = false; _mouthSeen = false; _nextRoof = 0f; }   // the view changed: no jump in speed
+            if (outside && !_mouthSeen) { _hasLast = false; return; }
+            Vector3 mouth, dir;
+            if (outside)
+            {
+                mouth = _space.TransformPoint(_mouthPos);
+                dir = (_space.TransformDirection(_mouthDir) + Vector3.down * 0.25f).normalized;
+            }
+            else
+            {
+                mouth = eye.position + eye.forward * 0.14f - eye.up * 0.11f;
+                dir = (eye.forward - eye.up * 0.25f).normalized;
+            }
+            Vector3 p = outside ? _mouthPos : _space.InverseTransformPoint(eye.position);
             Vector3 v = _hasLast ? (p - _lastCam) / dt : Vector3.zero;
             if (v.sqrMagnitude > 900f) v = Vector3.zero;              // put somewhere else, not moved
             _camVel = _hasLast ? Vector3.Lerp(_camVel, v, 1f - Mathf.Exp(-10f * dt)) : Vector3.zero;
@@ -87,23 +126,37 @@ namespace LampOilIsland
             _effort = Mathf.MoveTowards(_effort, running ? 1f : 0f, dt / (running ? 6f : 15f));
 
             // a roof means a heated room or a cabin, except in our unheated buildings
-            CapeMercySnowfall.Sheltered(eye);
-            float shelter = CapeMercySnowfall.ShelterAmt;
+            float shelter = Shelter(eye, mouth, dir, dt);
             Transform island = Island.RootTransform;
-            bool coldRoom = island != null && CapeMercyInteriors.InColdRoom(island.InverseTransformPoint(eye.position));
+            bool coldRoom = island != null && CapeMercyInteriors.InColdRoom(island.InverseTransformPoint(mouth));
             _warmRoom = Mathf.MoveTowards(_warmRoom, coldRoom ? 0f : shelter, dt);
 
             float before = _phase;
             _phase += dt / Mathf.Lerp(RestCycle, RunCycle, _effort);
             if (_phase >= 1f) _phase = Random.Range(0f, 0.12f);       // never quite even
             if (before < ExhaleFrom && _phase >= ExhaleFrom) _nextPuff = 0f;
-            if (SwimEffects.isUnderwater || GameState.sleeping || _warmRoom > 0.95f) return;
+            bool under = outside ? PlayerSwimming.swimming && !PlayerSwimming.swimmingOnSurface : SwimEffects.isUnderwater;
+            if (under || GameState.sleeping || _warmRoom > 0.95f) return;
             if (_phase < ExhaleFrom || _phase > ExhaleTo || Time.time < _nextPuff) return;
             _nextPuff = Time.time + PuffEvery;
 
-            Vector3 mouth = eye.position + eye.forward * 0.14f - eye.up * 0.11f;
-            Vector3 dir = (eye.forward - eye.up * 0.25f).normalized;
             Exhale(mouth, dir, _camVel, 1f - shelter, (1f - _warmRoom) * Mathf.Lerp(1f, 1.2f, _effort), Mathf.Lerp(0.9f, 1.4f, _effort));
+        }
+
+        // in the player's own view the snowfall's shelter (measured at the camera), from outside our own at the figure's head
+        private static float Shelter(Transform eye, Vector3 mouth, Vector3 dir, float dt)
+        {
+            if (!_outside)
+            {
+                CapeMercySnowfall.Sheltered(eye);
+                return _roof = CapeMercySnowfall.ShelterAmt;
+            }
+            if (Time.time >= _nextRoof)
+            {
+                _nextRoof = Time.time + 0.2f;
+                _roofTarget = CapeMercySnowfall.ShelterAt(mouth + Vector3.up * 0.3f, dir);   // from over the head
+            }
+            return _roof = Mathf.MoveTowards(_roof, _roofTarget, dt * 2f);
         }
 
         /// <summary>One frame of an NPC's breathing in still, cold air. phase = 0..1 of its breath (breathes out from 0.5 on);

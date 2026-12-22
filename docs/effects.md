@@ -59,6 +59,9 @@
 - NPCs: only those placed with AddNpc(..., coldRoom: true) (market sellers, fish worker), within 12 m, in step with NpcLife's chest.
 - One particle system only draws; the puffs are moved in code in Refs.shiftingWorld's space (inherit the mouth's speed, slowed to half
   the wind) and fade within 0.5 m of the eye. Cfg (live): [Breath] Enabled (default OFF for now, user 2026-12-22), Strength. No breathing sound (only if asked).
+- Seen from outside (Sailwind Player Model's follow view, V, or the ship view): the mouth = PipeExhaleEffect.instance, which that mod puts at the
+  figure's mouth in LateUpdate; read in Application.onBeforeRender (order -1000). No figure (mod missing) = no breath. Shelter is measured at
+  the figure's head (CapeMercySnowfall.ShelterAt). The player's own view was judged good in game; the outside view is TO BE TESTED.
 - Test: F6 cold scene, standing, running, wind, night, entering a house, on a sailing boat, market hall sellers.
 
 ## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, tested in game, OK) = DEFAULT

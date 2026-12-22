@@ -373,32 +373,38 @@ namespace LampOilIsland
             if (now >= _nextShelter)
             {
                 _nextShelter = now + 0.1f;
-                Vector3 p = cam.position, f = cam.forward; f.y = 0f;
-                if (f.sqrMagnitude < 0.01f) f = Vector3.forward;
-                f.Normalize();
-                Vector3 s = new Vector3(f.z, 0f, -f.x);
-                _shelterDirs[0] = Vector3.up;
-                _shelterDirs[1] = (Vector3.up + f * 0.5f).normalized;
-                _shelterDirs[2] = (Vector3.up - f * 0.5f).normalized;
-                _shelterDirs[3] = (Vector3.up + s * 0.5f).normalized;
-                _shelterDirs[4] = (Vector3.up - s * 0.5f).normalized;
-                int hits = 0;
-                bool upHit = false;
-                for (int i = 0; i < _shelterDirs.Length; i++)
-                    if (Physics.Raycast(p, _shelterDirs[i], ShelterRayM, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { hits++; if (i == 0) upHit = true; }
-                float rays = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, hits / (float)_shelterDirs.Length));
-                // At a building only its ROOM shelters (inside the exterior walls, a roof straight above): a porch, steps or eaves
-                // keep the snow. Elsewhere (a ship's cabin, the dock) the rays decide alone.
-                Transform root = Island.RootTransform;
-                int where = root != null ? CapeMercyInteriors.Where(root.InverseTransformPoint(p)) : 0;
-                if (where == 2) _shelterTarget = 0f;
-                else if (where == 1 && upHit) _shelterTarget = 1f;
-                else _shelterTarget = rays;
+                _shelterTarget = ShelterAt(cam.position, cam.forward);
             }
             _shelterAmt = Mathf.MoveTowards(_shelterAmt, _shelterTarget, dt * (_shelterTarget > _shelterAmt ? 3f : 2f));
             if (_sheltered) { if (_shelterAmt < 0.8f) _sheltered = false; }
             else if (_shelterAmt >= 0.95f) _sheltered = true;
             return _sheltered;
+        }
+
+        /// <summary>How covered a point is now (0 open .. 1 under a roof), f = any forward. Also used by ColdBreath.</summary>
+        internal static float ShelterAt(Vector3 p, Vector3 f)
+        {
+            f.y = 0f;
+            if (f.sqrMagnitude < 0.01f) f = Vector3.forward;
+            f.Normalize();
+            Vector3 s = new Vector3(f.z, 0f, -f.x);
+            _shelterDirs[0] = Vector3.up;
+            _shelterDirs[1] = (Vector3.up + f * 0.5f).normalized;
+            _shelterDirs[2] = (Vector3.up - f * 0.5f).normalized;
+            _shelterDirs[3] = (Vector3.up + s * 0.5f).normalized;
+            _shelterDirs[4] = (Vector3.up - s * 0.5f).normalized;
+            int hits = 0;
+            bool upHit = false;
+            for (int i = 0; i < _shelterDirs.Length; i++)
+                if (Physics.Raycast(p, _shelterDirs[i], ShelterRayM, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { hits++; if (i == 0) upHit = true; }
+            float rays = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, hits / (float)_shelterDirs.Length));
+            // At a building only its ROOM shelters (inside the exterior walls, a roof straight above): a porch, steps or eaves
+            // keep the snow. Elsewhere (a ship's cabin, the dock) the rays decide alone.
+            Transform root = Island.RootTransform;
+            int where = root != null ? CapeMercyInteriors.Where(root.InverseTransformPoint(p)) : 0;
+            if (where == 2) return 0f;
+            if (where == 1 && upHit) return 1f;
+            return rays;
         }
 
         private static void Shelter(Transform cam)
