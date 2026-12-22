@@ -77,7 +77,10 @@ namespace LampOilIsland
                     foreach (Mission m in ms)
                         if (m != null && m.goodPrefab != mail)
                         {
-                            sb.Append(' ').Append(m.destinationPort.GetPortName()).Append(" (").Append(m.destinationPort.region)
+                            var item = m.goodPrefab.GetComponent<ShipItem>();
+                            sb.Append(' ').Append(m.destinationPort.GetPortName()).Append(' ').Append(m.goodCount).Append(" x ")
+                              .Append(item != null ? item.name : m.goodPrefab.name).Append(" pay ").Append(m.totalPrice)
+                              .Append(" (").Append(m.destinationPort.region)
                               .Append(", page ").Append(page + 1).Append("),");
                             n++;
                         }
