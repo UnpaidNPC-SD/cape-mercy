@@ -33,5 +33,5 @@ snow globes too), look on the counter, buying, inventory size, hanging on a hook
 ## Shop
 - Stall 2 (light & oil): one of each after the lamp hangers (CounterGoods in TradeHouse.MarketProps.cs, lying on its back by OnCounter).
 
-## To test in the game
-- F6 scenes move the column, HooksHangMore mod, sail 12 km away.
+## Test state
+All tests confirmed in game. Not tested: the Climate mod (not installed).
