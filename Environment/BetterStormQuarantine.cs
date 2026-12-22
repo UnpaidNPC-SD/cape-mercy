@@ -30,7 +30,7 @@ namespace LampOilIsland
                 "BetterStorm's custom storms are switched off inside the island's region (RegionRadiusM) and pushed back at its border.");
         }
 
-        /// <summary>Called every 2 s from CapeMercyEnv.Tick; patches once, when BetterStorm is loaded.</summary>
+        /// <summary>Called every 2 s from CapeMercyEnv.Tick and at a load near the island (LoadHush); patches once, when BetterStorm is loaded.</summary>
         internal static void TryPatch()
         {
             if (_done) return;
@@ -84,7 +84,7 @@ namespace LampOilIsland
         // "no storm / not active" while the player is inside our region
         private static void BoolPostfix(ref bool __result)
         {
-            if (__result && CapeMercyEnv.PlayerInside()) __result = false;
+            if (__result && (LoadHush.Active || CapeMercyEnv.PlayerInside())) __result = false;
         }
 
         // a storm whose centre is inside the radius is put back on the border (same direction from the island)

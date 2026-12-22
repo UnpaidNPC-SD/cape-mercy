@@ -520,7 +520,9 @@ namespace LampOilIsland
         {
             try
             {
-                if (___lightningCooldown > 2f || !CapeMercyWeather.Enabled || !GameState.playing || !CapeMercyEnv.PlayerInside()) return;
+                if (___lightningCooldown > 2f) return;
+                if (LoadHush.Active) { ___lightningCooldown = UnityEngine.Random.Range(2f, 10f); return; }
+                if (!CapeMercyWeather.Enabled || !GameState.playing || !CapeMercyEnv.PlayerInside()) return;
                 if (CapeMercyWeather.Falling == CapeMercyWeather.Precip.Snow
                     || CapeMercyWeather.Falling == CapeMercyWeather.Precip.Mixed
                     || CapeMercyWeather.TempC < -1f) ___lightningCooldown = UnityEngine.Random.Range(2f, 10f);

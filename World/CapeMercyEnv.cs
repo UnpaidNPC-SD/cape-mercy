@@ -201,16 +201,32 @@ namespace LampOilIsland
             return true;
         }
 
+        /// <summary>True once the island's own region exists (it is made after a load, when the island is built).</summary>
+        internal static bool RegionStands { get { return _regionGo != null; } }
+
+        /// <summary>Like PlayerInside, but also before the region exists: by the island's place on the map. False if no region will come.</summary>
+        internal static bool PlayerExpectedInside()
+        {
+            if (_regionGo != null) return PlayerInside();
+            if (_regionFailed || CfgRegion == null || !CfgRegion.Value || !Island.WillStand) return false;
+            if (FloatingOriginManager.instance == null || !FindPlayer()) return false;
+            Vector3 d = FloatingOriginManager.instance.ShiftingPosToRealPos(_player.position) - Island.RealCenter();
+            d.y = 0f;
+            return d.magnitude < CfgRegionRadius.Value;
+        }
+
+        private static bool FindPlayer()
+        {
+            if (_player != null) return true;
+            GameObject p = GameObject.FindWithTag("Player");
+            if (p != null) _player = p.transform;
+            return _player != null;
+        }
+
         /// <summary>True while the player is inside the island's region radius.</summary>
         internal static bool PlayerInside()
         {
-            if (_regionGo == null) return false;
-            if (_player == null)
-            {
-                GameObject p = GameObject.FindWithTag("Player");
-                if (p == null) return false;
-                _player = p.transform;
-            }
+            if (_regionGo == null || !FindPlayer()) return false;
             Vector3 d = _player.position - _regionGo.transform.position;
             d.y = 0f;
             return d.magnitude < CfgRegionRadius.Value;

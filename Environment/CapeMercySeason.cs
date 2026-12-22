@@ -101,6 +101,8 @@ namespace LampOilIsland
         internal static void Tick()
         {
             if (CfgOn == null) return;
+            try { LoadHush.Tick(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the load hush: " + e); }
             try { CapeMercyClimateExperiment.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in experimental wind test: " + e); }
             try { CapeMercySnow.Tick(); RockSnow.Tick(); SnowSurface.Tick(); RoofSnow.Tick(); }

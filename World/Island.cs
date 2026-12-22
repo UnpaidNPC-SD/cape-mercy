@@ -39,6 +39,8 @@ namespace LampOilIsland
         private static GameObject _root;
         internal static Transform RootTransform { get { return _root != null ? _root.transform : null; } }
         private static bool _failed;
+        /// <summary>The island stands or will be built in this game (switched on, no error).</summary>
+        internal static bool WillStand { get { return _root != null || (CfgOn != null && CfgOn.Value && !_failed); } }
         private static float _nextTry;
 
         // the loaded map
