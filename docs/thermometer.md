@@ -16,7 +16,8 @@ snow globes too), look on the counter, buying, inventory size, hanging on a hook
   "thermometer: hung on ...") and turns the board across the rod: wall hook = scale away from the wall, ceiling hook = the side it was hung.
   The rod is about 2 cm thick: a small loop went right through it, so the string is one wide arc (ThermometerModel.ArcR).
 - Put down: ThermometerDropPatch lays it on its back. PITFALL (any flat item): the game gives every loose item a Crest SimpleFloatingObject,
-  which turns the item's +y up below ~2 m above sea level, on land too; ThermometerBodyPatch switches that off, ThermometerLie turns the face up. On a boat the body lives in
+  which turns the item's +y up below ~2 m above sea level, on land too; so its body has frozen rotation
+  (ThermometerBodyPatch) and ThermometerLie turns it flat on the ground under it, scale up. Own torques were not enough (it lay on its side). On a boat the body lives in
   the walk collider copy (ForceRigidbodyToWalkCol).
 - After a load the item hangs up again when its box touches the hook's trigger: the box must reach over the loop.
 - ThermometerMercury: own mesh per item, the column's top corners move once a second, 40 s lag. No exact number in any text.

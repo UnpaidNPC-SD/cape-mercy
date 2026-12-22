@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -278,7 +277,7 @@ namespace LampOilIsland
     }
 
     // Every loose item gets the game's floater, and that turns the item's +y up as soon as it is lower than about 2 m above the sea,
-    // on land too: the thermometer stood up on its bottom while still falling. Here its face (-z) is turned up instead.
+    // on land too: the thermometer stood up on its bottom while still falling. Here the turning is taken from the physics.
     [HarmonyPatch(typeof(ItemRigidbody), "Start")]
     internal static class ThermometerBodyPatch
     {
@@ -286,32 +285,35 @@ namespace LampOilIsland
         {
             ShipItem item = __instance.GetShipItem();
             if (item == null || ___rigidbody == null || item.GetComponent<ThermometerMercury>() == null) return;
-            // the floater's turning drag is far too strong for a thin board's own inertia: it would shake instead of coming to rest
-            ___rigidbody.inertiaTensor = new Vector3(0.003f, 0.003f, 0.003f);
-            ___rigidbody.inertiaTensorRotation = Quaternion.identity;
-            object floater = AccessTools.Field(typeof(ItemRigidbody), "floater").GetValue(__instance);
-            FieldInfo turn = floater != null ? AccessTools.Field(floater.GetType(), "_boyancyTorque") : null;
-            FieldInfo below = floater != null ? AccessTools.Field(floater.GetType(), "_forceHeightOffset") : null;
-            if (turn == null || below == null) { Plugin.NoteOnce("thermometer ERROR: the floater's turning was not found, it will stand up when dropped."); return; }
-            turn.SetValue(floater, 0f);
-            below.SetValue(floater, 0f);
-            __instance.gameObject.AddComponent<ThermometerLie>().Body = ___rigidbody;
+            ___rigidbody.constraints = RigidbodyConstraints.FreezeRotation;   // ThermometerLie turns it
+            ThermometerLie lie = __instance.gameObject.AddComponent<ThermometerLie>();
+            lie.Body = ___rigidbody;
+            lie.Item = __instance;
         }
     }
 
-    // on the item's body: turns the scale up, softly
+    // On the item's body: physics never turns the board (forces and torques alone left it on its edge or side); while it is loose it is
+    // turned here, scale up, flat on whatever is under it.
     internal sealed class ThermometerLie : MonoBehaviour
     {
         internal Rigidbody Body;
+        internal ItemRigidbody Item;
 
         private void FixedUpdate()
         {
-            if (Body == null || Body.isKinematic || Body.IsSleeping()) return;
-            Vector3 face = -transform.forward;
-            if (face.y > 0.95f && Body.velocity.sqrMagnitude < 0.001f && Body.angularVelocity.sqrMagnitude < 0.01f) return;   // lies still: let it sleep
-            Vector3 axis = Vector3.Cross(face, Vector3.up);
-            if (Vector3.Dot(face, Vector3.up) < -0.99f) axis = transform.up;   // exactly upside down
-            Body.AddTorque(axis * 8f - Body.angularVelocity * 5f, ForceMode.Acceleration);
+            if (Body == null || Item == null) return;
+            ShipItem it = Item.GetShipItem();
+            if (it == null || !it.sold || it.held != null || it.nailed || Item.attached || Item.GetCurrentInventorySlot() != null || Item.GetCurrentBox() != null) return;
+            Vector3 up = Vector3.up;
+            RaycastHit hit;
+            // the item's body itself is on layer 2, which this ray skips
+            if (Physics.Raycast(Body.position + Vector3.up * 0.05f, Vector3.down, out hit, 0.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.7f) up = hit.normal;
+            Vector3 top = Vector3.ProjectOnPlane(Body.rotation * Vector3.up, up);          // where the string's end points now
+            if (top.sqrMagnitude < 0.05f) top = Vector3.ProjectOnPlane(Body.rotation * Vector3.forward, up);
+            if (top.sqrMagnitude < 0.0001f) return;
+            Quaternion want = Quaternion.LookRotation(-up, top);
+            if (Quaternion.Angle(Body.rotation, want) < 0.5f) return;                       // lies: let it sleep
+            Body.MoveRotation(Quaternion.RotateTowards(Body.rotation, want, 540f * Time.fixedDeltaTime));
         }
     }
 
