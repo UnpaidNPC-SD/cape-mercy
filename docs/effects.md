@@ -58,7 +58,7 @@
   (CapeMercyInteriors.Unheated: market hall, fish house, boathouse, whale station).
 - NPCs: only those placed with AddNpc(..., coldRoom: true) (market sellers, fish worker), within 12 m, in step with NpcLife's chest.
 - One particle system only draws; the puffs are moved in code in Refs.shiftingWorld's space (inherit the mouth's speed, slowed to half
-  the wind) and fade within 0.5 m of the eye. Cfg (live): [Breath] Enabled, Strength. No breathing sound (only if asked).
+  the wind) and fade within 0.5 m of the eye. Cfg (live): [Breath] Enabled (default OFF for now, user 2026-12-22), Strength. No breathing sound (only if asked).
 - Test: F6 cold scene, standing, running, wind, night, entering a house, on a sailing boat, market hall sellers.
 
 ## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, tested in game, OK) = DEFAULT

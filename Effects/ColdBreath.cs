@@ -37,7 +37,7 @@ namespace LampOilIsland
 
         internal static void BindConfig()
         {
-            _cfgOn = Dev.User.Bind("Breath", "Enabled", true, "Visible breath in cold air (the player and the people in unheated buildings).");
+            _cfgOn = Dev.User.Bind("Breath", "Enabled", false, "Visible breath in cold air (the player and the people in unheated buildings).");
             _cfgStrength = Dev.User.Bind("Breath", "Strength", 1f, new ConfigDescription(
                 "How dense the visible breath is (1 = normal).", new AcceptableValueRange<float>(0.2f, 2f)));
         }

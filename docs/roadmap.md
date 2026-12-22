@@ -14,7 +14,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Built; hanging and save + load confirmed in game, the rest of the test list is open (docs/thermometer.md): C and F version, hangs on a lamp hook, sold at the light & oil stall.
 
 ## Effects (docs/effects.md)
-- Cold breath (2026-12-22): built, to be tested in game (test list in docs/effects.md).
+- Cold breath (2026-12-22): built, switched OFF by default for now (user); to be tested in game (test list in docs/effects.md).
 - Done. Only new requests from other threads.
 - Done (tested in game 2026-12-16): chimney smoke zigzag (docs/effects.md), thickness via F1 sliders. Later, only if asked: wind look (/12 guess), night brightness.
 - Footsteps: the game's own sounds by tag (snow and ice = sand, rocks = stone); verified in game. An own snow sound only if asked.
