@@ -14,7 +14,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Built; hanging, save + load and laying down confirmed in game, the rest of the test list is open (docs/thermometer.md): C and F version, hangs on a lamp hook, sold at the light & oil stall.
 
 ## Effects (docs/effects.md)
-- Cold breath (2026-12-22): own view and third-person view work in game; on by default. Left to test: shelter from outside, breath by room temperature, NPCs, running / wind / night (docs/effects.md).
+- Cold breath (2026-12-22): own view, third-person view, room temperature and NPCs work in game; on by default. Left to test: running / wind / night (docs/effects.md).
 - Done. Only new requests from other threads.
 - Done (tested in game 2026-12-16): chimney smoke zigzag (docs/effects.md), thickness via F1 sliders. Later, only if asked: wind look (/12 guess), night brightness.
 - Footsteps: the game's own sounds by tag (snow and ice = sand, rocks = stone); verified in game. An own snow sound only if asked.

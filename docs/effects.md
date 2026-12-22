@@ -63,9 +63,9 @@
 - Seen from outside (Sailwind Player Model's follow view, V, or the ship view): the mouth = PipeExhaleEffect.instance, which that mod puts at the
   figure's mouth in LateUpdate; read in Application.onBeforeRender (order -1000). No figure (mod missing) = no breath. Shelter is measured at
   the figure's head (CapeMercySnowfall.ShelterAt). Not at the camera: that hangs behind the figure.
-- Verified in game: the player's own view; from outside the breath at the mouth while the camera turns, its size, switching views, on a sailing boat.
-- Not yet verified: shelter from outside (figure in the inn, camera out of doors: no breath; the other way round: breath); breath by room
-  temperature (fish house, warehouse against trading room) and the fish worker; running, wind and night.
+- Verified in game: the player's own view; from outside the breath at the mouth while the camera turns, its size, switching views, on a sailing boat;
+  breath by room temperature (trading house warehouse against its heated room, fish house), the fish worker, shelter from outside (inn).
+- Not yet verified: running, wind and night.
 
 ## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, tested in game, OK) = DEFAULT
 - Reference: The Long Dark menu scene (youtube plvbZ7Hb8MM from 0:35): one thin ANGULAR slate line, darker than the sky, see-through.
