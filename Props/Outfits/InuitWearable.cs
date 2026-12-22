@@ -38,6 +38,9 @@ namespace LampOilIsland
                 var h = new Harmony("hu.lampoilisland.hordo.playermodel");
                 h.Patch(limbs, postfix: new HarmonyMethod(typeof(InuitWearable), nameof(AfterLimbs)));
                 h.Patch(ensure, postfix: new HarmonyMethod(typeof(InuitWearable), nameof(AfterEnsure)));
+                MethodInfo paint = AccessTools.Method(look, "ApplyPartColors");
+                if (paint != null) h.Patch(paint, postfix: new HarmonyMethod(typeof(InuitWearable), nameof(AfterPartColors)));
+                else Plugin.Note("Sailwind Player Model: the left leg's colours cannot be mended in this version.");
             }
             catch (Exception e) { Plugin.Note("ERROR: Inuit clothes for the player are not offered: " + e.Message); }
         }
@@ -88,6 +91,7 @@ namespace LampOilIsland
                 piece(g.hand_Left, "MittenLeft" + s, OPart.MittenL, null);
                 piece(g.hips, "Trousers" + s, OPart.Trousers, null);
                 // both boots in the right one: that mod gives its colours for Legs only to the right leg's list
+                // (AfterPartColors mends that, but saved outfits and a version it does not know are safe this way)
                 piece(g.leg_Right, "Mukluks" + s, OPart.BootR, OPart.BootL);
                 piece(g.leg_Left, "NoLeg" + s, null, null);
                 if (g.leg_Right.Count != g.leg_Left.Count) missing = " equal numbers of left and right legs";
@@ -136,6 +140,28 @@ namespace LampOilIsland
                 }
             }
             catch (Exception e) { Plugin.NoteOnce("ERROR: the arms of the Inuit coat could not be set: " + e.Message); }
+        }
+
+        // That mod gives the colours chosen for Legs to the right leg only, with every trousers and boots of the game too: the left
+        // leg gets the same here. (It has just painted all right legs alike, so the first one tells the colours.)
+        private static void AfterPartColors(CharacterCustomizer c)
+        {
+            try
+            {
+                CharacterObjectGroups g = c == null ? null : c.isFemale ? c.female : c.male;
+                if (g == null || g.leg_Right == null || g.leg_Left == null) return;
+                SkinnedMeshRenderer from = null;
+                foreach (GameObject o in g.leg_Right) if (o != null && (from = o.GetComponent<SkinnedMeshRenderer>()) != null) break;
+                if (from == null) return;
+                MaterialPropertyBlock block = null;
+                if (from.HasPropertyBlock()) { block = new MaterialPropertyBlock(); from.GetPropertyBlock(block); }
+                foreach (GameObject o in g.leg_Left)
+                {
+                    SkinnedMeshRenderer to = o == null ? null : o.GetComponent<SkinnedMeshRenderer>();
+                    if (to != null && (block != null || to.HasPropertyBlock())) to.SetPropertyBlock(block);
+                }
+            }
+            catch (Exception e) { Plugin.NoteOnce("ERROR: the left leg could not be coloured: " + e.Message); }
         }
 
         private static bool Ours(List<GameObject> l) { return l != null && l.Count > 1 && IsOurs(l[l.Count - 1]); }

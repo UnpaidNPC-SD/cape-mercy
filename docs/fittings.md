@@ -133,7 +133,8 @@
   (Cloth = coat, Trim = inserts + trousers, Leather = boots, mittens, bands, Metal = fur). Done by adding our parts to the lists of its
   body template (postfix on BodyTemplate.Ensure). Pitfall: arms follow the torso NUMBER modulo the arm count, so AfterLimbs counts
   without our parts, or the player's old outfits would get other arms. Poses: tools\OutfitPreview body.txt out.png head.png walk|sit -0.5
-  (last number below 0 = seen from below). Pitfalls: that mod colours Legs only in the RIGHT leg's list, so both boots are one part there;
+  (last number below 0 = seen from below). Pitfalls: that mod colours Legs only in the RIGHT leg's list (its own bug, with the game's boots too; InuitWearable.AfterPartColors
+  copies the colours to the left, not yet verified in game), so both our boots are one part there;
   the shaders show no back faces, so every open end (hem, cuff, trouser leg) needs a `Lining`.
   At most TWO bones per corner (a third seems to be ignored in game: the left leg came through the coat).
   tools\OutfitPreview walkcheck = the trousers against the coat through that mod's whole step; every line must say R 0 and L 0.
