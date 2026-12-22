@@ -33,6 +33,7 @@ namespace LampOilIsland
 
         private static float _seasonal, _daily, _front, _wind, _hour, _rain, _clouds;
         private static string _state = "?";
+        private static bool _clearNow;   // the clear sky the situations were decided with (F7)
         private static float _next;
         private static Precip _lastP = Precip.None;
         private static Situation _lastS = Situation.None;
@@ -180,6 +181,7 @@ namespace LampOilIsland
             bool clear = f5 ? !fs.CloudyDay : _state.Contains("clear");
             bool storm = f5 ? fs.OvercastDay : _state.Contains("storm");
             if (CapeMercyAurora.ClearSky > 0.5f || TestAurora > 0) { clear = true; storm = false; }
+            _clearNow = clear;
             // Each situation has an ON and a (looser) OFF condition, so it does not flicker around a threshold.
             Situation old = Now, s = Situation.None;
             bool seaSmokeWindow = IsSeaSmokeWindow(_hour);
@@ -489,7 +491,7 @@ namespace LampOilIsland
                 + "; sea-smoke seasonal/time window " + (IsSeaSmokeWindow(_hour) ? "OPEN" : "closed") + " (Dec-Feb, 04:00-11:00, thinning from 08:30)"
                 + ", falling " + Falling + ", situations " + Now
                 + (CapeMercyClimateExperiment.WindTestOn && _test == 0
-                    ? "; " + CapeMercyClimateExperiment.DiamondDustReport(_hour, ClearSky, Now.HasFlag(Situation.DiamondDust))
+                    ? "; " + CapeMercyClimateExperiment.DiamondDustReport(_hour, _clearNow, Now.HasFlag(Situation.DiamondDust))
                     : "")
                 + ", player inside " + CapeMercyEnv.PlayerInside() + "; " + FogText();
         }
@@ -507,24 +509,23 @@ namespace LampOilIsland
         }
     }
 
-    // No lightning or thunder in snow, sleet or hard frost near Cape Mercy: the game's own storm lightning
-    // (WanderingStormLightning: flash, particles and the thunder clips all start in LightningStrike) is skipped there.
-    // Elsewhere, and in rain, the game is untouched.
-    [HarmonyPatch(typeof(WanderingStormLightning), "LightningStrike")]
+    // No lightning or thunder in snow, sleet or hard frost near Cape Mercy; elsewhere, and in rain, the game is untouched.
+    // The strike's countdown is held, so nobody calls LightningStrike. Skipping LightningStrike itself is NOT enough: BetterStorm
+    // makes its flash and thunder in its own prefix on that method, and HarmonyX runs every prefix even when one returns false.
+    [HarmonyPatch(typeof(WanderingStormLightning), "Update")]
     internal static class NoThunderInSnowPatch
     {
         [HarmonyPrefix]
-        private static bool Prefix()
+        private static void Prefix(ref float ___lightningCooldown)
         {
             try
             {
-                if (!CapeMercyWeather.Enabled || !GameState.playing || !CapeMercyEnv.PlayerInside()) return true;
-                bool cold = CapeMercyWeather.Falling == CapeMercyWeather.Precip.Snow
+                if (___lightningCooldown > 2f || !CapeMercyWeather.Enabled || !GameState.playing || !CapeMercyEnv.PlayerInside()) return;
+                if (CapeMercyWeather.Falling == CapeMercyWeather.Precip.Snow
                     || CapeMercyWeather.Falling == CapeMercyWeather.Precip.Mixed
-                    || CapeMercyWeather.TempC < -1f;
-                return !cold;
+                    || CapeMercyWeather.TempC < -1f) ___lightningCooldown = UnityEngine.Random.Range(2f, 10f);
             }
-            catch (Exception e) { Plugin.NoteOnce("ERROR in the thunder filter: " + e); return true; }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the thunder filter: " + e); }
         }
     }
 }

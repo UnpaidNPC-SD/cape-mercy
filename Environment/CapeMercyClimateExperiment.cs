@@ -182,6 +182,7 @@ namespace LampOilIsland
         private const float DryGreyStart = 0.45f, DryGreyOvercast = 0.55f, DryGreyCloudy = 0.30f;
         private const float MeasureEveryS = 1.5f, CoverEaseS = 8f, SnowingEaseS = 90f, GreyEaseS = 25f;
         private static float _cover, _coverRaw, _nextCover;
+        private static float _gateCover;   // _cover, or the wandering storm's own cloud deck: CloudMeter sees only the game's two sky layers
         private static bool _gateOpen;
 
         /// <summary>0..1, eased: how grey the precipitation clouds make the sky and the light (SnowSky).</summary>
@@ -189,7 +190,7 @@ namespace LampOilIsland
 
         private static void CloudGateTick()
         {
-            if (!_cloudTestOn || !CapeMercyEnv.PlayerInside()) { _cover = 0f; _coverRaw = 0f; _nextCover = 0f; _gateOpen = false; SkyGrey = 0f; return; }
+            if (!_cloudTestOn || !CapeMercyEnv.PlayerInside()) { _cover = 0f; _coverRaw = 0f; _nextCover = 0f; _gateCover = 0f; _gateOpen = false; SkyGrey = 0f; return; }
             if (Time.unscaledTime >= _nextCover)
             {
                 bool first = _nextCover <= 0f;
@@ -201,7 +202,8 @@ namespace LampOilIsland
             }
             float dt = Mathf.Max(0f, Time.deltaTime);
             _cover = Mathf.Lerp(_cover, _coverRaw, 1f - Mathf.Exp(-dt / (_gateOpen ? SnowingEaseS : CoverEaseS)));   // while it snows, follow slowly: no quick waves
-            _gateOpen = _cover >= (_gateOpen ? CoverStop : CoverStart);
+            _gateCover = Mathf.Max(_cover, _storm * (1f - CapeMercyAurora.ClearSky));
+            _gateOpen = _gateCover >= (_gateOpen ? CoverStop : CoverStart);
             CapeMercyWeather.Precip phase; float full;
             float grey;
             if (ModeledPrecipitation(out phase, out full) && phase != CapeMercyWeather.Precip.None)
@@ -221,10 +223,12 @@ namespace LampOilIsland
             CapeMercyWeather.Precip phase; float full;
             ModeledPrecipitation(out phase, out full);
             return "model wants " + phase + " " + full.ToString("0.00", CultureInfo.InvariantCulture) + ", cover " + _cover.ToString("0.00", CultureInfo.InvariantCulture)
-                + " -> gate " + (_gateOpen ? "open x" + GateFactor().ToString("0.00", CultureInfo.InvariantCulture) : "CLOSED") + ", sky grey " + SkyGrey.ToString("0.00", CultureInfo.InvariantCulture);
+                + ", with the storm deck " + _gateCover.ToString("0.00", CultureInfo.InvariantCulture)
+                + " -> gate " + (_gateOpen ? "open x" + GateFactor().ToString("0.00", CultureInfo.InvariantCulture) : "CLOSED") + ", sky grey " + SkyGrey.ToString("0.00", CultureInfo.InvariantCulture)
+                + ", stars hidden " + StarVeil.Hidden.ToString("0.00", CultureInfo.InvariantCulture);
         }
 
-        private static float GateFactor() { return _gateOpen ? Mathf.Lerp(0.15f, 1f, Mathf.InverseLerp(CoverStart, CoverFull, _cover)) : 0f; }
+        private static float GateFactor() { return _gateOpen ? Mathf.Lerp(0.15f, 1f, Mathf.InverseLerp(CoverStart, CoverFull, _gateCover)) : 0f; }
 
         /// <summary>The modelled precipitation as it may fall now: scaled by the real cloud cover, None while the sky is too clear.</summary>
         internal static bool TryGetPrecipitation(out CapeMercyWeather.Precip phase, out float intensity)
