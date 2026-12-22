@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // Visible breath in cold air (docs/effects.md "Cold breath"): the player's everywhere in the world, and that of our NPCs.
+    // Visible breath in cold air (docs/effects.md "Cold breath"): the player's and that of our NPCs, only in Cape Mercy's own region.
     // How dense it is comes from the temperature at the mouth: AirTemperature, in our buildings the room's own. Other roofs (a ship's
     // cabin, houses of other islands) have no known temperature and count as warm.
     // All puffs share one particle system that only DRAWS: they are moved here, in the shifting world's space (an origin shift
@@ -47,7 +47,7 @@ namespace LampOilIsland
 
         internal static void BindConfig()
         {
-            _cfgOn = Dev.User.Bind("Breath", "Enabled", true, "Visible breath in cold air (the player and the people of Cape Mercy).");
+            _cfgOn = Dev.User.Bind("Breath", "Enabled", true, "Visible breath in cold air in Cape Mercy's region (the player and the people there).");
             _cfgStrength = Dev.User.Bind("Breath", "Strength", 1f, new ConfigDescription(
                 "How dense the visible breath is (1 = normal).", new AcceptableValueRange<float>(0.2f, 2f)));
         }
@@ -70,7 +70,7 @@ namespace LampOilIsland
             {
                 _nextTemp = Time.time + 1f;
                 _outC = AirTemperature.At(eye);
-                _cold = Density(_outC);                               // no room is colder than the air outside
+                _cold = CapeMercyEnv.PlayerInside() ? Density(_outC) : 0f;   // other regions: none. No room is colder than the air outside
             }
             if (_cold > 0f && (_ps != null || Build())) Player(eye, dt);
             else _hasLast = false;
