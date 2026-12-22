@@ -1,7 +1,7 @@
 # Mercury thermometer (hangs on a lamp hook, sold in the market hall)
 
 BUILT. Confirmed in game: hand distance (0.55 m,
-snow globes too), look on the counter, buying, inventory size, hanging on a hook (boat and wall), save + load while hanging. Laying it down: not yet confirmed.
+snow globes too), look on the counter, buying, inventory size, hanging on a hook (boat and wall), save + load while hanging, hanging it again after it was laid down. Laying it down: not yet confirmed.
 
 ## Item
 - Two items: 438 "Thermometer (Celsius)", 439 "Thermometer (Fahrenheit)". FIXED slots (saves keep the index); a taken slot -> that
