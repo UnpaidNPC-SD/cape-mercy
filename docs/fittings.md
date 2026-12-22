@@ -71,10 +71,10 @@
   Props/Outfits/InuitStallGeom.cs, all placed by hand: shelf of unequal bays (furs, tied rolls, folded piles, boots, mittens), bin of
   standing rolls, 2 oars + rope coil, rail with 3 parkas + trousers made from the Inuit clothes, crate of furs. Decoration only. Picture:
   `dotnet run --project tools\OutfitPreview -- stall` -> rajzok\ruhastand_ellenorzes.png (game props not drawn).
-  Seen in the game and liked (2026-12-22), but the basket: `basket a` is a flat tray with a handle across, nothing can stand in it; now an own slatted bin.
+  Seen in the game and liked (2026-12-22), but the basket: `basket a` is a flat tray with a handle across, nothing can stand in it; now an own slatted bin (verified in game).
   LIGHT & OIL STALL, behind the counter: the LANTERN WORKSHOP, LampWorkshop() + Props/Outfits/LampStallGeom.cs: shelf of unequal bays, oil barrel
   lying on a cradle with tap + drip bucket, bench (lantern on its side, funnel, wick, rag), 3 lanterns hanging from a wall pole, stack of split
-  firewood + 2 crates. `dotnet run --project tools\OutfitPreview -- lamps` draws it (game props as boxes) and checks overlaps / shelf bays. To be tested.
+  firewood + 2 crates. `dotnet run --project tools\OutfitPreview -- lamps` draws it (game props as boxes) and checks overlaps / shelf bays. Verified in game: barrel on the cradle, hanging lanterns, lying lantern and fallen bottle.
   PITFALL: a prefab may hold other sizes' parts under a switched-off parent (spyglass, clock A, chip log E); Looks() skips them (Shown),
   else the bounds are too big and the item floats (spyglass: fixed, seen in the game).
   AISLE for sale: FishAisle() (user's F9, hall -5.8, 3.4: crates north fish + salmon, table with 3 salt barrels, 2 crates trout) and
