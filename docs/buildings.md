@@ -86,7 +86,7 @@
   Round 2 (user's screenshot): the smoking racks must face the inside -> both turned the same way, [FishHouse] SmokingRackTurn 270
   (the prefab's front is a guess: try 90/0/180 if wrong). BIG FISH TABLE at the user's F9 (45.013 N, -3.016 E = about island
   -144, 117 = the workshop's middle; F9 has only 3 decimals = +-4.5 m): BigFishTable() built in code, 3 x 1.1 m, top 0.92, two
-  plank top + lip on 3 sides, 6 legs, apron, stretchers, slatted shelf, colliders; centre house (-6, 0), along x; on it 6 fish +
+  plank top + lip on 3 sides (open towards the worker, verified in game with salmon on the tables and in the baskets), 6 legs, apron, stretchers, slatted shelf, colliders; centre house (-6, 0), along x; on it 6 fish +
   2 'slicing knife M', a bucket on the shelf ([FishHouse] BigTable). F9 now also prints island-local x / z (0.1 m).
   Round 3 (user's screenshot: the fish lay on the basket handles): basket fish now lie on the basket floor along its length,
   one each side of the middle ([FishHouse] BasketFloor 0.06 m over the bottom). The user approved the whaleboat ("jó lett").
