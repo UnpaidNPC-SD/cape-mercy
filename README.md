@@ -2,7 +2,7 @@
 
 Sail north until the sea turns white. **Cape Mercy** is a small, harsh island locked in sea ice, hiding a sheltered village, a working port and a trade of its own: **lamp oil**.
 
-> Version 0.6.0, work in progress. Position: **51° N, 3° W**.
+> Version 0.7.0, work in progress. Position: **51° N, 3° W**.
 
 ## Features
 
@@ -17,6 +17,7 @@ Sail north until the sea turns white. **Cape Mercy** is a small, harsh island lo
 - An inn where you can buy at the bar and rest until morning
 - Fish racks, net racks, woodsheds, crab pots, oil lamps, fireplaces, lit windows and chimney smoke
 - A mercury thermometer (°C and °F) sold in the market hall; hang it on a lamp hook
+- Islanders in their own looks and Inuit winter clothes; with the Player Model mod you can wear and colour them too
 
 **Trade**
 - A real port with its own market, trade ledger and missions
@@ -32,6 +33,7 @@ Sail north until the sea turns white. **Cape Mercy** is a small, harsh island lo
 - Ambient sound: wind, cracking and groaning ice, floes knocking together, whales under water
 - Custom wind pattern: mostly from SW, W and NW, rarely from NE
 - Its own weather in every save and year, with gusts and gradual wind turns
+- Visible breath in cold air; heated and unheated buildings have their own temperature
 
 **Things to find**
 - Collectable snow globes (shake them with the right mouse button, lock them in place with the hammer)
@@ -173,7 +175,7 @@ All hotkeys are **off by default**. They are testing tools, enabled with `[Devel
 ## Installation
 
 1. Install BepInEx 5 and Custom Island API.
-2. Download `CapeMercy-0.6.0.zip` and extract it into `Sailwind\BepInEx\plugins\`, so that you get
+2. Download `CapeMercy-0.7.0.zip` and extract it into `Sailwind\BepInEx\plugins\`, so that you get
    `plugins\LampOilIsland\LampOilIsland.dll`.
 3. Start a new game and set course for 51° N, 3° W.
 
