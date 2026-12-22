@@ -133,19 +133,19 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ moving the pieces
 
-        private static O3 TurnY(O3 p, float deg)
+        internal static O3 TurnY(O3 p, float deg)
         {
             double a = deg * Math.PI / 180.0; float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
             return new O3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
         }
 
-        private static O3 TurnX(O3 p, float deg)   // + = the top towards +z
+        internal static O3 TurnX(O3 p, float deg)   // + = the top towards +z
         {
             double a = deg * Math.PI / 180.0; float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
             return new O3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
         }
 
-        private static O3 TurnZ(O3 p, float deg)   // + = the top towards -x
+        internal static O3 TurnZ(O3 p, float deg)   // + = the top towards -x
         {
             double a = deg * Math.PI / 180.0; float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
             return new O3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);

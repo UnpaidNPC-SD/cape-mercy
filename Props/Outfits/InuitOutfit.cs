@@ -139,7 +139,7 @@ namespace LampOilIsland
         }
 
         // the same shapes and colours as one still model (the clothes on the market stall)
-        internal static GameObject Still(Transform parent, string name, List<OTri> tris)
+        internal static GameObject Still(Transform parent, string name, List<OTri> tris, bool shiny = false)
         {
             int n = tris.Count * 3;
             var v = new Vector3[n]; var nrm = new Vector3[n]; var uv = new Vector2[n]; var tri = new int[n];
@@ -154,7 +154,7 @@ namespace LampOilIsland
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = Cloth();
+            go.AddComponent<MeshRenderer>().sharedMaterial = shiny ? Shiny() : Cloth();
             return go;
         }
 
@@ -164,6 +164,15 @@ namespace LampOilIsland
         {
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith(start, StringComparison.Ordinal)) return t;
             return null;
+        }
+
+        private static Material _shiny;
+
+        // the same colours, wet (the ice on the fish stall)
+        private static Material Shiny()
+        {
+            if (_shiny == null) { _shiny = Lighthouse.Plain("wet ice", Color.white, 0f, 0.6f); _shiny.mainTexture = Cloth().mainTexture; }
+            return _shiny;
         }
 
         // one small picture holds all colours, one cell each

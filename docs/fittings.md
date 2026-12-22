@@ -58,10 +58,7 @@
   [Buildings] Furniture). Hall frame of MarketHallPlan (floor top y 0, back wall inner face z -4.8, ends x +-8.8, partitions
   x +-3). Three code-built counters (top 1.0, z -0.9..-0.25, 0.12 overhang to the customers), each with a 1 m SELLER GAP at its
   OUTER end (x -8.8..-7.75, 1.95..2.9, 7.75..8.8) and 3.4 m of seller floor behind it; shelves 0.5 m deep, top 2.3 (the high
-  windows start at 2.5). Stall 0 FISH: TWO ice trays (2.1 x 0.68) on the counter: west = 9 KingCrabModel crabs in two layers (decoration only), east =
-  9 fish for sale (columns north fish, salmon, trout, 3 deep, tilted like roof tiles); gutting table (3.2 x 0.6) on the back wall with fish and
-  knives (decoration; the rail of hanging fish was removed, user 2026-12-15), 3 salt barrels, bucket, basket of fish on the corner crates (verified in game), crate
-  salmon + eel in the west corner. RULE (user, 2026-12-15): behind the counters = decoration only; on the counters (not the crabs)
+  windows start at 2.5). Stall 0 FISH: see FISH STALL below. RULE (user, 2026-12-15): behind the counters = decoration only; on the counters (not the crabs)
   and in the aisle = REAL items for sale. No lights but oil lanterns (no coloured ones, not even as decoration); candles only by the crate.
   Stall 1 TOOLS & NAVIGATION, counter: 2 oakum, 2 buckets, axe, hammer, knife, spyglass tiny, 3 x compass M (user 2026-12-19) + sun compass,
   quadrant, chronometer M. Stall 2 LIGHT & OIL, counter: 4 oil bottles, 4 lantern m, 4 lantern m big, 6 lamp hangers, 2 thermometers (C, F), 2 candle
@@ -75,6 +72,11 @@
   LIGHT & OIL STALL, behind the counter: the LANTERN WORKSHOP, LampWorkshop() + Props/Outfits/LampStallGeom.cs: shelf of unequal bays, oil barrel
   lying on a cradle with tap + drip bucket, bench (lantern on its side, funnel, wick, rag), 3 lanterns hanging from a wall pole, stack of split
   firewood + 2 crates. `dotnet run --project tools\OutfitPreview -- lamps` draws it (game props as boxes) and checks overlaps / shelf bays. Verified in game: barrel on the cradle, hanging lanterns, lying lantern and fallen bottle.
+  FISH STALL: FishStall() + Props/Outfits/FishStallGeom.cs, by hand. Counter: broken ice, 7 crabs in a loose heap (decoration, size = KingCrabScale),
+  9 fish for sale (north fish, salmon, trout; 3 deep, leaning, a little askew, belly to the customers). Behind: 2 salt barrels + open salt tub, gutting
+  table (half-cut salmon, knife, fillets, balance, bowl), rod with 5 fish hung by the tail + an empty hook + stockfish (user 2026-12-22: the hanging
+  fish had been removed by a misunderstanding, so they are wanted), salmon + eel crates with the fish basket, crab pot with buoy. To be tested.
+  `dotnet run --project tools\OutfitPreview -- fish [out.png] [props.txt]` draws it. The game's fish: length along x, tail at -x, belly at -z.
   PITFALL: a prefab may hold other sizes' parts under a switched-off parent (spyglass, clock A, chip log E); Looks() skips them (Shown),
   else the bounds are too big and the item floats (spyglass: fixed, seen in the game).
   AISLE for sale: FishAisle() (user's F9, hall -5.8, 3.4: crates north fish + salmon, table with 3 salt barrels, 2 crates trout) and

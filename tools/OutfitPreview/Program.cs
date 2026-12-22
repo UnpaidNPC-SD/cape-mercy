@@ -91,6 +91,7 @@ namespace LampOilIsland
         {
             if (args.Length == 1 && args[0] == "walkcheck") { WalkCheck(); return; }
             if (args.Length > 0 && args[0] == "stall") { Stall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "ruhastand_ellenorzes.png"), false); return; }
+            if (args.Length > 0 && args[0] == "fish") { FishStall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "halasstand_ellenorzes.png"), args.Length > 2 ? args[2] : null); return; }
             if (args.Length > 0 && args[0] == "lamps") { Stall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "lampasmuhely_ellenorzes.png"), true); return; }
             if (args.Length > 4) _pitch = float.Parse(args[4], CultureInfo.InvariantCulture);
             if (args.Length > 3)
@@ -143,6 +144,125 @@ namespace LampOilIsland
         }
 
         // the market stall's clothes corner: from the customers' side, then the left and the right half larger and from an angle
+        static void FishStall(string png, string propFile)
+        {
+            var faces = new List<Face>();
+            Action<O3, O3, float> box = (at, size, k) => BoxFaces(faces, at, size, 0.40f * k, 0.29f * k, 0.20f * k);
+            foreach (InuitOutfitGeom.Board b in InuitOutfitGeom.FishBoards()) box(b.at, b.size, 1f);
+            box(new O3(-5.95f, 1.3f, -4.83f), new O3(5.8f, 2.6f, 0.04f), 1.35f);
+            var over = new List<Face>();                                                                          // the counter, drawn on its own
+            BoxFaces(over, new O3(-5.425f, 0.5f, -1.165f), new O3(4.69f, 1f, 0.77f), 0.36f, 0.27f, 0.19f);
+            foreach (float x in new[] { InuitOutfitGeom.CrabMidX, InuitOutfitGeom.FishMidX })
+            {
+                foreach (int s in new[] { -1, 1 }) { BoxFaces(over, new O3(x + s * 1.03f, 1.06f, -1.165f), new O3(0.04f, 0.10f, 0.68f), 0.40f, 0.29f, 0.20f); BoxFaces(over, new O3(x, 1.06f, -1.165f + s * 0.32f), new O3(2.1f, 0.10f, 0.04f), 0.40f, 0.29f, 0.20f); }
+                BoxFaces(over, new O3(x, 1.06f, -1.165f), new O3(2.02f, 0.04f, 0.60f), 0.78f, 0.88f, 0.93f);
+            }
+            Action<List<Face>, List<OTri>> add = (l, tris) =>
+            {
+                Console.WriteLine(tris.Count + " triangles");
+                foreach (OTri t in tris) { float k = InuitOutfitGeom.ShadeK[t.shade]; l.Add(new Face { a = t.a, b = t.b, c = t.c, n = t.n, r = InuitOutfitGeom.Palette[t.color, 0] * k, g = InuitOutfitGeom.Palette[t.color, 1] * k, bl = InuitOutfitGeom.Palette[t.color, 2] * k }); }
+            };
+            add(faces, InuitOutfitGeom.BuildFishStall()); add(over, InuitOutfitGeom.BuildFishIce());
+            Action<List<Face>, List<BoatTri>, Func<O3, O3>> model = (l, tris, f) =>
+            {
+                foreach (BoatTri t in tris)
+                {
+                    float r = 0.42f, g = 0.31f, b = 0.21f;
+                    if (t.Mat == "shell" || t.Mat == "buoy") { r = 0.52f; g = 0.12f; b = 0.08f; } else if (t.Mat == "belly" || t.Mat == "buoy2") { r = 0.86f; g = 0.75f; b = 0.58f; } else if (t.Mat == "spine") { r = 0.78f; g = 0.36f; b = 0.18f; }
+                    else if (t.Mat == "tip" || t.Mat == "eye") { r = g = b = 0.08f; } else if (t.Mat == "rope" || t.Mat == "net") { r = 0.6f; g = 0.5f; b = 0.35f; }
+                    Func<V3, O3> v = p => f(new O3((float)p.x, (float)p.y, (float)p.z));
+                    l.Add(new Face { a = v(t.A), b = v(t.B), c = v(t.C), r = r, g = g, bl = b });
+                }
+            };
+            List<BoatTri> crab = KingCrabModel.Build(1.0);
+            foreach (InuitOutfitGeom.Crab c in InuitOutfitGeom.Crabs)
+                model(over, crab, p => InuitOutfitGeom.TurnY(InuitOutfitGeom.TurnZ(p * (0.6f * InuitOutfitGeom.CrabFit * c.size), -c.tilt), c.yaw) + new O3(InuitOutfitGeom.CrabMidX + c.x, InuitOutfitGeom.TrayIce + c.y, InuitOutfitGeom.TrayMidZ + c.z));
+            model(faces, CrabTrapModel.Build(new TrapOptions()), p => InuitOutfitGeom.TurnY(p, 90f) + new O3(InuitOutfitGeom.PotX, 0f, InuitOutfitGeom.PotZ));
+
+            Dictionary<string, List<O3>> shapes = Shapes(propFile);
+            foreach (InuitOutfitGeom.StallProp p in InuitOutfitGeom.FishStallProps())
+            {
+                List<O3> v; if (!shapes.TryGetValue(p.key, out v)) { Console.WriteLine("not drawn: " + p.key); continue; }
+                Func<O3, O3> q = Turned(p, v);
+                O3 lo, hi; Around(Corners(v), q, out lo, out hi);
+                bool top = p.pose == InuitOutfitGeom.Pose.Tail || p.pose == InuitOutfitGeom.Pose.Hang;
+                O3 move = p.at - new O3((lo.x + hi.x) * 0.5f, top ? hi.y : lo.y, (lo.z + hi.z) * 0.5f);
+                bool fish = !p.key.Contains("crate") && !p.key.Contains("barrel") && !p.key.Contains("bucket") && !p.key.Contains("basket");
+                for (int i = 0; i < v.Count; i += 3)
+                    (p.on == "sale" ? over : faces).Add(new Face { a = q(v[i]) + move, b = q(v[i + 1]) + move, c = q(v[i + 2]) + move, r = fish ? 0.55f : 0.5f, g = fish ? 0.60f : 0.37f, bl = fish ? 0.62f : 0.26f });
+            }
+            W = 1500; H = 660; _pitch = 0.12f;
+            var img = new byte[W * H * 3 * 3];
+            Func<List<Face>, O3, List<Face>> about = (l, o) => { var r = new List<Face>(); foreach (Face f in l) { Face g = f; g.a -= o; g.b -= o; g.c -= o; r.Add(g); } return r; };
+            Draw(about(faces, new O3(-5.95f, 0f, -4.4f)), 0f, img, W, 0, 2.6f, 1.2f);
+            var low = new byte[W * H * 3]; W = 750;
+            Draw(about(faces, new O3(-4.3f, 0f, -4.3f)), -20f, low, 1500, 0, 1.6f, 0.75f);
+            _pitch = 0.25f;
+            Draw(about(faces, new O3(-7.3f, 0f, -4.0f)), 22f, low, 1500, 750, 2.6f, 1.1f);
+            Array.Copy(low, 0, img, 1500 * H * 3, low.Length);
+            W = 1500; _pitch = 0.75f; var top3 = new byte[W * H * 3];
+            Draw(about(over, new O3(-5.42f, 1f, -1.165f)), 0f, top3, W, 0, 2.15f, 0f);
+            Array.Copy(top3, 0, img, 1500 * H * 3 * 2, top3.Length);
+            File.WriteAllBytes(png, Png(img, 1500, H * 3));
+            Console.WriteLine("-> " + png);
+        }
+
+        static Dictionary<string, List<O3>> Shapes(string file)
+        {
+            var d = new Dictionary<string, List<O3>>(); List<O3> l = null;
+            if (file == null || !File.Exists(file)) return d;
+            foreach (string s in File.ReadLines(file))
+            {
+                if (s.StartsWith("P ")) { d[s.Substring(2)] = l = new List<O3>(); continue; }
+                string[] q = s.Split(' '); var v = new float[9];
+                for (int i = 0; i < 9; i++) v[i] = float.Parse(q[i + 1], CultureInfo.InvariantCulture);
+                for (int i = 0; i < 9; i += 3) l.Add(new O3(v[i], v[i + 1], v[i + 2]));
+            }
+            return d;
+        }
+
+        static void Around(List<O3> v, Func<O3, O3> f, out O3 lo, out O3 hi)
+        {
+            lo = new O3(99f, 99f, 99f); hi = lo * -1f;
+            foreach (O3 a in v) { O3 p = f(a); lo = new O3(Math.Min(lo.x, p.x), Math.Min(lo.y, p.y), Math.Min(lo.z, p.z)); hi = new O3(Math.Max(hi.x, p.x), Math.Max(hi.y, p.y), Math.Max(hi.z, p.z)); }
+        }
+
+        static List<O3> Corners(List<O3> v)   // as RotBounds in the mod: the box is turned, not the shape
+        {
+            O3 lo, hi; Around(v, p => p, out lo, out hi); var c = new List<O3>();
+            for (int i = 0; i < 8; i++) c.Add(new O3((i & 1) == 0 ? lo.x : hi.x, (i & 2) == 0 ? lo.y : hi.y, (i & 4) == 0 ? lo.z : hi.z));
+            return c;
+        }
+
+        // the turns of PlaceProps (TradeHouse.MarketProps.cs) and LayFlat
+        static Func<O3, O3> Turned(InuitOutfitGeom.StallProp p, List<O3> v)
+        {
+            O3 lo, hi; Around(v, q => q, out lo, out hi); O3 s = hi - lo;
+            Func<O3, O3> flat = s.y <= s.x && s.y <= s.z ? (s.z > s.x ? q => InuitOutfitGeom.TurnY(q, 90f) : (Func<O3, O3>)(q => q)) : s.x <= s.z ? q => InuitOutfitGeom.TurnY(InuitOutfitGeom.TurnZ(q, 90f), 90f) : (Func<O3, O3>)(q => InuitOutfitGeom.TurnX(q, 90f));
+            switch (p.pose)
+            {
+                case InuitOutfitGeom.Pose.Flat: return q => InuitOutfitGeom.TurnY(flat(q), p.yaw);
+                case InuitOutfitGeom.Pose.Barrel: return q => InuitOutfitGeom.TurnY(InuitOutfitGeom.TurnX(q, 90f), p.yaw);
+                case InuitOutfitGeom.Pose.Tail: return q => InuitOutfitGeom.TurnY(InuitOutfitGeom.TurnZ(q, -90f), p.yaw);
+                case InuitOutfitGeom.Pose.Tray: return q => InuitOutfitGeom.TurnY(InuitOutfitGeom.TurnX(InuitOutfitGeom.TurnY(flat(q), 180f), InuitOutfitGeom.TrayTilt), p.yaw);
+                default: return q => InuitOutfitGeom.TurnY(q, p.yaw);
+            }
+        }
+
+        static void BoxFaces(List<Face> to, O3 at, O3 size, float r, float g, float bl)
+        {
+            for (int ax = 0; ax < 3; ax++)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    O3 h = size * 0.5f, n = ax == 0 ? new O3(s, 0, 0) : ax == 1 ? new O3(0, s, 0) : new O3(0, 0, s);
+                    O3 u = ax == 0 ? new O3(0, h.y, 0) : new O3(h.x, 0, 0), v = ax == 2 ? new O3(0, h.y, 0) : new O3(0, 0, h.z);
+                    O3 c = at + new O3(n.x * h.x, n.y * h.y, n.z * h.z);
+                    O3[] q = { c - u - v, c + u - v, c + u + v, c - u + v };
+                    if (O3.Dot(O3.Cross(q[1] - q[0], q[2] - q[0]), n) < 0f) Array.Reverse(q);
+                    to.Add(new Face { a = q[0], b = q[1], c = q[2], r = r, g = g, bl = bl }); to.Add(new Face { a = q[0], b = q[2], c = q[3], r = r, g = g, bl = bl });
+                }
+        }
+
         static void Stall(string png, bool lamps)
         {
             float mid = lamps ? 5.95f : 0f;

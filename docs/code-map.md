@@ -63,6 +63,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Placement/TradeHouse.Npc.cs: standing NPC figures (AddNpc; copies of the game's modular NPCs).
 - Outfits/InuitOutfitGeom.cs: shapes and colours of the Inuit clothes (no Unity types; tools/OutfitPreview draws them). Outfits/InuitOutfit.cs: `Dress(body)` skins them to an NPC.
   Outfits/InuitStallGeom.cs: clothes corner of the market's middle stall (rail, shelf, rolls; tools/OutfitPreview "stall" draws it).
+  Outfits/FishStallGeom.cs: fish stall of the market (ice, crabs, table, hanging fish; tools/OutfitPreview "fish" draws it).
   Outfits/LampStallGeom.cs: lantern workshop of the light & oil stall (tools/OutfitPreview "lamps" draws and checks it).
   Outfits/InuitWearable.cs: the same clothes in the Character screen of the Sailwind Player Model mod (soft dependency).
   Outfits/NpcLooks.cs: the looks of our NPCs (the user's saved outfits as text, `Dress(body, label)`).

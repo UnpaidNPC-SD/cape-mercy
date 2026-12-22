@@ -10,9 +10,9 @@ namespace LampOilIsland
     // inner faces x = +-8.8, the stalls' low partitions at x -3 and +3 (faces +-0.1), counter line z -1.55..-0.9 (pushed back to the partitions' front end).
     // Three stalls, each with a long counter (top 1.0 m, the top kept mostly free for the trade), a 1 m gap at its OUTER end
     // for the NPC seller to walk through, 3.4 m of seller floor behind the counter and shelves / racks on the back wall:
-    //   0  FISH MARKET (west):     two ice trays on the counter: crowded red king crabs (KingCrabModel, decoration) and nine fish; a
-    //                              gutting table at the back wall, salt barrels, a basket of
-    //                              fish, crates of salmon + eel in the corner. Against the front wall opposite (user's F9): crates
+    //   0  FISH MARKET (west):     two ice trays on the counter: a heap of red king crabs (KingCrabModel, decoration) and nine fish;
+    //                              behind them salting corner, gutting table, hanging fish, crates, crab pot (FishStallGeom.cs).
+    //                              Against the front wall opposite (user's F9): crates
     //                              of north fish and trout and a table with salt barrels. The fish on the tray, these
     //                              crates and the table's salt barrels are REAL items for sale (Sell / MarketShop, InnShop.cs).
     //   1  TOOLS & NAVIGATION (middle): oakum, buckets, knife, hammer, axe, a spyglass, compasses, a quadrant, a chronometer;
@@ -190,63 +190,30 @@ namespace LampOilIsland
 
         private static void FishStall()
         {
-            Quaternion none = Quaternion.identity, turn = Quaternion.Euler(0f, 90f, 0f);
             MarketCounter(MkC0[0], MkC1[0], "fish counter");
 
             // ---- two ice trays on the counter: crabs (west, decoration only) and fish (east, for sale)
             List<Kind> fish = DryFish();
-            Kind north = MkKind(NorthKey), trout = MkKind(TroutKey), salmon = MkKind(SalmonKey);
             IceTray(CrabTrayX, TrayL, "crab ice tray");
             IceTray(FishTrayX, TrayL, "fish ice tray");
             CrowdCrabs();
-            LayTrayFish(north, salmon, trout);
+            InuitOutfit.Still(_root, "broken ice", InuitOutfitGeom.BuildFishIce(), true);
 
-            // ---- the gutting table along the back wall (x -7.5..-4.3), fish and knives on it
-            const float TX = -5.9f, TL = 3.2f, TW = 0.6f, TH = 0.86f, TZ = -4.45f;
-            Box(_mTimber, new Vector3(TX, TH - 0.04f, TZ), new Vector3(TL, 0.08f, TW), false, 1f);
-            foreach (float lx in new[] { -TL * 0.5f + 0.12f, 0f, TL * 0.5f - 0.12f })
-                foreach (int s in new[] { -1, 1 })
-                    Box(_mTimber, new Vector3(TX + lx, (TH - 0.08f) * 0.5f, TZ + s * (TW * 0.5f - 0.08f)), new Vector3(0.1f, TH - 0.08f, 0.1f), false, 1f);
-            Box(_mTimber, new Vector3(TX, 0.22f, TZ), new Vector3(TL - 0.2f, 0.04f, TW - 0.1f), false, 1f);                                // low shelf
-            Box(_mTimber, new Vector3(TX, TH + 0.03f, TZ - TW * 0.5f + 0.02f), new Vector3(TL, 0.06f, 0.04f), false, 1f);                  // lip on the wall side
-            Solid(Matrix4x4.identity, new Vector3(TX, TH * 0.5f, TZ), new Vector3(TL, TH, TW));
-            _mkDone.Add(new Placed { name = "gutting table", b = new Bounds(new Vector3(TX, TH * 0.5f, TZ), new Vector3(TL, TH, TW)), inside = true, on = "" });
-            for (int i = 0; i < 3; i++)          // decoration: north fish, trout, north fish in one line
-            {
-                Kind f = i == 1 ? trout : north;
-                if (f != null) PutItem(_mkDone, f, LayFlat(f.b), new Vector3(-6.85f + i * 0.8f, TH, TZ + 0.04f), false, true, "table", ref _mkN, ref _mkMissing, "fish");
-            }
-            Kind knife = MkKind("slicing knife M");
-            if (knife != null)
-            {
-                Put("slicing knife M", Quaternion.Euler(0f, 12f, 0f) * LayFlat(knife.b), new Vector3(-4.75f, TH, TZ + 0.12f), false, "table");
-                Put("slicing knife M", Quaternion.Euler(0f, -20f, 0f) * LayFlat(knife.b), new Vector3(-7.25f, TH, TZ + 0.1f), false, "table");
-            }
-            else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "slicing knife M";
+            // ---- behind it (decoration) and the fish on the ice (for sale): laid out by hand in FishStallGeom.cs
+            Boards(InuitOutfitGeom.FishBoards());
+            float x0 = InuitOutfitGeom.FtX0, x1 = InuitOutfitGeom.FtX1;
+            MkBlock("gutting table", new Vector3((x0 + x1) * 0.5f, InuitOutfitGeom.FtH * 0.5f, InuitOutfitGeom.FtZ), new Vector3(x1 - x0, InuitOutfitGeom.FtH, InuitOutfitGeom.FtD), "");
+            MkBlock("salt tub", new Vector3(InuitOutfitGeom.TubX, InuitOutfitGeom.TubH * 0.5f, InuitOutfitGeom.TubZ), new Vector3(InuitOutfitGeom.TubR * 2f, InuitOutfitGeom.TubH, InuitOutfitGeom.TubR * 2f), "");
+            Bounds bb = PlaceProps(InuitOutfitGeom.FishStallProps(), null);
+            InuitOutfit.Still(_root, "fish stall", InuitOutfitGeom.BuildFishStall());
 
-            // ---- a bucket on the floor by the table (the rail of hanging fish was removed: user, 2026-12-15)
-            Put("bucket", Quaternion.Euler(0f, 30f, 0f), new Vector3(-4.05f, 0f, -4.55f), false, "");
+            // an old crab pot with its rope and buoy in the outer corner (its bounds: the pot itself, the rope lies on the floor)
+            SmallModelMaterials();
+            TriModel(_root, "market crab pot", CrabTrapModel.Build(new TrapOptions()), new Vector3(InuitOutfitGeom.PotX, 0f, InuitOutfitGeom.PotZ), Quaternion.Euler(0f, 90f, 0f), SmallMat, SmallTile, true);
+            MkBlock("crab pot", new Vector3(InuitOutfitGeom.PotX, (float)CrabTrapModel.H * 0.5f, InuitOutfitGeom.PotZ), new Vector3((float)CrabTrapModel.W, (float)CrabTrapModel.H, (float)CrabTrapModel.L), "");
 
-            // ---- the east end by the partition: three salt barrels in a column
-            foreach (float bz in new[] { -4.55f, -4.1f, -3.65f })
-                Put("salt barrel", none, new Vector3(-3.5f, 0f, bz), true, "");
-
-            // ---- the west corner (the seller's gap lies in front of it): a crate of salmon with a crate of eel on it
-            Bounds cornerTop = new Bounds();
-            Kind salmonCrate = MkKind("crate salmon (e)");
-            if (salmonCrate != null)
-            {
-                Bounds sb = RotBounds(salmonCrate, turn);
-                Bounds c = Put("crate salmon (e)", turn, new Vector3(-MkInX + sb.size.x * 0.5f + 0.04f, 0f, -MkInZ + sb.size.z * 0.5f + 0.04f), true, "");
-                cornerTop = Put("crate eel (e)", Quaternion.Euler(0f, 94f, 0f), new Vector3(c.center.x, c.max.y, c.center.z), false, "crate");
-            }
-            else _mkMissing += (_mkMissing.Length > 0 ? ", " : "") + "crate salmon (e)";
-
-            // ---- a basket of fish on top of the corner crates (user 2026-12-19: up from the floor)
-            Kind basket = MkKind("basket A");
-            bool up = cornerTop.size.y > 0f;
-            Bounds bb = Put("basket A", Quaternion.Euler(0f, -6f, 0f), up ? new Vector3(cornerTop.center.x, cornerTop.max.y, cornerTop.center.z) : new Vector3(-5.9f, 0f, -3.4f), !up, up ? "crate" : "");
-            if (basket != null)
+            // ---- two fish in the basket (the last of the props) on the corner crates
+            if (MkKind("basket a") != null)
                 for (int j = 0; j < 2 && fish.Count > 0; j++)
                 {
                     Kind f = fish[j % fish.Count];
@@ -254,6 +221,32 @@ namespace LampOilIsland
                     PutItem(_mkDone, f, Quaternion.Euler(0f, -6f + (j == 0 ? 4f : 176f), 0f) * LayFlat(f.b),
                             new Vector3(bb.center.x + off.x, bb.min.y + _cfgFishBasketFloor.Value + j * 0.02f, bb.center.z + off.z), false, true, "basket", ref _mkN, ref _mkMissing, "fish");
                 }
+        }
+
+        // places a hand-made list of game props (small = the key used for the small oil lantern); returns the last one's bounds
+        private static Bounds PlaceProps(List<InuitOutfitGeom.StallProp> list, string small)
+        {
+            var last = new Bounds();
+            foreach (InuitOutfitGeom.StallProp p in list)
+            {
+                string key = small != null && p.key == "lantern m" ? small : p.key;
+                Kind k = MkKind(key);
+                if (k == null) { MkMiss(key); continue; }
+                Quaternion q = Quaternion.Euler(0f, p.yaw, 0f);
+                bool top = false;
+                switch (p.pose)
+                {
+                    case InuitOutfitGeom.Pose.Flat: q = q * LayFlat(k.b); break;
+                    case InuitOutfitGeom.Pose.Barrel: q = q * Quaternion.Euler(90f, 0f, 0f); break;
+                    case InuitOutfitGeom.Pose.Hang: top = true; break;
+                    case InuitOutfitGeom.Pose.Tail: q = q * Quaternion.Euler(0f, 0f, -90f); top = true; break;
+                    // user 2026-12-18: the belly to the customers
+                    case InuitOutfitGeom.Pose.Tray: q = q * Quaternion.Euler(InuitOutfitGeom.TrayTilt, 0f, 0f) * Quaternion.Euler(0f, 180f, 0f) * LayFlat(k.b); break;
+                }
+                var at = new Vector3(p.at.x, top ? p.at.y - RotBounds(k, q).size.y : p.at.y, p.at.z);
+                last = p.on == "sale" ? Sell(k, q, at, false, "tray") : Put(key, q, at, p.on.Length == 0 && key != "bucket" || key == "crate of firewood", p.on);
+            }
+            return last;
         }
 
         // ---- the two ice trays (counter x -7.75..-3.1): crabs west, fish east, a 0.2 m gap between them
@@ -275,31 +268,18 @@ namespace LampOilIsland
             Solid(Matrix4x4.identity, new Vector3(x, top + 0.04f, tz), new Vector3(len, 0.08f, TrayD));   // a bought fish put back lies on the ice
         }
 
-        // Decoration only: nine red king crabs on the west tray in two staggered lanes (a zigzag, not one line). The size is
-        // capped so that every crab, legs included, stays on the ice: the ice is +-0.30 m across and +-1.01 m along.
+        // Decoration only: a loose heap of red king crabs on the west tray (places: InuitOutfitGeom.Crabs).
         private static void CrowdCrabs()
         {
             if (!_cfgMarketCrabs.Value) return;
             SmallModelMaterials();
             List<BoatTri> crab = KingCrabModel.Build(1.0);                 // built at size 1, scaled below
-            float reach = 0f;                                                // the crab's footprint radius at size 1 (legs included)
-            foreach (BoatTri t in crab)
-                foreach (V3 p in new[] { t.A, t.B, t.C })
-                    reach = Mathf.Max(reach, Mathf.Sqrt((float)(p.x * p.x + p.z * p.z)));
-            const float lane = 0.07f;                                        // the two lanes: z = -lane and +lane
-            float halfW = TrayD * 0.5f - 0.04f, halfL = TrayL * 0.5f - 0.04f;
-            float s = Mathf.Min(Mathf.Max(0.2f, _cfgMarketCrabScale.Value), (halfW - lane) / reach);
-            float xr = halfL - reach * s;                                    // the crabs' centres run from -xr to +xr
-            // yaw (-90 = looks at the customers), size (times s): each crab a little different
-            float[] yaw = { -100f, -70f, -115f, -80f, -55f, -95f, -60f, -120f, -90f };
-            float[] size = { 0.92f, 1.00f, 0.95f, 1.00f, 0.90f, 0.85f, 0.88f, 0.86f, 0.82f };
-            for (int i = 0; i < yaw.Length; i++)
+            float s = Mathf.Clamp(_cfgMarketCrabScale.Value, 0.2f, 0.8f) * InuitOutfitGeom.CrabFit;
+            foreach (InuitOutfitGeom.Crab c in InuitOutfitGeom.Crabs)
             {
-                float x = -xr + 2f * xr * i / (yaw.Length - 1);
-                float z = (i % 2 == 0) ? -lane : lane;
-                GameObject g = TriModel(_root, "market king crab " + (i + 1), crab, new Vector3(CrabTrayX + x, IceTop, TrayZ + z),
-                                        Quaternion.Euler(0f, yaw[i], 0f), SmallMat, SmallTile, true);
-                g.transform.localScale = Vector3.one * (s * size[i]);
+                GameObject g = TriModel(_root, "market king crab " + (_mkCrabs + 1), crab, new Vector3(CrabTrayX + c.x, IceTop + c.y, TrayZ + c.z),
+                                        Quaternion.Euler(0f, c.yaw, 0f) * Quaternion.Euler(0f, 0f, -c.tilt), SmallMat, SmallTile, true);
+                g.transform.localScale = Vector3.one * (s * c.size);
                 _mkCrabs++;
             }
         }
@@ -408,29 +388,6 @@ namespace LampOilIsland
             var b = new Bounds(at + rb.center, rb.size);
             _mkDone.Add(new Placed { name = PropKey(k.name) + " (for sale)", b = b, inside = true, on = on });
             return b;
-        }
-
-        // The fish tray (user: "arrange them nicer", at most 10, three rows): a column each of north fish, salmon (user 2026-12-18:
-        // instead of the second north fish column) and trout, three fish deep, all parallel; every fish leans on the one behind it like a roof tile and shows its side to the customers.
-        private static void LayTrayFish(Kind north, Kind salmon, Kind trout)
-        {
-            const float Tilt = 20f, RowStep = 0.17f, Gap = 0.05f;
-            const float Sink = 0.03f;                                        // the body is rounder than its box: the box's low corner is air
-            Kind[] cols = { north, salmon, trout };
-            Quaternion lean = Quaternion.Euler(Tilt, 0f, 0f);
-            float total = -Gap;
-            foreach (Kind k in cols) if (k != null) total += RotBounds(k, LayFlat(k.b)).size.x + Gap;
-            if (total > TrayL - 0.06f) Plugin.Note("Market shop: the tray fish need " + total.ToString("F2") + " m, the tray is " + TrayL.ToString("F2") + " m.");
-            float x = FishTrayX - total * 0.5f;
-            foreach (Kind k in cols)
-            {
-                if (k == null) continue;
-                Quaternion q = lean * Quaternion.Euler(0f, 180f, 0f) * LayFlat(k.b);   // user 2026-12-18: the belly faced the seller, turn it to the customers
-                float len = RotBounds(k, q).size.x;
-                for (int row = -1; row <= 1; row++)
-                    Sell(k, q, new Vector3(x + len * 0.5f, IceTop - Sink, TrayZ + row * RowStep), false, "tray");
-                x += len + Gap;
-            }
         }
 
         // The user's F9 (hall -5.8, 3.4): against the front wall by windows 1 and 2, across the aisle from the fish counter: a table
@@ -669,17 +626,7 @@ namespace LampOilIsland
             MkBlock("firewood stack", new Vector3((x0 + x1) * 0.5f, InuitOutfitGeom.LogH * 0.5f, InuitOutfitGeom.LogZ), new Vector3(x1 - x0, InuitOutfitGeom.LogH, 0.48f), "");
             StallBays(InuitOutfitGeom.LsDivs);
 
-            foreach (InuitOutfitGeom.StallProp p in InuitOutfitGeom.LampProps())
-            {
-                string key = p.key == "lantern m" ? small : p.key;
-                Kind k = MkKind(key);
-                if (k == null) { MkMiss(key); continue; }
-                Quaternion q = Quaternion.Euler(0f, p.yaw, 0f);
-                if (p.pose == InuitOutfitGeom.Pose.Flat) q = q * LayFlat(k.b);
-                if (p.pose == InuitOutfitGeom.Pose.Barrel) q = q * Quaternion.Euler(90f, 0f, 0f);
-                float y = p.pose == InuitOutfitGeom.Pose.Hang ? p.at.y - RotBounds(k, q).size.y : p.at.y;
-                Put(key, q, new Vector3(p.at.x, y, p.at.z), key == "crate of firewood", p.on);
-            }
+            PlaceProps(InuitOutfitGeom.LampProps(), small);
             InuitOutfit.Still(_root, "lantern workshop", InuitOutfitGeom.BuildLampStall());
         }
     }

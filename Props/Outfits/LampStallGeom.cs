@@ -10,7 +10,8 @@ namespace LampOilIsland
     // tools\OutfitPreview "lamps" draws it (game props as boxes) and checks that nothing overlaps or leaves its shelf bay.
     internal static partial class InuitOutfitGeom
     {
-        internal enum Pose { Stand, Flat, Barrel, Hang }     // Flat = on its thinnest side; Barrel = lying, its end to the customers; Hang = y is its top
+        internal enum Pose { Stand, Flat, Barrel, Hang, Tail, Tray }     // Flat = on its thinnest side; Barrel = lying, its end to the customers; Hang = y is its top;
+        // Tail = a fish hung by the tail, y = its top; Tray = a fish leaning on the one behind it, belly to the customers
 
         internal struct StallProp
         {

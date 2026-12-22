@@ -38,7 +38,8 @@ namespace LampOilIsland
     internal static partial class InuitOutfitGeom
     {
         internal const int Hide = 0, Pale = 1, White = 2, Dark = 3, Ruff = 4, Red = 5, Seal = 6, Sole = 7, Ruff2 = 8,
-            Wood = 9, Rope = 10, WoolBlue = 11, WoolGreen = 12, WoolOchre = 13, Cream = 14, Split = 15, Bark = 16, Tin = 17, Colors = 18,   // 9.. = only the market stalls (InuitStallGeom.cs, LampStallGeom.cs)
+            Wood = 9, Rope = 10, WoolBlue = 11, WoolGreen = 12, WoolOchre = 13, Cream = 14, Split = 15, Bark = 16, Tin = 17,
+            Salt = 18, IceA = 19, IceB = 20, Flesh = 21, FleshPale = 22, SkinDark = 23, SkinPale = 24, Brass = 25, Dried = 26, Colors = 27,   // 9.. = only the market stalls (InuitStallGeom.cs, LampStallGeom.cs, FishStallGeom.cs)
             Shades = 4;
 
         internal static readonly float[,] Palette =   // sRGB
@@ -46,7 +47,8 @@ namespace LampOilIsland
             { 0.47f, 0.32f, 0.20f }, { 0.76f, 0.64f, 0.47f }, { 0.87f, 0.83f, 0.74f }, { 0.20f, 0.14f, 0.10f },
             { 0.55f, 0.47f, 0.38f }, { 0.52f, 0.17f, 0.12f }, { 0.40f, 0.39f, 0.38f }, { 0.66f, 0.52f, 0.34f },
             { 0.66f, 0.58f, 0.48f }, { 0.42f, 0.30f, 0.19f }, { 0.62f, 0.52f, 0.36f }, { 0.28f, 0.32f, 0.38f },
-            { 0.31f, 0.35f, 0.25f }, { 0.60f, 0.43f, 0.21f }, { 0.78f, 0.72f, 0.60f }, { 0.64f, 0.48f, 0.31f }, { 0.29f, 0.22f, 0.17f }, { 0.44f, 0.42f, 0.38f }
+            { 0.31f, 0.35f, 0.25f }, { 0.60f, 0.43f, 0.21f }, { 0.78f, 0.72f, 0.60f }, { 0.64f, 0.48f, 0.31f }, { 0.29f, 0.22f, 0.17f }, { 0.44f, 0.42f, 0.38f }, { 0.86f, 0.85f, 0.82f }, { 0.72f, 0.84f, 0.90f }, { 0.86f, 0.93f, 0.96f },
+            { 0.76f, 0.40f, 0.28f }, { 0.85f, 0.60f, 0.47f }, { 0.30f, 0.35f, 0.38f }, { 0.66f, 0.68f, 0.66f }, { 0.58f, 0.44f, 0.21f }, { 0.64f, 0.53f, 0.36f }
         };
         internal static readonly float[] ShadeK = { 0.955f, 0.985f, 1.015f, 1.045f };
 
