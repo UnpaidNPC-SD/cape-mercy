@@ -128,6 +128,7 @@
   `seller`), and each stall needs its own ShopArea + keeper.
 - Plan (user): inn + 3 market stalls = real keepers (buy and sell; market closed 18-7, inn always); trading house and fish
   house = decoration only (the trading house keeps its invisible shop). All six figures are in (static, arms down);
-  market closing = NpcHours.
+  market closing = NpcHours. A closed stall's sale is stopped in InnBuyLogPatch: returning false is not enough, HarmonyX still
+  runs other mods' prefixes (EconomyOverhaul sells in one), so the item argument is set to null too (not tested in game).
 - Verified in game: the middle market seller (normal size, clothes, buy window at him). The other figures, selling to a keeper
   and the night closing are not confirmed yet.

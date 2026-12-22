@@ -186,14 +186,21 @@ namespace LampOilIsland
     [HarmonyPatch(typeof(Shopkeeper), "TryToSellItem")]
     internal static class InnBuyLogPatch
     {
-        static bool Prefix(Shopkeeper __instance, object[] __args)
+        // HarmonyX runs the other mods' prefixes even after ours returned false, and EconomyOverhaul sells in its prefix:
+        // so ours goes first and also takes the item away (they do nothing without one).
+        [HarmonyPriority(Priority.First)]
+        static bool Prefix(Shopkeeper __instance, ref ShipItem item)
         {
             var mark = __instance != null ? __instance.GetComponent<TradeHouse.InnKeeperMarker>() : null;
             if (mark != null)
             {
-                var it = __args != null && __args.Length > 0 ? __args[0] as ShipItem : null;
-                Plugin.Note(mark.label + ": buy attempt for '" + (it != null ? it.name : "?") + "'" + (mark.closed ? " (closed)." : "."));
-                if (mark.closed) { NotificationUi.instance.ShowNotification("The stall is closed"); return false; }
+                Plugin.Note(mark.label + ": buy attempt for '" + (item != null ? item.name : "?") + "'" + (mark.closed ? " (closed)." : "."));
+                if (mark.closed)
+                {
+                    item = null;
+                    NotificationUi.instance.ShowNotification("The stall is closed");
+                    return false;
+                }
             }
             return true;
         }
