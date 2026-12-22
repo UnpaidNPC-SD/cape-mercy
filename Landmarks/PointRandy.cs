@@ -163,7 +163,6 @@ namespace LampOilIsland
         {
             var m = new Material(own) { name = "cape mercy point randy" + (legs ? " legs" : "") };
             if (m.HasProperty("_Color")) m.color = new Color(0.90f, 0.95f, 1f);   // a touch of frost
-            used += " [shader " + m.shader.name + ", queue " + m.renderQueue + ", keywords " + string.Join(",", m.shaderKeywords) + ", fog-property " + m.HasProperty("unity_FogColor") + "]";   // measured for the far-away 'black dot' look
             var src = own.HasProperty("_MainTex") ? own.mainTexture : null;
             if (src == null) return m;
 
@@ -177,7 +176,7 @@ namespace LampOilIsland
             RenderTexture.active = before;
             RenderTexture.ReleaseTemporary(rt);
             Color32[] px = tex.GetPixels32();
-            if (!legs) File.WriteAllBytes(Path.Combine(Paths.BepInExRootPath, "CapeMercy_randy_atlas.png"), tex.EncodeToPNG());
+            if (!legs && Dev.Tools) File.WriteAllBytes(Path.Combine(Paths.BepInExRootPath, "CapeMercy_randy_atlas.png"), tex.EncodeToPNG());
 
             var from = new[] { new Color(0.844f, 0.971f, 1.000f), new Color(0.397f, 0.453f, 0.327f), new Color(0.311f, 0.179f, 0.051f) };
             var to = new Color32[]

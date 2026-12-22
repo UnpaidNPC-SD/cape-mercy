@@ -37,7 +37,10 @@
 - Every game port with a mission office (all regions) gets Cape Mercy added (port + mission office arrays) and our price report daily.
 - Pitfall: LoadGame builds saved missions (and reads modData last) before our port exists. Stand-in ports go in at
   LoadNeeds (Priority.First: Postal Expansion drops missions with a missing port there) and out at MissionLog.LoadLog;
-  Relink swaps in the real port. Keep them out of Port.ports otherwise. Without the mod such a save breaks.
+  Relink swaps in the real port. Keep them out of Port.ports otherwise. Without the mod such a save breaks (README warns).
+  A stand-in for another mod's port is called "Unknown port" and goes when that port stands (RelinkOthers).
+- Pitfall: trader boats must never be saved with our port's number (LoadData throws without the mod, the whole load stops): TraderBoatPlaces.Repair,
+  used on save (GetData) and on load.
 - Reputation limits mission distance, so far ports show these only later.
 
 ## Why lamp oil vanished and the mission board was empty (IL read 2026-12-14, fixed, to be tested)

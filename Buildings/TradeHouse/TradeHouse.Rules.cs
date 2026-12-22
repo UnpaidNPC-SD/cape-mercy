@@ -121,12 +121,13 @@ namespace LampOilIsland
             try
             {
                 file = Path.Combine(BepInEx.Paths.BepInExRootPath, "CapeMercy_building_check.txt");
-                if (!_checkFileStarted)
+                if (!Dev.Tools) file = "";
+                else if (!_checkFileStarted)
                 {
                     File.WriteAllText(file, "Cape Mercy building check, " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\n(thresholds: BuildingRules.cs)\r\n\r\n");
                     _checkFileStarted = true;
                 }
-                File.AppendAllText(file, rep.Replace("\n", "\r\n") + "\r\n");
+                if (Dev.Tools) File.AppendAllText(file, rep.Replace("\n", "\r\n") + "\r\n");
             }
             catch (Exception e) { file = "not written: " + e.Message; }
 

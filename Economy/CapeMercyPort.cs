@@ -109,7 +109,7 @@ namespace LampOilIsland
                 CapeMercyRoutes.StepMissionLog();
                 ListSync();
                 LedgerRetry();
-                if (Time.unscaledTime >= _writeAt) { _writeAt = Time.unscaledTime + 10f; Write(); }
+                if (Time.unscaledTime >= _writeAt) { _writeAt = Time.unscaledTime + 10f; Write(); CapeMercyRoutes.RelinkOthers(_port); }
             }
             catch (Exception e)
             {
@@ -804,6 +804,15 @@ namespace LampOilIsland
         }
 
         // ------------------------------------------------------------ saving / loading the stock
+
+        /// <summary>Our port's number in a save's notes; -1 = not known.</summary>
+        internal static int SavedIndex(Dictionary<string, string> notes)
+        {
+            string v; int idx;
+            if (notes == null || !notes.TryGetValue(SaveKey, out v) || string.IsNullOrEmpty(v)) return -1;
+            string[] a = v.Split('|');
+            return a.Length > 1 && int.TryParse(a[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out idx) ? idx : -1;
+        }
 
         private static void Restore()
         {

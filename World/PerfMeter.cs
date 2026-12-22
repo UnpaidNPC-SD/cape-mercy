@@ -27,7 +27,7 @@ namespace LampOilIsland
             _cfgPeriod = cfg.Bind("Environment", "PerfMeterSeconds", 10f, "The performance meter writes one line this often (seconds).");
         }
 
-        private static bool On { get { return _cfgOn != null && _cfgOn.Value; } }
+        private static bool On { get { return Dev.Tools && _cfgOn != null && _cfgOn.Value; } }
 
         // the mod's per-frame code: Begin, then Mark("name") after each part, then End
         internal static void Begin() { if (On) { _frameMod = 0; _sw.Reset(); _sw.Start(); } }

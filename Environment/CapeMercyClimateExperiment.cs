@@ -276,6 +276,12 @@ namespace LampOilIsland
             [HarmonyPrefix, HarmonyPriority(Priority.Last)]
             private static void Prefix(Weather __instance)
             {
+                try { Emission(__instance); }
+                catch (Exception e) { Plugin.NoteOnce("ERROR in the climate's clouds: " + e); }
+            }
+
+            private static void Emission(Weather __instance)
+            {
                 if (!_cloudTestOn || !GameState.playing || !CapeMercyEnv.PlayerInside() || __instance == null) return;
                 if (_fCloudParticles == null)
                     _fCloudParticles = typeof(Weather).GetField("finalParticles", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);

@@ -664,6 +664,7 @@ namespace LampOilIsland
 
         private static void WriteSurvey(StringBuilder sb)
         {
+            if (!Dev.Tools) return;
             try { File.WriteAllText(Path.Combine(BepInEx.Paths.BepInExRootPath, "CapeMercy_wreck_survey.txt"), sb.ToString()); }
             catch (Exception e) { Plugin.Note("wreck survey not written: " + e.Message); }
         }

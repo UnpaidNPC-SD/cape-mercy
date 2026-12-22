@@ -287,7 +287,11 @@ namespace LampOilIsland
         [HarmonyPatch(typeof(RegionBlender), "UpdateBlend")]
         private static class BlendPatch
         {
-            private static void Postfix(RegionBlender __instance) { OwnBlend(__instance); }
+            private static void Postfix(RegionBlender __instance) 
+            {
+                try { OwnBlend(__instance); }
+                catch (Exception e) { Plugin.NoteOnce("ERROR in the region look: " + e); }
+            }
         }
 
         private static void OwnBlend(RegionBlender rb)
@@ -322,6 +326,12 @@ namespace LampOilIsland
         private static class DayHoursPatch
         {
             private static void Postfix(Sun __instance, ref float ___dawnLerp)
+            {
+                try { Apply(__instance, ref ___dawnLerp); }
+                catch (Exception e) { Plugin.NoteOnce("ERROR in the day hours: " + e); }
+            }
+
+            private static void Apply(Sun __instance, ref float ___dawnLerp)
             {
                 if (_region == null || _regionGo == null || _player == null) return;
                 Vector3 d = _player.position - _regionGo.transform.position;

@@ -267,6 +267,12 @@ namespace LampOilIsland
             [HarmonyPrefix, HarmonyPriority(Priority.Last)]
             private static void Prefix(Weather __instance)
             {
+                try { ClearSkyNow(__instance); }
+                catch (Exception e) { Plugin.NoteOnce("ERROR in the aurora's clear sky: " + e); }
+            }
+
+            private static void ClearSkyNow(Weather __instance)
+            {
                 if (__instance == null || !GameState.playing) return;
                 if (_fParticles == null)
                     _fParticles = typeof(Weather).GetField("finalParticles", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);

@@ -262,19 +262,44 @@ namespace LampOilIsland
             }
         }
 
+        // Missions of another mod's port that was not built yet either: its stand-in goes as soon as that port stands.
+        internal static void RelinkOthers(Port ours)
+        {
+            if (StandIns.Count == 0 || PlayerMissions.missions == null) return;
+            foreach (Mission m in PlayerMissions.missions)
+            {
+                if (m == null) continue;
+                m.originPort = RealPort(m.originPort, ours);
+                m.destinationPort = RealPort(m.destinationPort, ours);
+            }
+        }
+
+        private static Port RealPort(Port p, Port ours)
+        {
+            Port standIn;
+            if ((object)p == null || !StandIns.TryGetValue(p.portIndex, out standIn) || !ReferenceEquals(standIn, p)) return p;
+            Port real = p.portIndex < Port.ports.Length ? Port.ports[p.portIndex] : null;
+            return real != null && !ReferenceEquals(real, ours) && !ReferenceEquals(real, standIn) ? real : p;
+        }
+
         private static bool IsOurs(Port p, Port ours, int savedIdx)
         {
             if ((object)p == null || ReferenceEquals(p, ours)) return false;
             Port standIn;
             if (StandIns.TryGetValue(p.portIndex, out standIn) && ReferenceEquals(standIn, p))
-                return p.portIndex == ours.portIndex || p.portIndex == savedIdx;
+                return p.portIndex == (savedIdx >= 0 ? savedIdx : ours.portIndex);
             return p == null && p.portIndex == ours.portIndex; // destroyed Unity object
         }
 
-        internal static Port StandIn(int idx)
+        internal static Port StandIn(int idx, bool isOurs)
         {
             Port p;
-            if (StandIns.TryGetValue(idx, out p) && p != null) return p;
+            string label = isOurs ? "Cape Mercy" : "Unknown port";   // another mod's port
+            if (StandIns.TryGetValue(idx, out p) && p != null)
+            {
+                AccessTools.Field(typeof(Port), "portName").SetValue(p, label);
+                return p;
+            }
             var go = new GameObject("Cape Mercy stand-in port " + idx);
             go.SetActive(false); // no Awake/Start: it must not register itself
             UnityEngine.Object.DontDestroyOnLoad(go);
@@ -282,7 +307,7 @@ namespace LampOilIsland
             p.portIndex = idx;
             p.region = PortRegion.medi;
             p.alwaysUseWorldMap = true;
-            AccessTools.Field(typeof(Port), "portName").SetValue(p, "Cape Mercy");
+            AccessTools.Field(typeof(Port), "portName").SetValue(p, label);
             StandIns[idx] = p;
             return p;
         }
@@ -302,7 +327,7 @@ namespace LampOilIsland
     {
         private static readonly List<int> Filled = new List<int>();
 
-        internal static void Fill(SaveMissionData[] missions)
+        internal static void Fill(SaveMissionData[] missions, int ourIdx)
         {
             Remove();
             Port[] ports = Port.ports;
@@ -310,16 +335,16 @@ namespace LampOilIsland
             foreach (SaveMissionData m in missions)
             {
                 if (m == null) continue;
-                Fill(ports, m.originPort);
-                Fill(ports, m.destinationPort);
+                Fill(ports, m.originPort, ourIdx);
+                Fill(ports, m.destinationPort, ourIdx);
             }
             if (Filled.Count > 0) Plugin.Note("Cape Mercy: saved missions use a port that is not built yet, stand-in set.");
         }
 
-        private static void Fill(Port[] ports, int idx)
+        private static void Fill(Port[] ports, int idx, int ourIdx)
         {
             if (idx < 34 || idx >= ports.Length || ports[idx] != null) return;
-            ports[idx] = CapeMercyRoutes.StandIn(idx);
+            ports[idx] = CapeMercyRoutes.StandIn(idx, ourIdx < 0 || idx == ourIdx);
             Filled.Add(idx);
         }
 
@@ -336,33 +361,71 @@ namespace LampOilIsland
         [HarmonyPriority(Priority.First)]
         static void Prefix(SaveContainer save)
         {
-            if (save != null) MissionLoadStandIns.Fill(save.savedMissions);
+            if (save == null) return;
+            try { MissionLoadStandIns.Fill(save.savedMissions, CapeMercyPort.SavedIndex(save.modData)); }
+            catch (Exception e) { Plugin.Note("ERROR in the saved missions' stand-in ports: " + e); }
         }
     }
 
-    // A saved trader boat may stand at / sail to Cape Mercy, which does not exist yet while the save loads
-    // (Port.ports[idx] null -> the game's LoadData throws). Send it to a port of its own route instead.
-    [HarmonyPatch(typeof(TraderBoat), "LoadData")]
-    internal static class TraderBoatLoadPatch
+    // A trader boat's saved place may be a port that is not there: ours, while a save loads (built only afterwards), or for
+    // good if the mod was removed. The game's LoadData then throws and the whole load stops. So Cape Mercy's number is
+    // neither written into a save nor accepted from one: the boat waits at a port of its own route instead.
+    internal static class TraderBoatPlaces
     {
-        static bool Ok(int i)
+        internal static bool Exists(int i)
         {
-            return i >= 0 && i < Port.ports.Length && Port.ports[i] != null && Port.ports[i].GetComponent<IslandMarket>() != null;
+            return Port.ports != null && i >= 0 && i < Port.ports.Length && Port.ports[i] != null && Port.ports[i].GetComponent<IslandMarket>() != null;
         }
 
-        static void Prefix(TraderBoat __instance, ref TraderBoatData data)
+        /// <summary>True if something was changed.</summary>
+        internal static bool Repair(TraderBoat boat, ref TraderBoatData data, Predicate<int> ok)
         {
-            if (__instance.destinations == null || __instance.destinations.Length == 0) return;
-            if (Ok(data.lastIslandMarket) && (data.currentDestination < 0 || Ok(data.currentDestination))
-                && (data.currentIslandMarket < 0 || Ok(data.currentIslandMarket))) return;
-            int home = __instance.destinations[0].GetPortIndex();
-            if (!Ok(data.lastIslandMarket)) data.lastIslandMarket = home;
-            if (!Ok(data.currentDestination) || !Ok(data.currentIslandMarket))
+            bool last = ok(data.lastIslandMarket);
+            bool now = (data.currentDestination < 0 || ok(data.currentDestination)) && (data.currentIslandMarket < 0 || ok(data.currentIslandMarket));
+            if (last && now) return false;
+            if (!last)
+            {
+                int home = -1;
+                if (boat.destinations != null)
+                    foreach (IslandMarket m in boat.destinations)
+                    {
+                        Port p = m != null ? m.GetPort() : null;
+                        if (p != null && ok(p.portIndex)) { home = p.portIndex; break; }
+                    }
+                for (int i = 0; home < 0 && Port.ports != null && i < Port.ports.Length; i++) if (ok(i)) home = i;
+                if (home < 0) return false;
+                data.lastIslandMarket = home;
+            }
+            if (!now)
             {
                 data.currentDestination = -1;
                 data.currentIslandMarket = data.lastIslandMarket; // waits there, then trades on normally
             }
-            Plugin.Note("Cape Mercy: a saved trader boat was moved to " + Port.ports[data.lastIslandMarket].GetPortName() + ".");
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(TraderBoat), "LoadData")]
+    internal static class TraderBoatLoadPatch
+    {
+        static void Prefix(TraderBoat __instance, ref TraderBoatData data)
+        {
+            try
+            {
+                if (TraderBoatPlaces.Repair(__instance, ref data, TraderBoatPlaces.Exists))
+                    Plugin.Note("Cape Mercy: a saved trader boat was moved to port " + data.lastIslandMarket + ".");
+            }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in a saved trader boat's place: " + e); }
+        }
+    }
+
+    [HarmonyPatch(typeof(TraderBoat), "GetData")]
+    internal static class TraderBoatSavePatch
+    {
+        static void Postfix(TraderBoat __instance, ref TraderBoatData __result)
+        {
+            try { TraderBoatPlaces.Repair(__instance, ref __result, i => TraderBoatPlaces.Exists(i) && !CapeMercyRoutes.IsCapeMercy(Port.ports[i])); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in saving a trader boat's place: " + e); }
         }
     }
 

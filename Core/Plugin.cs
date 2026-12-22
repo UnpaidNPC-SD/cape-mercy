@@ -434,7 +434,7 @@ namespace LampOilIsland
 
             try { WriteReport(); }
             catch (Exception e) { Logger.LogError("Error in the report: " + e); }
-            ShopSurvey.Run("game start");
+            if (Dev.Tools) ShopSurvey.Run("game start");
 
             // Second round: if a trader boat loaded later, fix that one too.
             yield return new WaitForSeconds(60f);
