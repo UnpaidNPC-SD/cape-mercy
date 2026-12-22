@@ -320,6 +320,32 @@ namespace LampOilIsland
         }
     }
 
+    // The harbour master's trigger takes everything tagged "Good" to be a mission good. Anything else (seen: 5 errors each
+    // time the island was built, the thing unknown) is left alone and named in the log.
+    [HarmonyPatch(typeof(PortDude), "OnTriggerEnter")]
+    internal static class PortDudeTriggerPatch
+    {
+        static bool Prefix(Collider other)
+        {
+            if (other == null) return false;
+            if (other.CompareTag("Player") || !other.CompareTag("Good") || other.GetComponent<Good>() != null) return true;
+            Plugin.NoteOnce("Harbour master: '" + other.name + "' is tagged Good but is no good, left alone.");
+            return false;
+        }
+
+        static Exception Finalizer(Exception __exception, PortDude __instance, Collider other)
+        {
+            if (__exception != null)
+            {
+                Good good = other != null ? other.GetComponent<Good>() : null;
+                Plugin.NoteOnce("Harbour master '" + (__instance != null ? __instance.name : "?") + "' could not take '"
+                    + (other != null ? other.name : "?") + "' (mission " + (good != null ? good.GetMissionIndex().ToString() : "-")
+                    + "): " + __exception);
+            }
+            return null;
+        }
+    }
+
     // A saved mission from/to a port above 34 that is not there yet: stand-ins while the save's missions are built.
     // Filled at LoadNeeds (before Postal Expansion, which drops missions whose port is missing), removed at
     // MissionLog.LoadLog, right after the mission loop: the loops after it expect real ports only.
