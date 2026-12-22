@@ -128,14 +128,14 @@
   `AddNpc(..., inuit: true)`; keeps head, eyebrows and beard, hides the other Chr_ parts. First figure: the innkeeper (verified in
   game: fit, hood turning with the head, arms clear of the counter, colours). Look at a change with tools\OutfitPreview before deploying. Geometry is made for the measured skeleton
   (reference pose in InuitOutfitGeom); it is hung on the bones from any pose. The hood turns with the head.
-- The same clothes for the PLAYER (InuitWearable.cs; verified in game: closed wrists, hood size and forehead; not yet: coat from below, both boots' colours, old saved outfits unchanged): if the Sailwind Player Model mod is installed, its
+- The same clothes for the PLAYER (InuitWearable.cs; verified in game: closed wrists, hood, coat from below, legs when walking, sitting, both boots' colours, old saved outfits unchanged): if the Sailwind Player Model mod is installed, its
   Character screen offers them as the LAST choice of Hood, Torso, Hips, Legs and Gloves; colours and patterns are that mod's own
   (Cloth = coat, Trim = inserts + trousers, Leather = boots, mittens, bands, Metal = fur). Done by adding our parts to the lists of its
   body template (postfix on BodyTemplate.Ensure). Pitfall: arms follow the torso NUMBER modulo the arm count, so AfterLimbs counts
   without our parts, or the player's old outfits would get other arms. Poses: tools\OutfitPreview body.txt out.png head.png walk|sit -0.5
   (last number below 0 = seen from below). Pitfalls: that mod colours Legs only in the RIGHT leg's list, so both boots are one part there;
   the shaders show no back faces, so every open end (hem, cuff, trouser leg) needs a `Lining`.
-  At most TWO bones per corner (a third seems to be ignored in game: the left leg came through the coat; fix not yet verified in game).
+  At most TWO bones per corner (a third seems to be ignored in game: the left leg came through the coat).
   tools\OutfitPreview walkcheck = the trousers against the coat through that mod's whole step; every line must say R 0 and L 0.
 - Pitfall: the game opens the buy / sell window at the Shopkeeper object's position: it must stand at the seller (ShopCounter
   `seller`), and each stall needs its own ShopArea + keeper.
