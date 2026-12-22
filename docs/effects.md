@@ -52,7 +52,7 @@
 - Range (tested in game, OK): smoke is hidden past 1000 m (SmokeRange in TradeHouse.Smoke.cs, all styles; the zigzag also fades from 750 m). Without it the
   ZigzagMinPixels floor kept the line visible across the whole map. Verified in game.
 
-## Cold breath (Effects/ColdBreath.cs, 2026-12-22, TO BE TESTED in game)
+## Cold breath (Effects/ColdBreath.cs)
 - Player: everywhere in the world, from AirTemperature.At: none above +7 C, 25 % at 0 C, full at -15 C. One breath per 4 s, 2 s after ~6 s of running.
   None under water, asleep, or under a roof (CapeMercySnowfall.Sheltered: heated room, ship's cabin), except in the unheated buildings
   (CapeMercyInteriors.Unheated: market hall, fish house, boathouse, whale station).
@@ -61,8 +61,10 @@
   the wind) and fade within 0.5 m of the eye. Cfg (live): [Breath] Enabled (default OFF for now, user 2026-12-22), Strength. No breathing sound (only if asked).
 - Seen from outside (Sailwind Player Model's follow view, V, or the ship view): the mouth = PipeExhaleEffect.instance, which that mod puts at the
   figure's mouth in LateUpdate; read in Application.onBeforeRender (order -1000). No figure (mod missing) = no breath. Shelter is measured at
-  the figure's head (CapeMercySnowfall.ShelterAt). The player's own view was judged good in game; the outside view is TO BE TESTED.
-- Test: F6 cold scene, standing, running, wind, night, entering a house, on a sailing boat, market hall sellers.
+  the figure's head (CapeMercySnowfall.ShelterAt). Not at the camera: that hangs behind the figure.
+- Verified in game: the player's own view; from outside the breath at the mouth while the camera turns, its size, switching views, on a sailing boat.
+- Not yet verified: shelter from outside (figure in the inn, camera out of doors: no breath; the other way round: breath); market hall sellers and
+  fish worker; running, wind and night.
 
 ## Chimney smoke zigzag (TradeHouse.SmokeZigzag.cs, 2026-12-16, tested in game, OK) = DEFAULT
 - Reference: The Long Dark menu scene (youtube plvbZ7Hb8MM from 0:35): one thin ANGULAR slate line, darker than the sky, see-through.
