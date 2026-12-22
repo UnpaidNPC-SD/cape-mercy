@@ -67,7 +67,7 @@ namespace LampOilIsland
                 if (moor != null && CopyMooring(moor, parent.transform, root, new Vector3(foot.x, top, foot.z))) nb++;
             }
             Make(parent.transform, "dock posts", mb.ToMesh("cape mercy dock posts"), wood);
-            int freed = FreeFarRopes();
+            int freed = FreeFarRopes(root);
             if (freed > 0) Plugin.Note("Cape Mercy dock: " + freed + " mooring rope(s) of an older save were tied to a far bollard; let go (tie them again).");
             Plugin.Note("Cape Mercy dock: the game's mooring bollard kinds: " + variants);
             return "dock: " + posts + " posts at the ice edge (top " + top.ToString("F2") + " m), wood: " + woodFrom + "; bollards " + nb
@@ -76,20 +76,28 @@ namespace LampOilIsland
 
         // A save made before the bollards had index 0 ties the rope to the far bollard our copy came from. A real rope is at most
         // 30 m long, so a rope tied more than 100 m from its boat is let go (it goes back onto the boat).
-        private static int FreeFarRopes()
+        // ONLY for boats lying at our own dock: a check of every boat in the world let go the ropes of boats in other ports too.
+        private static int FreeFarRopes(Transform root)
         {
             int n = 0;
+            Vector3 dock = root.TransformPoint(new Vector3((X0 + X1) * 0.5f, 0f, 147f));
             foreach (PickupableBoatMooringRope r in UnityEngine.Object.FindObjectsOfType<PickupableBoatMooringRope>())
             {
                 if (r == null || !r.IsMoored()) continue;
                 Rigidbody b = r.GetBoatRigidbody();
-                if (b == null || (r.transform.position - b.position).sqrMagnitude < 100f * 100f) continue;
+                SaveableObject saved = r.GetComponent<SaveableObject>();
+                if (b == null || saved == null || saved.extraValue == 0f) continue;
+                // transforms, not Rigidbody.position: that one may still be the place before a shift of the floating origin
+                if (Flat(b.transform.position - dock) > 200f || Flat(r.transform.position - b.transform.position) < 100f) continue;
+                Plugin.Note("Cape Mercy dock: rope '" + r.name + "' of '" + b.name + "' was tied to the far bollard " + (int)saved.extraValue + ".");
                 r.Unmoor();
                 r.ResetRopePos();
                 n++;
             }
             return n;
         }
+
+        private static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
 
         // the ice edge: open water north of it (from the ice's own calculation, after the ice is built)
         internal static float IceEdgeZ(float x)

@@ -22,7 +22,9 @@ For mixes: what went into them.
 
 ## Textures
 
-ambientCG (CC0), `CapeMercy/textures`.
+Ground textures: ambientCG (CC0), `CapeMercy/textures`.
+
+Lighthouse painting (`CapeMercy/textures/Painting_Lighthouse.jpg`): a screenshot of this mod, transformed with AI by the mod author.
 
 ## Code
 

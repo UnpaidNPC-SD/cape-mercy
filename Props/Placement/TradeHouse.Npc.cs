@@ -210,7 +210,12 @@ namespace LampOilIsland
                 }
                 body.SetActive(true);
                 holder.SetActive(true);
-                if (anim == "none") ArmsDown(body.transform, (look ? NpcLooks.ThickSleeves(label) : inuit) ? 0.30f : 0.15f);   // thick sleeves need more room
+                if (anim == "none")
+                {
+                    int set = NpcPose.Stand(body.transform);   // not the pose of the original: it may have its arms crossed
+                    if (set < NpcPose.Count) Plugin.Note("WARNING: NPC " + label + ": standing pose set on " + set + " of " + NpcPose.Count + " bones.");
+                    ArmsDown(body.transform, (look ? NpcLooks.ThickSleeves(label) : inuit) ? 0.30f : 0.15f);   // thick sleeves need more room
+                }
                 if (look) Plugin.Note("NPC " + label + ": " + NpcLooks.Dress(body.transform, label) + ".");
                 else if (inuit) Plugin.Note("NPC " + label + ": " + InuitOutfit.Dress(body.transform) + ".");
 

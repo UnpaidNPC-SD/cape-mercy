@@ -55,7 +55,7 @@
 ## Cold breath (Effects/ColdBreath.cs)
 - By the temperature at the mouth: none above +7 C, 25 % at 0 C, full at -15 C. Outside AirTemperature.At, in our buildings the room's own
   (AirTemperature.InRoom, the thermometer's values: docs/thermometer.md), so heated rooms have none and unheated ones a thinner breath.
-- Player: everywhere in the world. One breath per 4 s, 2 s after ~6 s of running. None under water, asleep, or under other roofs (ship's
+- Only in Cape Mercy's region (CapeMercyEnv.PlayerInside; the user's wish, not in Fort Aestrin etc.). Player: one breath per 4 s, 2 s after ~6 s of running. None under water, asleep, or under other roofs (ship's
   cabin, houses of other islands: temperature unknown, count as warm; CapeMercySnowfall.Sheltered).
 - NPCs: all of ours, by their room (in practice the fish worker), within 12 m, in step with NpcLife's chest.
 - One particle system only draws; the puffs are moved in code in Refs.shiftingWorld's space (inherit the mouth's speed, slowed to half

@@ -182,6 +182,12 @@ namespace LampOilIsland
     {
         private static void Postfix(HangableItem __instance, Collider ___currentHook)
         {
+            try { Hang(__instance, ___currentHook); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the hanging thermometer: " + e); }
+        }
+
+        private static void Hang(HangableItem __instance, Collider ___currentHook)
+        {
             if (___currentHook == null) return;
             ThermometerMercury th = __instance.GetComponent<ThermometerMercury>();
             if (th == null) return;
@@ -283,6 +289,12 @@ namespace LampOilIsland
     {
         private static void Postfix(ItemRigidbody __instance, Rigidbody ___rigidbody)
         {
+            try { Setup(__instance, ___rigidbody); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the thermometer's body: " + e); }
+        }
+
+        private static void Setup(ItemRigidbody __instance, Rigidbody ___rigidbody)
+        {
             ShipItem item = __instance.GetShipItem();
             if (item == null || ___rigidbody == null || item.GetComponent<ThermometerMercury>() == null) return;
             ___rigidbody.constraints = RigidbodyConstraints.FreezeRotation;   // ThermometerLie turns it
@@ -324,6 +336,12 @@ namespace LampOilIsland
         private static readonly AccessTools.FieldRef<HangableItem, Collider> Hook = AccessTools.FieldRefAccess<HangableItem, Collider>("currentHook");
 
         private static void Postfix(ShipItem __instance)
+        {
+            try { LayDown(__instance); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in putting down the thermometer: " + e); }
+        }
+
+        private static void LayDown(ShipItem __instance)
         {
             if (!__instance.sold || __instance.GetComponent<ThermometerMercury>() == null) return;
             HangableItem hang = __instance.GetComponent<HangableItem>();

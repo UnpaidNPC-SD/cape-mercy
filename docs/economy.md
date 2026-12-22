@@ -37,13 +37,17 @@
 - Every game port with a mission office (all regions) gets Cape Mercy added (port + mission office arrays) and our price report daily.
 - Pitfall: LoadGame builds saved missions (and reads modData last) before our port exists. Stand-in ports go in at
   LoadNeeds (Priority.First: Postal Expansion drops missions with a missing port there) and out at MissionLog.LoadLog;
-  Relink swaps in the real port. Keep them out of Port.ports otherwise. Without the mod such a save breaks.
+  Relink swaps in the real port. Keep them out of Port.ports otherwise. Without the mod such a save breaks (README warns).
+  A stand-in for another mod's port is called "Unknown port" and goes when that port stands (RelinkOthers).
+  Verified in game: a save with a Cape Mercy mission loads and keeps Cape Mercy as its destination.
+- Pitfall: trader boats must never be saved with our port's number (LoadData throws without the mod, the whole load stops): TraderBoatPlaces.Repair,
+  used on save (GetData) and on load.
 - Reputation limits mission distance, so far ports show these only later.
 
 ## Why lamp oil vanished and the mission board was empty (IL read 2026-12-14, fixed, to be tested)
 - IslandMissionOffice.MarketCycle BUYS goods from its market into goodsInWarehouse (all slots, one unit each,
-  needs HasGood = stock >= 1). Copied capacity 160 -> the office swallowed all lamp oil. Now [Port] MissionWarehouse = 24 (12 gave only 2-3
-  goods missions a day; 24 to be tested). Destinations beyond the top reputation limit (Chronos) are left out.
+  needs HasGood = stock >= 1). With the stock lost at every load, 160 slots swallowed all lamp oil;
+  now the warehouse is saved, so it fills only once. Destinations beyond the top reputation limit (Chronos) are left out.
 - GenerateMissions skips a destination unless market.knownPrices[dest.portIndex] is non-null AND approved. A new port knows
   none: CapeMercyPort.SeedReports feeds ReceivePriceReports from every Aestrin market (daily, first time at load).
 - The day log line shows "destination price reports N/M" and the stock: N should be M, stock should grow.
@@ -67,7 +71,7 @@
 - Daily log "Cape Mercy missions offered here by: port n (page p)": runs each linked office's GenerateMissions (local + world, 12 pages).
 - Same line: "goods N"; with 0 goods missions it adds "fee F, best <good> G (report day D)": a goods mission needs G > F.
 - The office gives its warehouse goods to missions by pay/km (PruneNoSupplyMissions), so far Cape Mercy got mail only. CapeMercyDelivery.cs gives the best Cape Mercy goods mission its goods first ([Port] ReserveDelivery). To be tested.
-- Cape Mercy's own office: same pruning left other regions with mail only; `CapeMercyDelivery.cs` now gives the best goods mission per foreign region its goods first (log "Cape Mercy offers goods missions to"). Verified in game.
+- Cape Mercy's own office follows the game's rules (to be tested): sizes of a small game port (80 slots, 5 per mission, doubled on ocean trips; only Fort Aestrin, Gold Rock City and Dragon Cliffs have 160 / 6), best pay per km first, no region priority. The list of destinations is Fort Aestrin's. New slots start full (6th save field = known size). Log: "Cape Mercy mission warehouse" and "offers goods missions to" with count, good and pay.
 
 ## Recovery point (CapeMercyRecovery.cs) - verified in game: both ropes, boat left alone outside a recovery
 - Passing out after a visit (within 1 km): the player wakes at x -105, z 136, facing 353, the boat's middle at x -104 (both the user's F9 marks), 3 m off the ice edge; tied by the GAME to
@@ -77,3 +81,4 @@
 
 - The game moves and ties the boat itself (Recovery.RecoverBoat). It silently skips a held bollard (seen: another boat's rope), so ChooseBollards() offers free ones when a recovery starts.
 - Pitfall: never touch boats or ropes on GameState.recovering: other things (teleports) flip it too; the old TieBoat() retied the player's boat then. F9 = position line in LogOutput.log, works without DevTools.
+- Pitfall: the game's tea and coffee boxes are tagged "Good" without a Good component, so PortDude.OnTriggerEnter threw on them. PortDudeTriggerPatch leaves them alone (verified in game, delivery still works).

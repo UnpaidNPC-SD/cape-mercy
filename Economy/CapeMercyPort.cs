@@ -31,7 +31,6 @@ namespace LampOilIsland
         internal static ConfigEntry<bool> CfgOn;
         internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn, CfgLedgerSpread, CfgMadeMult, CfgUsedMult;
         internal static ConfigEntry<bool> CfgGameLedger, CfgMissions, CfgReserveDelivery;
-        internal static ConfigEntry<int> CfgMissionWarehouse;
 
         private static GameObject _holder, _go, _ledger;
         private static Port _port;
@@ -60,9 +59,6 @@ namespace LampOilIsland
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
             CfgReserveDelivery = Dev.User.Bind("Port", "ReserveDelivery", true,
                 "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");
-            CfgMissionWarehouse = cfg.Bind("Port", "MissionWarehouse", 24,
-                "Size of the mission office's warehouse. The office buys goods from the market into it (one per slot): "
-                + "the game's ports have 160, which would swallow Cape Mercy's small stock.");
             CfgLedgerSpread = cfg.Bind("Port", "LedgerSpread", 2.2f,
                 "How far apart the book and the scrolls lie along the counter (1 = as in the game's own port, about 0.8 m; 2.2 = about 1.7 m).");
             CfgLedgerTurn = cfg.Bind("Port", "LedgerTurn", 0f,
@@ -113,7 +109,7 @@ namespace LampOilIsland
                 CapeMercyRoutes.StepMissionLog();
                 ListSync();
                 LedgerRetry();
-                if (Time.unscaledTime >= _writeAt) { _writeAt = Time.unscaledTime + 10f; Write(); }
+                if (Time.unscaledTime >= _writeAt) { _writeAt = Time.unscaledTime + 10f; Write(); CapeMercyRoutes.RelinkOthers(_port); }
             }
             catch (Exception e)
             {
@@ -185,6 +181,18 @@ namespace LampOilIsland
                     foreach (EconEntry e in Economy)
                         if (e.Slot >= 0 && e.Slot < s.Length) st.Append(' ').Append(e.Name).Append(' ').Append(s[e.Slot].ToString("F1", CultureInfo.InvariantCulture)).Append(',');
                     Plugin.Note(st.ToString().TrimEnd(','));
+                }
+                if (office != null && office.GetData() != null)
+                {
+                    var count = new SortedDictionary<int, int>();
+                    foreach (int g in office.GetData()) { int c; count.TryGetValue(g, out c); count[g] = c + 1; }
+                    var wh = new StringBuilder("Cape Mercy mission warehouse:");
+                    foreach (var kv in count)
+                    {
+                        ShipItem it = kv.Key > 0 ? PrefabsDirectory.instance.GetGood(kv.Key) : null;
+                        wh.Append(' ').Append(kv.Key == 0 ? "empty" : it != null ? it.name : "good " + kv.Key).Append(' ').Append(kv.Value).Append(',');
+                    }
+                    Plugin.Note(wh.ToString().TrimEnd(','));
                 }
             }
             catch (Exception e) { Plugin.Note("ERROR in the day report: " + e.Message); }
@@ -357,14 +365,21 @@ namespace LampOilIsland
             dest.RemoveAll(p => Mission.GetDistance(_port, p) > CapeMercyRoutes.MaxMissionDistance);
             SetField(_port, "destinationPorts", dest.ToArray());
             var office = _go.AddComponent<IslandMissionOffice>();
-            foreach (string n in new[] { "warehouseCapacity", "maxGoodsPerMission" })
+            // the sizes of a SMALL game port (80 slots, 5 per mission; only the three region capitals have 160 and 6)
+            IslandMissionOffice small = likeOffice;
+            int cap = Convert.ToInt32(GetField(likeOffice, "warehouseCapacity"));
+            foreach (Port p in Port.ports)
             {
-                object v = GetField(likeOffice, n);
-                if (v != null) SetField(office, n, v);
+                var o = p != null && p.region == PortRegion.medi && p.portIndex < 34 ? p.GetComponent<IslandMissionOffice>() : null;
+                if (o == null) continue;
+                int c = Convert.ToInt32(GetField(o, "warehouseCapacity"));
+                if (c > 0 && c < cap) { cap = c; small = o; }
             }
-            // The office BUYS goods from the market into its warehouse (MarketCycle: half of the slots, one barrel each),
-            // so the copied 160 slots swallowed all our lamp oil. A small warehouse leaves the stock to the player.
-            SetField(office, "warehouseCapacity", Mathf.Max(4, CfgMissionWarehouse.Value));
+            SetField(office, "warehouseCapacity", cap);
+            SetField(office, "maxGoodsPerMission", GetField(small, "maxGoodsPerMission"));
+            // the office's Awake may have run with its default size already
+            var made = office.GetData();
+            if (made != null && made.Length != cap) office.LoadData(new int[cap]);
             var names = new StringBuilder();
             foreach (Port p in dest) names.Append(names.Length > 0 ? ", " : "").Append(p.GetPortName());
             Plugin.Note("Cape Mercy mission office: copied from " + like.GetPortName() + " (warehouse " + GetField(office, "warehouseCapacity")
@@ -790,6 +805,15 @@ namespace LampOilIsland
 
         // ------------------------------------------------------------ saving / loading the stock
 
+        /// <summary>Our port's number in a save's notes; -1 = not known.</summary>
+        internal static int SavedIndex(Dictionary<string, string> notes)
+        {
+            string v; int idx;
+            if (notes == null || !notes.TryGetValue(SaveKey, out v) || string.IsNullOrEmpty(v)) return -1;
+            string[] a = v.Split('|');
+            return a.Length > 1 && int.TryParse(a[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out idx) ? idx : -1;
+        }
+
         private static void Restore()
         {
             if (_market == null || GameState.modData == null) return;
@@ -797,6 +821,7 @@ namespace LampOilIsland
             int savedIdx = -1, savedDay = GameState.day;
             bool have = false;
             string v, storedOffice = null;
+            int officeSize = 0;   // slots the save already knew (0 = new game or an old save without them)
             if (GameState.modData.TryGetValue(SaveKey, out v) && !string.IsNullOrEmpty(v))
             {
                 try
@@ -814,7 +839,8 @@ namespace LampOilIsland
                                 && g > 0 && !float.IsNaN(s) && !float.IsInfinity(s))
                                 stored[g] = s;
                         }
-                        if (a.Length >= 5) storedOffice = a[4];
+                        if (a.Length >= 5) { storedOffice = a[4]; officeSize = 24; }   // 24 = the size before it was saved
+                        if (a.Length >= 6) int.TryParse(a[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out officeSize);
                         have = true;
                     }
                 }
@@ -841,7 +867,7 @@ namespace LampOilIsland
                 sup[Plugin.BarrelGoodIndex] = CfgOilStart.Value;
                 how = "new start";
             }
-            int inOffice = RestoreOffice(storedOffice, sup);
+            int inOffice = RestoreOffice(storedOffice, officeSize, sup);
             // if the save knew the port under another number, the player's old price report belongs to another port
             try
             {
@@ -870,7 +896,7 @@ namespace LampOilIsland
 
         // The mission office's goods. The game saves them, but loads them before our port exists, so they were lost and
         // the office took new ones from the market at every load. Goods without a place go back to the stock.
-        private static int RestoreOffice(string saved, float[] sup)
+        private static int RestoreOffice(string saved, int savedSize, float[] sup)
         {
             var office = _go.GetComponent<IslandMissionOffice>();
             int[] now = office != null ? office.GetData() : null;
@@ -884,6 +910,27 @@ namespace LampOilIsland
                     if (n < goods.Length) goods[n++] = g;
                     else sup[g] += 1f;
                 }
+            // new slots (new game, bigger warehouse) start full, as in the game's ports, without emptying our market;
+            // slots emptied by accepted missions stay empty until the office buys again
+            int add = Mathf.Min(goods.Length - savedSize, goods.Length - n);
+            if (add > 0)
+            {
+                ResolveSlots(sup.Length);
+                var any = new List<int> { Plugin.BarrelGoodIndex };
+                foreach (EconEntry e in Economy) if (e.PerDay > 0f && e.Slot > 0) any.Add(e.Slot);
+                // the game's rule: the first half of the slots only holds goods that need no reputation
+                var easy = any.FindAll(g =>
+                {
+                    ShipItem it = PrefabsDirectory.instance.GetGood(g);
+                    Good good = it != null ? it.GetComponent<Good>() : null;
+                    return good != null && good.requiredRepLevel == 0;
+                });
+                for (int k = 0; k < add; k++, n++)
+                {
+                    List<int> from = n < goods.Length / 2f ? easy : any;
+                    if (from.Count > 0) goods[n] = from[k % from.Count];
+                }
+            }
             if (now != null) office.LoadData(goods);
             return n;
         }
@@ -917,6 +964,7 @@ namespace LampOilIsland
                         sb.Append(first ? "" : ",").Append(g.ToString(CultureInfo.InvariantCulture));
                         first = false;
                     }
+                sb.Append('|').Append((goods != null ? goods.Length : 0).ToString(CultureInfo.InvariantCulture));
                 GameState.modData[SaveKey] = sb.ToString();
             }
             catch (Exception e) { Plugin.Note("ERROR: the port's stock cannot be written to the save: " + e.Message); }

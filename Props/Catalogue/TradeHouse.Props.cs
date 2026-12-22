@@ -151,7 +151,7 @@ namespace LampOilIsland
             string file = "";
             if (cat)
             {
-                try { file = WritePropsFile(list); } catch (Exception e) { err += " file: " + e.Message; }
+                try { if (Dev.Tools) file = WritePropsFile(list); } catch (Exception e) { err += " file: " + e.Message; }
             }
             int usable = 0;
             foreach (PropCand c in list) if (c.k != null && !c.batched) usable++;

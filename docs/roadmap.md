@@ -38,7 +38,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 ## Economy (docs/economy.md)
 - Done (tested in game): lamp oil buyable and mission board working; trade table by good name (exports lamp oil, trout, north fish; imports lumber, logs, iron, fruit, staples, comfort goods).
 - Open: tune BottlesPerBarrel (40 is a guess); should a part-empty barrel weigh less / sell cheaper?
-- Open: tune the economy rates after a few game weeks (log lines "Cape Mercy day N"); test in game: loading a save while carrying a mission to Cape Mercy; trader boats and price report ages.
+- Open: tune the economy rates after a few game weeks (log lines "Cape Mercy day N"); test in game: trader boats and price report ages.
 - Recovery point: verified in game (two ropes; the boat stays as left elsewhere; also after save + load).
 
 ## Easter eggs (all easter eggs belong here, the horror wreck included)

@@ -24,7 +24,7 @@ namespace LampOilIsland
     //
     // Writes a report: BepInEx\LampOilIsland_report.txt
     // (The plugin GUID is kept unchanged on purpose: changing it would orphan the config file.)
-    [BepInPlugin("hu.lampoilisland.hordo", "Cape Mercy (Lamp Oil Island)", "0.7.0")]
+    [BepInPlugin("hu.lampoilisland.hordo", "Cape Mercy (Lamp Oil Island)", "0.7.1")]
     [BepInDependency(InuitWearable.PlayerModelGuid, BepInDependency.DependencyFlags.SoftDependency)]   // only loaded after it, not needed
     public class Plugin : BaseUnityPlugin
     {
@@ -434,7 +434,7 @@ namespace LampOilIsland
 
             try { WriteReport(); }
             catch (Exception e) { Logger.LogError("Error in the report: " + e); }
-            ShopSurvey.Run("game start");
+            if (Dev.Tools) ShopSurvey.Run("game start");
 
             // Second round: if a trader boat loaded later, fix that one too.
             yield return new WaitForSeconds(60f);
