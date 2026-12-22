@@ -35,3 +35,4 @@ snow globes too), look on the counter, buying, inventory size, hanging on a hook
 
 ## Test state
 All tests confirmed in game. Not tested: the Climate mod (not installed).
+- Verified in game after the guarded patches: hang, take down and put down behave as before.

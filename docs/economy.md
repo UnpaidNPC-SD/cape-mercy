@@ -39,6 +39,7 @@
   LoadNeeds (Priority.First: Postal Expansion drops missions with a missing port there) and out at MissionLog.LoadLog;
   Relink swaps in the real port. Keep them out of Port.ports otherwise. Without the mod such a save breaks (README warns).
   A stand-in for another mod's port is called "Unknown port" and goes when that port stands (RelinkOthers).
+  Verified in game: a save with a Cape Mercy mission loads and keeps Cape Mercy as its destination.
 - Pitfall: trader boats must never be saved with our port's number (LoadData throws without the mod, the whole load stops): TraderBoatPlaces.Repair,
   used on save (GetData) and on load.
 - Reputation limits mission distance, so far ports show these only later.
