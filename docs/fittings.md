@@ -128,6 +128,11 @@
   `AddNpc(..., inuit: true)`; keeps head, eyebrows and beard, hides the other Chr_ parts. First figure: the innkeeper (verified in
   game: fit, hood turning with the head, arms clear of the counter, colours). Look at a change with tools\OutfitPreview before deploying. Geometry is made for the measured skeleton
   (reference pose in InuitOutfitGeom); it is hung on the bones from any pose. The hood turns with the head.
+- The same clothes for the PLAYER (InuitWearable.cs, not yet verified in game): if the Sailwind Player Model mod is installed, its
+  Character screen offers them as the LAST choice of Hood, Torso, Hips, Legs and Gloves; colours and patterns are that mod's own
+  (Cloth = coat, Trim = inserts + trousers, Leather = boots, mittens, bands, Metal = fur). Done by adding our parts to the lists of its
+  body template (postfix on BodyTemplate.Ensure). Pitfall: arms follow the torso NUMBER modulo the arm count, so AfterLimbs counts
+  without our parts, or the player's old outfits would get other arms. Poses: tools\OutfitPreview body.txt out.png head.png walk|sit.
 - Pitfall: the game opens the buy / sell window at the Shopkeeper object's position: it must stand at the seller (ShopCounter
   `seller`), and each stall needs its own ShopArea + keeper.
 - Plan (user): inn + 3 market stalls = real keepers (buy and sell; market closed 18-7, inn always); trading house and fish

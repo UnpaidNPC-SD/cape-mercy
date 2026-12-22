@@ -25,6 +25,7 @@ namespace LampOilIsland
     // Writes a report: BepInEx\LampOilIsland_report.txt
     // (The plugin GUID is kept unchanged on purpose: changing it would orphan the config file.)
     [BepInPlugin("hu.lampoilisland.hordo", "Cape Mercy (Lamp Oil Island)", "0.6.0")]
+    [BepInDependency(InuitWearable.PlayerModelGuid, BepInDependency.DependencyFlags.SoftDependency)]   // only loaded after it, not needed
     public class Plugin : BaseUnityPlugin
     {
         internal const int BarrelItemIndex = 215; // the empty slot in the item list
@@ -114,6 +115,7 @@ namespace LampOilIsland
                 Note("ERROR in the Harmony patches: " + e);
             }
 
+            InuitWearable.TryPatch();
             TradeHouse.WatchForTavern();   // the inn's rest sign is copied from a tavern of the main menu's islands
             Note("Lamp oil barrel plugin loaded.");
             StartCoroutine(EconomyRoutine());

@@ -11,14 +11,45 @@ namespace LampOilIsland
         struct Face { public O3 a, b, c, n; public float r, g, bl; }
         const int W = 460, H = 900, SS = 2;
 
+        // the figure bent at the hips, knees, shoulders and elbows (degrees forwards; right, left), to see how the clothes follow
+        static float[] _hip = { 0f, 0f }, _knee = { 0f, 0f }, _arm = { 0f, 0f }, _elbow = { 0f, 0f };
+
+        static O3 RotX(O3 p, O3 at, float deg)
+        {
+            float a = -deg * MathF.PI / 180f, c = MathF.Cos(a), s = MathF.Sin(a); O3 d = p - at;
+            return at + new O3(d.x, d.y * c - d.z * s, d.y * s + d.z * c);
+        }
+
+        static O3 By(O3 p, string bone)
+        {
+            int i = bone.EndsWith("_L") ? 1 : 0;
+            if (bone.StartsWith("LowerLeg") || bone.StartsWith("Ankle") || bone.StartsWith("Ball")) return RotX(RotX(p, InuitOutfitGeom.LowerLeg, _knee[i]), InuitOutfitGeom.UpperLeg, _hip[i]);
+            if (bone.StartsWith("UpperLeg")) return RotX(p, InuitOutfitGeom.UpperLeg, _hip[i]);
+            if (bone.StartsWith("Elbow") || bone.StartsWith("Hand")) return RotX(RotX(p, InuitOutfitGeom.Elbow, _elbow[i]), InuitOutfitGeom.Shoulder, _arm[i]);
+            if (bone.StartsWith("Shoulder")) return RotX(p, InuitOutfitGeom.Shoulder, _arm[i]);
+            return p;
+        }
+
+        static O3 Posed(O3 p, OWeight w) { return By(p, w.a) * (1f - w.t - w.u) + By(p, w.b) * w.t + By(p, w.c) * w.u; }
+
         static void Main(string[] args)
+        {
+            if (args.Length > 3)
+            {
+                if (args[3] == "walk") { _hip = new[] { 30f, -25f }; _knee = new[] { -10f, -35f }; _arm = new[] { -25f, 30f }; _elbow = new[] { 15f, 25f }; }
+                if (args[3] == "sit") { _hip = new[] { 88f, 88f }; _knee = new[] { -88f, -88f }; _arm = new[] { 35f, 60f }; _elbow = new[] { 50f, 70f }; }
+            }
+            Run(args);
+        }
+
+        static void Run(string[] args)
         {
             var faces = new List<Face>();
             List<OTri> tris = InuitOutfitGeom.Build();
             foreach (OTri t in tris)
             {
                 float k = InuitOutfitGeom.ShadeK[t.shade];
-                faces.Add(new Face { a = t.a, b = t.b, c = t.c, n = t.n, r = InuitOutfitGeom.Palette[t.color, 0] * k, g = InuitOutfitGeom.Palette[t.color, 1] * k, bl = InuitOutfitGeom.Palette[t.color, 2] * k });
+                faces.Add(new Face { a = Posed(t.a, t.wa), b = Posed(t.b, t.wb), c = Posed(t.c, t.wc), n = args.Length > 3 ? new O3(0f, 0f, 0f) : t.n, r = InuitOutfitGeom.Palette[t.color, 0] * k, g = InuitOutfitGeom.Palette[t.color, 1] * k, bl = InuitOutfitGeom.Palette[t.color, 2] * k });
             }
             if (args.Length > 0 && File.Exists(args[0]))
             {

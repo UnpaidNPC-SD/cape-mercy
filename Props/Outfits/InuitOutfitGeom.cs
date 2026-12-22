@@ -17,16 +17,20 @@ namespace LampOilIsland
         internal static O3 Lerp(O3 a, O3 b, float t) { return a + (b - a) * t; }
     }
 
-    // which bones carry a vertex: a, and b with the share t
+    // which bones carry a vertex: a, and b with the share t (and c with the share u)
     internal struct OWeight
     {
-        internal string a, b; internal float t;
-        internal OWeight(string a) { this.a = a; b = a; t = 0f; }
-        internal OWeight(string a, string b, float t) { this.a = a; this.b = b; this.t = t; }
+        internal string a, b, c; internal float t, u;
+        internal OWeight(string a) : this(a, a, 0f, a, 0f) { }
+        internal OWeight(string a, string b, float t) : this(a, b, t, a, 0f) { }
+        internal OWeight(string a, string b, float t, string c, float u) { this.a = a; this.b = b; this.t = t; this.c = c; this.u = u; }
     }
 
     // n = the normal used for the light (flat faces: their own; fur tufts: the direction of the tuft, which looks soft)
-    internal struct OTri { internal O3 a, b, c, n; internal OWeight wa, wb, wc; internal int color, shade; }
+    internal struct OTri { internal O3 a, b, c, n; internal OWeight wa, wb, wc; internal int color, shade; internal OPart part; }
+
+    // the pieces that can be worn separately (InuitWearable.cs)
+    internal enum OPart { Coat, Hood, SleeveR, SleeveL, MittenR, MittenL, Trousers, BootR, BootL }
 
     // The Inuit winter clothes (hooded parka, trousers, mittens, mukluks) as flat-shaded triangles in the REFERENCE POSE of the
     // game's modular characters: metres, feet at y = 0, face to +z, the left hand at -x, arms hanging slightly out.
@@ -54,19 +58,24 @@ namespace LampOilIsland
 
         private static List<OTri> _t;
         private static int _seed;
+        private static OPart _part;
 
         internal static List<OTri> Build()
         {
             _t = new List<OTri>(); _seed = 7;
-            Parka();
-            Hood();
+            _part = OPart.Coat; Parka();
+            _part = OPart.Hood; Hood();
+            _part = OPart.Trousers; Pelvis();
             int half = _t.Count;
-            Sleeve(); Mitten(); TrouserLeg(); Mukluk();
+            _part = OPart.SleeveR; Sleeve();
+            _part = OPart.MittenR; Mitten();
+            _part = OPart.Trousers; TrouserLeg();
+            _part = OPart.BootR; Mukluk();
             int end = _t.Count;
             for (int i = half; i < end; i++)   // the left side: mirrored, so the winding turns too
             {
                 OTri q = _t[i];
-                _t.Add(new OTri { a = Flip(q.a), b = Flip(q.c), c = Flip(q.b), n = Flip(q.n), wa = Left(q.wa), wb = Left(q.wc), wc = Left(q.wb), color = q.color, shade = q.shade });
+                _t.Add(new OTri { a = Flip(q.a), b = Flip(q.c), c = Flip(q.b), n = Flip(q.n), wa = Left(q.wa), wb = Left(q.wc), wc = Left(q.wb), color = q.color, shade = q.shade, part = q.part == OPart.Trousers ? q.part : q.part + 1 });
             }
             List<OTri> r = _t; _t = null;
             return r;
@@ -74,7 +83,7 @@ namespace LampOilIsland
 
         private static O3 Flip(O3 p) { return new O3(-p.x, p.y, p.z); }
         private static string Left(string b) { return b.EndsWith("_R", StringComparison.Ordinal) ? b.Substring(0, b.Length - 1) + "L" : b; }
-        private static OWeight Left(OWeight w) { return new OWeight(Left(w.a), Left(w.b), w.t); }
+        private static OWeight Left(OWeight w) { return new OWeight(Left(w.a), Left(w.b), w.t, Left(w.c), w.u); }
 
         private static float Rnd()   // repeatable 0..1
         {
@@ -89,12 +98,13 @@ namespace LampOilIsland
             O3 n = O3.Cross(b - a, c - a);
             if (O3.Dot(n, n) < 1e-14f) return;
             if (O3.Dot(n, (a + b + c) * (1f / 3f) - inside) < 0f) { O3 p = b; b = c; c = p; OWeight w = wb; wb = wc; wc = w; n = n * -1f; }
-            _t.Add(new OTri { a = a, b = b, c = c, n = soft ?? n.Unit, wa = wa, wb = wb, wc = wc, color = color, shade = shade });
+            _t.Add(new OTri { a = a, b = b, c = c, n = soft ?? n.Unit, wa = wa, wb = wb, wc = wc, color = color, shade = shade, part = _part });
         }
 
         private sealed class Ring
         {
-            internal O3[] p; internal O3 mid; internal OWeight w;
+            internal O3[] p; internal O3 mid; internal OWeight w; internal bool skirt;
+            internal OWeight At(int i) { return skirt ? Skirt(p[i]) : w; }
         }
 
         private static Ring Make(O3 mid, O3 u, O3 v, float ru, float front, float back, int n, OWeight w, Func<float, O3> shift = null)
@@ -129,8 +139,8 @@ namespace LampOilIsland
                 {
                     int j = (i + 1) % n, c = color(k, i), sh = (int)(Rnd() * 3.99f);
                     O3 from = inward ? r.p[i] + q.p[j] - mid : mid;   // a lining is seen from the inside
-                    Tri(r.p[i], r.p[j], q.p[j], r.w, r.w, q.w, from, c, sh);
-                    Tri(r.p[i], q.p[j], q.p[i], r.w, q.w, q.w, from, c, sh);
+                    Tri(r.p[i], r.p[j], q.p[j], r.At(i), r.At(j), q.At(j), from, c, sh);
+                    Tri(r.p[i], q.p[j], q.p[i], r.At(i), q.At(j), q.At(i), from, c, sh);
                 }
             }
             if (capStart) Cap(rings[0], rings[1].mid, color(0, 0));
@@ -144,7 +154,7 @@ namespace LampOilIsland
 
         // a roll of fur along a closed line: a thick ring and rows of pointed tufts. away = from the middle outwards; along = the
         // other direction across the roll. rows: tuft directions in degrees from away towards along.
-        private static void Fur(O3[] line, O3 mid, O3 along, float thick, float tuft, float[] rows, int[] colors, OWeight w)
+        private static void Fur(O3[] line, O3 mid, O3 along, float thick, float tuft, float[] rows, int[] colors, OWeight all, bool skirt = false)
         {
             int n = line.Length;
             const int S = 6;
@@ -163,6 +173,7 @@ namespace LampOilIsland
             {
                 int j = (i + 1) % n;
                 O3 core = (line[i] + line[j]) * 0.5f;
+                OWeight w = skirt ? Skirt(core) : all;
                 for (int s = 0; s < S; s++)
                 {
                     float a0 = 360f * s / S, a1 = 360f * (s + 1) / S;
@@ -206,6 +217,15 @@ namespace LampOilIsland
 
         private static readonly O3 X = new O3(1f, 0f, 0f), Y = new O3(0f, 1f, 0f), Z = new O3(0f, 0f, 1f);
 
+        // the coat below the hips goes along with the thighs, so the legs do not come through it when walking or sitting
+        private static OWeight Skirt(O3 p)
+        {
+            float top = 0.90f - 0.17f * Math.Max(0f, Math.Min(1f, -p.z / 0.13f));   // later at the back: it covers the seat when sitting
+            float t = Math.Max(0f, Math.Min(1f, (top - p.y) / 0.26f)), side = Math.Max(0f, Math.Min(1f, 0.5f + 0.5f * p.x / 0.12f));
+            t = t * t * (3f - 2f * t) * 0.85f;
+            return new OWeight("Hips", "UpperLeg_R", t * side, "UpperLeg_L", t * (1f - side));
+        }
+
         private static void Parka()
         {
             const int N = 24;
@@ -236,6 +256,7 @@ namespace LampOilIsland
                 at(1.468f, 0.128f, 0.098f, 0.140f, s3, 0f),
                 at(1.500f, 0.095f, 0.080f, 0.110f, s3, 0f)
             };
+            for (int k = 0; k <= 6; k++) r[k].skirt = true;
             Loft(r, (k, i) =>
             {
                 if (k == 0) return Dark;
@@ -247,7 +268,7 @@ namespace LampOilIsland
                 bool back = k >= 9 && k <= 11 && i >= 16 && i <= 19;              // pale yoke at the back
                 return back ? Pale : Hide;
             }, false, false);
-            Fur(r[1].p, new O3(0f, 0.585f, 0f), Y * -1f, 0.010f, 0.030f, new[] { 60f, 95f }, new[] { White, Pale }, hips);
+            Fur(r[1].p, new O3(0f, 0.585f, 0f), Y * -1f, 0.010f, 0.030f, new[] { 60f, 95f }, new[] { White, Pale }, hips, true);
         }
 
         private static void Hood()
@@ -294,14 +315,16 @@ namespace LampOilIsland
                 Across(Shoulder + d1 * 0.180f, d1, 0.090f, 0.095f, N, up),
                 Across(Shoulder + d1 * 0.205f, d1, 0.089f, 0.094f, N, up),
                 Across(Shoulder + d1 * 0.225f, d1, 0.088f, 0.093f, N, up),
+                Across(Elbow - d1 * 0.055f, d1, 0.085f, 0.089f, N, new OWeight("Shoulder_R", "Elbow_R", 0.15f)),
                 Across(Elbow, d1 + d2, 0.084f, 0.088f, N, new OWeight("Shoulder_R", "Elbow_R", 0.5f)),
+                Across(Elbow + d2 * 0.055f, d2, 0.082f, 0.085f, N, new OWeight("Shoulder_R", "Elbow_R", 0.85f)),
                 Across(Elbow + d2 * 0.120f, d2, 0.080f, 0.082f, N, low),
                 Across(Elbow + d2 * 0.200f, d2, 0.079f, 0.080f, N, low),
                 Across(Elbow + d2 * 0.215f, d2, 0.079f, 0.080f, N, low),
                 Across(end, d2, 0.078f, 0.079f, N, low),
                 Across(end - d2 * 0.010f, d2, 0.040f, 0.040f, N, low)
             };
-            Loft(r, (k, i) => k == 3 || k == 9 ? White : k == 4 || k == 8 ? Red : k == 10 ? Dark : Hide, false, false);
+            Loft(r, (k, i) => k == 3 || k == 11 ? White : k == 4 || k == 10 ? Red : k == 12 ? Dark : Hide, false, false);
             Fur(Across(end, d2, 0.076f, 0.077f, 14, low).p, end, d2, 0.016f, 0.034f, new[] { 0f, 45f, 85f }, new[] { Ruff, White, Ruff2 }, low);
         }
 
@@ -324,6 +347,18 @@ namespace LampOilIsland
             }, (k, i) => Pale, false, true);
         }
 
+        // the seat of the trousers: seen only when they are worn without the coat
+        private static void Pelvis()
+        {
+            OWeight h = new OWeight("Hips");
+            Func<float, float, float, float, Ring> at = (y, rx, f, b) => Make(new O3(0f, y, 0f), X, Z, rx, f, b, 18, h);
+            Loft(new List<Ring>
+            {
+                at(0.955f, 0.172f, 0.122f, 0.152f), at(0.935f, 0.176f, 0.124f, 0.156f), at(0.880f, 0.184f, 0.124f, 0.165f), at(0.800f, 0.186f, 0.116f, 0.160f),
+                at(0.745f, 0.150f, 0.085f, 0.125f), at(0.720f, 0.080f, 0.050f, 0.070f)
+            }, (k, i) => k == 0 ? Pale : White, true, true);
+        }
+
         private static void TrouserLeg()
         {
             const int N = 14;
@@ -333,9 +368,10 @@ namespace LampOilIsland
             Loft(new List<Ring>
             {
                 at(0.830f, 0.100f, 0.105f, 0.125f, up), at(0.700f, 0.104f, 0.103f, 0.120f, up), at(0.560f, 0.108f, 0.098f, 0.110f, up),
-                at(0.440f, 0.111f, 0.094f, 0.102f, new OWeight("UpperLeg_R", "LowerLeg_R", 0.5f)), at(0.380f, 0.113f, 0.093f, 0.097f, low), hem,
+                at(0.495f, 0.110f, 0.096f, 0.106f, new OWeight("UpperLeg_R", "LowerLeg_R", 0.15f)), at(0.435f, 0.111f, 0.094f, 0.102f, new OWeight("UpperLeg_R", "LowerLeg_R", 0.5f)),
+                at(0.380f, 0.113f, 0.093f, 0.097f, new OWeight("UpperLeg_R", "LowerLeg_R", 0.9f)), hem,
                 at(0.345f, 0.114f, 0.050f, 0.050f, low)
-            }, (k, i) => k == 5 ? Dark : k == 4 ? Pale : White, false, false);
+            }, (k, i) => k == 6 ? Dark : k == 5 ? Pale : White, true, false);
             Fur(hem.p, hem.mid, Y * -1f, 0.011f, 0.026f, new[] { 20f, 80f }, new[] { White, Pale }, low);
         }
 
