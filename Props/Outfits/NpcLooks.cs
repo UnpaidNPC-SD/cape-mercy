@@ -213,7 +213,14 @@ namespace LampOilIsland
                     if (Colour(look, row + ".", k, out col)) { any = true; Paint(k, col, (n, v) => { if (mat.HasProperty(n)) whole.SetColor(n, new Color(v.r, v.g, v.b, mat.GetColor(n).a)); }); }
                 r.SetPropertyBlock(any ? whole : null);
             }
+            var plain = new Material(mat);   // same colours in the game's shader: the pattern shader has no fog
             string pat = Patterns(c, worn, right, mat, Looks[label], sex == "Female");
+            if (mat.shader != plain.shader)
+            {
+                NpcFog.Add(body.gameObject, worn.Keys.Select(g => (Renderer)g.GetComponent<SkinnedMeshRenderer>()).Where(r => r != null), mat, plain);
+                pat += ", in fog " + plain.shader.name;
+            }
+            else UnityEngine.Object.Destroy(plain);
             return "own look: " + worn.Count + " parts" + (missing.Length > 0 ? ", MISSING:" + missing : "") + ", patterns: " + pat;
         }
 

@@ -163,6 +163,14 @@ namespace LampOilIsland
         {
             var m = new Material(own) { name = "cape mercy point randy" + (legs ? " legs" : "") };
             if (m.HasProperty("_Color")) m.color = new Color(0.90f, 0.95f, 1f);   // a touch of frost
+            if (m.shader.name == "Standard")   // the template's may come without fog (NpcFog): a black dot from afar
+            {
+                string found;
+                Shader game = NpcFog.GameStandard(out found);
+                used += game == null ? " [WARNING: the game's Standard shader not found, no fog]"
+                    : " [shader " + (game == m.shader ? "already the game's" : "changed to the game's") + ", " + found + "]";
+                if (game != null && game != m.shader) { int queue = m.renderQueue; m.shader = game; m.renderQueue = queue; }
+            }
             var src = own.HasProperty("_MainTex") ? own.mainTexture : null;
             if (src == null) return m;
 

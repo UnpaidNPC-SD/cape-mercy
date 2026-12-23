@@ -23,6 +23,7 @@ scene (user's Reddit screenshot). Place: near x -208, z -410 (easter egg map, se
   (SkinnedMeshRenderer.BakeMesh) – he is frozen, no animation needed.
 
 ## Pitfall
+- Fog: the template's Standard shader may have no fog (a black dot from afar), see fittings.md, "Fog".
 - RockSnow removes stones lower than the snow depth in winter: the seat stone is kept by PointRandy.KeepsRock,
   otherwise he hangs in the air.
 

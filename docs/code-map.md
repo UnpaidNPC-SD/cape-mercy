@@ -66,6 +66,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
   Outfits/FishStallGeom.cs: fish stall of the market (ice, crabs, table, hanging fish; tools/OutfitPreview "fish" draws it).
   Outfits/LampStallGeom.cs: lantern workshop of the light & oil stall (tools/OutfitPreview "lamps" draws and checks it).
   Outfits/InuitWearable.cs: the same clothes in the Character screen of the Sailwind Player Model mod (soft dependency).
+  Outfits/NpcFog.cs: our figures fade in the distance fog (shader swaps).
   Outfits/NpcLooks.cs: the looks of our NPCs (the user's saved outfits as text, `Dress(body, label)`).
 - Catalogue/TradeHouse.Props.cs: game prop catalogue + showroom (`BuildProps`, `PropKey` = the KEY of PROPS_list.md, writes CapeMercy_props.txt).
 - Placement/TradeHouse.PropKit.cs: the ONE shared way to place game props: `Kind`, `ItemKind(key)`, `Looks`, `VisualBounds`, `Prop`,
