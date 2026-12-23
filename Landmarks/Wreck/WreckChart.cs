@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using HarmonyLib;
 using UnityEngine;
 
 namespace LampOilIsland
@@ -17,7 +18,9 @@ namespace LampOilIsland
         // the sheet is on the item's local -Z side (+Y = top of the picture): turn that side up, the wide side along the table
         private static readonly Quaternion FlatOnTable = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(90f, 0f, 0f);
         private const string SaveKey = "CapeMercy.Chart2";   // "2": the first key was set by chart copies that got lost
+        private const string TakenKey = "CapeMercy.ChartTaken";   // the player has had it in hand: the silence round the wreck is over
         private const float PlaceDistance = 60f;
+        private static object _save;
         private static Transform _laid;
         private static float _checkAt;
         private static GameObject _holder, _item;
@@ -88,6 +91,26 @@ namespace LampOilIsland
                 + " sheet(s) repainted, picture " + tex.width + "x" + tex.height + ").");
         }
 
+        /// <summary>True once the player has picked the chart up in this save (kept in the save).</summary>
+        internal static bool Taken
+        {
+            get { string v; return GameState.modData != null && GameState.modData.TryGetValue(TakenKey, out v) && v == "1"; }
+        }
+
+        [HarmonyPatch(typeof(ShipItem), "OnPickup")]
+        private static class PickupPatch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(ShipItem __instance)
+            {
+                if (_slot < 0 || GameState.modData == null || Taken) return;
+                SaveablePrefab sp = __instance.GetComponent<SaveablePrefab>();
+                if (sp == null || sp.prefabIndex != _slot) return;
+                GameState.modData[TakenKey] = "1";
+                Plugin.Note("chart: picked up, the silence round the wreck is over.");
+            }
+        }
+
         // Wreck.Tick: once the save is loaded, lay the chart on the table if this save never had it
         internal static void Tick()
         {
@@ -95,6 +118,10 @@ namespace LampOilIsland
             {   // where did it end up (physics)
                 _checkAt = 0f;
                 Plugin.Note("chart: 10 s later it is " + (_laid.position - WreckTable.Spot.position).ToString("F2") + " m from the table spot, active=" + _laid.gameObject.activeInHierarchy + ".");
+            }
+            if (GameState.playing && !GameState.currentlyLoading && !ReferenceEquals(_save, GameState.modData))
+            {   // another save was loaded: it may not have had its chart yet
+                _save = GameState.modData; _placed = false; _readyAt = -1f;
             }
             if (_placed || WreckTable.Spot == null || _item == null) return;
             if (!GameState.playing || GameState.currentlyLoading || GameState.modData == null) { _readyAt = -1f; return; }

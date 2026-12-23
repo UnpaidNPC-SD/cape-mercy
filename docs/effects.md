@@ -118,6 +118,7 @@
   removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Whale tested in the game 2026-12-16 (new save). Other ice sounds: only the whale is confirmed so far.
 
 ## Silence round the wreck (WreckSilence.cs; to be tested in game)
+- Ends for good in a save when the player picks up the Cape Mercy chart (`WreckChart.Taken`, modData "CapeMercy.ChartTaken"); the sounds return over 4 s.
 - EVERY sound (ours, the game's, footsteps, other mods) fades out near the wreck: from 120 m, nothing left within 35 m of its middle.
 - Harmony postfix on the game's `AudioVolumeMaster.Update`, which writes AudioListener.volume every frame; we multiply it after that. The player's volume setting is untouched.
 - Dev.File `[WreckSilence]`: Enabled, SilentWithin 35, StartsAt 120, VolumeLeft 0. Pitfall: a source with ignoreListenerVolume would still be heard (the game has none).
