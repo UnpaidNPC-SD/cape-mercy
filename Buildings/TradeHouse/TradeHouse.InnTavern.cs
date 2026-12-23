@@ -2,164 +2,115 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // The guest room's "rest until morning" sign: a copy of the game's own Tavern object (scroll, price text, sleep button,
-    // trigger zone), placed on the hall side of guest room door 1. Its button charges the price in the region's crown and
-    // the game itself sleeps until morning (Tavern.ClickSleepButton -> Sleep.FallAsleep, GameState.sleepingInTavern).
+    // The guest room's "rest until morning" sign, on the hall side of guest room door 2. The mod builds it itself, with the measures of
+    // the game's own inn scroll. Only the parts' looks come from the game (parchment mesh, two materials, font): they are also used by the
+    // menus of the game's main scene, so they are always loaded and no vanilla inn has to be. The game's own Tavern component does the
+    // rest: price in the region's crown, payment, day log, sleeping until morning (Tavern.ClickSleepButton -> Sleep.FallAsleep).
     internal static partial class TradeHouse
     {
-        // The vanilla taverns live in the island scenes, which the game loads only within about 1.8 km; the nearest one is 40+ km from
-        // Cape Mercy. The main menu loads the starting islands (with taverns) and unloads them before our inn is built, so a hidden,
-        // inactive copy is kept from there (scene-loaded event) and the inn's sign is copied from it.
-        private static GameObject _tavernHolder;
-        private static Tavern _tavernTemplate;
-
-        internal static void WatchForTavern()
-        {
-            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, mode) =>
-            {
-                try { KeepTavern(); }
-                catch (System.Exception e) { Plugin.Note("ERROR: the tavern sign was not saved: " + e); }
-            };
-        }
-
-        private static void KeepTavern()
-        {
-            if (_tavernTemplate != null && _tavernTemplate.region == PortRegion.medi) return;
-            Tavern src = VanillaTavern();
-            if (src == null || (_tavernTemplate != null && src.region != PortRegion.medi)) return;
-            Transform root = TavernRoot(src);
-            if (root == null || root.GetComponentsInChildren<Transform>(true).Length > 60) return;   // InnTavernNow reports why
-
-            if (_tavernHolder == null)
-            {
-                _tavernHolder = new GameObject("Cape Mercy tavern template");
-                _tavernHolder.SetActive(false);   // nothing under it wakes up
-                UnityEngine.Object.DontDestroyOnLoad(_tavernHolder);
-            }
-            GameObject c = UnityEngine.Object.Instantiate(root.gameObject, _tavernHolder.transform, false);
-            c.name = root.name;
-            c.transform.localScale = root.lossyScale;
-            Tavern t = c.GetComponentInChildren<Tavern>(true);
-            if (t == null || t.roomUI == null || t.text == null || !IsUnder(t.roomUI.transform, c.transform) || !IsUnder(t.text.transform, c.transform))
-            {
-                UnityEngine.Object.Destroy(c);
-                Plugin.Note("inn sign: the template copy of " + PathOf(src.transform) + " is incomplete, not kept");
-                return;
-            }
-            if (_tavernTemplate != null) UnityEngine.Object.Destroy(TavernRoot(_tavernTemplate).gameObject);
-            _tavernTemplate = t;
-            Plugin.Note("inn sign: template saved from " + PathOf(src.transform) + " (region " + src.region + ")");
-        }
-
-        // the tavern, its scroll (roomUI) and price text are not always under one object: their nearest common parent
-        private static Transform TavernRoot(Tavern src)
-        {
-            Transform root = src.transform;
-            while (root != null && !(IsUnder(src.roomUI.transform, root) && IsUnder(src.text.transform, root))) root = root.parent;
-            return root;
-        }
-
-        // a vanilla tavern to copy: a loaded scene object, preferably in the Aestrin region (the one the sign is priced in)
-        private static Tavern VanillaTavern()
-        {
-            Tavern any = null;
-            foreach (Tavern t in Resources.FindObjectsOfTypeAll<Tavern>())
-            {
-                if (t == null || t.roomUI == null || t.text == null || !t.gameObject.scene.IsValid()) continue;
-                if (t.transform.root.name.Contains("Cape Mercy") || PathOf(t.transform).Contains("Cape Mercy")) continue;   // our own copies
-                if (t.region == PortRegion.medi) return t;
-                if (any == null) any = t;
-            }
-            return any;
-        }
-
-        // the object at the same place under the copy (path from the source root), or the copy's root if it is the root
-        private static Transform SamePlace(Transform srcRoot, Transform srcPart, Transform copyRoot)
-        {
-            if (srcPart == null || !IsUnder(srcPart, srcRoot)) return null;
-            if (srcPart == srcRoot) return copyRoot;
-            string path = srcPart.name;
-            for (Transform p = srcPart.parent; p != null && p != srcRoot; p = p.parent) path = p.name + "/" + path;
-            return copyRoot.Find(path);
-        }
-
-        private static string PathOf(Transform t)
-        {
-            string s = t.name;
-            for (int i = 0; i < 4 && t.parent != null; i++) { t = t.parent; s = t.name + "/" + s; }
-            return s;
-        }
-
-        private static bool IsUnder(Transform t, Transform root)
-        {
-            for (Transform p = t; p != null; p = p.parent) if (p == root) return true;
-            return false;
-        }
-
-        // the vanilla taverns may not be loaded yet when the inn is built: then try again every 2 s (for 5 minutes)
-        private static string InnTavern(Transform island, float x, float z, Quaternion rot, float floor)
-        {
-            string r = InnTavernNow(island, x, z, rot, floor);
-            if (!r.Contains("no vanilla tavern") || Plugin.Instance == null) return r;
-            Plugin.Instance.StartCoroutine(InnTavernLater(island, x, z, rot, floor));
-            return r + ", will retry";
-        }
-
-        private static System.Collections.IEnumerator InnTavernLater(Transform island, float x, float z, Quaternion rot, float floor)
-        {
-            for (int i = 0; i < 150; i++)
-            {
-                yield return new WaitForSeconds(2f);
-                if (island == null) yield break;
-                string r = InnTavernNow(island, x, z, rot, floor);
-                if (!r.Contains("no vanilla tavern")) { Plugin.Note(r + " (after " + (i + 1) * 2 + " s)"); yield break; }
-            }
-            Plugin.Note("inn sign: gave up, no vanilla tavern was loaded in 5 minutes");
-        }
+        private const float SignRawPrice = 75f;   // the game's usual inn price; shown = raw x the save's crown rate - reputation discount
+        private const float SignHeight = 1.45f;   // the scroll's origin over the floor
 
         // returns a note for the build log
-        private static string InnTavernNow(Transform island, float x, float z, Quaternion rot, float floor)
+        private static string InnTavern(Transform island, float x, float z, Quaternion rot, float floor)
         {
-            Tavern src = _tavernTemplate != null ? _tavernTemplate : VanillaTavern();
-            if (src == null) return "inn sign: no vanilla tavern loaded (not placed)";
+            Mesh parchment = LoadedAsset<Mesh>("mission_list_UI_bg");
+            Material paper = LoadedAsset<Material>("UI parchment");
+            Material button = LoadedAsset<Material>("ui background 3 (button)");
+            Font font = LoadedAsset<Font>("IMMORTAL");
 
-            // the guest wall is at x = GuestX; door 2 (z 1..2, centre 1.5) is the right-hand door from the hall; the hall is on the +x side
-            Vector3 p = new Vector3(x, 0f, z) + rot * new Vector3((float)InnPlan.GuestX + 0.12f, 0f, 1.5f);
-            Transform root = TavernRoot(src);
-            string where = "tavern " + PathOf(src.transform) + ", scroll " + PathOf(src.roomUI.transform) + ", text " + PathOf(src.text.transform);
-            if (root == null) return "inn sign: no common parent (not placed); " + where;
-            int n = root.GetComponentsInChildren<Transform>(true).Length;
-            if (n > 60) return "inn sign: the common parent '" + root.name + "' has " + n + " objects, too big to copy (not placed); " + where;
+            var root = new GameObject("Cape Mercy inn rest sign");
+            root.SetActive(false);   // nothing wakes up before it is complete
+            root.transform.SetParent(island, false);
+            root.transform.localPosition = new Vector3(x, floor, z);
+            root.transform.localRotation = rot;   // the house's own axes: x along the house, z to the front
 
-            GameObject c = UnityEngine.Object.Instantiate(root.gameObject, island, false);
-            c.name = root.name + " (Cape Mercy inn)";
-            c.transform.localScale = root.lossyScale;
+            // the guest wall is at x = GuestX; door 2 is at z 1..2; the scroll faces the hall (+x)
+            var menu = new GameObject("menu").transform;
+            menu.SetParent(root.transform, false);
+            menu.localPosition = new Vector3((float)InnPlan.GuestX + 0.12f, SignHeight, 1.5f);
+            menu.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            menu.localScale = Vector3.one * 0.66f;
 
-            Tavern mine = c.GetComponentInChildren<Tavern>(true);
-            Transform ui = SamePlace(root, src.roomUI.transform, c.transform);
-            Transform txt = SamePlace(root, src.text.transform, c.transform);
-            if (mine == null || ui == null || txt == null) { UnityEngine.Object.Destroy(c); return "inn sign: the copy's parts were not found (not placed); " + where; }
-            // the vanilla inn's trigger is also a shop (ShopArea): the copy reached over our bar and sold part of its goods.
-            // Only the component goes, the collider stays (the Tavern needs it). At once, before the next physics step.
-            foreach (ShopArea sa in c.GetComponentsInChildren<ShopArea>(true)) UnityEngine.Object.DestroyImmediate(sa);
-            mine.region = PortRegion.medi;
-            mine.rawPrice = src.rawPrice;
-            mine.roomUI = ui.gameObject;
-            mine.text = txt.GetComponent<TextMesh>();
-            foreach (GPButtonTavernSleep b in c.GetComponentsInChildren<GPButtonTavernSleep>(true)) b.tavern = mine;
+            var bg = new GameObject("parchment");
+            bg.transform.SetParent(menu, false);
+            bg.transform.localPosition = new Vector3(0.0953f, -0.122f, 0.5669f);
+            bg.transform.localScale = new Vector3(1.76611f, 2.54751f, 3.84432f);
+            bg.AddComponent<MeshFilter>().sharedMesh = parchment;
+            bg.AddComponent<MeshRenderer>().sharedMaterial = paper;
 
-            // the scroll faces out of the wall, into the hall: its +z points to +x of the plan. Turn the copy by the SCROLL, not by its
-            // root: the scroll's angle under the root differs per vanilla tavern (Siren Song 2, Eastwind -15, Gold Rock 88 degrees),
-            // and a turned scroll is half sunk in the wall.
-            Quaternion face = island.rotation * rot * Quaternion.Euler(0f, 90f, 0f);
-            float turned = Quaternion.Angle(c.transform.rotation, ui.rotation);
-            c.transform.rotation = face * Quaternion.Inverse(ui.rotation) * c.transform.rotation;
+            SignText(menu, font, "Rent a room until\nnext morning for\n\n\nFood and drink is\nincluded in the price.",
+                     new Vector3(0.05f, 0.35f, 0.636f), new Vector3(0.01053f, 0.01197f, 0.01197f), TextAnchor.UpperCenter, 1f, FontStyle.Normal);
+            TextMesh price = SignText(menu, font, "", new Vector3(0.05f, 0.146f, 0.636f), new Vector3(0.01096f, 0.0137f, 0.01245f),
+                                      TextAnchor.UpperCenter, 1f, FontStyle.Bold);
+            SignText(menu, font, "rest until\nmorning", new Vector3(0.06f, -0.3795f, 0.643f), new Vector3(0.01174f, 0.01305f, 0.01305f),
+                     TextAnchor.MiddleCenter, 0.79f, FontStyle.Bold);
 
-            // move the copy so that its scroll is at the door (the scroll hangs at eye height: 1.45 m over the floor)
-            Vector3 want = island.TransformPoint(new Vector3(p.x, floor + 1.45f, p.z));
-            c.transform.position += want - ui.position;
+            GameObject b = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            b.name = "rest button";
+            UnityEngine.Object.DestroyImmediate(b.GetComponent<Collider>());
+            b.transform.SetParent(menu, false);
+            b.transform.localPosition = new Vector3(0.06f, -0.3795f, 0.643f);
+            b.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            b.transform.localScale = new Vector3(0.67394f, 0.19735f, 0.72138f);
+            if (button != null) b.GetComponent<MeshRenderer>().sharedMaterial = button;
+            b.AddComponent<BoxCollider>().size = new Vector3(1f, 1f, 0.01f);
 
-            return "inn sign: copy of '" + root.name + "' at the guest room door 2, scroll turned " + turned.ToString("F0") + " deg in the source, raw price " + mine.rawPrice.ToString("F0") + "; " + where;
+            // the sign shows while the player is in the guest hall
+            var zone = new GameObject("inn trigger") { layer = 2 };   // Ignore Raycast, like the game's
+            zone.transform.SetParent(root.transform, false);
+            float x0 = (float)InnPlan.GuestX, x1 = (float)InnPlan.KitchenX, half = (float)InnPlan.Wd / 2f;
+            zone.transform.localPosition = new Vector3((x0 + x1) / 2f, 1.5f, 0f);
+            var box = zone.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(x1 - x0, 3.4f, 2f * half);
+            zone.AddComponent<Rigidbody>().isKinematic = true;
+
+            Tavern t = zone.AddComponent<Tavern>();
+            t.rawPrice = SignRawPrice;
+            t.region = PortRegion.medi;
+            t.roomUI = menu.gameObject;
+            t.text = price;
+            b.AddComponent<GPButtonTavernSleep>().tavern = t;
+            root.SetActive(true);
+
+            string missing = (parchment == null ? " parchment mesh" : "") + (paper == null ? " parchment material" : "")
+                             + (button == null ? " button material" : "") + (font == null ? " font" : "");
+            float rate = CurrencyMarket.instance != null && CurrencyMarket.instance.currentPrices != null && CurrencyMarket.instance.currentPrices.Length > 2
+                         ? CurrencyMarket.instance.currentPrices[2] : -1f;
+            return "inn sign: built at guest room door 2, raw price " + SignRawPrice.ToString("F0") + ", crown rate " + rate.ToString("F3")
+                   + (missing == "" ? "" : "; ERROR: not found in the game:" + missing);
+        }
+
+        private static TextMesh SignText(Transform menu, Font font, string text, Vector3 pos, Vector3 scale, TextAnchor anchor, float lineSpacing, FontStyle style)
+        {
+            var go = new GameObject("text");
+            go.transform.SetParent(menu, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            go.transform.localScale = scale;
+            var tm = go.AddComponent<TextMesh>();
+            if (font != null)
+            {
+                tm.font = font;
+                go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            }
+            tm.fontSize = 60;
+            tm.characterSize = 1f;
+            tm.lineSpacing = lineSpacing;
+            tm.anchor = anchor;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = style;
+            tm.color = Color.black;
+            tm.text = text;
+            return tm;
+        }
+
+        // an asset the game has in memory, by its name
+        private static T LoadedAsset<T>(string name) where T : UnityEngine.Object
+        {
+            foreach (T a in Resources.FindObjectsOfTypeAll<T>()) if (a != null && a.name == name) return a;
+            return null;
         }
     }
 }
