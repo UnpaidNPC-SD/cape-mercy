@@ -28,10 +28,9 @@ Monthly precipitation and cloud statistics drive deterministic daily clear/cloud
 
 ## Diagnostic controls
 
-- **F5:** toggle the experimental combined climate override; on by default since 2026-12-18 (cfg [Weather] ClimateModel, key ClimateModelKey).
+- Climate model on / off: [Weather] ClimateModel in the F1 menu (on by default; the F5 key was removed).
 - **F6:** cycle fixed diagnostic weather scenes.
 - **F7:** print current model and effect diagnostics.
 - **F8:** run/report the annual model; the game date is not changed by the diagnostic timelapse.
-- **F10:** snowfall diagnostic levels.
 
 Controls and implementation details are recorded in the historical snapshot; current test status is in [weather-report.md](weather-report.md).

@@ -14,8 +14,6 @@ namespace LampOilIsland
         private static ConfigEntry<bool> CfgOn;
         private static ConfigEntry<float> CfgSnowMin;
         private static ConfigEntry<float> CfgRainMin;
-        private static ConfigEntry<KeyCode> CfgKey;
-        private static ConfigEntry<int> CfgForce;
         private static ConfigEntry<bool> CfgNatural;
         private static ConfigEntry<int> CfgMax;
         private static ConfigEntry<float> CfgBlend, CfgHaze;
@@ -34,10 +32,6 @@ namespace LampOilIsland
             CfgOn = cfg.Bind("Snowfall", "Enabled", true, "Snowfall system (step 0: only logs what would fall).");
             CfgSnowMin = cfg.Bind("Snowfall", "SnowMin", 0.3f,
                 "Snow cover (0..1) from which the precipitation is snow; below it is sleet.");
-            CfgKey = cfg.Bind("Snowfall", "TestKey", KeyCode.F10,
-                "For testing: this key cycles the snowfall test level off / light / heavy / blizzard (None = off).");
-            CfgForce = cfg.Bind("Snowfall", "ForceSnowfall", 0,
-                "For testing: 0 = off, 1 = light, 2 = heavy, 3 = blizzard snowfall around the player (inside the island's region).");
             CfgNatural = cfg.Bind("Snowfall", "NaturalSnowfall", true,
                 "Snow / wet snow instead of rain when the game's weather rains and the local temperature (CapeMercyWeather) is below +2 C.");
             CfgMax = cfg.Bind("Snowfall", "MaxFlakes", 12000, "Most flakes alive at once (200..20000).");
@@ -53,11 +47,6 @@ namespace LampOilIsland
         internal static void Tick()
         {
             if (CfgOn == null || !CfgOn.Value || !GameState.playing) { Visual(false); return; }
-            if (CfgKey.Value != KeyCode.None && Dev.KeyDown(CfgKey.Value))
-            {
-                CfgForce.Value = CfgForce.Value >= 3 ? 0 : Mathf.Max(0, CfgForce.Value) + 1;
-                Plugin.Note("Snowfall (key): test level " + CfgForce.Value + " (0 off, 1 light, 2 heavy, 3 blizzard)");
-            }
             Visual(true);
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
@@ -98,8 +87,8 @@ namespace LampOilIsland
         private static bool _failed;
         private const float LifeS = 16f, BoxSide = 90f, BoxHeight = 36f, BigFall = 2.0f;
 
-        // Test level: the F10 key, or the snow of the F6 weather scene (CapeMercyWeather).
-        private static int Force { get { return Mathf.Max(CfgForce.Value, CapeMercyWeather.TestSnow); } }
+        // Test level: the snow of the F6 weather scene (CapeMercyWeather).
+        private static int Force { get { return CapeMercyWeather.TestSnow; } }
 
         private static float Target()
         {
@@ -333,7 +322,7 @@ namespace LampOilIsland
         private static float _lastW2 = -1f;
         private static Vector3 _lastCam, _camVel;
 
-        // 0 = dry snow .. 1 = rain, from the local temperature. The F10 test shows dry snow unless [Weather] ForceTempC is set.
+        // 0 = dry snow .. 1 = rain, from the local temperature. The F6 test shows dry snow unless [Weather] ForceTempC is set.
         private static float Wetness()
         {
             if (!CapeMercyWeather.Enabled) return Current == Kind.Sleet ? 0.75f : 0f;

@@ -21,7 +21,6 @@ namespace LampOilIsland
         private static readonly Dictionary<int, GameObject> _items = new Dictionary<int, GameObject>();
         private static readonly Dictionary<string, Material> _mats = new Dictionary<string, Material>();
         private static GameObject _holder;
-        private static int _nextSpawn;
 
         // PrefabsDirectory.Start prefix (before the item list is cached)
         internal static void Register(PrefabsDirectory dir)
@@ -103,7 +102,6 @@ namespace LampOilIsland
             return sp != null && _items.ContainsKey(sp.prefabIndex);
         }
 
-        // [Test] key: the next kind of globe in front of the player, the same way the barrel is spawned
         // one globe of a kind at a place, bought (so it can be picked up) but not yet in the save (SnowGlobeSpots)
         internal static ShipItem Spawn(string id, Vector3 pos, Quaternion rot)
         {
@@ -116,27 +114,6 @@ namespace LampOilIsland
             ShipItem item = go.GetComponent<ShipItem>();
             if (item != null) item.sold = true;
             return item;
-        }
-
-        internal static void SpawnInFront()
-        {
-            if (_items.Count == 0 || PrefabsDirectory.instance == null) { Plugin.Note("snow globe: not available yet."); return; }
-            Camera cam = Plugin.MainCam;
-            if (cam == null) { Plugin.Note("snow globe: no player camera."); return; }
-            var slots = new List<int>(_items.Keys);
-            slots.Sort();
-            slots.Reverse();   // highest slot first
-            GameObject proto = _items[slots[_nextSpawn++ % slots.Count]];
-            Vector3 fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
-            Vector3 pos = cam.transform.position + cam.transform.forward * 1.0f + Vector3.up * 0.1f;
-            GameObject go = UnityEngine.Object.Instantiate(proto, pos, Quaternion.LookRotation(-fwd, Vector3.up));   // name plate faces the player
-            go.name = proto.name;
-            go.SetActive(true);
-            ShipItem item = go.GetComponent<ShipItem>();
-            if (item != null) item.sold = true;
-            SaveablePrefab sp = go.GetComponent<SaveablePrefab>();
-            if (sp != null) sp.RegisterToSave();
-            Plugin.Note("snow globe: spawned '" + proto.name + "' (registered for saving=" + (sp != null) + ").");
         }
 
         // ------------------------------------------------------------ looks

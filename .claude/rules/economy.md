@@ -2,7 +2,6 @@
 paths:
   - "Economy/**"
   - "**/CapeMercyPort.cs"
-  - "**/ShopSurvey.cs"
 ---
 # Area notes: economy
 - Topic notes: docs/economy.md, shop-items.md.

@@ -54,30 +54,30 @@ namespace LampOilIsland
             CfgRegionRadius = cfg.Bind("Environment", "RegionRadiusM", 8000f,
                 "Within this radius the game switches to the island's region (metres).");
             BetterStormQuarantine.BindConfig(Dev.File);
-            CfgArctic = Dev.User.Bind("Environment", "ArcticLook", true,
+            CfgArctic = Dev.File.Bind("Environment", "ArcticLook", true,
                 "The island's region gets a cold, grey, misty look (otherwise it looks exactly like the copied region).");
-            CfgDesaturate = Dev.User.Bind("Environment", "ArcticDesaturation", 0.45f,
+            CfgDesaturate = Dev.File.Bind("Environment", "ArcticDesaturation", 0.45f,
                 "How much colour is taken out of the sky, fog, light and water (0 = none, 1 = fully grey).");
-            CfgCool = Dev.User.Bind("Environment", "ArcticCoolness", 0.6f,
+            CfgCool = Dev.File.Bind("Environment", "ArcticCoolness", 0.6f,
                 "How much colder (bluer) the light and colours are (0 = unchanged, 1 = strongly cold).");
-            CfgFog = Dev.User.Bind("Environment", "ArcticFogMultiplier", 1.6f,
+            CfgFog = Dev.File.Bind("Environment", "ArcticFogMultiplier", 1.6f,
                 "Fog density multiplier (1 = unchanged, 2 = twice as dense).");
-            CfgDim = Dev.User.Bind("Environment", "ArcticSunlight", 0.85f,
+            CfgDim = Dev.File.Bind("Environment", "ArcticSunlight", 0.85f,
                 "Strength of sunlight and sky light (1 = unchanged, smaller = duller, overcast light).");
             // deep petrol turquoise (was slate blue #4A5E76); internal, the old ArcticWaterColor (#030A1F, near black) is retired
             CfgWaterColor = Dev.File.Bind("Environment", "ArcticSeaSlate", "#0F5E68",
                 "The deep water colour the sea is pulled towards near the island (#RRGGBB).");
-            CfgWaterDark = Dev.User.Bind("Environment", "ArcticWaterAmount", 0.75f,
+            CfgWaterDark = Dev.File.Bind("Environment", "ArcticWaterAmount", 1f,
                 "How strongly the water is pulled towards that colour (0 = the region's own water, 1 = exactly that colour).");
-            CfgSeasonLook = Dev.User.Bind("Environment", "ArcticFollowsSeason", true,
+            CfgSeasonLook = Dev.File.Bind("Environment", "ArcticFollowsSeason", true,
                 "The island's look follows the season: in summer the lighter 'Summer' values below, in winter the values above.");
-            CfgDesSummer = Dev.User.Bind("Environment", "ArcticDesaturationSummer", 0.25f,
+            CfgDesSummer = Dev.File.Bind("Environment", "ArcticDesaturationSummer", 0.25f,
                 "Colour taken out in summer (see ArcticDesaturation for winter).");
-            CfgCoolSummer = Dev.User.Bind("Environment", "ArcticCoolnessSummer", 0.35f,
+            CfgCoolSummer = Dev.File.Bind("Environment", "ArcticCoolnessSummer", 0.35f,
                 "Coldness in summer (see ArcticCoolness for winter).");
-            CfgFogSummer = Dev.User.Bind("Environment", "ArcticFogMultiplierSummer", 1.2f,
+            CfgFogSummer = Dev.File.Bind("Environment", "ArcticFogMultiplierSummer", 1.2f,
                 "Fog density multiplier in summer (see ArcticFogMultiplier for winter).");
-            CfgDimSummer = Dev.User.Bind("Environment", "ArcticSunlightSummer", 1f,
+            CfgDimSummer = Dev.File.Bind("Environment", "ArcticSunlightSummer", 1f,
                 "Sunlight in summer (see ArcticSunlight for winter).");
         }
 

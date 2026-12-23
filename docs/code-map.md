@@ -40,13 +40,13 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 ## Environment (docs/weather.md, docs/seasons.md)
 - CapeMercyAurora.cs (aurora model: natural nights, Trigger event, ApplyClearSky; picture in Effects/CapeMercyAuroraFx.cs), Effects/ColdBreath.cs (visible breath, player and NPCs),
 - CapeMercySeason.cs (AbsDay, DayOfYear), CapeMercyWeather.cs (active local weather model: temperature, precip kind, situations; F7, F6 test scenes),
-  CapeMercyClimateExperiment.cs (Gjoa Haven model preview in F7/F8; optional F5 local wind override, weather unchanged), CapeMercySnowfall.cs (+ Sheltered: room shelter), CapeMercyInteriors.cs (each building's room box, filled by TradeHouse.BuildModel),
+  CapeMercyClimateExperiment.cs (Gjoa Haven model preview in F7/F8; local wind override, weather unchanged), CapeMercySnowfall.cs (+ Sheltered: room shelter), CapeMercyInteriors.cs (each building's room box, filled by TradeHouse.BuildModel),
   CapeMercyGroundDrift.cs (blowing snow, sea smoke, diamond dust), BetterStormQuarantine.cs (BetterStorm switched off in our region),
   CloudMeter.cs (real cloud cover from the living cloud particles: F7 report, Sample() for the snow gate), CloudRevive.cs (wakes a cloud layer that stays empty after an aurora), SnowSky.cs (grey sky and dull sun under precipitation), StarVeil.cs (no stars under a storm or thick clouds), LoadHush.cs (no game rain / thunder while a save at the island loads).
 - Snow/: CapeMercySnow.cs, SnowMap.cs, SnowSurface.cs, RockSnow.cs, RockSnowGeom.cs, RoofSnow.cs, TrailPaths.cs (SnowMap, RockSnowGeom, TrailPaths are also compiled by tools\SnowPreview).
 
 ## Economy (docs/economy.md, shop-items.md)
-- CapeMercyPort.cs: port, goods, prices, LedgerButton. CapeMercyRoutes.cs: missions TO Cape Mercy, trader boats, save-load stand-in port. CapeMercyDelivery.cs: reserved delivery mission. CapeMercyRecovery.cs: recovery point (wake up here after passing out). SharedLedgerPage.cs: shared "Far Isles" trade ledger page (`Ensure`, `Add`, OpenUI postfix). ShopSurvey.cs: read-only shop survey.
+- CapeMercyPort.cs: port, goods, prices, LedgerButton. CapeMercyRoutes.cs: missions TO Cape Mercy, trader boats, save-load stand-in port. CapeMercyDelivery.cs: reserved delivery mission. CapeMercyRecovery.cs: recovery point (wake up here after passing out). SharedLedgerPage.cs: shared "Far Isles" trade ledger page (`Ensure`, `Add`, OpenUI postfix).
 - Landmarks/PointRandy.cs: easter egg Point Randy (copied NPC, posed by bones, sits on a rock).
 
 ## Buildings (docs/buildings.md, village-boats.md)
@@ -74,7 +74,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Placement/TradeHouse.<X>Props.cs: one building's fittings each: Trade, Inn, Market, Fish (+ `CheckFittings`, barrel pyramid), Whale, Boat.
 - Models/ (custom geometry only): CrabTrapModel, KingCrabModel, ToolModels (pickaxe, shovels; placed by TradeHouse.ToolProps.cs and Landmarks/Wreck/WreckTools.cs), WhaleBoatModel (pure C#, drawn by tools\BuildingCheck);
   ThermometerModel (mercury thermometer C / F, `-CheckArgs thermometer`, docs/thermometer.md; game item: Props/Collectables/Thermometer.cs; air temperature anywhere: Environment/AirTemperature.cs);
-  SnowGlobeModel (empty snow globe) + SnowGlobeDioramas (kinds, slots, dioramas, `Fit`; `-CheckArgs globe[,<id>]`; game item: Props/Collectables/SnowGlobe.cs `Register`, `SpawnInFront`); TradeHouse.SmallModels.cs (`TriModel`: crab pot, king crab in game), TradeHouse.WhaleBoat.cs (whaleboat in game).
+  SnowGlobeModel (empty snow globe) + SnowGlobeDioramas (kinds, slots, dioramas, `Fit`; `-CheckArgs globe[,<id>]`; game item: Props/Collectables/SnowGlobe.cs `Register`, `Spawn`); TradeHouse.SmallModels.cs (`TriModel`: crab pot, king crab in game), TradeHouse.WhaleBoat.cs (whaleboat in game).
 - Props/Collectables/SnowGlobeSpots.cs: where the collectible globes lie in the world (put out near the player, saved on first pick up).
 
 ## Effects (docs/effects.md)

@@ -23,11 +23,32 @@ namespace LampOilIsland
         /// <summary>Every hotkey of the mod goes through here, so none works while Dev tools are off.</summary>
         internal static bool KeyDown(KeyCode key) { return Tools && key != KeyCode.None && Input.GetKeyDown(key); }
 
+        // One shared tag on every developer setting: the Configuration Manager reads it each time its window opens,
+        // so the settings are listed only while Dev tools are on.
+        private static readonly ConfigurationManagerAttributes _devOnly = new ConfigurationManagerAttributes { Browsable = false };
+
+        /// <summary>Description of a developer setting in the player's cfg: hidden in the F1 menu while Dev tools are off.</summary>
+        internal static ConfigDescription Hidden(string text) { return new ConfigDescription(text, null, _devOnly); }
+
         internal static void BindUser(ConfigFile config)
         {
             User = config;
             _tools = config.Bind("Developer", "DevTools", false,
-                "Turns on the developer / test hotkeys (F5-F11, U: spawn barrel, J: spawn snow globe). Off for normal play.");
+                Hidden("Turns on the developer / test hotkeys. Off for normal play; Ctrl+Shift+D switches it in the game."));
+            _devOnly.Browsable = _tools.Value;
+            _tools.SettingChanged += (o, e) => _devOnly.Browsable = _tools.Value;
+        }
+
+        /// <summary>Ctrl+Shift+D shows / hides the whole developer mode (the only key that works while it is off).</summary>
+        internal static void Tick()
+        {
+            if (_tools == null || !Input.GetKeyDown(KeyCode.D)) return;
+            if (!Input.GetKey(KeyCode.LeftControl) && !Input.GetKey(KeyCode.RightControl)) return;
+            if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift)) return;
+            _tools.Value = !_tools.Value;
+            string msg = "Cape Mercy developer mode: " + (_tools.Value ? "ON" : "OFF");
+            Plugin.Note(msg);
+            if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(msg, 4f);
         }
 
         private static ConfigFile _file;
@@ -44,4 +65,10 @@ namespace LampOilIsland
             }
         }
     }
+}
+
+// Read by the Configuration Manager through reflection, by class and field name (its documented way): do not rename.
+internal sealed class ConfigurationManagerAttributes
+{
+    public bool? Browsable;
 }

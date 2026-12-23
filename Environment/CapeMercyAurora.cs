@@ -34,7 +34,7 @@ namespace LampOilIsland
         private static string _source = "";
         private static int _lastEventNight = int.MinValue;
         private static float _lastHour = -1f;
-        private static float _skyCloud;                         // the game's (or F5's) cloud density before our clearing
+        private static float _skyCloud;                         // the game's (or the climate model's) cloud density before our clearing
         private static float _baseCloud, _baseRain, _wroteCloud = -1f, _wroteRain = -1f;
         private static FieldInfo _fParticles;
         private static float _nextNote;
@@ -74,7 +74,7 @@ namespace LampOilIsland
         internal static void ApplyClearSky(WeatherParticlesSettings p)
         {
             if (p == null) return;
-            // a value we did not write = a fresh one from the game (or F5): remember it as the base
+            // a value we did not write = a fresh one from the game (or the climate model): remember it as the base
             if (Mathf.Abs(p.cloudDensity - _wroteCloud) > 1e-4f) _baseCloud = p.cloudDensity;
             if (Mathf.Abs(p.rainDensity - _wroteRain) > 1e-4f) _baseRain = p.rainDensity;
             _skyCloud = _baseCloud;
@@ -260,7 +260,7 @@ namespace LampOilIsland
                 + ", F6 scene " + CapeMercyWeather.TestAurora;
         }
 
-        // Our own clearing for the game's weather (F5 off). With F5 on, its prefix calls ApplyClearSky too; both orders give the same.
+        // Our own clearing for the game's weather (climate model off). With it on, its prefix calls ApplyClearSky too; both orders give the same.
         [HarmonyPatch(typeof(Weather), "ApplyParticles")]
         private static class AuroraClearSkyPatch
         {

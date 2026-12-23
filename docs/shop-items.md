@@ -1,8 +1,8 @@
 # Shop items (what the player can buy and consume)
 
 Source: item names read from the game's data files (sharedassets*.assets, 2026-12-13). Numbers are item indexes
-(PrefabsDirectory.directory). Prices and which harbour sells what are NOT known yet: see ShopSurvey.cs
-(F9 writes BepInEx\CapeMercy_shop_survey.txt). Update this file from that output.
+(PrefabsDirectory.directory). Prices and which harbour sells what are NOT known yet (the ShopSurvey.cs
+tool that listed them was removed on 2026-12-23; it is in the git history).
 
 Two kinds of buying in the game:
 - Trade goods (PurchaseGood): crates and barrels, sold by the port by the unit (crate = one trade lot).
@@ -57,7 +57,7 @@ Two kinds of buying in the game:
   ShipItemLanternFuel, ShipItemStoveFuel, ShipItemSalt, ShipItemElixir, ShipItemRandomElixir
 
 ## Not checked yet
-- Harbour stock and prices (ShopSurvey, F9)
+- Harbour stock and prices 
 - Energy and health values per food (energyPerBite, vitamins, health)
 - Where bread, buns and slices are sold or made
 

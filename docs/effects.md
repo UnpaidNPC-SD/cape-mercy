@@ -46,7 +46,7 @@
 - Copied from the game's stove_small_m (StoveFuelTrigger: private fireParticles, light; the AudioSource on the same object). The stove has no logs of its own:
   the game moves the inserted fuel item to the trigger's place, so the 3 logs are static copies of 'fuel wood'.
 - The flame is measured (Simulate 4 s + GetParticles) and scaled to the opening; the report line "fireplace fires:" gives the sizes. At most one fire is on (flame, soft shadow light, sound); the logs always show.
-- Player settings [Fireplaces]: Enabled, FlameSize, Brightness, Volume (defaults 1.5 / 1.5 / 0.2 = the user's choice); Internal: Stove, Log, LogScale, Flicker, SoundDistance.
+- Internal settings (Dev.File) [Fireplaces]: Enabled, FlameSize, Brightness, Volume (defaults 1.5 / 1.5 / 0.2 = the user's choice); Internal: Stove, Log, LogScale, Flicker, SoundDistance.
 - Check in game: flame height in the opening (the trading house's is the lowest), logs, light through walls, sound.
 
 - Range (tested in game, OK): smoke is hidden past 1000 m (SmokeRange in TradeHouse.Smoke.cs, all styles; the zigzag also fades from 750 m). Without it the
@@ -72,7 +72,7 @@
 - A corner leaves the chimney every ZigzagStep s, rises and moves outwards with age; straight pieces join the corners. Each corner
   remembers the drift (wind + slow sway) when it left, so a wind change bends the column from below, no jumps.
 - Own camera-facing mesh (blunt corners mitred, sharp ones overlap): LineRenderer pinches at sharp corners. Minimum width in pixels.
-- Player cfg (in-game F1 sliders) [Smoke] ZigzagWidth, ZigzagWidthEnd. Dev.File [Smoke] Zigzag*: Height, Lifetime, Step, Spread (sideways), Fold (up/down = crossings), Opacity,
+- Dev.File [Smoke] ZigzagWidth, ZigzagWidthEnd and [Smoke] Zigzag*: Height, Lifetime, Step, Spread (sideways), Fold (up/down = crossings), Opacity,
   WindSpeed, MinPixels. Night brightness is shared with the ribbon (RibbonNightBrightness).
 
 ## Chimney smoke scribble (TradeHouse.Smoke.cs, 2026-12-14; NOT the default any more: Style = Ribbon)

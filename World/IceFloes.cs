@@ -219,7 +219,7 @@ namespace LampOilIsland
             CapeMercySeason.IceClock(out snow, out year, out melting);
             int n = Steps;
             var t = new FloeState { Seed = _saveSeed, Year = _cfgEachYear.Value ? year : 0 };
-            if (_testStep >= 0) t.Step = Mathf.Min(_testStep, n - 1);
+            if (_testStep >= 0 && Dev.Tools) t.Step = Mathf.Min(_testStep, n - 1);
             else if (!_cfgSeasonal.Value) t.Step = n - 1;
             else
             {

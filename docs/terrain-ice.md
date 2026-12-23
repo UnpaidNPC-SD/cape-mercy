@@ -81,7 +81,7 @@
   night palette blended on top (Weather.UpdateWeather). We keep a morning and an evening copy of each dawn palette and swap them
   at localTime 12 / 0 (UpdateDawnVariant, invisible: day / night fully rules there). Tones (DayTone / MorningTone / EveningTone)
   give only the HUE (Hue(): keeps the game's own brightness, so rain/storm stay darker). Not covered yet: summer-night twilight,
-  the temperature (colour grading) values are first guesses. Live: [Environment] ArcticDesaturation (colour strength),
+  the temperature (colour grading) values are first guesses. Internal (Dev.File): [Environment] ArcticDesaturation (colour strength),
   ArcticCoolness (grading shift), ArcticFogMultiplier, ArcticSunlight, ArcticWaterAmount. The log prints the sky shader used.
 - NEW (to be tested): stronger wave damping (storm waves still flooded the bay): only during the Crest
   depth capture (PopulateCache is synchronous) a hidden "false sea floor" disc at -2 m inside the ice ring

@@ -22,10 +22,10 @@ namespace LampOilIsland
 
         private static void BindFireConfig(ConfigFile cfg)
         {
-            _cfgFireOn = Dev.User.Bind("Fireplaces", "Enabled", true, "Burning fires in the fireplaces of the inn, the market hall and the trading house (only in the building you are in).");
-            _cfgFireSize = Dev.User.Bind("Fireplaces", "FlameSize", 1.5f, new ConfigDescription("Size of the flames (1 = fitted to the fireplace's opening).", new AcceptableValueRange<float>(0.3f, 2f)));
-            _cfgFireBright = Dev.User.Bind("Fireplaces", "Brightness", 1.5f, new ConfigDescription("Light of the fires (1 = the same as the game's stove).", new AcceptableValueRange<float>(0f, 3f)));
-            _cfgFireVolume = Dev.User.Bind("Fireplaces", "Volume", 0.2f, new ConfigDescription("Loudness of the crackling fire.", new AcceptableValueRange<float>(0f, 1f)));
+            _cfgFireOn = Dev.File.Bind("Fireplaces", "Enabled", true, "Burning fires in the fireplaces of the inn, the market hall and the trading house (only in the building you are in).");
+            _cfgFireSize = Dev.File.Bind("Fireplaces", "FlameSize", 1.5f, new ConfigDescription("Size of the flames (1 = fitted to the fireplace's opening).", new AcceptableValueRange<float>(0.3f, 2f)));
+            _cfgFireBright = Dev.File.Bind("Fireplaces", "Brightness", 1.5f, new ConfigDescription("Light of the fires (1 = the same as the game's stove).", new AcceptableValueRange<float>(0f, 3f)));
+            _cfgFireVolume = Dev.File.Bind("Fireplaces", "Volume", 0.2f, new ConfigDescription("Loudness of the crackling fire.", new AcceptableValueRange<float>(0f, 1f)));
             _cfgFireStove = cfg.Bind("Fireplaces", "Stove", "stove_small_m", "The game's stove whose flame, light and sound the fires copy (item name without its number).");
             _cfgFireLog = cfg.Bind("Fireplaces", "Log", "fuel wood", "The game's item used for the three logs.");
             _cfgFireLogScale = cfg.Bind("Fireplaces", "LogScale", 1.25f, "Size of the logs (1 = the game's 43 cm fuel wood).");

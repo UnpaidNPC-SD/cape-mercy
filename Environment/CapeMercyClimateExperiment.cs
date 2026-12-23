@@ -9,7 +9,7 @@ namespace LampOilIsland
 {
     /// <summary>
     /// Experimental King William Island / Gjoa Haven climate model.
-    /// It is reported by F7/F8. F5 applies its wind, daily cloud states, and cloud-linked precipitation visuals inside Cape Mercy.
+    /// It is reported by F7/F8. When on, it applies its wind, daily cloud states, and cloud-linked precipitation visuals inside Cape Mercy.
     /// </summary>
     internal static class CapeMercyClimateExperiment
     {
@@ -63,7 +63,6 @@ namespace LampOilIsland
         // fully-overcast state (density 1.00); it is not an observed Gjoa Haven overcast frequency.
         private const float OvercastShareWithinCloudyDays = 0.40f;
 
-        private static ConfigEntry<KeyCode> CfgToggleKey;
         private static ConfigEntry<bool> CfgModel;
         // A wandering storm of the game that reaches the player inside the region turns into a blizzard (rain when warm):
         // overcast, strong wind, heavy precipitation. 0 = none .. 1 = fully inside its rain / storm zone.
@@ -139,26 +138,22 @@ namespace LampOilIsland
             CfgVillageZ = Dev.File.Bind("Weather", "VillageShelterZ", 121f, "Middle of the wind shelter (the village): metres north of the island's centre.");
             CfgModel = Dev.User.Bind("Weather", "ClimateModel", true,
                 "Gjoa Haven climate model inside Cape Mercy: local wind, seasonal clouds, daily cloud states and cloud-linked precipitation. Takes effect at once.");
-            CfgToggleKey = Dev.User.Bind("Weather", "ClimateModelKey", KeyCode.F5,
-                "Key that switches the climate model on and off in the game (the switch is saved in ClimateModel). None = no key.");
         }
 
         internal static void Tick()
         {
             if (!GameState.playing)
             {
-                if (_windTestOn || _cloudTestOn) SetWeatherTest(false, false);
+                if (_windTestOn || _cloudTestOn) SetWeatherTest(false);
                 _modeledCloudDensity = 0f;
                 _storm = 0f;
                 _nextCover = 0f; _gateOpen = false; SkyGrey = 0f;
                 return;
             }
             SeedTick();
-            bool keyPressed = CfgToggleKey != null && CfgToggleKey.Value != KeyCode.None && Dev.KeyDown(CfgToggleKey.Value);
-            if (keyPressed && CfgModel != null) CfgModel.Value = !CfgModel.Value;
-            // The cfg value (default ON) is the single switch: the key and the Configuration Manager both change it.
+            // The cfg value (default ON) is the single switch (Configuration Manager).
             bool want = CfgModel == null || CfgModel.Value;
-            if (want != _windTestOn || want != _cloudTestOn) SetWeatherTest(want, keyPressed);
+            if (want != _windTestOn || want != _cloudTestOn) SetWeatherTest(want);
 
             float stormTarget = _windTestOn && CapeMercyEnv.PlayerInside() ? GameStormStrength() : 0f;
             _storm = Mathf.MoveTowards(_storm, stormTarget, Mathf.Max(0f, Time.deltaTime) / StormRampSeconds);
@@ -241,17 +236,14 @@ namespace LampOilIsland
             return true;
         }
 
-        private static void SetWeatherTest(bool on, bool notify)
+        private static void SetWeatherTest(bool on)
         {
             if (_windTestOn == on && _cloudTestOn == on) return;
             _windTestOn = on;
             _cloudTestOn = on;
             _wasApplied = false;
-            string key = CfgToggleKey != null ? CfgToggleKey.Value.ToString() : "F5";
             string message = "Cape Mercy climate model " + (on ? "ON" : "OFF")
-                + (on ? " (modeled wind + daily cloud states and cloud-linked precipitation)" : " (game weather values restored)")
-                + "; press " + key + " to toggle.";
-            if (notify && NotificationUi.instance != null) NotificationUi.instance.ShowNotification(message, 4f);
+                + (on ? " (modeled wind + daily cloud states and cloud-linked precipitation)" : " (game weather values restored)");
             Plugin.Note(message);
         }
 
@@ -339,7 +331,7 @@ namespace LampOilIsland
             return _cached;
         }
 
-        /// <summary>The modelled local conditions while F5 is on and the player is inside the region; false otherwise.</summary>
+        /// <summary>The modelled local conditions while the climate model is on and the player is inside the region; false otherwise.</summary>
         internal static bool TryGetLocal(out Sample s)
         {
             s = default(Sample);
@@ -364,7 +356,7 @@ namespace LampOilIsland
             return s;
         }
 
-        /// <summary>0..1: the wandering storm over the player inside the region (eased with the F5 model on, raw without it).</summary>
+        /// <summary>0..1: the wandering storm over the player inside the region (eased with the climate model on, raw without it).</summary>
         internal static float StormNow
         {
             get { return !CapeMercyEnv.PlayerInside() ? 0f : _windTestOn ? _storm : GameStormStrength(); }
@@ -607,7 +599,7 @@ namespace LampOilIsland
                 + (WindTestOn ? "; " + DiamondDustReport(localHour,
                     CapeMercyWeather.ClearSky,
                     CapeMercyWeather.Now.HasFlag(CapeMercyWeather.Situation.DiamondDust)) : "")
-                + ". Cloud and rain visuals are locally overridden only while F5 is on inside Cape Mercy; fog and other regions remain game-controlled.";
+                + ". Cloud and rain visuals are locally overridden only while the climate model is on inside Cape Mercy; fog and other regions remain game-controlled.";
         }
 
         // The game eases Wind.currentWind from its own last value. Left with ours in it, the game's wind became ours too and the fade at

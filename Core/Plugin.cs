@@ -41,7 +41,6 @@ namespace LampOilIsland
         internal static ConfigEntry<int> CfgTestPort;
         internal static ConfigEntry<float> CfgTestProduction;
         internal static ConfigEntry<float> CfgTestSupply;
-        internal static ConfigEntry<KeyCode> CfgSpawnKey, CfgSpawnGlobeKey;
 
         internal static readonly List<string> Notes = new List<string>();
         internal static GameObject BarrelObject;
@@ -96,15 +95,10 @@ namespace LampOilIsland
                 "Production of the test port (positive = it produces; other ports work with values around 1-6).");
             CfgTestSupply = Dev.File.Bind("Test", "StartingStock", 20f,
                 "Number of barrels in the test port at the start (only if it has none yet).");
-            CfgSpawnKey = Dev.File.Bind("Test", "SpawnBarrelKey", KeyCode.U,
-                "This key spawns a lamp oil barrel in front of the player (for testing).");
-            CfgSpawnGlobeKey = Dev.File.Bind("Test", "SpawnSnowGlobeKey", KeyCode.J,
-                "This key spawns an empty snow globe in front of the player (for testing).");
 
             MenuPrep.BindConfig(Dev.File);
             Island.BindConfig(Dev.File);
             CapeMercySeason.BindConfig(Dev.User);
-            ShopSurvey.BindConfig(Dev.File);
 
             try
             {
@@ -123,21 +117,11 @@ namespace LampOilIsland
 
         private void Update()
         {
-            if (Dev.KeyDown(CfgSpawnKey.Value))
-            {
-                try { SpawnBarrelInFront(); }
-                catch (Exception e) { Note("ERROR while spawning the barrel: " + e); }
-            }
-            if (Dev.KeyDown(CfgSpawnGlobeKey.Value))
-            {
-                try { SnowGlobe.SpawnInFront(); }
-                catch (Exception e) { Note("ERROR while spawning the snow globe: " + e); }
-            }
+            Dev.Tick();
             // each system guarded on its own: one failing never stops the others
             try { MenuPrep.Tick(); } catch (Exception e) { NoteOnce("ERROR in the menu preparation: " + e); }
             try { Island.Tick(); } catch (Exception e) { NoteOnce("ERROR in the island tick: " + e); }
             try { CapeMercySeason.Tick(); } catch (Exception e) { NoteOnce("ERROR in the season tick: " + e); }
-            try { ShopSurvey.Tick(); } catch (Exception e) { NoteOnce("ERROR in the shop survey: " + e); }
         }
 
         // ------------------------------------------------------------ reflection helpers
@@ -434,7 +418,6 @@ namespace LampOilIsland
 
             try { WriteReport(); }
             catch (Exception e) { Logger.LogError("Error in the report: " + e); }
-            if (Dev.Tools) ShopSurvey.Run("game start");
 
             // Second round: if a trader boat loaded later, fix that one too.
             yield return new WaitForSeconds(60f);
@@ -520,31 +503,6 @@ namespace LampOilIsland
                 return;
             }
             Note("ERROR: the market of port " + idx + " was not found.");
-        }
-
-        // ------------------------------------------------------------ spawning a barrel (test)
-
-        private static void SpawnBarrelInFront()
-        {
-            if (BarrelObject == null || PrefabsDirectory.instance == null)
-            {
-                Note("The barrel is not available yet.");
-                return;
-            }
-            Camera cam = MainCam;
-            if (cam == null) { Note("The player's camera was not found."); return; }
-
-            Vector3 pos = cam.transform.position + cam.transform.forward * 1.6f + Vector3.up * 0.3f;
-            // The same way the Tamarack mod spawns its own items: at the root (not under shiftingWorld),
-            // in the "bought" (sold) state, and registered for saving.
-            GameObject spawned = UnityEngine.Object.Instantiate(
-                PrefabsDirectory.instance.directory[BarrelItemIndex], pos, Quaternion.identity);
-            spawned.name = PrefabsDirectory.instance.directory[BarrelItemIndex].name;
-            ShipItem item = spawned.GetComponent<ShipItem>();
-            if (item != null) item.sold = true;
-            SaveablePrefab sp = spawned.GetComponent<SaveablePrefab>();
-            if (sp != null) sp.RegisterToSave();
-            Note("A lamp oil barrel was spawned (sold=" + (item != null && item.sold) + ", registered for saving=" + (sp != null) + ").");
         }
 
         // ------------------------------------------------------------ report

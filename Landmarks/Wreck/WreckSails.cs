@@ -7,227 +7,17 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // Wreck model capture (Wreck thread, step 1): a key press writes the boat the player has built in the shipyard to a file,
-    // BepInEx\CapeMercy_wreck_model.bin (gzip), plus a readable BepInEx\CapeMercy_wreck_capture.txt. The wreck is later built from
-    // that file (step 3). Static meshes are saved BY NAME (the game has them in memory; unreadable meshes are fine that way),
-    // skinned meshes (the sails) are BAKED to real vertex data in their current shape. Everything is stored in the boat root's frame.
-    // File: int magic, int version, string boat name, int materials[name, shader, rgba, main texture name],
-    //       int baked meshes[verts, normals, uvs, submesh triangles], int parts[path, kind, mesh ref, matrix, material indices].
-    internal static class WreckCapture
-    {
-        internal const int Magic = 0x4D574D43, Version = 1;
-        private static BepInEx.Configuration.ConfigEntry<KeyCode> _key;
-
-        internal static void BindConfig(BepInEx.Configuration.ConfigFile cfg)
-        {
-            _key = cfg.Bind("Wreck", "CaptureKey", KeyCode.F10,
-                "Stand at the shipyard with the finished boat and press this key: the boat is saved to BepInEx\\CapeMercy_wreck_model.bin (the wreck model).");
-        }
-
-        internal static void Tick()
-        {
-            if (_key == null || _key.Value == KeyCode.None || !Dev.KeyDown(_key.Value)) return;
-            string r;
-            try { r = Run(); } catch (Exception e) { r = "wreck capture ERROR: " + e; }
-            Plugin.Note("Cape Mercy " + r);
-        }
-
-        private static string _candidates = "";
-
-        private static GameObject FindBoat(out string how)
-        {
-            Camera cam = Plugin.MainCam;
-            Vector3 cp = cam != null ? cam.transform.position : Vector3.zero;
-            GameObject best = null; float bestD = float.MaxValue; how = null;
-            foreach (Shipyard sy in UnityEngine.Object.FindObjectsOfType<Shipyard>())
-            {
-                // 'currentShip' is not public: read it by reflection
-                var ship = typeof(Shipyard).GetField("currentShip", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)
-                    ?.GetValue(sy) as GameObject;
-                if (ship == null) continue;
-                float d = (ship.transform.position - cp).sqrMagnitude;
-                if (d < bestD) { bestD = d; best = ship; how = "Shipyard.currentShip"; }
-            }
-            if (best != null) return best;
-            // fallback: the boat (an object with masts + a customization component) nearest to the camera; its 'BOAT ...' ancestor is the root
-            var cand = new StringBuilder();
-            foreach (SaveableBoatCustomization sc in UnityEngine.Object.FindObjectsOfType<SaveableBoatCustomization>())
-            {
-                if (sc == null) continue;
-                Transform root = sc.transform;
-                for (Transform a = sc.transform; a != null; a = a.parent)
-                    if (a.name.StartsWith("BOAT ", StringComparison.OrdinalIgnoreCase)) root = a;
-                float d = (sc.transform.position - cp).sqrMagnitude;
-                cand.Append("'" + root.name + "' " + Mathf.Sqrt(d).ToString("0") + " m; ");
-                if (d < bestD) { bestD = d; best = root.gameObject; how = "nearest boat with customization (" + sc.name + ")"; }
-            }
-            _candidates = cand.ToString();
-            return best;
-        }
-
-        private static float BoundsErr(Bounds local, Matrix4x4 m, Bounds world)
-        {
-            bool has = false; Bounds b = new Bounds();
-            for (int i = 0; i < 8; i++)
-            {
-                Vector3 c = local.center + Vector3.Scale(local.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                Vector3 p = m.MultiplyPoint3x4(c);
-                if (!has) { b = new Bounds(p, Vector3.zero); has = true; } else b.Encapsulate(p);
-            }
-            return (b.size - world.size).magnitude + (b.center - world.center).magnitude;
-        }
-
-        private static string PathOf(Transform t, Transform root)
-        {
-            var sb = new StringBuilder(t.name);
-            for (Transform p = t.parent; p != null && p != root; p = p.parent) sb.Insert(0, p.name + "/");
-            return sb.ToString();
-        }
-
-        private sealed class CapPart
-        {
-            public string path, meshName, type; public bool baked; public int bakedIdx = -1, meshVerts;
-            public Bounds meshBounds; public Matrix4x4 m; public List<int> mats = new List<int>();
-        }
-
-        private static void WriteM(BinaryWriter w, Matrix4x4 m) { for (int i = 0; i < 16; i++) w.Write(m[i]); }
-        private static void WriteV(BinaryWriter w, Vector3[] a) { w.Write(a.Length); foreach (Vector3 v in a) { w.Write(v.x); w.Write(v.y); w.Write(v.z); } }
-
-        internal static string Run()
-        {
-            string how;
-            GameObject boat = FindBoat(out how);
-            if (boat == null) return "wreck capture: no boat found (stand next to the boat in the shipyard)";
-            Transform st = boat.transform;
-            Matrix4x4 inv = st.worldToLocalMatrix;
-            var log = new StringBuilder();
-            log.AppendLine("Cape Mercy wreck capture - boat '" + boat.name + "' (" + how + "), scale " + st.lossyScale + ", parent '" + (st.parent != null ? st.parent.name : "-") + "'");
-            log.AppendLine("boats with customization near: " + _candidates);
-
-            // LOD levels above 0 are skipped (same rule as the live wreck copy)
-            var lodSkip = new HashSet<Renderer>();
-            foreach (LODGroup lg in boat.GetComponentsInChildren<LODGroup>(true))
-            {
-                LOD[] lods = lg.GetLODs();
-                var keep = new HashSet<Renderer>();
-                if (lods.Length > 0) foreach (Renderer r in lods[0].renderers) if (r != null) keep.Add(r);
-                for (int i = 1; i < lods.Length; i++) foreach (Renderer r in lods[i].renderers) if (r != null && !keep.Contains(r)) lodSkip.Add(r);
-            }
-
-            var mats = new List<Material>(); var matIdx = new Dictionary<Material, int>();
-            var baked = new List<Mesh>();
-            var parts = new List<CapPart>();
-            var other = new Dictionary<string, int>();
-            int nOff = 0, nLod = 0, nNoMesh = 0;
-            foreach (Renderer rr in boat.GetComponentsInChildren<Renderer>(true))
-            {
-                string path = PathOf(rr.transform, st);
-                var mr = rr as MeshRenderer; var smr = rr as SkinnedMeshRenderer;
-                if (mr == null && smr == null)
-                {
-                    if (rr.enabled && rr.gameObject.activeInHierarchy) { string k = rr.GetType().Name; int c; other.TryGetValue(k, out c); other[k] = c + 1; if (c < 6) log.AppendLine("  other renderer " + k + ": " + path); }
-                    continue;
-                }
-                if (!rr.enabled || !rr.gameObject.activeInHierarchy) { nOff++; continue; }
-                if (lodSkip.Contains(rr)) { nLod++; continue; }
-                var p = new CapPart { path = path, type = rr.GetType().Name };
-                Transform t = rr.transform;
-                if (smr != null)
-                {
-                    if (smr.sharedMesh == null) { nNoMesh++; continue; }
-                    var bm = new Mesh(); smr.BakeMesh(bm);
-                    Matrix4x4 mS = Matrix4x4.TRS(t.position, t.rotation, t.lossyScale), m1 = Matrix4x4.TRS(t.position, t.rotation, Vector3.one);
-                    float eS = BoundsErr(bm.bounds, mS, smr.bounds), e1 = BoundsErr(bm.bounds, m1, smr.bounds);
-                    p.m = inv * (eS <= e1 ? mS : m1);
-                    p.baked = true; p.bakedIdx = baked.Count; p.meshName = smr.sharedMesh.name; p.meshVerts = bm.vertexCount; p.meshBounds = bm.bounds;
-                    baked.Add(bm);
-                    log.AppendLine("  BAKED " + path + " | " + p.meshName + " " + bm.vertexCount + " v | scale err withScale " + eS.ToString("0.00") + " / noScale " + e1.ToString("0.00") + " -> " + (eS <= e1 ? "withScale" : "noScale"));
-                }
-                else
-                {
-                    MeshFilter mf = rr.GetComponent<MeshFilter>();
-                    if (mf == null || mf.sharedMesh == null) { nNoMesh++; continue; }
-                    p.meshName = mf.sharedMesh.name; p.meshVerts = mf.sharedMesh.vertexCount; p.meshBounds = mf.sharedMesh.bounds;
-                    p.m = inv * t.localToWorldMatrix;
-                }
-                foreach (Material mt in rr.sharedMaterials)
-                {
-                    if (mt == null) { p.mats.Add(-1); continue; }
-                    int ix;
-                    if (!matIdx.TryGetValue(mt, out ix)) { ix = mats.Count; matIdx[mt] = ix; mats.Add(mt); }
-                    p.mats.Add(ix);
-                }
-                parts.Add(p);
-            }
-
-            string bin = Path.Combine(BepInEx.Paths.BepInExRootPath, "CapeMercy_wreck_model.bin");
-            using (var fs = new FileStream(bin, FileMode.Create))
-            using (var gz = new GZipStream(fs, CompressionMode.Compress))
-            using (var w = new BinaryWriter(gz))
-            {
-                w.Write(Magic); w.Write(Version); w.Write(boat.name);
-                w.Write(mats.Count);
-                foreach (Material m in mats)
-                {
-                    Color c = m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
-                    Texture tx = m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
-                    w.Write(m.name); w.Write(m.shader != null ? m.shader.name : ""); w.Write(c.r); w.Write(c.g); w.Write(c.b); w.Write(c.a);
-                    w.Write(tx != null ? tx.name : "");
-                }
-                w.Write(baked.Count);
-                foreach (Mesh bm in baked)
-                {
-                    WriteV(w, bm.vertices);
-                    Vector3[] nr = bm.normals; WriteV(w, nr);
-                    Vector2[] uv = bm.uv; w.Write(uv.Length); foreach (Vector2 u in uv) { w.Write(u.x); w.Write(u.y); }
-                    w.Write(bm.subMeshCount);
-                    for (int s = 0; s < bm.subMeshCount; s++) { int[] tr = bm.GetTriangles(s); w.Write(tr.Length); foreach (int i in tr) w.Write(i); }
-                }
-                w.Write(parts.Count);
-                foreach (CapPart p in parts)
-                {
-                    w.Write(p.path); w.Write(p.type); w.Write(p.baked); w.Write(p.bakedIdx); w.Write(p.meshName); w.Write(p.meshVerts);
-                    w.Write(p.meshBounds.center.x); w.Write(p.meshBounds.center.y); w.Write(p.meshBounds.center.z);
-                    w.Write(p.meshBounds.size.x); w.Write(p.meshBounds.size.y); w.Write(p.meshBounds.size.z);
-                    WriteM(w, p.m);
-                    w.Write(p.mats.Count); foreach (int i in p.mats) w.Write(i);
-                }
-            }
-            long size = new FileInfo(bin).Length;
-
-            // readable report: how many in-memory meshes share each saved mesh's name + vertex count (more than one = ambiguous at load)
-            var counts = new Dictionary<string, int>();
-            foreach (Mesh me in Resources.FindObjectsOfTypeAll<Mesh>()) { string k = me.name + "#" + me.vertexCount; int c; counts.TryGetValue(k, out c); counts[k] = c + 1; }
-            int ambiguous = 0;
-            log.AppendLine("columns: path | type | mesh (verts) | size | materials | in-memory twins");
-            foreach (CapPart p in parts)
-            {
-                var ms = new StringBuilder();
-                foreach (int i in p.mats) ms.Append(i < 0 ? "-" : mats[i].name + "[" + (mats[i].shader != null ? mats[i].shader.name : "?") + "] ");
-                int twins; counts.TryGetValue(p.meshName + "#" + p.meshVerts, out twins);
-                if (!p.baked && twins > 1) ambiguous++;
-                log.AppendLine("  " + p.path + " | " + p.type + (p.baked ? " BAKED" : "") + " | " + p.meshName + " (" + p.meshVerts + ") | " + p.meshBounds.size.ToString("0.00") + " | " + ms + "| " + twins);
-            }
-            log.AppendLine("masts / sails of the boat:");
-            foreach (Mast ma in boat.GetComponentsInChildren<Mast>(true))
-                log.AppendLine("  mast '" + ma.name + "' active " + ma.gameObject.activeInHierarchy + " sails " + (ma.sails != null ? ma.sails.Count : 0));
-            foreach (Sail sa in boat.GetComponentsInChildren<Sail>(true))
-                log.AppendLine("  sail '" + sa.name + "' name '" + sa.sailName + "' prefab " + sa.prefabIndex + " color " + sa.activeColor + " unroll " + sa.currentUnroll + " installed " + sa.IsInstalled() + " at " + inv.MultiplyPoint3x4(sa.transform.position));
-            foreach (KeyValuePair<string, int> kv in other) log.AppendLine("other renderers not captured: " + kv.Key + " x" + kv.Value);
-            string summary = "wreck capture: '" + boat.name + "' (" + how + "): " + parts.Count + " parts (" + baked.Count + " baked), " + mats.Count + " materials, "
-                + (size / 1024) + " KB -> " + bin + "; skipped off " + nOff + ", lod " + nLod + ", no mesh " + nNoMesh + "; ambiguous mesh names " + ambiguous;
-            log.Insert(0, summary + Environment.NewLine);
-            File.WriteAllText(Path.Combine(BepInEx.Paths.BepInExRootPath, "CapeMercy_wreck_capture.txt"), log.ToString());
-            return summary;
-        }
-    }
-
     // Reader of the captured boat model (Wreck thread, step 3). Static meshes are looked up in memory by name + vertex count (+ nearest
     // bounds when several share the name), baked meshes are rebuilt from the file, materials are found by name (copied, colour from the
     // file) or made from the saved shader. File: CapeMercy_wreck_model.bin in the BepInEx folder (fresh capture) or else
     // plugins\...\CapeMercy\wreck\model.bin (the copy shipped with the mod).
+    // File (gzip): int magic, int version, string boat name, int materials[name, shader, rgba, main texture name],
+    //       int baked meshes[verts, normals, uvs, submesh triangles], int parts[path, kind, mesh ref, matrix, material indices].
+    // The capture tool that wrote it (class WreckCapture) was removed on 2026-12-23; it is in the git history.
     internal sealed class WreckModel
     {
+        private const int Magic = 0x4D574D43, Version = 1;
+
         internal sealed class MPart
         {
             public string path, type, meshName; public bool baked; public int meshVerts;
@@ -239,7 +29,7 @@ namespace LampOilIsland
         internal int unresolved, resolved;
         internal string note = "";
 
-        // The fresh F10 capture wins only if it holds the configured boat ('BOAT <boat> (..)'): an F10 near another boat
+        // The captured model wins only if it holds the configured boat ('BOAT <boat> (..)'): a capture of another boat
         // (e.g. the cog 'medi small') must not replace the brig. Otherwise the repo copy next to the DLL is used.
         internal static string FindFile(string boat = null)
         {
@@ -248,7 +38,7 @@ namespace LampOilIsland
             {
                 string got = BoatOf(a);
                 if (string.IsNullOrEmpty(boat) || (got != null && got.StartsWith("BOAT " + boat + " ", StringComparison.OrdinalIgnoreCase))) return a;
-                Plugin.Note("wreck: the F10 capture holds '" + got + "', not 'BOAT " + boat + "': ignored, using the repo model");
+                Plugin.Note("wreck: the captured file holds '" + got + "', not 'BOAT " + boat + "': ignored, using the repo model");
             }
             string b = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(WreckModel).Assembly.Location), "CapeMercy"), "wreck"), "model.bin");
             return File.Exists(b) ? b : null;
@@ -264,7 +54,7 @@ namespace LampOilIsland
                 using (var gz = new GZipStream(fs, CompressionMode.Decompress))
                 using (var r = new BinaryReader(gz))
                 {
-                    if (r.ReadInt32() != WreckCapture.Magic || r.ReadInt32() != WreckCapture.Version) return null;
+                    if (r.ReadInt32() != Magic || r.ReadInt32() != Version) return null;
                     return r.ReadString();
                 }
             }
@@ -279,7 +69,7 @@ namespace LampOilIsland
             using (var gz = new GZipStream(fs, CompressionMode.Decompress))
             using (var r = new BinaryReader(gz))
             {
-                if (r.ReadInt32() != WreckCapture.Magic || r.ReadInt32() != WreckCapture.Version) throw new InvalidDataException("not a wreck model file");
+                if (r.ReadInt32() != Magic || r.ReadInt32() != Version) throw new InvalidDataException("not a wreck model file");
                 res.boat = r.ReadString();
 
                 // materials

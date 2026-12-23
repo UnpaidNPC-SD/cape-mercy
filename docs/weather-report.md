@@ -9,7 +9,7 @@ Status summary updated 2026-12-17. This file describes the current implementatio
 - The experimental climate override is separate and opt-in. F5 enables modeled wind, daily cloud states, and cloud-conditioned precipitation visuals inside Cape Mercy; it is on by default since 2026-12-18 (cfg [Weather] ClimateModel, key ClimateModelKey, default F5). Modeled rain uses the game's particle path; modeled snow and mixed precipitation use CapeMercySnowfall. Modeled rain has the strength of the game's own (see weather.md), so rain water and rain collection follow it.
 - More snow by design (user): in months with a mean below -1 C at least half of the days have precipitation (`ColdWetDayShare`), and a snow day's visual strength is 0.4-0.9. A copy of the formulas gives about 33 snow days and 5 whiteout days in a 92-day year; not yet verified in game.
 - Game's wandering storms with F5 on (user choice): when the game's state at the player is `rain` / `storm`, the model ramps (60 s) to overcast, open wind 12 m/s (so the village can get a whiteout in a SW wind too) and heavy snow (rain when warm), so whiteout can follow. Lightning and thunder stay off in snow, sleet and frost (NoThunderInSnowPatch). It snows at full strength under the storm's deck and no stars show at the horizon (`StarVeil.cs`). While a save at the island loads, rain and thunder are held back too (`LoadHush.cs`). All verified in game in a winter storm; a load in the rain away from the island (must still sound) is not yet verified.
-- F6 selects diagnostic scenes, F7 reports live values, and F8 runs/reports the annual model. F10 provides snowfall diagnostics.
+- F6 selects diagnostic scenes, F7 reports live values, and F8 runs/reports the annual model.
 
 ## Verification still needed
 

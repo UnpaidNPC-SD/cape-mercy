@@ -56,7 +56,7 @@ namespace LampOilIsland
             CfgSnowVis = cfg.Bind("Weather", "HeavySnowVisibilityM", 300f, "Visibility in the heaviest ordinary snowfall, metres (light snow: about twice as far).");
             CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 20f, "Visibility in a whiteout (snow storm with strong wind), metres.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
-            CfgTestKey = Dev.User.Bind("Weather", "TestKey", KeyCode.F6, "Key that steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, aurora peak, off). Shift+key = forced aurora event.");
+            CfgTestKey = Dev.User.Bind("Weather", "TestKey", KeyCode.F6, Dev.Hidden("Key that steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, aurora peak, off). Shift+key = forced aurora event."));
         }
 
         // ------------------------------------------------------------ in-game test key (F6): one step = one fixed weather scene
@@ -126,7 +126,7 @@ namespace LampOilIsland
             }
         }
 
-        /// <summary>What falls at this temperature: the one snow / sleet / rain rule (SnowBelowC, RainAboveC) shared with the F5 model.</summary>
+        /// <summary>What falls at this temperature: the one snow / sleet / rain rule (SnowBelowC, RainAboveC) shared with the climate model.</summary>
         internal static Precip PhaseFor(float tempC)
         {
             float lo = CfgSnowBelow.Value, hi = Mathf.Max(lo + 0.1f, CfgRainAbove.Value);
@@ -157,7 +157,7 @@ namespace LampOilIsland
             float f = x - n; f = f * f * (3f - 2f * f);
             _front = CfgFrontAmp.Value * Mathf.Lerp(Noise(n), Noise(n + 1), f);
 
-            // ONE source of truth: with the F5 climate model on (and no F6 scene), temperature, precipitation and sky come from its
+            // ONE source of truth: with the climate model on (and no F6 scene), temperature, precipitation and sky come from its
             // shared sample; otherwise from this model and the game's weather. Everything below reads only these values.
             CapeMercyClimateExperiment.Sample fs = default(CapeMercyClimateExperiment.Sample);
             bool f5 = _test == 0 && CapeMercyClimateExperiment.TryGetLocal(out fs);

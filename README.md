@@ -149,21 +149,20 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 
 ### Settings and test keys
 
-Player settings (sound volumes, fireplaces, smoke, doors, seasons, weather, aurora, look of the region) are in the
+Player settings (sound volumes, doors, seasons, weather, aurora, breath) are in the
 F1 configuration menu or in the config file.
 
-All hotkeys are **off by default**. They are testing tools, enabled with `[Developer] DevTools`:
+**F9** shows your position on the island.
+
+The other hotkeys are testing tools. They are **off and hidden by default**; **Ctrl+Shift+D** in the game turns the
+developer mode on and off (its settings are in the F1 menu only while it is on):
 
 | Key | What it does |
 |---|---|
-| F5 | Toggle the climate model |
 | F6 | Step through weather scenes (Shift+F6: aurora) |
 | F7 | Write a season and weather report to the log |
 | F8 | Time lapse through a whole year |
-| F9 | Show your position on the island |
-| F10 | Snowfall test |
 | F11 | Step the floe field through the seasons |
-| U / J | Spawn a lamp oil barrel / snow globe |
 
 ## Requirements
 
@@ -186,7 +185,7 @@ Settings are in `BepInEx\config\hu.lampoilisland.hordo.cfg` (edit with the game 
 ## Reporting bugs
 
 Open an issue and attach `BepInEx\LogOutput.log` and `BepInEx\LampOilIsland_report.txt`.
-With **DevTools** turned on (`[Developer]` in the settings, F1 menu), **F9** prints your position on the island, which helps a lot.
+**F9** prints your position on the island, which helps a lot.
 
 ## Building from source
 

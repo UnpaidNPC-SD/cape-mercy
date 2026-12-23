@@ -78,7 +78,6 @@ namespace LampOilIsland
             _cfgSkipCap = cfg.Bind(S, "SkipCaptured", @"water|mask|trigger|splash|telltale|lantern|light|hammock|embark|shadow|\bcol\b|_col|col_|tp_target|purchase|\bui\b|fender|mooring",
                 "Captured model only: parts NOT built (regular expression on the part's path, case ignored).");
             _cfgSurvey = cfg.Bind(S, "Survey", true, "Write BepInEx\\CapeMercy_wreck_survey.txt (the source boat's parts).");
-            WreckCapture.BindConfig(cfg);
         }
 
         // Island.BuildIce calls it after the ice (the ice top is found with a raycast).
@@ -94,7 +93,6 @@ namespace LampOilIsland
         // Island.Tick: retries while the source boat is not found
         internal static void Tick()
         {
-            WreckCapture.Tick();
             WreckChart.Tick();
             if (_done || _root == null || !_cfgOn.Value) return;
             float t = Time.unscaledTime;
