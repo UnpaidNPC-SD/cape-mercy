@@ -5,6 +5,7 @@
        "T x y z x y z x y z" lines in the reference pose; its head, eyebrows and beard are drawn too.
        "stall [out.png]" = the clothes corner of the market hall (InuitStallGeom.cs) -> rajzok\ruhastand_ellenorzes.png; "lamps [out.png]" = the lantern
        workshop beside it (LampStallGeom.cs) + an overlap check of its game props -> rajzok\lampasmuhely_ellenorzes.png;
+       "pegs [out.png]" = the inn's coat pegs (InuitPegsGeom.cs) -> rajzok\fogas_ellenorzes.png;
        "fish [out.png] [props.txt]" = the fish stall (FishStallGeom.cs) -> rajzok\halasstand_ellenorzes.png. props.txt = the game props' own
        shapes ("P key", then "T" lines as in body.txt; never in git), without it they are boxes or left out. -->
   <PropertyGroup>
@@ -23,6 +24,7 @@
     <Compile Include="..\..\Buildings\Plans\BuildingModel.cs" Link="Shared\BuildingModel.cs" />
     <Compile Include="..\..\Props\Outfits\FishStallGeom.cs" Link="Shared\FishStallGeom.cs" />
     <Compile Include="..\..\Props\Outfits\LampStallGeom.cs" Link="Shared\LampStallGeom.cs" />
+    <Compile Include="..\..\Props\Outfits\InuitPegsGeom.cs" Link="Shared\InuitPegsGeom.cs" />
     <Compile Include="..\..\Props\Outfits\InuitStallGeom.cs" Link="Shared\InuitStallGeom.cs" />
   </ItemGroup>
 </Project>

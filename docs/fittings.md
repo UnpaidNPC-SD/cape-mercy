@@ -101,10 +101,10 @@
   hall report's "fittings check" (CheckRoomFittings: inside the walls, no overlaps, shelf goods inside one bay, keep-free
   zones). Compiles; NOT seen in the game yet - if crabs/fish look wrong: [MarketHall] KingCrabScale, [FishHouse] BasketFloor.
 - INN FITTINGS (TradeHouse.InnProps.cs, called from BuildInn after BuildModel; [Inn] Props true; independent of [Buildings] Furniture).
-  Decoration (TradeHouse.InnDecor.cs, models InnDecorModels.cs, picture: BuildingCheck "inndecor"): whale-rib chandelier (hub 2.78 m, 3 lanterns,
+  Decoration (TradeHouse.InnDecor.cs, models InnDecorModels.cs, picture: BuildingCheck "inndecor"): whale-rib chandelier (lashed under the west truss's tie beam, hub 2.44 m, 3 lanterns,
   ONE real light in the middle; replaces the west truss lamp, the other hall lamp hangs over the bar's guest side), hearth chairs turned 30 deg to the
-  fire, bear skin, kettle, firewood, harpoons, coat pegs + boots + bucket, memorial wall round the clock, narwhal tusk + kegs behind the bar,
-  crossed oars, whole dried fish on the kitchen wall, oars + rolled net on the trusses.
+  fire, bear skin, kettle, firewood, harpoons, coat pegs with two of our parkas + mukluks (Props/Outfits/InuitPegsGeom.cs, picture: OutfitPreview "pegs") + bucket, memorial wall round the clock, narwhal tusk + kegs behind the bar,
+  crossed oars, long oars on the trusses. User does not want: dried fish, rolled net on the beams, wool cap, ordinary coats / sea boots.
   Whale picture on the kitchen wall: `FramedPicture` (TradeProps.cs, any picture on a wall facing +x or -x), CapeMercy/textures/Painting_Whale.jpg, 0.75 x 1.0 m.
   Layout, house frame (InnPlan.cs; hall x -4.4..4.65, z -4.3..4.3; kitchen corner x 2.9..4.65, z < -0.4 closed):
   - BAR: ONE straight counter (user: not an L), top 1.0, along z at x 2.6..3.25, z 0.6..4.3 = from the front (entrance) wall to a

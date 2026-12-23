@@ -189,12 +189,18 @@ namespace LampOilIsland
         // An empty parka: flat, the sleeves straight down, the hood fallen back, a hanger in the neck.
         private static void HangCoat(float x, float yaw, float scale, float roll, int[] swap)
         {
+            HangCoat(new O3(x, RailY, RailZ), yaw, scale, roll, swap, false);
+        }
+
+        // place = the point it hangs from; loop: by a thong on a peg (InuitPegsGeom.cs) instead of a hanger
+        private static void HangCoat(O3 place, float yaw, float scale, float roll, int[] swap, bool loop)
+        {
             const float Flat = 0.62f, NeckY = 1.485f, Hook0 = 0.13f;
             Func<O3, O3> f = p =>
             {
                 p.z *= Flat;
                 p = TurnZ((p - new O3(0f, NeckY + Hook0, 0f)) * scale, roll);
-                return TurnY(p, yaw) + new O3(x, RailY, RailZ);
+                return TurnY(p, yaw) + place;
             };
             foreach (OTri t in _worn)
             {
@@ -213,6 +219,12 @@ namespace LampOilIsland
             // the neck: dark inside, and the hanger's shoulders
             Ring neck = Make(new O3(0f, 1.488f, 0f), X, Z, 0.100f, 0.083f, 0.114f, 16, None);
             Cap(neck, new O3(0f, 1.0f, 0f), Dark);
+            if (loop)
+            {
+                Thong(new List<O3> { new O3(-0.045f, 1.47f, 0f), new O3(-0.028f, NeckY + Hook0 - 0.03f, 0f), new O3(0f, NeckY + Hook0 + 0.012f, 0f), new O3(0.028f, NeckY + Hook0 - 0.03f, 0f), new O3(0.045f, 1.47f, 0f) }, 0.007f, Dark, None);
+                Drop(f);
+                return;
+            }
             var bar = new List<Ring>();
             for (int i = -2; i <= 2; i++) bar.Add(Make(new O3(i * 0.046f, 1.500f - 0.006f * i * i, 0f), Z, Y, 0.020f, 0.012f, 0.012f, 6, None));
             Loft(bar, (k, i) => Wood, true, true);

@@ -91,6 +91,7 @@ namespace LampOilIsland
         {
             if (args.Length == 1 && args[0] == "walkcheck") { WalkCheck(); return; }
             if (args.Length > 0 && args[0] == "stall") { Stall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "ruhastand_ellenorzes.png"), false); return; }
+            if (args.Length > 0 && args[0] == "pegs") { Pegs(args.Length > 1 ? args[1] : Path.Combine("rajzok", "fogas_ellenorzes.png")); return; }
             if (args.Length > 0 && args[0] == "fish") { FishStall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "halasstand_ellenorzes.png"), args.Length > 2 ? args[2] : null); return; }
             if (args.Length > 0 && args[0] == "lamps") { Stall(args.Length > 1 ? args[1] : Path.Combine("rajzok", "lampasmuhely_ellenorzes.png"), true); return; }
             if (args.Length > 4) _pitch = float.Parse(args[4], CultureInfo.InvariantCulture);
@@ -100,6 +101,32 @@ namespace LampOilIsland
                 if (args[3] == "sit") { _hip = new[] { 88f, 88f }; _knee = new[] { -88f, -88f }; _arm = new[] { 35f, 60f }; _elbow = new[] { 50f, 70f }; }
             }
             Run(args);
+        }
+
+        // the inn's coat pegs, from the front and from both sides; prints how much room each thing takes (z 0 = the wall)
+        static void Pegs(string png)
+        {
+            var faces = new List<Face>();
+            foreach (OTri t in InuitOutfitGeom.BuildPegs())
+            {
+                float k = InuitOutfitGeom.ShadeK[t.shade];
+                faces.Add(new Face { a = t.a, b = t.b, c = t.c, n = t.n, r = InuitOutfitGeom.Palette[t.color, 0] * k, g = InuitOutfitGeom.Palette[t.color, 1] * k, bl = InuitOutfitGeom.Palette[t.color, 2] * k });
+            }
+            foreach (bool low in new[] { false, true })
+            {
+                O3 lo = new O3(9f, 9f, 9f), hi = new O3(-9f, -9f, -9f);
+                foreach (Face f in faces)
+                    if (f.a.y < 0.45f == low)
+                        foreach (O3 p in new[] { f.a, f.b, f.c })
+                        {
+                            lo = new O3(Math.Min(lo.x, p.x), Math.Min(lo.y, p.y), Math.Min(lo.z, p.z)); hi = new O3(Math.Max(hi.x, p.x), Math.Max(hi.y, p.y), Math.Max(hi.z, p.z));
+                        }
+                Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}: x {1:0.000}..{2:0.000}, y {3:0.000}..{4:0.000}, z {5:0.000}..{6:0.000}", low ? "boots" : "coats", lo.x, hi.x, lo.y, hi.y, lo.z, hi.z));
+            }
+            W = 500; H = 700; _pitch = 0.12f;
+            var img = new byte[1500 * H * 3];
+            for (int i = 0; i < 3; i++) Draw(faces, new[] { 0f, 40f, -80f }[i], img, 1500, i * 500, 2.1f, 0.95f);
+            File.WriteAllBytes(png, Png(img, 1500, H));
         }
 
         // the game props' sizes (PROPS_list.md), standing

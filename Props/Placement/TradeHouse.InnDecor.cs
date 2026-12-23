@@ -7,7 +7,7 @@ namespace LampOilIsland
     // InnFittings: whale-rib chandelier over the common table, the hearth corner, coat pegs beside the front door, the memorial wall.
     internal static partial class TradeHouse
     {
-        private const float ChanY = 2.78f;     // the chandelier's hub (house y); its lanterns end about 2.3 m over the floor
+        private const float ChanY = 2.44f;     // the chandelier's hub (house y), right under the tie beam; its lanterns hang about 2 m over the floor, over the table
         private static Dictionary<string, Material> _decorMats;
 
         private static Material DecorMat(string m)
@@ -22,20 +22,10 @@ namespace LampOilIsland
                     { "sealedge", Lighthouse.Plain("seal skin edge", new Color(0.55f, 0.54f, 0.50f), 0f, 0.15f) },
                     { "log", Lighthouse.Plain("firewood bark", new Color(0.29f, 0.21f, 0.15f), 0f, 0.03f) },
                     { "logend", Lighthouse.Plain("firewood end", new Color(0.62f, 0.47f, 0.31f), 0f, 0.03f) },
-                    { "oilskin", Lighthouse.Plain("oilskin coat", new Color(0.46f, 0.34f, 0.14f), 0f, 0.25f) },
-                    { "oilskinedge", Lighthouse.Plain("oilskin coat edge", new Color(0.34f, 0.25f, 0.11f), 0f, 0.2f) },
-                    { "wool", Lighthouse.Plain("wool coat", new Color(0.16f, 0.20f, 0.25f), 0f, 0.02f) },
-                    { "wooledge", Lighthouse.Plain("wool coat edge", new Color(0.11f, 0.14f, 0.18f), 0f, 0.02f) },
-                    { "capwool", Lighthouse.Plain("wool cap", new Color(0.42f, 0.16f, 0.13f), 0f, 0.02f) },
-                    { "leather", Lighthouse.Plain("sea boots", new Color(0.17f, 0.11f, 0.07f), 0f, 0.3f) },
-                    { "leatheredge", Lighthouse.Plain("sea boots edge", new Color(0.30f, 0.21f, 0.13f), 0f, 0.2f) },
                     { "bear", Lighthouse.Plain("polar bear skin", new Color(0.80f, 0.77f, 0.69f), 0f, 0.02f) },
                     { "bearedge", Lighthouse.Plain("polar bear skin edge", new Color(0.70f, 0.65f, 0.54f), 0f, 0.02f) },
                     { "kelp", Lighthouse.Plain("kelp", new Color(0.17f, 0.20f, 0.09f), 0f, 0.35f) },
                     { "oar", Lighthouse.Plain("oar wood", new Color(0.52f, 0.40f, 0.27f), 0f, 0.1f) },
-                    { "fishdry", Lighthouse.Plain("dried fish", new Color(0.62f, 0.52f, 0.37f), 0f, 0.1f) },
-                    { "fishdark", Lighthouse.Plain("dried fish dark", new Color(0.50f, 0.41f, 0.29f), 0f, 0.1f) },
-                    { "netroll", Lighthouse.Plain("rolled net", new Color(0.24f, 0.20f, 0.14f), 0f, 0.02f) },
                     { "cork", Lighthouse.Plain("cork", new Color(0.62f, 0.45f, 0.28f), 0f, 0.1f) },
                 };
             Material r;
@@ -54,10 +44,9 @@ namespace LampOilIsland
             MakeVillageMaterials();     // the net
             SmallModelMaterials();
 
-            // ---- the chandelier hangs from the roof over the common table, between the guest wall and the first truss: its ribs just
-            // clear the tie beam (x -2.35), so it is about 0.4 m off the table's middle. It replaces the lamp of that truss (InnPlan).
-            var hub = new Vector3(-3.07f, ChanY, ComTZ);
-            Decor("whale rib chandelier", InnDecorModels.Chandelier(4.98 - ChanY), hub, 0f);
+            // ---- the chandelier is lashed under the tie beam of the first truss (x -2.25), over the common table
+            var hub = new Vector3(-2.25f, ChanY, ComTZ);
+            Decor("whale rib chandelier", InnDecorModels.Chandelier(2.656 - ChanY, 2.856 - ChanY, 0.10), hub, 0f);
             if (LampsOn)
                 for (int i = 0; i < InnDecorModels.Lamps; i++)
                 {
@@ -90,12 +79,15 @@ namespace LampOilIsland
             _inDone.Add(new Placed { name = "firewood", b = fb, inside = true, on = "" });
             Decor("harpoons", InnDecorModels.Harpoons(), new Vector3((float)InnPlan.FireX, 1.72f, -4.3f + (float)InnPlan.FireD), 0f);
 
-            // ---- coat pegs on the front wall right of the door, boots and a bucket under them
-            Decor("coat pegs", InnDecorModels.CoatPegs(), new Vector3(2.03f, 1.72f, 4.3f), 180f);
-            _inDone.Add(new Placed { name = "coat pegs", b = new Bounds(new Vector3(2.03f, 1.3f, 4.2f), new Vector3(0.74f, 1f, 0.18f)), inside = true, on = "wall" });
-            Decor("sea boots", InnDecorModels.Boots(), new Vector3(1.86f, 0f, 4.13f), 180f);
-            _inDone.Add(new Placed { name = "sea boots", b = new Bounds(new Vector3(1.86f, 0.19f, 4.13f), new Vector3(0.28f, 0.38f, 0.32f)), inside = true, on = "" });
-            Put(InKind("bucket"), none, new Vector3(2.24f, 0f, 4.12f), false, "", "bucket");
+            // ---- coat pegs on the front wall right of the door: two of our parkas, mukluks and a bucket under them
+            const float PegsX = 1.95f;
+            Decor("coat pegs", InnDecorModels.CoatPegs(InuitOutfitGeom.PegX, InuitOutfitGeom.PegOut), new Vector3(PegsX, InuitOutfitGeom.PegY, 4.3f), 180f);
+            Transform cl = InuitOutfit.Still(_root, "parkas and mukluks", InuitOutfitGeom.BuildPegs()).transform;
+            cl.localPosition = new Vector3(PegsX, 0f, 4.3f);
+            cl.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            _inDone.Add(new Placed { name = "coat pegs", b = new Bounds(new Vector3(PegsX, 1.32f, 4.13f), new Vector3(1.28f, 1.14f, 0.34f)), inside = true, on = "wall" });
+            _inDone.Add(new Placed { name = "mukluks", b = new Bounds(new Vector3(PegsX + 0.17f, 0.2f, 4.1f), new Vector3(0.34f, 0.4f, 0.32f)), inside = true, on = "" });
+            Put(InKind("bucket"), none, new Vector3(1.66f, 0f, 4.12f), false, "", "bucket");
 
             // ---- the memorial wall between the guest rooms' doors, round the clock (its middle at z -0.35)
             Decor("memorial wall", InnDecorModels.MemorialWall(), new Vector3(-4.4f, 0f, -0.35f), 90f);
@@ -112,9 +104,8 @@ namespace LampOilIsland
             Decor("rope coil", InnDecorModels.RopeCoil(), new Vector3(-1.95f, 0f, 4.05f), 0f);
             _inDone.Add(new Placed { name = "rope coil", b = new Bounds(new Vector3(-1.95f, 0.08f, 4.05f), new Vector3(0.4f, 0.16f, 0.4f)), inside = true, on = "" });
 
-            // ---- whole dried fish on the kitchen wall by the back window's table; long oars and a rolled net on the trusses
-            Decor("dried fish", InnDecorModels.DriedFish(), new Vector3(2.9f, 2.15f, -3.54f), -90f);
-            Decor("oars and net on the beams", InnDecorModels.OnTheBeams(), new Vector3(0f, 2.856f, 0f), 0f);
+            // ---- long oars on the trusses
+            Decor("oars on the beams", InnDecorModels.OnTheBeams(), new Vector3(0f, 2.856f, 0f), 0f);
         }
     }
 }

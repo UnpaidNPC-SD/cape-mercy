@@ -80,12 +80,10 @@ namespace LampOilIsland
                 return ModelPicture(dir, BenchModel.Build(), 420, new V3(0, 0.47, 0), "pad.png", "bench", 520);
             if (Array.IndexOf(args, "inndecor") >= 0)
             {
-                ModelPicture(dir, InnDecorModels.Chandelier(2.0), 330, new V3(0, 0.6, 0), "fogado_csillar.png", "chandelier", 620);
+                ModelPicture(dir, InnDecorModels.Chandelier(0.216, 0.416, 0.10), 420, new V3(0, 0.3, 0), "fogado_csillar.png", "chandelier", 620);
                 ModelPicture(dir, InnDecorModels.HearthChair(0), 480, new V3(0, 0.48, 0), "fogado_szek.png", "hearth chair", 620);
                 ModelPicture(dir, InnDecorModels.Harpoons(), 440, new V3(0, 0, 0.05), "fogado_szigony.png", "harpoons", 520);
                 ModelPicture(dir, InnDecorModels.Firewood(0.78, 4, 0.36), 800, new V3(0, 0.2, 0.18), "fogado_tuzifa.png", "firewood", 420);
-                ModelPicture(dir, InnDecorModels.CoatPegs(), 520, new V3(0, -0.42, 0.08), "fogado_fogas.png", "coat pegs", 620);
-                ModelPicture(dir, InnDecorModels.Boots(), 1200, new V3(0, 0.19, 0.03), "fogado_csizma.png", "boots", 520);
                 var feast = InnDecorModels.Tray();
                 foreach (BoatTri t in KingCrabModel.Build(0.55)) feast.Add(new BoatTri { Mat = t.Mat, A = t.A + V3.Y * 0.032, B = t.B + V3.Y * 0.032, C = t.C + V3.Y * 0.032, N = t.N });
                 ModelPicture(dir, feast, 430, new V3(0, 0.05, 0), "fogado_lakoma.png", "feast tray", 420);
@@ -94,7 +92,6 @@ namespace LampOilIsland
                 ModelPicture(dir, InnDecorModels.KegStand(), 640, new V3(0, 0.38, 0.25), "fogado_hordo.png", "kegs", 620);
                 ModelPicture(dir, InnDecorModels.CrossedOars(), 300, new V3(0, 0, 0.1), "fogado_evezo.png", "oars", 640);
                 ModelPicture(dir, InnDecorModels.RopeCoil(), 900, new V3(0, 0.08, 0), "fogado_kotel.png", "rope coil", 420);
-                ModelPicture(dir, InnDecorModels.DriedFish(), 600, new V3(0, -0.22, 0.1), "fogado_hal.png", "dried fish", 500);
                 ModelPicture(dir, InnDecorModels.OnTheBeams(), 155, new V3(0, 0.1, 0), "fogado_gerenda.png", "on the beams", 640);
                 return ModelPicture(dir, InnDecorModels.MemorialWall(), 340, new V3(0, 1.75, 0.05), "fogado_emlekfal.png", "memorial wall", 620);
             }

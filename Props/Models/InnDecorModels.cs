@@ -43,24 +43,24 @@ namespace LampOilIsland
 
         private static V3 Bez(V3 a, V3 b, V3 c, double t) { return a * ((1 - t) * (1 - t)) + b * (2 * t * (1 - t)) + c * (t * t); }
 
-        // ------------------------------------------------------------ the chandelier: y 0 = the hub's underside, the rope goes up to ropeTop
+        // ------------------------------------------------------------ the chandelier: y 0 = the hub's underside. It is lashed under a tie
+        // beam that runs along z (beam0 / beam1 = the beam's underside and top, half = its half width); no rib lies in the beam's line.
         public const int Lamps = 3;
         public const double LampDrop = 0.03;      // the lanterns' tops hang at this height
         public const double Reach = 0.80;         // nothing is farther from the middle line
         private const double LampR = 0.50;
 
-        public static V3 LampTop(int i) { double a = 2 * Math.PI * i / Lamps + Math.PI / 2; return P(LampR * Math.Cos(a), LampDrop, LampR * Math.Sin(a)); }
+        public static V3 LampTop(int i) { double a = 2 * Math.PI * i / Lamps; return P(LampR * Math.Cos(a), LampDrop, LampR * Math.Sin(a)); }
 
-        public static List<BoatTri> Chandelier(double ropeTop)
+        public static List<BoatTri> Chandelier(double beam0, double beam1, double half)
         {
             var m = new WhaleBoatModel.Mesh();
-            const double Knot = 1.25;
             // the hub: a whale's vertebra, bound with rope
             CrabTrapModel.Lathe(m, V3.Zero, V3.Y, new[] { new[] { 0.0, 0.0 }, new[] { 0.004, 0.10 }, new[] { 0.03, 0.125 }, new[] { 0.07, 0.10 }, new[] { 0.12, 0.10 }, new[] { 0.16, 0.12 }, new[] { 0.185, 0.095 }, new[] { 0.19, 0.0 } }, (a, b) => "bone", 14);
             CrabTrapModel.Lathe(m, P(0, 0.065, 0), V3.Y, new[] { new[] { 0.0, 0.10 }, new[] { 0.006, 0.128 }, new[] { 0.055, 0.128 }, new[] { 0.06, 0.10 } }, (a, b) => "rope", 14);
             for (int i = 0; i < 6; i++)
             {
-                double a = 2 * Math.PI * i / 6 + Math.PI / 2, wob = 0.03 * Math.Sin(i * 2.4);
+                double a = 2 * Math.PI * i / 6, wob = 0.03 * Math.Sin(i * 2.4);
                 V3 d = P(Math.Cos(a), 0, Math.Sin(a)), side = P(-Math.Sin(a), 0, Math.Cos(a));
                 V3 p0 = d * 0.08 + V3.Y * 0.09, p1 = d * (0.72 + wob) - V3.Y * 0.06, p2 = d * 0.74 + V3.Y * (0.60 + wob);
                 const int N = 12;
@@ -72,9 +72,9 @@ namespace LampOilIsland
                     hw[k] = 0.034 - 0.018 * t; hh[k] = 0.024 - 0.012 * t;
                 }
                 Tube(m, "bone", pts, hw, hh, side, 8);
-                // a rope from two thirds up the rib to the knot
+                // a rope from two thirds up the rib to the beam's upper edge
                 V3 at = Bez(p0, p1, p2, 0.78);
-                m.Rod("rope", at, P(0, Knot, 0), 0.009, 0.009, 5);
+                m.Rod("rope", at, P(Math.Sign(Math.Round(d.x, 3)) * (half + 0.012), beam1 - 0.02, d.z * 0.10), 0.009, 0.009, 5);
                 Tube(m, "rope", new[] { Bez(p0, p1, p2, 0.75), Bez(p0, p1, p2, 0.81) }, new[] { 0.032, 0.031 }, new[] { 0.026, 0.025 }, side, 8);
                 if (i % 2 == 0)
                 {
@@ -85,8 +85,14 @@ namespace LampOilIsland
                     m.Rod("rope", on, LampTop(i / 2) - V3.Y * 0.03, 0.009, 0.009, 5);
                 }
             }
-            CrabTrapModel.Lathe(m, P(0, Knot - 0.05, 0), V3.Y, new[] { new[] { 0.0, 0.0 }, new[] { 0.015, 0.03 }, new[] { 0.05, 0.042 }, new[] { 0.09, 0.03 }, new[] { 0.11, 0.0 } }, (a, b) => "rope", 8);
-            m.Rod("rope", P(0, Knot, 0), P(0, ropeTop, 0), 0.017, 0.017, 7);
+            // the lashing: turns of rope round the hub and the beam
+            const double Rr = 0.011;
+            for (int i = 0; i < 6; i++)
+            {
+                double z = (i - 2.5) * 0.034, y0 = 0.09, y1 = beam1 + Rr, x = half + Rr;
+                V3 a = P(-x, y0, z), b = P(-x, y1, z), e = P(x, y1, z), g = P(x, y0, z);
+                m.Rod("rope", a, b, Rr, Rr, 6); m.Rod("rope", b, e, Rr, Rr, 6); m.Rod("rope", e, g, Rr, Rr, 6); m.Rod("rope", g, a, Rr, Rr, 6);
+            }
             return m.T;
         }
 
@@ -176,63 +182,12 @@ namespace LampOilIsland
             return m.T;
         }
 
-        // ------------------------------------------------------------ a peg board with two coats and a cap: y 0 = the board's middle, x -0.36..0.36
-        public static List<BoatTri> CoatPegs()
+        // ------------------------------------------------------------ a peg board, y 0 = its middle; the coats on it: Props/Outfits/InuitPegsGeom.cs
+        public static List<BoatTri> CoatPegs(double pegX, double pegOut)
         {
             var m = new WhaleBoatModel.Mesh();
-            m.Box("timber", P(0, 0, 0.012), V3.X, V3.Y, V3.Z, 0.36, 0.055, 0.012);
-            foreach (double x in new[] { -0.19, 0.14, 0.30 })
-                m.Rod("bone", P(x, -0.01, 0.02), P(x, 0.025, 0.11), 0.012, 0.009, 7);
-            Coat(m, "oilskin", -0.19, 0.92, 1);
-            Coat(m, "wool", 0.14, 0.80, 2);
-            // a knitted cap on the last peg
-            CrabTrapModel.Lathe(m, P(0.30, -0.10, 0.075), V3.Y, new[] { new[] { 0.0, 0.0 }, new[] { 0.002, 0.062 }, new[] { 0.045, 0.066 }, new[] { 0.05, 0.058 }, new[] { 0.10, 0.05 }, new[] { 0.14, 0.026 }, new[] { 0.15, 0.0 } }, (a, b) => b <= 0.046 ? "wooledge" : "capwool", 12);
-            return m.T;
-        }
-
-        private static void Coat(WhaleBoatModel.Mesh m, string mat, double x, double len, int seed)
-        {
-            // half width, half depth, height below the peg
-            double[] y = { 0.01, -0.03, -0.09, -0.16, -0.35, -0.60, -len }, hw = { 0.03, 0.065, 0.13, 0.155, 0.15, 0.165, 0.185 }, hd = { 0.015, 0.03, 0.045, 0.05, 0.05, 0.055, 0.06 };
-            const int S = 28;
-            var ring = new V3[y.Length, S];
-            for (int k = 0; k < y.Length; k++)
-                for (int j = 0; j < S; j++)
-                {
-                    double a = 2 * Math.PI * j / S, fold = 1 + 0.16 * Math.Max(0, k - 2) / 4.0 * Math.Cos(7 * a + seed);
-                    ring[k, j] = P(x + hw[k] * Math.Cos(a), y[k], Math.Max(0.026, 0.085 + hd[k] * fold * Math.Sin(a)));
-                }
-            for (int j = 0; j < S; j++)
-            {
-                int j2 = (j + 1) % S;
-                for (int k = 0; k + 1 < y.Length; k++)
-                {
-                    V3 mid = (ring[k, j] + ring[k, j2] + ring[k + 1, j] + ring[k + 1, j2]) / 4;
-                    m.Quad(mat, ring[k, j], ring[k, j2], ring[k + 1, j2], ring[k + 1, j], P(mid.x - x, 0.02, mid.z - 0.085));
-                }
-                m.Tri(mat, P(x, y[0], 0.085), ring[0, j], ring[0, j2], V3.Y);
-                m.Tri(mat, P(x, -len + 0.02, 0.085), ring[y.Length - 1, j], ring[y.Length - 1, j2], -V3.Y);
-            }
-            foreach (int s in new[] { -1, 1 })      // the sleeves hang down at the sides
-                Tube(m, mat, new[] { P(x + s * 0.115, -0.09, 0.09), P(x + s * 0.155, -0.20, 0.105), P(x + s * 0.165, -0.42, 0.115), P(x + s * 0.155, -0.62, 0.125) },
-                     new[] { 0.035, 0.048, 0.043, 0.047 }, new[] { 0.03, 0.04, 0.037, 0.04 }, V3.X, 9);
-            m.Beam(mat + "edge", P(x, -0.07, 0.137), P(x, -len + 0.03, 0.152), 0.018, 0.012, V3.Z);     // the front edge
-            for (int b = 0; b < 4; b++) m.Rod("bone", P(x + 0.028, -0.16 - 0.13 * b, 0.13), P(x + 0.028, -0.16 - 0.13 * b, 0.152), 0.009, 0.009, 7);
-        }
-
-        // a pair of sea boots standing on the floor, toes to +z, middle at 0
-        public static List<BoatTri> Boots()
-        {
-            var m = new WhaleBoatModel.Mesh();
-            foreach (int s in new[] { -1, 1 })
-            {
-                double x = s * 0.075, dz = s < 0 ? 0 : 0.025;
-                Tube(m, "leather", new[] { P(x, 0.37, -0.05 + dz), P(x, 0.20, -0.052 + dz), P(x, 0.08, -0.05 + dz) }, new[] { 0.058, 0.05, 0.046 }, new[] { 0.066, 0.056, 0.055 }, V3.X, 12);
-                Tube(m, "leather", new[] { P(x, 0.065, -0.10 + dz), P(x, 0.075, -0.04 + dz), P(x, 0.062, 0.05 + dz), P(x, 0.052, 0.12 + dz), P(x, 0.045, 0.155 + dz) }, new[] { 0.035, 0.045, 0.047, 0.042, 0.022 }, new[] { 0.045, 0.055, 0.045, 0.034, 0.02 }, V3.X, 12);
-                m.Box("tip", P(x, 0.015, 0.025 + dz), V3.X, V3.Y, V3.Z, 0.042, 0.015, 0.125);
-                CrabTrapModel.Lathe(m, P(x, 0.3755, -0.05 + dz), V3.Y, new[] { new[] { 0.0, 0.052 }, new[] { 0.001, 0.0 } }, (a, b) => "tip", 12);   // the dark opening
-                Tube(m, "leatheredge", new[] { P(x, 0.335, -0.05 + dz), P(x, 0.375, -0.05 + dz) }, new[] { 0.061, 0.062 }, new[] { 0.069, 0.07 }, V3.X, 12);
-            }
+            m.Box("timber", P(0, 0, 0.012), V3.X, V3.Y, V3.Z, 0.40, 0.055, 0.012);
+            foreach (double x in new[] { -pegX, pegX }) m.Rod("bone", P(x, -0.01, 0.02), P(x, 0.045, pegOut + 0.03), 0.013, 0.010, 7);
             return m.T;
         }
 
@@ -494,61 +449,12 @@ namespace LampOilIsland
             return m.T;
         }
 
-        // ------------------------------------------------------------ whole dried fish hanging by their tails from a pole on the wall, the pole at y 0 (x +-0.60)
-        public static List<BoatTri> DriedFish()
-        {
-            var m = new WhaleBoatModel.Mesh();
-            const double Z = 0.15;
-            m.Rod("timber", P(-0.60, 0, Z), P(0.60, 0, Z), 0.016, 0.014, 8);
-            foreach (double x in new[] { -0.52, 0.52 })
-            {
-                m.Beam("timber", P(x, -0.022, 0), P(x, -0.022, Z + 0.035), 0.035, 0.03, V3.Y);
-                Loop(m, "rope", P(x, -0.006, Z), V3.X, 0.026, 0.034, 0.012, 0.006, 1);
-            }
-            for (int i = 0; i < 7; i++)
-            {
-                double x = -0.42 + 0.14 * i, len = 0.46 + 0.05 * Math.Sin(i * 2.3), lean = 0.012 * Math.Sin(i * 4.1), z = Z + 0.004 * Math.Cos(i * 2.0), k = len / 0.46;
-                string mt = i % 3 == 1 ? "fishdark" : "fishdry";
-                Loop(m, "rope", P(x, -0.018, Z), V3.X, 0.022, 0.036, 0.006, 0.004, 1);
-                double top = -0.045;
-                double[] yy = { 0, 0.05, 0.13, 0.22, 0.31, 0.38, 0.43, 0.46 }, w = { 0.012, 0.014, 0.028, 0.044, 0.050, 0.043, 0.028, 0.010 }, t = { 0.006, 0.007, 0.012, 0.017, 0.019, 0.019, 0.014, 0.006 };
-                var p = new V3[yy.Length];
-                for (int j = 0; j < yy.Length; j++) p[j] = P(x + lean * yy[j] / 0.46, top - yy[j] * k, z);
-                Tube(m, mt, p, w, t, V3.X, 10);
-                foreach (V3 o in new[] { V3.Z, -V3.Z })
-                {
-                    foreach (int s in new[] { -1, 1 })
-                    {
-                        m.Tri(mt, P(x, top - 0.03, z), P(x + s * 0.010, top - 0.005, z), P(x + s * 0.048, top + 0.055, z + 0.022), o);         // the tail fin
-                        V3 f = p[3];
-                        m.Tri(mt, f + P(s * 0.038, 0.05, 0), f + P(s * 0.040, -0.05, 0), f + P(s * 0.066, 0.045, 0), o);                       // back and belly fins
-                    }
-                }
-                foreach (int s in new[] { -1, 1 })
-                    CrabTrapModel.Lathe(m, p[5] + P(0.014, -0.012, s * 0.016), V3.Z * s, new[] { new[] { 0.0, 0.007 }, new[] { 0.004, 0.0 } }, (a, b) => "tip", 7);
-            }
-            return m.T;
-        }
-
-        // ------------------------------------------------------------ on the roof trusses (y 0 = the tie beams' top, house x / z): two long steering oars, a rolled net
+        // ------------------------------------------------------------ on the roof trusses (y 0 = the tie beams' top, house x / z): two long steering oars
         public static List<BoatTri> OnTheBeams()
         {
             var m = new WhaleBoatModel.Mesh();
             OarOn(m, P(-2.62, 0.03, 1.52), P(2.66, 0.03, 1.60), V3.Z, V3.Y, 1.3, 0.09);
             OarOn(m, P(2.60, 0.03, 1.86), P(-2.60, 0.03, 1.80), V3.Z, V3.Y, 1.2, 0.09);
-            const int N = 14;
-            var p = new V3[N + 1]; var r = new double[N + 1]; var r2 = new double[N + 1]; var q = new double[N + 1]; var q2 = new double[N + 1];
-            for (int k = 0; k <= N; k++)
-            {
-                double t = (double)k / N, x = -0.35 + 2.85 * t, span = Math.Sin(Math.PI * Math.Max(0, Math.Min(1, x / 2.25)));
-                r[k] = (k == 0 || k == N ? 0.075 : 0.125) + 0.012 * Math.Sin(k * 2.2); r2[k] = r[k] * 0.85; q[k] = r[k] + 0.008; q2[k] = r2[k] + 0.008;
-                p[k] = P(x, 0.115 - 0.07 * span, -1.65 + 0.02 * Math.Sin(k * 1.3));
-            }
-            Tube(m, "netroll", p, r, r2, V3.Z, 12);
-            Tube(m, "net", p, q, q2, V3.Z, 12);
-            foreach (int k in new[] { 2, 6, 9, 12 }) Loop(m, "rope", p[k], V3.X, q[k] + 0.006, q2[k] + 0.006, 0.014, 0.009, 1);
-            foreach (int k in new[] { 4, 7, 11 })
-                CrabTrapModel.Lathe(m, p[k] + P(-0.04, -0.02, 0.15), V3.X, new[] { new[] { 0.0, 0.0 }, new[] { 0.004, 0.025 }, new[] { 0.02, 0.04 }, new[] { 0.06, 0.04 }, new[] { 0.076, 0.025 }, new[] { 0.08, 0.0 } }, (a, b) => "cork", 10);
             return m.T;
         }
     }

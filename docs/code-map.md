@@ -72,7 +72,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Placement/TradeHouse.PropKit.cs: the ONE shared way to place game props: `Kind`, `ItemKind(key)`, `Looks`, `VisualBounds`, `Prop`,
   `CopyVisual`, `PropAt` (+ `WithoutLabel`), `PutItem` + `Placed`, poses `RotBounds` / `TableUpright` / `LayFlat` / `HangDown`, `Overlap`.
 - Models/BenchModel.cs + Placement/TradeHouse.Benches.cs: the shared bench; `PlaceBench(parent, pos, yaw)` (trading house porch, lighthouse, inn corner; picture: BuildingCheck "bench").
-- Models/InnDecorModels.cs + Placement/TradeHouse.InnDecor.cs: the inn's chandelier, hearth chairs, harpoons, coats, boots, memorial wall.
+- Models/InnDecorModels.cs + Placement/TradeHouse.InnDecor.cs: the inn's chandelier, hearth chairs, harpoons, peg board, memorial wall. The parkas and mukluks: Outfits/InuitPegsGeom.cs.
 - Models/PlateModel.cs: plate for food, any size/oval (inn tables: `PlateOn` in TradeHouse.InnProps.cs; picture: BuildingCheck "plate").
 - Placement/TradeHouse.<X>Props.cs: one building's fittings each: Trade, Inn, Market, Fish (+ `CheckFittings`, barrel pyramid), Whale, Boat.
 - Models/ (custom geometry only): CrabTrapModel, KingCrabModel, ToolModels (pickaxe, shovels; placed by TradeHouse.ToolProps.cs and Landmarks/Wreck/WreckTools.cs), WhaleBoatModel (pure C#, drawn by tools\BuildingCheck);
