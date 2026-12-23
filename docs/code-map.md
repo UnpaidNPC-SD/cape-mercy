@@ -80,7 +80,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Props/Collectables/SnowGlobeSpots.cs: where the collectible globes lie in the world (put out near the player, saved on first pick up).
 
 ## Effects (docs/effects.md)
-- CapeMercySfx.cs: sounds. TradeHouse.Lamps / .LitWindows / .Smoke / .SmokeZigzag (default chimney smoke) / .Fire (fireplace fires).
+- CapeMercySfx.cs: sounds. WreckSilence.cs: all sound fades out near the wreck. TradeHouse.Lamps / .LitWindows / .Smoke / .SmokeZigzag (default chimney smoke) / .Fire (fireplace fires).
 
 ## Landmarks
 - Lighthouse.cs (docs/lighthouse.md): `Build`, `BuildLight`, `DrawBlocks`, `Tick` / `UpdateGlare` (night beam), `Flatten` (ground).

@@ -90,6 +90,15 @@ namespace LampOilIsland
             return TryBuild();
         }
 
+        /// <summary>The wreck's middle, island-local; false while it is not built.</summary>
+        internal static bool TryGetSpot(out float x, out float z)
+        {
+            x = 0f; z = 0f;
+            if (_wreck == null) return false;
+            x = _cfgX.Value; z = _cfgZ.Value;
+            return true;
+        }
+
         // Island.Tick: retries while the source boat is not found
         internal static void Tick()
         {

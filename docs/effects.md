@@ -117,6 +117,11 @@
 - Pitfalls: the long mp3/ogg 8 h files in Audio\SFX are NOT used (licence unknown). Missing folder = log note "sound folder missing". Adding or
   removing a file needs only a rebuild (the build copies CapeMercy\sfx), no code change. Whale tested in the game 2026-12-16 (new save). Other ice sounds: only the whale is confirmed so far.
 
+## Silence round the wreck (WreckSilence.cs; to be tested in game)
+- EVERY sound (ours, the game's, footsteps, other mods) fades out near the wreck: from 120 m, nothing left within 35 m of its middle.
+- Harmony postfix on the game's `AudioVolumeMaster.Update`, which writes AudioListener.volume every frame; we multiply it after that. The player's volume setting is untouched.
+- Dev.File `[WreckSilence]`: Enabled, SilentWithin 35, StartsAt 120, VolumeLeft 0. Pitfall: a source with ignoreListenerVolume would still be heard (the game has none).
+
 ## Snow storm sound (CapeMercySfx.cs, 2026-12-18; tested in game 2026-12-18)
 - Clips: sfx\wind\SnowStorm (7 ogg, Winter_Storm_Wind_01-07). LoadFolder does not enter sub-folders, so wind\ (ice wind) never picks them up; they have their own load.
 - Plays in a whiteout (CapeMercyWeather.WhiteK, full at 0.5; only inside the region), also on land and in the village, unlike the ice sounds. 3 voices play at once; every 25 s one fades out (4 s) and restarts with another clip, so it does not repeat. The ice wind drops to 30% during a storm.

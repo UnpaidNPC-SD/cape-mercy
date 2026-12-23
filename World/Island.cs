@@ -82,6 +82,7 @@ namespace LampOilIsland
             CapeMercyPort.BindConfig(cfg);
             Wreck.BindConfig(cfg);
             CapeMercySfx.BindConfig(cfg);
+            WreckSilence.BindConfig();
         }
 
         internal static Vector3 RealCenter()
