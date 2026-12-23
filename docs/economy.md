@@ -53,11 +53,16 @@
 - The day log line shows "destination price reports N/M" and the stock: N should be M, stock should grow.
 
 ## Two economy models (F1 menu, [Port] EconomyModel; to be tested in the game)
-- Legacy (default): `DailyFlow`, real amounts per day, everything below. Vanilla: `FillProduction` puts the same table into
-  market.production and the game's own EconCycle does the rest (random, very slow, no rum cap, surplus over 33 never used up).
-- Switching is live and keeps the present stock (back to Legacy: rum over 12 is cut to 12). Only a NEW game in Vanilla gets the
-  vanilla start stock (`VanillaStartStock`: 165 warm-up cycles, matched to the -13.4 of the game's small ports).
-- Same in both: prices, the goods table, missions, trader boats, ReserveDelivery (own switch).
+- Legacy (default): `DailyFlow`, real amounts per day, everything below. Vanilla: `ApplyModel` fills market.production and the
+  game's own EconCycle does the rest (random, slow, no rum cap, a surplus over the stop is never used up). Exports = our table;
+  uses = the middle value of the game's small Aestrin ports, read from them at runtime; soft cap = theirs (50, stock stops at 16.5).
+- Switching is live and keeps the present stock (back to Legacy: rum over 12 is cut to 12; in Vanilla a stock beyond 16.5 only
+  moves by trade). Only a NEW game in Vanilla gets the vanilla start stock (`VanillaStartStock`, 250 cycles).
+- Same in both: prices, missions, trader boats, ReserveDelivery (own switch).
+- Read from the game's files (level24, 2026-12-23): 25 small ports: soft cap 50, purchase limit 1, no currency conversion;
+  7 main ports (0, 6, 9, 12, 15, 20, 21): conversion, purchase limit -5..-15; 0, 9, 15 have soft cap 100. All: cycle 1, wealth 0.001.
+  finalMarketSpeed 0.0003 = one cycle per ~33 game hours, so production 1 = ~0.15 a day at an empty shelf. The cycle timer is
+  not saved: every load starts it again.
 
 ## Island economy table (step 2, to be tuned after play)
 `CapeMercyPort.Economy` holds the good NAME (resolved at runtime; see the "Economy good" log lines), per day (+made / -used) and new-game start stock. Export: lamp oil (slot 45, config), trout, north fish, salmon (+4/day, start 25; salmon added 2026-12-18), water (+4, start 25), rum (+2, start 10, never above 12: `EconEntry.Cap`; both exports since 2026-12-20). Import (negative, start -10..-20 = high price): lumber, logs, iron, fruit (dates, coconuts, bananas, oranges, apples), grain, rice, cheese, beer/wine, tea/coffee, salt, leather, wool, tools, nails, medicine, goods. Config `[Port] ExportMultiplier` / `ImportMultiplier` scale the rates. Saves restore the stored stock, so use a NEW save to see the start stock.

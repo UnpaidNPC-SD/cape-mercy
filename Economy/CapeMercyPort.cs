@@ -62,7 +62,7 @@ namespace LampOilIsland
             CfgMissions = cfg.Bind("Port", "Missions", true,
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
             CfgModel = SettingsMenu.Bind("Port", "EconomyModel", EconomyModel.Legacy,
-                "Legacy: Cape Mercy makes and uses a fixed amount of goods every day. Vanilla: its stock changes as in the game's own ports "
+                "Legacy: Cape Mercy makes and uses a fixed amount of goods every day. Vanilla: its market works like the game's own small ports "
                 + "(much slower, with some chance). Can be changed at any time; the present stock stays.");
             CfgReserveDelivery = SettingsMenu.Bind("Port", "ReserveDelivery", true,
                 "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");
@@ -288,8 +288,9 @@ namespace LampOilIsland
 
                 _market = _go.AddComponent<IslandMarket>();
                 _market.production = new float[65];
-                _vanillaOn = false;   // the production is filled after the restore (DailyFlow)
+                _vanillaOn = false;   // the production is filled at the restore or after it (ApplyModel)
                 MarketSettings(_market);
+                _legacyCap = _market.goodsSoftCapOverride;
                 MissionOffice();
 
                 // warehouse area: the game sees the goods in it (selling) and puts bought goods here
@@ -464,33 +465,76 @@ namespace LampOilIsland
 
         private static bool Vanilla { get { return CfgModel.Value == EconomyModel.Vanilla; } }
 
-        // The table's amounts in the game's own unit: the game's ports have -0.5 for a good they use a little of.
-        private static void FillProduction(float[] prod, bool on)
+        private static float _legacyCap;   // the soft cap MarketSettings copied (a big port's, 100 = stops at 33)
+
+        // Vanilla: the market runs as one of the game's small Aestrin ports. Our exports stay (the table's amounts, in the
+        // game's own unit); what the island uses is the middle value of those ports, read from them. Legacy: all back to 0.
+        private static void ApplyModel(bool on)
         {
-            ResolveSlots(prod.Length);
-            prod[Plugin.BarrelGoodIndex] = on ? CfgOilMade.Value : 0f;
-            foreach (EconEntry e in Economy)
-                if (e.Slot >= 0 && e.Slot < prod.Length)
-                    prod[e.Slot] = on ? e.PerDay * (e.PerDay > 0f ? CfgMadeMult.Value : CfgUsedMult.Value) : 0f;
+            _vanillaOn = on;
+            float[] prod = _market.production;
+            Array.Clear(prod, 0, prod.Length);
+            _market.goodsSoftCapOverride = _legacyCap;
+            int used = 0;
+            List<IslandMarket> small = null;
+            if (on)
+            {
+                ResolveSlots(prod.Length);
+                small = SmallPorts();
+                if (small.Count > 0)
+                {
+                    _market.goodsSoftCapOverride = small[0].goodsSoftCapOverride;
+                    for (int g = 1; g < prod.Length; g++) prod[g] = TypicalUse(small, g) * CfgUsedMult.Value;
+                }
+                foreach (EconEntry e in Economy)
+                    if (e.Slot >= 0 && e.Slot < prod.Length && (e.PerDay > 0f || small.Count == 0))
+                        prod[e.Slot] = e.PerDay * (e.PerDay > 0f ? CfgMadeMult.Value : CfgUsedMult.Value);
+                prod[Plugin.BarrelGoodIndex] = CfgOilMade.Value;
+                foreach (float x in prod) if (x < 0f) used++;
+            }
+            Plugin.Note("Cape Mercy economy model: " + CfgModel.Value
+                        + (on ? ", like " + small.Count + " small Aestrin ports, uses " + used + " goods" : "")
+                        + ", stock stops at " + FullStock().ToString("0.#", CultureInfo.InvariantCulture) + ".");
         }
 
-        // New game, Vanilla: the stock the game's ports have after their warm-up. 165 cycles is measured: it gives the
-        // about -13.4 that production -0.5 has in the game's small ports on day 0.
-        private const int WarmUpCycles = 165;
+        // The game's own small ports of Aestrin. The main ports differ: they sell below an empty shelf (negative limit).
+        private static List<IslandMarket> SmallPorts()
+        {
+            var list = new List<IslandMarket>();
+            foreach (Port p in Port.ports)
+            {
+                if (p == null || p.region != PortRegion.medi || p.portIndex >= 34) continue;
+                IslandMarket m = p.GetComponent<IslandMarket>();
+                if (m != null && m.production != null && m.supplyPurchaseLimit > 0f) list.Add(m);
+            }
+            return list;
+        }
+
+        // the middle value of the ports' production of a good; 0 if most of them do not use it
+        private static float TypicalUse(List<IslandMarket> ports, int good)
+        {
+            var v = new List<float>();
+            foreach (IslandMarket m in ports) v.Add(good < m.production.Length ? m.production[good] : 0f);
+            v.Sort();
+            return Mathf.Min(0f, v[v.Count / 2]);
+        }
+
+        // New game, Vanilla: the stock the game's ports have after their warm-up. 250 cycles is measured: production -0.5
+        // has about -13.4 in the game's small ports (stop at 16.5) and -17.7 in the big ones (stop at 33) on day 0.
+        private const int WarmUpCycles = 250;
 
         private static void VanillaStartStock(float[] sup)
         {
-            var prod = new float[sup.Length];
-            FillProduction(prod, true);
+            float[] prod = _market.production;
             float full = FullStock();
             for (int c = 0; c < WarmUpCycles; c++)
-                for (int i = 0; i < sup.Length; i++)
+                for (int i = 0; i < sup.Length && i < prod.Length; i++)
                     if (prod[i] != 0f)
                         sup[i] += prod[i] * UnityEngine.Random.Range(0f, 0.42f) * Mathf.InverseLerp(full, 0f, Mathf.Abs(sup[i]))
                                   * (prod[i] > 0f ? DebugMarketTracker.marketProductionMult : 1f);
         }
 
-        // as in the game: full speed at an empty shelf, nothing at a third of the soft cap (33)
+        // as in the game: full speed at an empty shelf, nothing at a third of the soft cap (Legacy 33, Vanilla 16.5)
         private static float FullStock()
         {
             return (_market.goodsSoftCapOverride != 0f ? _market.goodsSoftCapOverride : DebugMarketTracker.goodsAmountSoftCap) * 0.33f;
@@ -510,12 +554,7 @@ namespace LampOilIsland
             float days = Mathf.Clamp((now - _flowAt) / 24f, 0f, 2f);
             _flowAt = now;
             float[] sup = _market.currentSupply;
-            if (Vanilla != _vanillaOn)
-            {
-                _vanillaOn = Vanilla;
-                FillProduction(_market.production, _vanillaOn);
-                Plugin.Note("Cape Mercy economy model: " + CfgModel.Value + ".");
-            }
+            if (Vanilla != _vanillaOn) ApplyModel(Vanilla);
             if (_vanillaOn) return;   // _flowAt is kept up to date above, so a switch back does not catch up on days
             if (days <= 0f || sup == null) return;
             float full = FullStock();
@@ -913,7 +952,11 @@ namespace LampOilIsland
             }
             else
             {
-                if (Vanilla) VanillaStartStock(sup);
+                if (Vanilla)
+                {
+                    ApplyModel(true);
+                    VanillaStartStock(sup);
+                }
                 else
                 {
                     StartStock(sup);

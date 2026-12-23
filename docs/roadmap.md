@@ -39,7 +39,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Done (tested in game): lamp oil buyable and mission board working; trade table by good name (exports lamp oil, trout, north fish; imports lumber, logs, iron, fruit, staples, comfort goods).
 - Open: tune BottlesPerBarrel (40 is a guess); should a part-empty barrel weigh less / sell cheaper?
 - Open: tune the economy rates after a few game weeks (log lines "Cape Mercy day N"); test in game: trader boats and price report ages.
-- Open: test the Vanilla economy model (F1 > Port > EconomyModel): switch both ways, new save, does the stock move at all in a few days.
+- Open: test the Vanilla economy model (F1 > Port > EconomyModel): switch both ways, new save (imports about -9..-16, log line "economy model": 7 ports, 47 goods, stops at 16.5).
 - Recovery point: verified in game (two ropes; the boat stays as left elsewhere; also after save + load).
 
 ## Easter eggs (all easter eggs belong here, the horror wreck included)
