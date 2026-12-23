@@ -199,6 +199,8 @@ namespace LampOilIsland
                 catch (Exception e) { _coverRaw = float.NaN; Plugin.NoteOnce("ERROR measuring the clouds: " + e); }
                 if (float.IsNaN(_coverRaw)) _coverRaw = Mathf.Clamp01(_modeledCloudDensity);   // cannot measure: trust the model
                 if (first) _cover = _coverRaw;
+                try { CloudRevive.Check(); }
+                catch (Exception e) { Plugin.NoteOnce("ERROR waking the clouds: " + e); }
             }
             float dt = Mathf.Max(0f, Time.deltaTime);
             _cover = Mathf.Lerp(_cover, _coverRaw, 1f - Mathf.Exp(-dt / (_gateOpen ? SnowingEaseS : CoverEaseS)));   // while it snows, follow slowly: no quick waves

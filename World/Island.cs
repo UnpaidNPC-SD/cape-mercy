@@ -660,7 +660,7 @@ namespace LampOilIsland
         private static void BuildShoreThings()
         {
             // Point Randy sits on the land rocks
-            try { Plugin.Note("Cape Mercy " + PointRandy.Build(_root.transform) + "."); }
+            try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + PointRandy.Build(_root.transform) + ".")); }
             catch (Exception e) { Plugin.Note("ERROR: Point Randy was not built: " + e); }
         }
 

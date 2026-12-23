@@ -52,8 +52,17 @@ namespace LampOilIsland
         private static bool MeasureAll(Vector3[] dirs, bool[] hit, float[] clear, StringBuilder sb)
         {
             Camera cam = Plugin.MainCam;
+            if (cam == null || Systems() == null) return false;
+            Vector3 eye = cam.transform.position;
+            foreach (ParticleSystem ps in _systems) Measure(ps, eye, dirs, hit, clear, sb);
+            return _systems.Length > 0;
+        }
+
+        /// <summary>The game's cloud particle systems (both sky layers); null = no weather yet.</summary>
+        internal static ParticleSystem[] Systems()
+        {
             Weather w = Weather.instance;
-            if (cam == null || w == null) return false;
+            if (w == null) return null;
             if (_systems == null || _owner != w || System.Array.Exists(_systems, p => p == null))
             {
                 var list = new System.Collections.Generic.List<ParticleSystem>();
@@ -65,9 +74,7 @@ namespace LampOilIsland
                 }
                 _systems = list.ToArray(); _owner = w;
             }
-            Vector3 eye = cam.transform.position;
-            foreach (ParticleSystem ps in _systems) Measure(ps, eye, dirs, hit, clear, sb);
-            return _systems.Length > 0;
+            return _systems;
         }
         private static ParticleSystem[] _systems;
         private static Weather _owner;
@@ -137,7 +144,7 @@ namespace LampOilIsland
 
             if (sb == null) return;
             float m = Mathf.Max(1, n);
-            sb.Append("; " + ps.name + ": " + n + " alive of max " + main.maxParticles + (drawn ? "" : " (NOT DRAWN)")
+            sb.Append("; " + ps.name + ": " + n + " alive of max " + main.maxParticles + (drawn ? "" : " (NOT DRAWN)") + ", " + CloudRevive.State(ps)
                 + ", born " + F(ps.emission.rateOverTime.constantMax) + "/s, life " + F(lifeSum / m) + " s, speed x" + F(main.simulationSpeed)
                 + ", size " + F(sizeSum / m) + " m, alpha " + F(alphaSum / m) + " x tint " + F(tint)
                 + ", distance " + F(distSum / m) + " m, elevation " + F(elevSum / m) + " deg, start colour " + main.startColor.colorMax

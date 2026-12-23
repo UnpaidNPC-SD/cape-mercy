@@ -119,7 +119,7 @@
   Close or loaded in (camera within 2.5 km, or a save with the boat/items within 3 km): all of it is built at once (a freeze of some seconds) so nobody falls into the water or is hit by ice that appears later; only a far approach (6 km) spreads the steps over frames.
 - Only renderers are switched (colliders, port, scripts stay). Past 1800 m: houses, rocks, props, lamps off; terrain and lighthouse stay. Past 10 km: nothing.
 - Land sinks by the game's curvature (from 1800 m, full from 4000 m). Ice, dock, wreck, monolith, beacons do NOT move.
-- New land objects must be built inside `IslandRange.Land(...)` in Island.Build, or they float when the island sinks.
+- New land objects must be built inside `IslandRange.Land(...)` in Island.Build, or they float when the island sinks (Point Randy was left out until after 0.7.1).
 - Objects made LATER over a land piece (e.g. the snow surface) go through `IslandRange.Follow(t, like)`. Pitfall: a new save starts far away with the land sunk; the snow surface copied the sunk ground height and stayed underground when the land rose (load near the island was fine). `Terrain.SampleHeight` ignores the terrain's own y, so such an offset does not show in a height difference.
 ## Preparation in the main menu (Core/MenuPrep.cs, internal setting [Loading] PrepareInMenu)
 - While the menu is up, background threads work out what does not depend on the save: heights and layer weights, snow cover sums and
