@@ -147,6 +147,27 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 - Passing out after a visit brings you and your boat back to the dock at Cape Mercy.
 - Other ports offer missions to Cape Mercy. As in the base game, the farther ones need more reputation.
 
+#### Two economy models
+
+Choose one in the F1 menu: **Port → EconomyModel**. You can switch at any time; the current stock is kept.
+
+- **Legacy** (default): Cape Mercy is a busy trading stop. It restocks quickly and pays more for what it lacks, but wants fewer kinds of goods.
+- **Vanilla**: Cape Mercy behaves like one of the game's own small ports. It buys almost everything, but profits are smaller and lamp oil takes time.
+
+| | Small port in the base game | Cape Mercy: Vanilla | Cape Mercy: Legacy |
+|---|---|---|---|
+| How stock changes | the game's market cycle, about every 33 game hours, partly random | the same | fixed daily amounts, no randomness |
+| Stock limit (surplus / shortage) | ±16.5 | ±16.5 | ±33 (rum: at most 12) |
+| Import price at full shortage | about 1.6 × base price | about 1.6 × | about 2.1 × |
+| Goods it uses | about 41 to 56 kinds | 47 kinds | 22 kinds |
+| Total use | about 5 to 10 units a day | about 6 a day | about 12 a day |
+| Lamp oil made | none | about 0.5 barrels a day | 3 barrels a day |
+| Fish made (each kind) | about 0.2 to 1 a day in fishing ports | about 0.6 a day | 4 a day |
+| Surplus of imported goods | used up slowly or not at all | the same | used up at full speed |
+
+Daily amounts are averages near an empty shelf; they slow down as the stock approaches its limit. The starting stock
+of the chosen model only applies to a new game.
+
 ### Settings and test keys
 
 Player settings (economy model, sound volumes, seasons, weather, aurora, breath) are in the
