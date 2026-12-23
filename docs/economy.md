@@ -12,7 +12,7 @@
 - CapeMercyPort.cs: port with the Tamarack method (MIT): Port/IslandEconomy/IslandMarket/WarehouseArea
   from code, FIXED slot 40 (`PortIndex`, announced on Discord; known others: Terra Incognita 7, Tamarack 8,
   unknown mod 67). Taken by another port -> not created, log says which. Old saves (slot 34) move to 40 in Restore. Aestrin region, lamp oil
-  production 3 (game unit), warehouse area 10x8 m at the dock (island-local -112, 128), crate +
+  production 9.4 Legacy / 3 Vanilla (game unit), warehouse area 10x8 m at the dock (island-local -112, 128), crate +
   clickable book (LedgerButton) + PortDude; the stock is in GameState.modData key "CapeMercy.Port".
   The Neverdin test production is OFF (2026-12-12): key renamed to [Test] ProducerPortIndex2, default -1, so only Cape Mercy
   produces lamp oil (an old save may still hold some barrels at Neverdin; the mod no longer raises production there; not yet checked in the game). F8 spawn
@@ -73,7 +73,7 @@
 
 ## Island economy table
 `CapeMercyPort.Economy` holds the good NAME (resolved at runtime; see the "Economy good" log lines) and the amount in the game's own unit (1 = ~0.15 a day at an
-empty shelf). Exports, both models: lamp oil 3 (slot 45, config), trout, north fish, salmon, water 4, rum 2. Imports, Legacy only: lumber, logs -9.8, iron -6.5,
+empty shelf). Exports, both models: lamp oil (slot 45; Vanilla 3, Legacy 9.4 = ~1.5 a day by config; the game's 31 ports want ~2.4 a day together), trout, north fish, salmon, water 4, rum 2. Imports, Legacy only: lumber, logs -9.8, iron -6.5,
 drinks -3.9, the rest -5.2. Config `[Port] ExportMultiplier` / `ImportMultiplier` scale them. Saves restore the stored stock: use a NEW save to see the start stock.
 - Matching is by good name, never by a fixed number: the numbers differ from the trade book's list order. The log shows `Economy ERROR` if a name is missing.
 - NO export floor (removed: refilled every frame it gave endless goods at a fixed price).

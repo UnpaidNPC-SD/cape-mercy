@@ -28,7 +28,7 @@ namespace LampOilIsland
         // the dock's place relative to the island's centre (the bay's southern ice strip)
         private static readonly Vector3 DockLocal = new Vector3(-112f, 0f, 128f);
 
-        // Both run on the game's own market cycle (IslandMarket.EconCycle) with a small port's stock limit and the same exports.
+        // Both run on the game's own market cycle (IslandMarket.EconCycle) with a small port's stock limit and the same exports (more lamp oil in Legacy).
         // Legacy: 22 goods in strong demand (the table), goods missions to and from every region. Vanilla: the small ports' own demand and mission rules.
         internal enum EconomyModel { Legacy, Vanilla }
 
@@ -52,7 +52,7 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             CfgOn = cfg.Bind("Port", "Enabled", true, "Cape Mercy's port and market (needs the Custom Island API).");
-            CfgOilMade = cfg.Bind("Port", "LampOilProduction", 3f, "Lamp oil the island makes, in the game's own unit (3 = about 0.5 barrels a day at an empty shelf).");
+            CfgOilMade = cfg.Bind("Port", "LampOilProduction", 9.4f, "Legacy model: lamp oil the island makes, in the game's own unit (9.4 = about 1.5 barrels a day at an empty shelf).");
             CfgMadeMult = cfg.Bind("Port", "ExportMultiplier", 1f, new ConfigDescription("Multiplier on what the island makes (fish, water, rum).", new AcceptableValueRange<float>(0f, 5f)));
             CfgUsedMult = cfg.Bind("Port", "ImportMultiplier", 1f, new ConfigDescription("Multiplier on what the island uses (logs, lumber, iron, fruit, ...).", new AcceptableValueRange<float>(0f, 5f)));
             CfgDockY = cfg.Bind("Port", "DockHeight", 1.15f, "Height of the warehouse area's floor above the water (the top of the ice strip).");
@@ -179,7 +179,7 @@ namespace LampOilIsland
                     }
                 Array produced = GetField(_port, "producedGoodPrefabs") as Array;
                 Plugin.Note("Cape Mercy day " + GameState.day + ": economy " + CfgModel.Value + ", lamp oil stock " + oil.ToString("F2", CultureInfo.InvariantCulture)
-                            + ", production " + CfgOilMade.Value.ToString("0.##", CultureInfo.InvariantCulture)
+                            + ", production " + OilMade.ToString("0.##", CultureInfo.InvariantCulture)
                             + ", produced goods " + (produced != null ? produced.Length.ToString(CultureInfo.InvariantCulture) : "?")
                             + ", destination price reports " + destOk + "/" + destTotal
                             + "," + (sb.Length > 0 ? sb.ToString() : " mission office: no list fields"));
@@ -316,7 +316,7 @@ namespace LampOilIsland
                 try { MakeLedger(); }
                 catch (Exception le) { Plugin.Note("ERROR: the Cape Mercy ledger/crate was not created (the port works without it): " + le); }
                 Plugin.Note("Cape Mercy port created: the game's port " + idx + " (" + why + "), Aestrin region, lamp oil production "
-                            + CfgOilMade.Value.ToString("0.##", CultureInfo.InvariantCulture) + ".");
+                            + OilMade.ToString("0.##", CultureInfo.InvariantCulture) + ".");
             }
             catch (Exception e)
             {
@@ -483,6 +483,11 @@ namespace LampOilIsland
             _slotsResolved = true;
         }
 
+        private const float VanillaOilMade = 3f;   // about 0.5 barrels a day
+
+        // the only maker of lamp oil: in Legacy it supplies every region, so it makes more
+        private static float OilMade { get { return Vanilla ? VanillaOilMade : CfgOilMade.Value; } }
+
         private static EconomyModel? _applied;   // the model the market's production was filled in for
 
         private static bool Vanilla { get { return CfgModel.Value == EconomyModel.Vanilla; } }
@@ -503,7 +508,7 @@ namespace LampOilIsland
             foreach (EconEntry e in Economy)
                 if (e.Slot >= 0 && e.Slot < prod.Length && (e.Amount > 0f || !typical))
                     prod[e.Slot] = e.Amount * (e.Amount > 0f ? CfgMadeMult.Value : CfgUsedMult.Value);
-            prod[Plugin.BarrelGoodIndex] = CfgOilMade.Value;
+            prod[Plugin.BarrelGoodIndex] = OilMade;
             int used = 0;
             foreach (float x in prod) if (x < 0f) used++;
             Plugin.Note("Cape Mercy economy model: " + CfgModel.Value + ", like " + small.Count + " small Aestrin ports, uses " + used

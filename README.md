@@ -151,7 +151,7 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 
 Choose one in the F1 menu: **Port → EconomyModel**. You can switch at any time; the current stock is kept.
 
-- **Legacy** (default): Cape Mercy is a busy trading stop. It makes the same goods as in Vanilla, but uses up 22 kinds of imports quickly, so their prices recover fast, and it trades by mission with every region.
+- **Legacy** (default): Cape Mercy is a busy trading stop. It makes the same goods as in Vanilla, with three times the lamp oil, uses up 22 kinds of imports quickly, so their prices recover fast, and it trades by mission with every region.
 - **Vanilla**: Cape Mercy behaves like one of the game's own small ports. It wants almost everything, but only a little of each, and missions are limited by your reputation.
 
 **Market**
@@ -164,7 +164,7 @@ Choose one in the F1 menu: **Port → EconomyModel**. You can switch at any time
 | Import price in a new game | varies | about 1.3 to 1.6 × | about 1.6 × |
 | Goods it uses | about 41 to 56 kinds | 47 kinds | 22 kinds |
 | Total use | about 5 to 10 units a day | about 6 a day | about 18 a day |
-| Lamp oil made | none | about 0.5 barrels a day | the same |
+| Lamp oil made | none | about 0.5 barrels a day | about 1.5 barrels a day |
 | Fish made (each kind) | about 0.2 to 1 a day in fishing ports | about 0.6 a day | the same |
 | Water / rum made | varies | about 0.6 / 0.3 a day | the same |
 | Surplus of imported goods | used up slowly or not at all | the same | the same |
@@ -189,7 +189,7 @@ of the chosen model only applies to a new game.
 | Who gets the goods | the best pay per distance first, so mostly near ports | a quarter of each good is kept for each far region, the rest as in Vanilla |
 | Goods per mission | up to 5, or 10 on ocean trips; only 3 without reputation | the same |
 | Mission warehouse | 80 places | the same |
-| Restocking | slow | the same |
+| Restocking | slow | the same, but lamp oil is faster |
 
 In both models some goods still need reputation before a port offers them. With the `ReserveDelivery` setting on (default),
 every port keeps goods back for its best mission to Cape Mercy.
