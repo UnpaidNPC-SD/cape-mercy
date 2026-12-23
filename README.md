@@ -160,9 +160,9 @@ Choose one in the F1 menu: **Port → EconomyModel**. You can switch at any time
 | Stock limit (surplus / shortage) | ±16.5 | ±16.5 | ±33 (rum: at most 12) |
 | Import price at full shortage | about 1.6 × base price | about 1.6 × | about 2.1 × |
 | Goods it uses | about 41 to 56 kinds | 47 kinds | 22 kinds |
-| Total use | about 5 to 10 units a day | about 6 a day | about 12 a day |
-| Lamp oil made | none | about 0.5 barrels a day | 3 barrels a day |
-| Fish made (each kind) | about 0.2 to 1 a day in fishing ports | about 0.6 a day | 4 a day |
+| Total use | about 5 to 10 units a day | about 6 a day | about 18 a day |
+| Lamp oil made | none | about 0.5 barrels a day | 1.5 barrels a day |
+| Fish made (each kind) | about 0.2 to 1 a day in fishing ports | about 0.6 a day | 2.5 a day |
 | Surplus of imported goods | used up slowly or not at all | the same | used up at full speed |
 
 Daily amounts are averages near an empty shelf; they slow down as the stock approaches its limit. The starting stock

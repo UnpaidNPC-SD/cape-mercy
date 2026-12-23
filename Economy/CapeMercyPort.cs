@@ -51,10 +51,10 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             CfgOn = cfg.Bind("Port", "Enabled", true, "Cape Mercy's port and market (needs the Custom Island API).");
-            CfgOilMade = cfg.Bind("Port", "LampOilProduction", 3f, "How many lamp oil barrels the island makes per day (at an empty shelf; slower as the stock grows, none at 33).");
+            CfgOilMade = cfg.Bind("Port", "LampOilProduction", 1.5f, "Legacy model: how many lamp oil barrels the island makes per day (at an empty shelf; slower as the stock grows, none at 33).");
             CfgMadeMult = cfg.Bind("Port", "ExportMultiplier", 1f, new ConfigDescription("Multiplier on what the island makes per day (fish, water, rum).", new AcceptableValueRange<float>(0f, 5f)));
             CfgUsedMult = cfg.Bind("Port", "ImportMultiplier", 1f, new ConfigDescription("Multiplier on what the island uses per day (logs, lumber, iron, fruit, ...).", new AcceptableValueRange<float>(0f, 5f)));
-            CfgOilStart = cfg.Bind("Port", "LampOilStartingStock", 30f, "Number of barrels in stock in a new game.");
+            CfgOilStart = cfg.Bind("Port", "LampOilStartingStock", 15f, "Legacy model: number of barrels in stock in a new game.");
             CfgDockY = cfg.Bind("Port", "DockHeight", 1.15f, "Height of the warehouse area's floor above the water (the top of the ice strip).");
             CfgGameLedger = cfg.Bind("Port", "GameLedger", true,
                 "On the trading house counter: copies of the game's own trade ledger book and missions scrolls (as in the other ports). "
@@ -178,7 +178,7 @@ namespace LampOilIsland
                     }
                 Array produced = GetField(_port, "producedGoodPrefabs") as Array;
                 Plugin.Note("Cape Mercy day " + GameState.day + ": economy " + CfgModel.Value + ", lamp oil stock " + oil.ToString("F2", CultureInfo.InvariantCulture)
-                            + ", production " + CfgOilMade.Value.ToString("0.##", CultureInfo.InvariantCulture) + " per day"
+                            + ", production " + OilMade.ToString("0.##", CultureInfo.InvariantCulture) + " per day"
                             + ", produced goods " + (produced != null ? produced.Length.ToString(CultureInfo.InvariantCulture) : "?")
                             + ", destination price reports " + destOk + "/" + destTotal
                             + "," + (sb.Length > 0 ? sb.ToString() : " mission office: no list fields"));
@@ -316,7 +316,7 @@ namespace LampOilIsland
                 try { MakeLedger(); }
                 catch (Exception le) { Plugin.Note("ERROR: the Cape Mercy ledger/crate was not created (the port works without it): " + le); }
                 Plugin.Note("Cape Mercy port created: the game's port " + idx + " (" + why + "), Aestrin region, lamp oil production "
-                            + CfgOilMade.Value.ToString("0.##", CultureInfo.InvariantCulture) + ".");
+                            + OilMade.ToString("0.##", CultureInfo.InvariantCulture) + ".");
             }
             catch (Exception e)
             {
@@ -396,44 +396,46 @@ namespace LampOilIsland
         }
 
         // The island's economy: good name, made (+) or used (-) per day (DailyFlow), stock in a new game. Negative stock = shortage
-        // = high price, so the player sells imports here at a premium; positive stock = cheap exports. First guesses,
-        // tune after play. Matched by the game's good NAME, never by a fixed number (the numbers differ from the trade
+        // = high price, so the player sells imports here at a premium; positive stock = cheap exports. Tuned 2026-12-23:
+        // slower exports, quicker demand, so that supplying the island pays too. Matched by the game's good NAME, never by a fixed number (the numbers differ from the trade
         // book's list order). Slot is filled in by ResolveSlots() on first use. 45 is our lamp oil (Plugin.BarrelGoodIndex).
         private sealed class EconEntry
         {
-            public string Name; public float PerDay; public float Start; public float Cap; public int Slot = -1;   // Cap 0 = no limit
-            public EconEntry(string name, float perDay, float start, float cap = 0f) { Name = name; PerDay = perDay; Start = start; Cap = cap; }
+            // PerDay, Start, Cap (0 = no limit): Legacy. Vanilla: what the Vanilla model makes, in the game's own unit (exports only).
+            public string Name; public float PerDay; public float Start; public float Cap; public float Vanilla; public int Slot = -1;
+            public EconEntry(string name, float perDay, float start, float cap = 0f, float vanilla = 0f)
+            { Name = name; PerDay = perDay; Start = start; Cap = cap; Vanilla = vanilla; }
         }
 
         private static readonly EconEntry[] Economy =
         {
-            new EconEntry("trout",       4f,    25f),   // export
-            new EconEntry("north fish",  4f,    25f),   // export
-            new EconEntry("salmon",      4f,    25f),   // export (user, 2026-12-18)
-            new EconEntry("water",       4f,    25f),   // export (user, 2026-12-20)
-            new EconEntry("rum",         2f,    10f, 12f),   // export, small stock: a tiny place (user, 2026-12-20)
+            new EconEntry("trout",       2.5f, 15f, 0f, 4f),   // export
+            new EconEntry("north fish",  2.5f, 15f, 0f, 4f),   // export
+            new EconEntry("salmon",      2.5f, 15f, 0f, 4f),   // export (user, 2026-12-18)
+            new EconEntry("water",       4f, 25f, 0f, 4f),   // export (user, 2026-12-20)
+            new EconEntry("rum",         1f, 10f, 12f, 2f),   // export, small stock: a tiny place (user, 2026-12-20)
             new EconEntry("lumber",     -1.5f, -20f),   // import
             new EconEntry("logs",       -1.5f, -20f),
             new EconEntry("iron",       -1f,   -15f),
-            new EconEntry("dates",      -0.5f, -12f),
-            new EconEntry("coconuts",   -0.5f, -12f),
-            new EconEntry("bananas",    -0.5f, -12f),
-            new EconEntry("oranges",    -0.5f, -12f),
-            new EconEntry("apples",     -0.5f, -12f),
-            new EconEntry("grain",      -0.7f, -15f),
-            new EconEntry("rice",       -0.5f, -10f),
-            new EconEntry("cheese",     -0.5f, -10f),
-            new EconEntry("beer",       -0.4f, -10f),
-            new EconEntry("wine",       -0.3f, -10f),
-            new EconEntry("tea",        -0.3f, -10f),
-            new EconEntry("coffee",     -0.3f, -10f),
-            new EconEntry("salt",       -0.4f, -10f),
-            new EconEntry("leather",    -0.3f, -10f),
-            new EconEntry("wool",       -0.3f, -10f),
-            new EconEntry("tools",      -0.4f, -10f),
-            new EconEntry("nails",      -0.4f, -10f),
-            new EconEntry("medicine",   -0.3f, -10f),
-            new EconEntry("goods",      -0.5f, -12f),
+            new EconEntry("dates",      -0.8f, -12f),
+            new EconEntry("coconuts",   -0.8f, -12f),
+            new EconEntry("bananas",    -0.8f, -12f),
+            new EconEntry("oranges",    -0.8f, -12f),
+            new EconEntry("apples",     -0.8f, -12f),
+            new EconEntry("grain",      -0.8f, -15f),
+            new EconEntry("rice",       -0.8f, -10f),
+            new EconEntry("cheese",     -0.8f, -10f),
+            new EconEntry("beer",       -0.6f, -10f),
+            new EconEntry("wine",       -0.6f, -10f),
+            new EconEntry("tea",        -0.6f, -10f),
+            new EconEntry("coffee",     -0.6f, -10f),
+            new EconEntry("salt",       -0.8f, -10f),
+            new EconEntry("leather",    -0.8f, -10f),
+            new EconEntry("wool",       -0.8f, -10f),
+            new EconEntry("tools",      -0.8f, -10f),
+            new EconEntry("nails",      -0.8f, -10f),
+            new EconEntry("medicine",   -0.8f, -10f),
+            new EconEntry("goods",      -0.8f, -12f),
         };
 
         private static bool _slotsResolved;
@@ -465,9 +467,13 @@ namespace LampOilIsland
 
         private static bool Vanilla { get { return CfgModel.Value == EconomyModel.Vanilla; } }
 
+        private const float VanillaOilMade = 3f;   // the Vanilla model's lamp oil, in the game's own unit
+
+        private static float OilMade { get { return Vanilla ? VanillaOilMade : CfgOilMade.Value; } }
+
         private static float _legacyCap;   // the soft cap MarketSettings copied (a big port's, 100 = stops at 33)
 
-        // Vanilla: the market runs as one of the game's small Aestrin ports. Our exports stay (the table's amounts, in the
+        // Vanilla: the market runs as one of the game's small Aestrin ports. Our exports stay (EconEntry.Vanilla, in the
         // game's own unit); what the island uses is the middle value of those ports, read from them. Legacy: all back to 0.
         private static void ApplyModel(bool on)
         {
@@ -488,8 +494,8 @@ namespace LampOilIsland
                 }
                 foreach (EconEntry e in Economy)
                     if (e.Slot >= 0 && e.Slot < prod.Length && (e.PerDay > 0f || small.Count == 0))
-                        prod[e.Slot] = e.PerDay * (e.PerDay > 0f ? CfgMadeMult.Value : CfgUsedMult.Value);
-                prod[Plugin.BarrelGoodIndex] = CfgOilMade.Value;
+                        prod[e.Slot] = e.PerDay > 0f ? e.Vanilla * CfgMadeMult.Value : e.PerDay * CfgUsedMult.Value;
+                prod[Plugin.BarrelGoodIndex] = OilMade;
                 foreach (float x in prod) if (x < 0f) used++;
             }
             Plugin.Note("Cape Mercy economy model: " + CfgModel.Value
