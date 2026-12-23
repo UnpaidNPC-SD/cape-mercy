@@ -70,4 +70,6 @@ Two kinds of buying in the game:
 - Pitfall: the map sheet faces the item's local -Z (not its prefab rotation, that is the scene's); WreckChart.FlatOnTable.
 - Always on the table until picked up (put out within 60 m, taken away over 90 m, not saved); the first pick up registers it for saving and sets
   GameState.modData "CapeMercy.ChartTaken" (the old "CapeMercy.Chart2" key is no longer read). To be tested in game.
+- Taken, then left loose and destroyed by the game: back on the table (Props/Collectables/LostFinds.cs, modData "CapeMercy.ChartLost"); the silence stays over. To be tested.
+- Pitfall: a far boat's items go through the same DestroyItem, but are kept in BoatLocalItems (matched by instanceId in LostFinds): not lost.
 - Pitfall: the game DESTROYS a loose sold item over 800 m from the player (ItemRigidbody), so never lay a find out once and mark it done.

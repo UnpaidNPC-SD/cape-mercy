@@ -19,6 +19,7 @@ namespace LampOilIsland
         // the sheet is on the item's local -Z side (+Y = top of the picture): turn that side up, the wide side along the table
         private static readonly Quaternion FlatOnTable = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(90f, 0f, 0f);
         private const string TakenKey = "CapeMercy.ChartTaken";   // the player has had it in hand: the silence round the wreck is over
+        private const string LostKey = "CapeMercy.ChartLost";     // taken, then destroyed by the game far away: it lies on the table again
         private const float Near = 60f, Far = 90f, Slip = 1.5f;   // put out / taken away (player), put back on the table (chart)
         private static object _save;
         private static ShipItem _laid;                       // on the table, not yet picked up
@@ -97,6 +98,19 @@ namespace LampOilIsland
             get { string v; return GameState.modData != null && GameState.modData.TryGetValue(TakenKey, out v) && v == "1"; }
         }
 
+        private static bool Lost
+        {
+            get { string v; return GameState.modData.TryGetValue(LostKey, out v) && v == "1"; }
+        }
+
+        // LostFinds: the game destroyed this item far from the player. True if it was the taken chart.
+        internal static bool NoteLost(ShipItem item, int slot)
+        {
+            if (_slot < 0 || slot != _slot || item == _laid) return false;
+            if (Taken) GameState.modData[LostKey] = "1";            // not taken: the table gets one anyway
+            return true;
+        }
+
         [HarmonyPatch(typeof(ShipItem), "OnPickup")]
         private static class PickupPatch
         {
@@ -108,9 +122,9 @@ namespace LampOilIsland
                 if (!laid && Taken) return;
                 SaveablePrefab sp = __instance.GetComponent<SaveablePrefab>();
                 if (sp == null || sp.prefabIndex != _slot) return;
-                if (laid) { sp.RegisterToSave(); _laid = null; }     // from now on it is the game's own saved item
+                if (laid) { sp.RegisterToSave(); _laid = null; GameState.modData.Remove(LostKey); }     // from now on it is the game's own saved item
                 GameState.modData[TakenKey] = "1";
-                Plugin.Note("chart: picked up, the silence round the wreck is over.");
+                Plugin.Note("chart: picked up (the silence round the wreck is over).");
             }
         }
 
@@ -124,7 +138,7 @@ namespace LampOilIsland
             if (Time.unscaledTime < _readyAt || Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
             Camera cam = Plugin.MainCam;
-            if (cam == null || Taken) return;
+            if (cam == null || (Taken && !Lost)) return;
 
             Transform s = WreckTable.Spot;
             float d = (cam.transform.position - s.position).sqrMagnitude;

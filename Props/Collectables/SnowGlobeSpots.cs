@@ -39,6 +39,9 @@ namespace LampOilIsland
             s.Parent = parent; s.Local = floorPoint; s.Yaw = yaw;
         }
 
+        // LostFinds: the game destroyed a found globe far from the player: its place gets it back
+        internal static void NoteLost(string id) { GameState.modData.Remove(Key + id); }
+
         internal static void Tick()
         {
             if (!GameState.playing || GameState.currentlyLoading || GameState.modData == null) { _readyAt = -1f; return; }

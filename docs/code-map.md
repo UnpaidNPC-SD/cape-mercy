@@ -78,6 +78,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - Models/ (custom geometry only): CrabTrapModel, KingCrabModel, ToolModels (pickaxe, shovels; placed by TradeHouse.ToolProps.cs and Landmarks/Wreck/WreckTools.cs), WhaleBoatModel (pure C#, drawn by tools\BuildingCheck);
   ThermometerModel (mercury thermometer C / F, `-CheckArgs thermometer`, docs/thermometer.md; game item: Props/Collectables/Thermometer.cs; air temperature anywhere: Environment/AirTemperature.cs);
   SnowGlobeModel (empty snow globe) + SnowGlobeDioramas (kinds, slots, dioramas, `Fit`; `-CheckArgs globe[,<id>]`; game item: Props/Collectables/SnowGlobe.cs `Register`, `Spawn`); TradeHouse.SmallModels.cs (`TriModel`: crab pot, king crab in game), TradeHouse.WhaleBoat.cs (whaleboat in game).
+- Props/Collectables/LostFinds.cs: a found chart or globe the game destroyed far away returns to its first place.
 - Props/Collectables/SnowGlobeSpots.cs: where the collectible globes lie in the world (put out near the player, saved on first pick up).
 
 ## Effects (docs/effects.md)

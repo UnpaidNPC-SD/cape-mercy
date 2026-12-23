@@ -96,6 +96,12 @@ namespace LampOilIsland
             return go;
         }
 
+        internal static string IdOf(int slot)
+        {
+            foreach (GlobeKind k in SnowGlobeDioramas.All) if (k.Slot == slot) return k.Id;
+            return null;
+        }
+
         internal static bool IsGlobe(ShipItem item)
         {
             SaveablePrefab sp = item != null ? item.GetComponent<SaveablePrefab>() : null;
