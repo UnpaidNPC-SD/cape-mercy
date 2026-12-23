@@ -33,9 +33,13 @@ namespace LampOilIsland
         }
 
         // the trodden snow layer (Snow006: footprints), like the snow layer a
-        private static TerrainLayer Trodden(TerrainLayer like)
+        // one layer for the ground's yards and the surface's paths
+        private static TerrainLayer _trodden;
+
+        internal static TerrainLayer Trodden()
         {
-            if (!TrailPaths.Ready || TrailPaths.Lines.Count == 0 || CapeMercySnow.DataDir == null) return null;
+            if (_trodden != null) return _trodden;
+            if (CapeMercySnow.DataDir == null) return null;
             string pack = CapeMercySnow.CfgTrodden.Value;
             string cf = IslandTerrain.FindFile(CapeMercySnow.DataDir, pack, "_Color.jpg");
             if (cf == null) { Plugin.Note("Snow surface: the trodden snow picture '" + pack + "' was not found, the paths are plain snow."); return null; }
@@ -46,6 +50,7 @@ namespace LampOilIsland
             tl.normalScale = 1f;
             tl.tileSize = new Vector2(2f, 2f);   // footprints at about their real size
             tl.metallic = 0f; tl.smoothness = 0f;
+            _trodden = tl;
             return tl;
         }
 
@@ -194,7 +199,7 @@ namespace LampOilIsland
             if (first || _blocked == null)
             {
                 if (a == null) throw new Exception("the ground has no snow layer");
-                trod = Trodden(a);
+                trod = TrailPaths.Ready && TrailPaths.Lines.Count > 0 ? Trodden() : null;
                 laps.Mark("pictures");
                 int nl = trod != null ? 3 : 2;
                 sums = MenuPrep.Take("snow surface", () => Compute(hr, lp.x, lp.z, size.x, size.z, nl));

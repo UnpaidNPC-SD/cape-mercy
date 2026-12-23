@@ -34,6 +34,8 @@ namespace LampOilIsland
         private static float _sx0, _sz0, _astep;
         private static float[] _path;
         private static int _pathLayer;
+        private static float[] _yard;                  // the village yards per alphamap pixel: trodden snow there
+        private static int _yardLayer;
         internal static string DataDir;
         internal static ConfigEntry<bool> CfgPaths;
         internal static ConfigEntry<string> CfgTrails, CfgTrodden;
@@ -116,12 +118,29 @@ namespace LampOilIsland
             DataDir = dataDir;
             _pathLayer = pathLayer;
             _ar = baseWeights.GetLength(0); _nl = baseWeights.GetLength(2);
+            // the village's yards: the same trodden snow as on the paths, as one more layer on the ground
+            _yardLayer = -1;
+            TerrainLayer trod = SnowSurface.Trodden();
+            if (trod != null)
+            {
+                var layers = new TerrainLayer[_nl + 1];
+                td.terrainLayers.CopyTo(layers, 0);
+                layers[_nl] = trod;
+                td.terrainLayers = layers;
+                _yardLayer = _nl++;
+                var wider = new float[_ar, _ar, _nl];
+                for (int r = 0; r < _ar; r++)
+                    for (int c = 0; c < _ar; c++)
+                        for (int l = 0; l < _yardLayer; l++) wider[r, c, l] = baseWeights[r, c, l];
+                baseWeights = wider;
+                td.SetAlphamaps(0, 0, wider);
+            }
             _tundra = tundra; _tundraBig = tundraBig; _snow = snow; _snowBig = snowBig;
             int ar = _ar;
             Sums m = MenuPrep.Take("snow cover", () => Compute(ar, sx0, sz0, S, nx, nz, g, x0, z0, h, mat));
             _sorted = m.sorted;
             if (_sorted.Length == 0) return "seasonal snow: no land cells";
-            _band = m.band; _p = m.p; _mix = m.mix; _path = m.path;
+            _band = m.band; _p = m.p; _mix = m.mix; _path = m.path; _yard = m.yard;
             _sx0 = sx0; _sz0 = sz0; _astep = S / _ar;
             _base = baseWeights;
             _out = new float[_ar, _ar, _nl];
@@ -140,7 +159,7 @@ namespace LampOilIsland
             if (Wanted()) MenuPrep.AddStep("snow cover", () => Compute(ar, sx0, sz0, S, nx, nz, g, x0, z0, h, mat));
         }
 
-        private sealed class Sums { internal float[] sorted, p, mix, path; internal float band; internal string trails; }
+        private sealed class Sums { internal float[] sorted, p, mix, path, yard; internal float band; internal string trails; }
 
         // any thread, but never two at once: it fills TrailPaths
         private static Sums Compute(int ar, float sx0, float sz0, float S, int nx, int nz, float g, float x0, float z0, float[] h, byte[] mat)
@@ -160,6 +179,7 @@ namespace LampOilIsland
             o.band = 0.012f * (o.sorted[o.sorted.Length - 1] - o.sorted[0]);
 
             o.p = new float[ar * ar]; o.mix = new float[ar * ar]; o.path = new float[ar * ar];
+            o.yard = Yards(ar, sx0, sz0, S);
             float astep = S / ar;
             for (int r = 0; r < ar; r++)
                 for (int c = 0; c < ar; c++)
@@ -174,6 +194,39 @@ namespace LampOilIsland
                     o.p[r * ar + c] = v;
                     o.path[r * ar + c] = TrailPaths.Ready ? TrailPaths.Weight(x, z) : 0f;
                     o.mix[r * ar + c] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, IslandTerrain.Fbm(x / 38f, z / 38f)));
+                }
+            return o;
+        }
+
+        // how much of each ground pixel is a village yard (0..1): round the houses and village spots, grown by
+        // YardRimM so it reaches under the snow surface's sloping edge, then softened
+        private const float YardRimM = 2.5f;
+
+        private static float[] Yards(int ar, float sx0, float sz0, float S)
+        {
+            float astep = S / ar;
+            var hit = new bool[ar * ar];
+            for (int r = 0; r < ar; r++)
+                for (int c = 0; c < ar; c++)
+                    hit[r * ar + c] = TradeHouse.BlocksAny(sx0 + (c + 0.5f) * astep, sz0 + (r + 0.5f) * astep);
+            var o = new float[ar * ar];
+            float rim = YardRimM / astep;
+            int d = (int)rim + 2;
+            for (int r = 0; r < ar; r++)
+                for (int c = 0; c < ar; c++)
+                {
+                    int k = r * ar + c;
+                    if (!hit[k]) continue;
+                    o[k] = 1f;
+                    // only the yards' border cells stamp their surroundings
+                    if (c > 0 && c < ar - 1 && r > 0 && r < ar - 1 && hit[k - 1] && hit[k + 1] && hit[k - ar] && hit[k + ar]) continue;
+                    for (int i = Math.Max(-d, -r); i <= d && r + i < ar; i++)
+                        for (int j = Math.Max(-d, -c); j <= d && c + j < ar; j++)
+                        {
+                            float w = Mathf.Clamp01((rim + 1.5f - Mathf.Sqrt(i * i + j * j)) / 1.5f);
+                            int n = (r + i) * ar + c + j;
+                            if (w > o[n]) o[n] = w;
+                        }
                 }
             return o;
         }
@@ -228,8 +281,10 @@ namespace LampOilIsland
                     _out[r, c, _snow] = 0f; _out[r, c, _snowBig] = 0f;
                     _out[r, c, _tundra] += oldSnow * (1f - cover) * (1f - mix);
                     _out[r, c, _tundraBig] += oldSnow * (1f - cover) * mix;
-                    _out[r, c, _snow] += cover * (1f - mix);
-                    _out[r, c, _snowBig] += cover * mix;
+                    float yard = _yardLayer >= 0 ? _yard[r * _ar + c] : 0f;
+                    _out[r, c, _snow] += cover * (1f - mix) * (1f - yard);
+                    _out[r, c, _snowBig] += cover * mix * (1f - yard);
+                    if (yard > 0f) _out[r, c, _yardLayer] += cover * yard;
                     // a trodden path: bare earth where there is no snow (in the snow the snow surface shows it)
                     float sp = _path[r * _ar + c] * (1f - cover) * 0.9f;
                     if (sp > 0f)
