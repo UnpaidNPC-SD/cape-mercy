@@ -117,7 +117,6 @@ namespace LampOilIsland
 
         private void Update()
         {
-            Dev.Tick();
             // each system guarded on its own: one failing never stops the others
             try { MenuPrep.Tick(); } catch (Exception e) { NoteOnce("ERROR in the menu preparation: " + e); }
             try { Island.Tick(); } catch (Exception e) { NoteOnce("ERROR in the island tick: " + e); }

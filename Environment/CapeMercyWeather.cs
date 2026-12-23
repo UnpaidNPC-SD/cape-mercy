@@ -56,7 +56,7 @@ namespace LampOilIsland
             CfgSnowVis = cfg.Bind("Weather", "HeavySnowVisibilityM", 300f, "Visibility in the heaviest ordinary snowfall, metres (light snow: about twice as far).");
             CfgWhite = cfg.Bind("Weather", "WhiteoutVisibilityM", 20f, "Visibility in a whiteout (snow storm with strong wind), metres.");
             CfgForceT = cfg.Bind("Weather", "ForceTempC", -999f, "For testing: fixed air temperature in deg C (-999 = off, by the model).");
-            CfgTestKey = Dev.User.Bind("Weather", "TestKey", KeyCode.F6, Dev.Hidden("Key that steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, aurora peak, off). Shift+key = forced aurora event."));
+            CfgTestKey = Dev.User.Bind("Weather", "TestKey", KeyCode.F6, Dev.InPanel("Key that steps through fixed weather scenes (sea smoke, thaw fog, freeze-up mist, summer fog, wet snow, sleet, whiteout, blowing snow, diamond dust, aurora peak, off). Shift+key = forced aurora event."));
         }
 
         // ------------------------------------------------------------ in-game test key (F6): one step = one fixed weather scene
@@ -79,7 +79,7 @@ namespace LampOilIsland
             new Scene("diamond dust, -20 C", -20f, 0, Situation.DiamondDust),
             new Scene("aurora peak, clear sky, -18 C", -18f, 0, Situation.None, 1),
         };
-        private static ConfigEntry<KeyCode> CfgTestKey;
+        internal static ConfigEntry<KeyCode> CfgTestKey;
         private static int _test;
 
         /// <summary>Snowfall level (0..3) asked for by the F6 test scene; 0 = none.</summary>

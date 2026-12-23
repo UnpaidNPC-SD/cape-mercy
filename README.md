@@ -154,8 +154,8 @@ F1 configuration menu or in the config file.
 
 **F9** shows your position on the island.
 
-The other hotkeys are testing tools. They are **off and hidden by default**; **Ctrl+Shift+D** in the game turns the
-developer mode on and off (its settings are in the F1 menu only while it is on):
+The other hotkeys are testing tools, **off by default**. Turn them on in the F1 menu: open the **Developer tools** foldout
+and tick **DevTools**:
 
 | Key | What it does |
 |---|---|

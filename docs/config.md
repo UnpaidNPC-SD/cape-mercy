@@ -3,7 +3,7 @@
 - Keep the plugin GUID "hu.lampoilisland.hordo": changing it would rename the config file. Edit the cfg only while the game is closed.
 - Test with a NEW save: prices and barrels can get stuck in an old save.
 - The cfg holds ONLY the live player settings: [Port] ReserveDelivery, [Doors] PushDistance/CloseDelay/Damping, [Sound], [Season] Enabled/FollowClimateMod, [Weather] ClimateModel (default ON), [Aurora] Glow/GlowIntensity/ColorTeal/ColorAccents, [Breath] Enabled/Strength.
-- Developer mode = [Developer] DevTools (default OFF), switched in the game with Ctrl+Shift+D (`Dev.Tick`). While off, it and the test settings ([Season] ForceSnow/TestDayOffset, [Weather] TestKey) are hidden in the F1 menu and have no effect. New test settings: `Dev.User.Bind(..., Dev.Hidden("text"))`; new hotkeys: `Dev.KeyDown`. The F1 list refreshes when it is reopened.
+- Developer mode = [Developer] DevTools (default OFF): gates every test hotkey (`Dev.KeyDown`). In the F1 menu it is ONE foldout, closed at every start, drawn by `Dev.DrawPanel` (the Configuration Manager cannot fold a section): DevTools, [Weather] TestKey, [Season] ForceSnow / TestDayOffset. A new test setting: `Dev.User.Bind(..., Dev.InPanel("text"))` + a row in DrawPanel.
 - Dev keys: F6 weather scenes (Shift: aurora), F7 report, F8 timelapse, F11 floe field. F9 (position) always works. Removed 2026-12-23: F5, F10 (snowfall test, wreck capture), F9 shop survey, U, J.
 - Internal since 2026-12-23 (were in the F1 menu): [Fireplaces], [Smoke] ZigzagWidth/End, [Environment] Arctic*; the defaults are the user's tuned values.
 - Sound: `UnderwaterSplashVolume` and `UnderwaterBubblesVolume` are new keys (written to an existing cfg on first start);

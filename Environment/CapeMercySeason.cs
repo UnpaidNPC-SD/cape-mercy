@@ -40,9 +40,6 @@ namespace LampOilIsland
         internal static ConfigEntry<bool> CfgUseClimate;
         internal static ConfigEntry<float> CfgForceSnow;
         internal static ConfigEntry<int> CfgDayOffset;
-        // the test values count only in developer mode: hidden settings must not change the season
-        private static float ForcedSnow { get { return Dev.Tools && CfgForceSnow != null ? CfgForceSnow.Value : -1f; } }
-        private static int DayOffset { get { return Dev.Tools && CfgDayOffset != null ? CfgDayOffset.Value : 0; } }
         internal static ConfigEntry<KeyCode> CfgKey, CfgLapseKey;
         internal static ConfigEntry<float> CfgLapseSec;
         private static bool _lapse;
@@ -78,10 +75,10 @@ namespace LampOilIsland
             CfgUseClimate = cfg.Bind("Season", "FollowClimateMod", true,
                 "If the Climate mod (com.raddude.climate) is installed, use its 'Days In A Year' setting.");
             CfgForceSnow = cfg.Bind("Season", "ForceSnow", -1f,
-                Dev.Hidden("For testing: -1 = by the date; 0..1 = fixed snow cover (0 = summer, 1 = winter). Back to -1 at every game start. Needs DevTools."));
+                Dev.InPanel("For testing: -1 = by the date; 0..1 = fixed snow cover (0 = summer, 1 = winter). Back to -1 at every game start."));
             CfgForceSnow.Value = -1f;   // a test switch must not stay on: a left-over 0 removed all the snow of the island
             CfgDayOffset = cfg.Bind("Season", "TestDayOffset", 0,
-                Dev.Hidden("For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date. Needs DevTools."));
+                Dev.InPanel("For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date."));
             // these two are the only settings that can take the snow away: say in the log when they move
             CfgForceSnow.SettingChanged += (o, e) => Plugin.Note("Season setting changed: ForceSnow = " + CfgForceSnow.Value.ToString(CultureInfo.InvariantCulture));
             CfgDayOffset.SettingChanged += (o, e) => Plugin.Note("Season setting changed: TestDayOffset = " + CfgDayOffset.Value);
@@ -184,16 +181,16 @@ namespace LampOilIsland
 
         internal static string Describe()
         {
-            return "game day " + GameState.day + (DayOffset != 0 ? " (+" + DayOffset + " test offset)" : "")
+            return "game day " + GameState.day + (CfgDayOffset.Value != 0 ? " (+" + CfgDayOffset.Value + " test offset)" : "")
                 + ", year " + YearLength + " days (" + Source + "), Climate-style season " + ClimateSeason
                 + ", Cape Mercy: " + Current + ", snow " + Snow.ToString("0.00", CultureInfo.InvariantCulture)
-                + (ForcedSnow >= 0f ? " (forced by [Season] ForceSnow)" : "");
+                + (CfgForceSnow.Value >= 0f ? " (forced by [Season] ForceSnow)" : "");
         }
 
         private static void Update()
         {
             YearLength = ReadYearLength();
-            AbsDay = GameState.day + DayOffset + _lapseDays + DayFraction();
+            AbsDay = GameState.day + CfgDayOffset.Value + _lapseDays + DayFraction();
             float d = Mod(AbsDay, YearLength);
             DayOfYear = d;
 
@@ -220,7 +217,7 @@ namespace LampOilIsland
         internal static void IceClock(out float snow, out int iceYear, out bool melting)
         {
             int year = ReadYearLength();
-            float abs = GameState.day + DayOffset + DayFraction();
+            float abs = GameState.day + (CfgDayOffset != null ? CfgDayOffset.Value : 0) + DayFraction();
             int season; float progress, len; int sd;
             Locate(Mod(abs, year), year, out season, out progress, out len, out sd);
             Phase ph;
@@ -248,7 +245,7 @@ namespace LampOilIsland
                     break;
             }
             if (!CfgOn.Value) { snow = 1f; phase = Phase.Winter; }
-            if (ForcedSnow >= 0f) snow = Mathf.Clamp01(ForcedSnow);
+            if (CfgForceSnow.Value >= 0f) snow = Mathf.Clamp01(CfgForceSnow.Value);
             return snow;
         }
 
