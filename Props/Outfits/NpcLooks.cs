@@ -42,7 +42,7 @@ namespace LampOilIsland
                 "torso.c_secondary_pat=none,128,000000;hips.c_secondary_pat=none,128,DBB497;legs.c_secondary_pat=none,128,DBB497;" +
                 "hood.c_primary_pat=none,128,DBD3CD;hood.c_secondary_pat=none,128,DBB497;gloves.c_secondary_pat=none,128,DBB497" },
             { "market fish",   // the user's "Fish-Merch"
-                "gender=2;head=5;hair=21;eyebrow=5;facialhair=10;headgear=0;torso=30;hips=30;legs=21;hood=0;face=0;back=0;shoulders=0;elbows=0;" +
+                "gender=2;head=5;hair=21;eyebrow=5;facialhair=10;headgear=0;torso=31;hips=30;legs=21;hood=0;face=0;back=0;shoulders=0;elbows=0;" +
                 "knees=0;belt=0;gloves=1;c_skin=3;c_hair=2;c_primary=5;c_secondary=5;c_leather=6;c_metal=1;stubble=2;facialhair_none=1;" +
                 "torso.c_primary=CCB284;torso.c_secondary=725138;torso.c_leather=9E724C;torso.c_metal=C6CCD1;hips.c_primary=A8845B;" +
                 "hips.c_secondary=CCB284;hips.c_leather=473021;hips.c_metal=C6CCD1;legs.c_primary=725138;legs.c_secondary=B64582;" +
@@ -60,7 +60,7 @@ namespace LampOilIsland
                 "hips.c_secondary_pat=none,128,DBB497;legs.c_secondary_pat=none,128,DBB497;hood.c_primary_pat=none,128,DBD3CD;" +
                 "gloves.c_secondary_pat=none,128,DBB497" },
             { "market light",   // the user's "Item-Merch"
-                "gender=1;head=5;hair=23;eyebrow=4;facialhair=10;headgear=0;torso=30;hips=30;legs=21;hood=0;face=0;back=0;shoulders=0;elbows=0;" +
+                "gender=1;head=5;hair=23;eyebrow=4;facialhair=10;headgear=0;torso=31;hips=30;legs=21;hood=0;face=0;back=0;shoulders=0;elbows=0;" +
                 "knees=0;belt=0;gloves=1;c_skin=1;c_hair=9;c_primary=5;c_secondary=5;c_leather=6;c_metal=1;stubble=2;facialhair_none=1;" +
                 "torso.c_primary=A8845B;torso.c_secondary=721E23;torso.c_leather=9E724C;torso.c_metal=C6CCD1;hips.c_primary=A8845B;" +
                 "hips.c_secondary=CCB284;hips.c_leather=473021;hips.c_metal=C6CCD1;legs.c_primary=EAE5D8;legs.c_secondary=473323;" +

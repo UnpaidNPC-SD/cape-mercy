@@ -152,7 +152,8 @@
 - Looks of the six figures (Props/Outfits/NpcLooks.cs; verified in game: all six in place, colours and patterns, arms clear of the counters,
   heads turn, shopping at the inn and the market): outfits the user made in the Player Model mod, copied in as its text
   lines and built from the game's parts, without that mod; only patterns (stripes, chevron) need it installed. innkeeper = Innkeeper, trader = Harbormaster,
-  fish worker = Fisher, market fish = Fish-Merch, market tools (middle stall) = Middle-Merch, market light = Item-Merch. Source figure: a standing
+  fish worker = Fisher, market fish = Fish-Merch, market tools (middle stall) = Middle-Merch, market light = Item-Merch. The two market sellers in our coat (market fish, market light) wear it
+  with the hood pushed back (torso=31; not yet verified in game); market tools wears the game's own clothes. Source figure: a standing
   'Modular NPC' of the ocean scene that still has all 741 parts; none found = the old template figure. To change one: paste the new line.
   Pitfall: a copy keeps its original's pose of that moment (arms crossed, hands on hips), so NpcPose.Stand sets every bone first (verified in game).
   Only the fish worker wears gloves (verified in game, the wrists too); bare hands under our coat need the game's bare forearm, or the sleeve looks empty.
