@@ -153,7 +153,7 @@
   'Modular NPC' of the ocean scene that still has all 741 parts; none found = the old template figure. To change one: paste the new line.
   Pitfall: a copy keeps its original's pose of that moment (arms crossed, hands on hips), so NpcPose.Stand sets every bone first (verified in game).
   Only the fish worker wears gloves (verified in game, the wrists too); bare hands under our coat need the game's bare forearm, or the sleeve looks empty.
-- Fog (Props/Outfits/NpcFog.cs; not yet verified in game). Pitfall: a shader packed in another mod's bundle can lack the fog variants, then the figure
+- Fog (Props/Outfits/NpcFog.cs; Point Randy verified in game, the six figures' swap not yet). Pitfall: a shader packed in another mod's bundle can lack the fog variants, then the figure
   stays black in the fog. Two such: "Standard" in Realistic Skies' bundle (its rs_merchant_fa is Point Randy's template; replaced by the game's
   own Standard, found through the game's materials, not Shader.Find: several of that name are loaded) and "SailwindPlayerModel/PatternedBody"
   (the six figures: from 3 % fog on they wear the game's shader in the same colours, without patterns; back below 2 %).
