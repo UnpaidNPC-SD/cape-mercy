@@ -86,6 +86,16 @@ namespace LampOilIsland
                 ModelPicture(dir, InnDecorModels.Firewood(0.78, 4, 0.36), 800, new V3(0, 0.2, 0.18), "fogado_tuzifa.png", "firewood", 420);
                 ModelPicture(dir, InnDecorModels.CoatPegs(), 520, new V3(0, -0.42, 0.08), "fogado_fogas.png", "coat pegs", 620);
                 ModelPicture(dir, InnDecorModels.Boots(), 1200, new V3(0, 0.19, 0.03), "fogado_csizma.png", "boots", 520);
+                var feast = InnDecorModels.Tray();
+                foreach (BoatTri t in KingCrabModel.Build(0.55)) feast.Add(new BoatTri { Mat = t.Mat, A = t.A + V3.Y * 0.032, B = t.B + V3.Y * 0.032, C = t.C + V3.Y * 0.032, N = t.N });
+                ModelPicture(dir, feast, 430, new V3(0, 0.05, 0), "fogado_lakoma.png", "feast tray", 420);
+                ModelPicture(dir, InnDecorModels.BearSkin(), 400, new V3(0, 0.05, 0.08), "fogado_medve.png", "bear skin", 780);
+                ModelPicture(dir, InnDecorModels.NarwhalTusk(), 400, new V3(0, 0.06, 0.05), "fogado_narval.png", "narwhal tusk", 420);
+                ModelPicture(dir, InnDecorModels.KegStand(), 640, new V3(0, 0.38, 0.25), "fogado_hordo.png", "kegs", 620);
+                ModelPicture(dir, InnDecorModels.CrossedOars(), 300, new V3(0, 0, 0.1), "fogado_evezo.png", "oars", 640);
+                ModelPicture(dir, InnDecorModels.RopeCoil(), 900, new V3(0, 0.08, 0), "fogado_kotel.png", "rope coil", 420);
+                ModelPicture(dir, InnDecorModels.DriedFish(), 600, new V3(0, -0.22, 0.1), "fogado_hal.png", "dried fish", 500);
+                ModelPicture(dir, InnDecorModels.OnTheBeams(), 155, new V3(0, 0.1, 0), "fogado_gerenda.png", "on the beams", 640);
                 return ModelPicture(dir, InnDecorModels.MemorialWall(), 340, new V3(0, 1.75, 0.05), "fogado_emlekfal.png", "memorial wall", 620);
             }
             if (Array.IndexOf(args, "plate") >= 0)
@@ -376,7 +386,7 @@ namespace LampOilIsland
             {
                 case "paint": return "#e2ddd0"; case "sheer": return "#2c3b40"; case "inside": return "#b89a6a";
                 case "timber": return "#6b4a30"; case "iron": return "#2b2b2b"; case "rope": return "#c9b48a";
-                case "net": return "#8a7a5c"; case "hide": return "#5c4a3b"; case "hideedge": return "#9e8f78"; case "oilskin": return "#755724"; case "oilskinedge": return "#57401c";
+                case "net": return "#8a7a5c"; case "hide": return "#5c4a3b"; case "bear": return "#ccc4b0"; case "bearedge": return "#b3a68a"; case "kelp": return "#2b3317"; case "oar": return "#856645"; case "fishdry": return "#9e855e"; case "fishdark": return "#80694a"; case "netroll": return "#3d3324"; case "trencher": return "#99734a"; case "cork": return "#9e7347"; case "hideedge": return "#9e8f78"; case "oilskin": return "#755724"; case "oilskinedge": return "#57401c";
                 case "wool": return "#293340"; case "wooledge": return "#1c242e"; case "capwool": return "#6b2921"; case "leather": return "#2b1c12"; case "leatheredge": return "#4d3621"; case "stone": return "#77787a"; case "buoy": return "#a8322a"; case "buoy2": return "#e8e2d4";
                 case "bone": return "#e3dcc6"; case "ropered": return "#a8322a"; case "snow": return "#f2f4f6"; case "oil": return "#1a1208";
                 case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";

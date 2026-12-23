@@ -8,8 +8,8 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Swing doors: all 10 walk-in doors (13 leaves) confirmed in the game (walking and carried items) (docs/buildings.md).
 - Game tests done: whale station, market hall, harbour layout, village houses.
 - Market hall: furnished (2026-12-15, commit 3f1208d); fireplace, tray fish and salmon confirmed in game; goods on the counters and in the aisle need fine-tuning (docs/fittings.md, TO TUNE).
-- Inn rework (plan approved by the user 2026-12-23): all built. Common table, plates with food and the whale picture liked by the user;
-  to be looked at in the game: chandelier, hearth corner, coat pegs, memorial wall (docs/fittings.md). Later, only if asked: a guest or two.
+- Inn rework (plan approved by the user 2026-12-23): all built; second layout (common table at the guest wall, feast tray,
+  tusk, oars, dried fish, bear skin) to be looked at in the game (docs/fittings.md). Later, only if asked: a guest or two.
 - Inn: COMPLETE (user 2026-12-15). The game stove behind the bar was removed. Bar buying works in the game (user test 2026-12-15, commit dfdd1cd: every bar item picks up and buys; the copied inn's own shop removed). Fittings done and validated; rest-until-morning sign on guest door 2 works in the game (2026-12-15), now the mod's own sign (no vanilla tavern copied). Open: the raw price is fixed at 75 (no config).
 
 ## Mercury thermometer (docs/thermometer.md)

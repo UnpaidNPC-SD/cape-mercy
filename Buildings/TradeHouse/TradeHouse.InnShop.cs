@@ -67,7 +67,7 @@ namespace LampOilIsland
                 ShopCounter("inn", "Inn shop", ab, kb, InnKeeperLocal, _innSpawners);
                 AddNpc("innkeeper", "zw_merch_fa", InnKeeperLocal, -90f, true);   // looks west, at the guests
 
-                return "; shop: " + n + " goods on the bar boards, " + _innPlates.Count + " on plates" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
+                return "; shop: " + n + " goods on the bar boards, " + _innPlates.Count + " on the tables" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
             }
             catch (System.Exception e)
             {

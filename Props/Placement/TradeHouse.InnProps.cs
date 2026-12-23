@@ -17,8 +17,8 @@ namespace LampOilIsland
     //     (mug metal only) stand at the drink board's east end and on the leg, with an unlit lantern.
     //   - back bar: a cabinet + two shelves on the east wall behind the bar: mugs, wine, water and empty bottles.
     //   - a beer barrel (barrel beer) with mugs on it, against the east wall on the guests' side.
-    //   - the dining room: a 3 m common table with two benches on the fireplace's axis (four plates of food for sale), a small
-    //     table at the back window and one in the front corner with a wall bench (one plate each), a clock between the guest doors.
+    //   - the dining room: a 3 m common table with two benches at right angles to the guest wall between its doors (a feast tray
+    //     with food for sale), a small table at the back window and one in the front corner with a wall bench (one plate each), a clock between the guest doors.
     // Kept free: the front door's way in, the guest rooms' doors, the kitchen door, the innkeeper's passage, the kitchen corner.
     // The chairs' fronts are a GUESS (the model's front side is unknown): [Inn] ChairTurn.
     // For the Economy thread (house frame, InnToIsland turns them into island-local points): InnFoodSlotLocal(0..4),
@@ -196,19 +196,18 @@ namespace LampOilIsland
 
             // ---------------------------------------------------------------- the dining room: the common table, two small tables, a clock
             _innPlates.Clear();
-            // the common table in front of the fireplace, on its axis: benches on both long sides, one chair at the door end
+            // the common table at right angles to the guest wall, between the two doors, a gap to the wall; benches on both long sides,
+            // one chair at the room end; the feast tray along its middle
             Bounds t1 = CommonTable();
-            LongBench(t1.max.x + 0.26f, t1.center.z); LongBench(t1.min.x - 0.26f, t1.center.z);
-            ChairAt(chair, t1, 0, 0f);
-            note += PlateOn(t1, "sausage", new Vector2(0.24f, -1.05f), 90f, "trencher");
-            note += PlateOn(t1, "crab cakes", new Vector2(-0.24f, -0.5f), 0f, "trencher");
-            note += PlateOn(t1, "cheese", new Vector2(0.24f, 0.55f), 0f, "trencher");
-            note += PlateOn(t1, "cheese", new Vector2(-0.24f, 1.05f), 0f, "pewter");
-            note += PlateOn(t1, null, new Vector2(0.27f, -0.25f), 0f, "pewter");   // used, empty
-            Put(mug, Quaternion.Euler(0f, 15f, 0f), new Vector3(-1.32f, t1.max.y, -1.5f), false, "table", "mug metal");
-            Put(mug, Quaternion.Euler(0f, 80f, 0f), new Vector3(-0.98f, t1.max.y, -0.6f), false, "table", "mug metal");
-            Put(mug, Quaternion.Euler(0f, -40f, 0f), new Vector3(-1.28f, t1.max.y, 0.05f), false, "table", "mug metal");
-            Put(mug, Quaternion.Euler(0f, 120f, 0f), new Vector3(-0.7f, t1.max.y, 0.6f), false, "table", "mug metal");
+            LongBench(t1.center.x, t1.max.z + 0.26f); LongBench(t1.center.x, t1.min.z - 0.26f);
+            ChairAt(chair, t1, 2, 0f);
+            note += Feast(t1);
+            var mugs = new[] { new Vector3(-1.22f, 15f, 0.22f), new Vector3(-1.18f, 80f, -0.30f), new Vector3(-0.55f, -40f, 0.40f), new Vector3(-0.20f, 120f, -0.40f),
+                               new Vector3(0.50f, 200f, 0.40f), new Vector3(0.75f, 60f, -0.40f), new Vector3(1.24f, 150f, 0.12f) };      // x, turn, z from the table's middle
+            foreach (Vector3 g in mugs)
+                Put(mug, Quaternion.Euler(0f, g.y, 0f), new Vector3(t1.center.x + g.x, t1.max.y, t1.center.z + g.z), false, "table", "mug metal");
+            Put(wine, none, new Vector3(t1.center.x - 1.25f, t1.max.y, t1.center.z - 0.03f), false, "table", "wine");
+            Put(wine, none, new Vector3(t1.center.x + 1.22f, t1.max.y, t1.center.z - 0.22f), false, "table", "wine");
             if (tableS != null)
             {
                 string how;
@@ -254,13 +253,13 @@ namespace LampOilIsland
                 new KeyValuePair<string, Bounds>("the kitchen corner", new Bounds(new Vector3(3.775f, 1f, -2.35f), new Vector3(1.75f, 2f, 3.9f))),
                 new KeyValuePair<string, Bounds>("the gap beside the kitchen", new Bounds(new Vector3(3.0f, 1f, 0.1f), new Vector3(1.6f, 2f, 1.0f))),
             };
-            return "; fittings: bar at F9 (" + FoodSlots + " food + " + DrinkSlots + " drink slots), back bar, beer barrel, common table + 2 small tables, " + _innPlates.Count + " plates of food, " + _inN
+            return "; fittings: bar at F9 (" + FoodSlots + " food + " + DrinkSlots + " drink slots), back bar, beer barrel, common table + 2 small tables, " + _innPlates.Count + " foods on the tables, " + _inN
                    + " game props" + (_inMissing.Length > 0 ? "; NOT FOUND: " + _inMissing : "") + note
                    + "; fittings check: " + CheckRoomFittings(_inDone, -4.4f, 4.65f, 4.3f, keepFree, bays);
         }
 
-        // ---- the common table and the plates
-        private const float ComTX = -1.0f, ComTZ = -0.5f, ComTW = 1.0f, ComTL = 3.0f, ComTTop = 0.76f;   // middle, width (x), length (z), height
+        // ---- the common table and the food on it
+        private const float ComTX = -2.65f, ComTZ = -0.375f, ComTW = 1.0f, ComTL = 3.0f, ComTTop = 0.76f;   // middle, width (z), length (x), height; 0.25 m off the guest wall
 
         // a heavy plank table built from boards: four planks on three bearers, two trestles, a long stretcher
         private static Bounds CommonTable()
@@ -268,36 +267,77 @@ namespace LampOilIsland
             const float Th = 0.06f, Gap = 0.008f;
             float pw = (ComTW - 3f * Gap) / 4f, under = ComTTop - Th;
             for (int i = 0; i < 4; i++)
-                InBox(_mTimber, new Vector3(ComTX - ComTW * 0.5f + pw * 0.5f + i * (pw + Gap), ComTTop - Th * 0.5f, ComTZ), new Vector3(pw, Th, ComTL), false);
-            foreach (float dz in new[] { -1.1f, 0f, 1.1f })
-                InBox(_mTimber, new Vector3(ComTX, under - 0.035f, ComTZ + dz), new Vector3(ComTW - 0.16f, 0.07f, 0.1f), false);
-            foreach (float dz in new[] { -1.1f, 1.1f })
+                InBox(_mTimber, new Vector3(ComTX, ComTTop - Th * 0.5f, ComTZ - ComTW * 0.5f + pw * 0.5f + i * (pw + Gap)), new Vector3(ComTL, Th, pw), false);
+            foreach (float dx in new[] { -1.1f, 0f, 1.1f })
+                InBox(_mTimber, new Vector3(ComTX + dx, under - 0.035f, ComTZ), new Vector3(0.1f, 0.07f, ComTW - 0.16f), false);
+            foreach (float dx in new[] { -1.1f, 1.1f })
             {
-                foreach (float dx in new[] { -0.28f, 0.28f })
-                    InBox(_mTimber, new Vector3(ComTX + dx, (under + 0.01f) * 0.5f, ComTZ + dz), new Vector3(0.1f, under - 0.13f, 0.09f), false);
-                InBox(_mTimber, new Vector3(ComTX, 0.035f, ComTZ + dz), new Vector3(ComTW - 0.2f, 0.07f, 0.12f), false);
+                foreach (float dz in new[] { -0.28f, 0.28f })
+                    InBox(_mTimber, new Vector3(ComTX + dx, (under + 0.01f) * 0.5f, ComTZ + dz), new Vector3(0.09f, under - 0.13f, 0.1f), false);
+                InBox(_mTimber, new Vector3(ComTX + dx, 0.035f, ComTZ), new Vector3(0.12f, 0.07f, ComTW - 0.2f), false);
+                InBox(_mTimber, new Vector3(ComTX + dx, 0.3f, ComTZ), new Vector3(0.05f, 0.1f, 0.6f), false);
             }
-            InBox(_mTimber, new Vector3(ComTX, 0.3f, ComTZ), new Vector3(0.05f, 0.12f, 2.2f), false);
-            foreach (float dz in new[] { -1.1f, 1.1f })
-                InBox(_mTimber, new Vector3(ComTX, 0.3f, ComTZ + dz), new Vector3(0.6f, 0.1f, 0.05f), false);
-            var b = new Bounds(new Vector3(ComTX, ComTTop * 0.5f, ComTZ), new Vector3(ComTW, ComTTop, ComTL));
+            InBox(_mTimber, new Vector3(ComTX, 0.3f, ComTZ), new Vector3(2.2f, 0.12f, 0.05f), false);
+            var b = new Bounds(new Vector3(ComTX, ComTTop * 0.5f, ComTZ), new Vector3(ComTL, ComTTop, ComTW));
             Solid(Matrix4x4.identity, b.center, b.size);
             _inDone.Add(new Placed { name = "common table", b = b, inside = true, on = "" });
             return b;
         }
 
-        // a backless plank bench along z
+        // a backless plank bench along x
         private static void LongBench(float x, float z)
         {
             const float H = 0.45f, W = 0.32f, L = 2.7f;
-            foreach (float dx in new[] { -0.082f, 0.082f })
-                InBox(_mTimber, new Vector3(x + dx, H - 0.0225f, z), new Vector3(0.156f, 0.045f, L), false);
-            foreach (float dz in new[] { -1.05f, 1.05f })
-                InBox(_mTimber, new Vector3(x, (H - 0.045f) * 0.5f, z + dz), new Vector3(W - 0.05f, H - 0.045f, 0.06f), false);
-            InBox(_mTimber, new Vector3(x, 0.2f, z), new Vector3(0.04f, 0.1f, 2.1f), false);
-            var b = new Bounds(new Vector3(x, H * 0.5f, z), new Vector3(W, H, L));
+            foreach (float dz in new[] { -0.082f, 0.082f })
+                InBox(_mTimber, new Vector3(x, H - 0.0225f, z + dz), new Vector3(L, 0.045f, 0.156f), false);
+            foreach (float dx in new[] { -1.05f, 1.05f })
+                InBox(_mTimber, new Vector3(x + dx, (H - 0.045f) * 0.5f, z), new Vector3(0.06f, H - 0.045f, W - 0.05f), false);
+            InBox(_mTimber, new Vector3(x, 0.2f, z), new Vector3(2.1f, 0.1f, 0.04f), false);
+            var b = new Bounds(new Vector3(x, H * 0.5f, z), new Vector3(L, H, W));
             Solid(Matrix4x4.identity, b.center, b.size);
             _inDone.Add(new Placed { name = "long bench", b = b, inside = true, on = "" });
+        }
+
+        // The feast: one long tray in the table's middle, a cooked king crab on kelp in its centre (decoration), the food for sale on both
+        // sides of it (user: one big dish instead of plates). Each side: a sausage in one row, cheese + crab cakes in the other.
+        private static string Feast(Bounds table)
+        {
+            const float X0 = 0.23f, X1 = 0.90f, Z = 0.25f, Gap = 0.015f;    // the room for food on one side of the crab (from the tray's middle)
+            var mid = new Vector3(table.center.x, table.max.y, table.center.z);
+            SmallModelMaterials();
+            Decor("feast tray", InnDecorModels.Tray(), mid, 0f);
+            Decor("feast king crab", KingCrabModel.Build(0.55), mid + new Vector3(0f, (float)InnDecorModels.TrayFloor + 0.012f, 0f), 0f);
+            string fault = "";
+            foreach (int s in new[] { -1, 1 })
+            {
+                float used = 0f;                                         // depth used by the two rows
+                foreach (string[] row in new[] { new[] { "sausage" }, new[] { "cheese", "crab cakes" } })
+                {
+                    float len = 0f, deep = 0f;
+                    var size = new List<Vector3>(); var turn = new List<float>(); var keys = new List<string>();
+                    foreach (string key in row)
+                    {
+                        Kind k = InKind(key);
+                        if (k == null) { if (!_inMissing.Contains(key)) _inMissing += (_inMissing.Length > 0 ? ", " : "") + key; continue; }
+                        Vector3 v = RotBounds(k, Quaternion.identity).size;
+                        bool t = v.z > v.x + 0.05f;                      // the long side along the tray
+                        if (t) v = new Vector3(v.z, v.y, v.x);
+                        size.Add(v); turn.Add(t ? 90f : 0f); keys.Add(key);
+                        len += v.x; deep = Mathf.Max(deep, v.z);
+                    }
+                    float gap = (X1 - X0 - len) / (keys.Count + 1), x = X0 + gap, side = row.Length == 1 ? -s : s;
+                    if (gap < 0f) fault += "; FAULT: the feast's " + string.Join(" + ", row) + " (" + len.ToString("F2") + " m) is longer than its place";
+                    for (int i = 0; i < keys.Count; i++)
+                    {
+                        var pos = mid + new Vector3(s * (x + size[i].x * 0.5f), (float)InnDecorModels.TrayFloor, side * (Z - deep * 0.5f));
+                        _innPlates.Add(new PlateGood { key = keys[i], pos = pos, yaw = turn[i] });
+                        x += size[i].x + gap;
+                    }
+                    used += deep;
+                }
+                if (used + Gap > 2f * Z) fault += "; FAULT: the feast's two rows need " + used.ToString("F2") + " m of " + (2f * Z).ToString("F2");
+            }
+            return fault;
         }
 
         private struct PlateGood { public string key; public Vector3 pos; public float yaw; }

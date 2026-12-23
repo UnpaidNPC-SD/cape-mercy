@@ -102,15 +102,18 @@
   zones). Compiles; NOT seen in the game yet - if crabs/fish look wrong: [MarketHall] KingCrabScale, [FishHouse] BasketFloor.
 - INN FITTINGS (TradeHouse.InnProps.cs, called from BuildInn after BuildModel; [Inn] Props true; independent of [Buildings] Furniture).
   Decoration (TradeHouse.InnDecor.cs, models InnDecorModels.cs, picture: BuildingCheck "inndecor"): whale-rib chandelier (hub 2.78 m, 3 lanterns,
-  ONE real light in the middle), hearth chairs with hides, kettle, firewood, harpoons, coat pegs + boots + bucket, memorial wall round the clock.
+  ONE real light in the middle; replaces the west truss lamp, the other hall lamp hangs over the bar's guest side), hearth chairs turned 30 deg to the
+  fire, bear skin, kettle, firewood, harpoons, coat pegs + boots + bucket, memorial wall round the clock, narwhal tusk + kegs behind the bar,
+  crossed oars, whole dried fish on the kitchen wall, oars + rolled net on the trusses.
   Whale picture on the kitchen wall: `FramedPicture` (TradeProps.cs, any picture on a wall facing +x or -x), CapeMercy/textures/Painting_Whale.jpg, 0.75 x 1.0 m.
   Layout, house frame (InnPlan.cs; hall x -4.4..4.65, z -4.3..4.3; kitchen corner x 2.9..4.65, z < -0.4 closed):
   - BAR: ONE straight counter (user: not an L), top 1.0, along z at x 2.6..3.25, z 0.6..4.3 = from the front (entrance) wall to a
     1 m gap beside the kitchen corner wall. Keeper's pocket east of it (x 3.25..4.65), entered through the gap (z -0.4..0.6).
   - Two serving boards on the top: FOOD 3 slots (bun x2, goat cheese), DRINK 5 slots.
-  - FOOD ON PLATES (2026-12-23, NOT seen in the game yet): `PlateOn(table, food, offset, yaw, material)` puts a plate (PlateModel.cs, sized to
-    the food; picture: BuildingCheck "plate") and a sale slot on a table. Common table: sausage, crab cakes, cheese x2, one empty plate; back
-    window table: crab cakes; front corner: sausage. No fish slices (user's rule). The inn's ShopArea = the whole hall, one keeper: buying is
+  - FOOD ON PLATES (small tables): `PlateOn(table, food, offset, yaw, material)` puts a plate (PlateModel.cs, sized to
+    the food; picture: BuildingCheck "plate") and a sale slot on a table. COMMON TABLE (user: at right angles to the guest wall between
+    its doors, 0.25 m gap; one big dish, no plates): `Feast` = long tray, king crab (decoration) in the middle, each side sausage + cheese + crab cakes
+    for sale, packed by the items' real sizes (too big = FAULT in the build log). Back window table: crab cakes; front corner: sausage. No fish slices (user's rule). The inn's ShopArea = the whole hall, one keeper: buying is
     the right-click only (Shopkeeper.TryToSellItem, no window, no distance limit); the game opens a window at the keeper only when the
     player SELLS, so tables need no keeper of their own.
   - Anchors (house frame; InnToIsland() gives island-local): InnFoodSlotLocal(0..2), InnDrinkSlotLocal(0..4), InnKeeperLocal,
