@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "tools" || a == "bench" || a == "plate" || a == "thermometer" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
+                else if (a == "probe" || a == "inndecor" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "tools" || a == "bench" || a == "plate" || a == "thermometer" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -78,6 +78,16 @@ namespace LampOilIsland
             }
             if (Array.IndexOf(args, "bench") >= 0)
                 return ModelPicture(dir, BenchModel.Build(), 420, new V3(0, 0.47, 0), "pad.png", "bench", 520);
+            if (Array.IndexOf(args, "inndecor") >= 0)
+            {
+                ModelPicture(dir, InnDecorModels.Chandelier(2.0), 330, new V3(0, 0.6, 0), "fogado_csillar.png", "chandelier", 620);
+                ModelPicture(dir, InnDecorModels.HearthChair(0), 480, new V3(0, 0.48, 0), "fogado_szek.png", "hearth chair", 620);
+                ModelPicture(dir, InnDecorModels.Harpoons(), 440, new V3(0, 0, 0.05), "fogado_szigony.png", "harpoons", 520);
+                ModelPicture(dir, InnDecorModels.Firewood(0.78, 4, 0.36), 800, new V3(0, 0.2, 0.18), "fogado_tuzifa.png", "firewood", 420);
+                ModelPicture(dir, InnDecorModels.CoatPegs(), 520, new V3(0, -0.42, 0.08), "fogado_fogas.png", "coat pegs", 620);
+                ModelPicture(dir, InnDecorModels.Boots(), 1200, new V3(0, 0.19, 0.03), "fogado_csizma.png", "boots", 520);
+                return ModelPicture(dir, InnDecorModels.MemorialWall(), 340, new V3(0, 1.75, 0.05), "fogado_emlekfal.png", "memorial wall", 620);
+            }
             if (Array.IndexOf(args, "plate") >= 0)
                 return ModelPicture(dir, PlateModel.Build("timber", 0.32, 0.11), 1400, new V3(0, 0.014, 0), "tanyer.png", "plate", 520);
             if (Array.IndexOf(args, "tools") >= 0)
@@ -366,7 +376,8 @@ namespace LampOilIsland
             {
                 case "paint": return "#e2ddd0"; case "sheer": return "#2c3b40"; case "inside": return "#b89a6a";
                 case "timber": return "#6b4a30"; case "iron": return "#2b2b2b"; case "rope": return "#c9b48a";
-                case "net": return "#8a7a5c"; case "stone": return "#77787a"; case "buoy": return "#a8322a"; case "buoy2": return "#e8e2d4";
+                case "net": return "#8a7a5c"; case "hide": return "#5c4a3b"; case "hideedge": return "#9e8f78"; case "oilskin": return "#755724"; case "oilskinedge": return "#57401c";
+                case "wool": return "#293340"; case "wooledge": return "#1c242e"; case "capwool": return "#6b2921"; case "leather": return "#2b1c12"; case "leatheredge": return "#4d3621"; case "stone": return "#77787a"; case "buoy": return "#a8322a"; case "buoy2": return "#e8e2d4";
                 case "bone": return "#e3dcc6"; case "ropered": return "#a8322a"; case "snow": return "#f2f4f6"; case "oil": return "#1a1208";
                 case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";
                 case "brass": return "#b08a3e"; case "log": return "#6e4a2c"; case "logend": return "#c9a36e";
