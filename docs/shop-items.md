@@ -68,5 +68,6 @@ Two kinds of buying in the game:
 - Item slot: first free of 341..337 (saves keep it, never reorder; 216 is taken by another mod): a copy of a local map item (ShipItemFoldable, material "map item local E"
   preferred) with our picture as _MainTex and _EmissionMap (texture/material DontUnloadUnusedAsset).
 - Pitfall: the map sheet faces the item's local -Z (not its prefab rotation, that is the scene's); WreckChart.FlatOnTable.
-- Placed once per save: GameState.modData "CapeMercy.Chart2" = "1", only when the player is within 60 m of the table (a copy
-  spawned far away at game start was never seen again).
+- Always on the table until picked up (put out within 60 m, taken away over 90 m, not saved); the first pick up registers it for saving and sets
+  GameState.modData "CapeMercy.ChartTaken" (the old "CapeMercy.Chart2" key is no longer read). To be tested in game.
+- Pitfall: the game DESTROYS a loose sold item over 800 m from the player (ItemRigidbody), so never lay a find out once and mark it done.

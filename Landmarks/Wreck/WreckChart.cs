@@ -9,23 +9,23 @@ namespace LampOilIsland
     //  - Item: a copy of one of the game's local map items (ShipItemFoldable) with our picture (CapeMercy\cm_chart.png,
     //    made by tools\ChartGen\make_chart.py) on its sheet. Item slot: the first free one of Slots (empty in the game;
     //    saves keep the index, so never reorder the list). Other mods add items too (216 is taken by one of them).
-    //  - Placed ONCE per save: the save's notes (GameState.modData "CapeMercy.Chart") remember that it was put out;
-    //    afterwards the game's own save keeps the item wherever the player took it.
+    //  - Until it is picked up it always lies there: put out when the player is near, NOT registered for saving, taken away when
+    //    the player leaves (the game destroys loose items over 800 m away, and a saved one would load before the wreck stands).
+    //  - The first pick up makes it the game's own saved item and is kept in the save's notes ("CapeMercy.ChartTaken").
     internal static class WreckChart
     {
         private static readonly int[] Slots = { 341, 340, 339, 338, 337 };
         private static int _slot = -1;
         // the sheet is on the item's local -Z side (+Y = top of the picture): turn that side up, the wide side along the table
         private static readonly Quaternion FlatOnTable = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(90f, 0f, 0f);
-        private const string SaveKey = "CapeMercy.Chart2";   // "2": the first key was set by chart copies that got lost
         private const string TakenKey = "CapeMercy.ChartTaken";   // the player has had it in hand: the silence round the wreck is over
-        private const float PlaceDistance = 60f;
+        private const float Near = 60f, Far = 90f, Slip = 1.5f;   // put out / taken away (player), put back on the table (chart)
         private static object _save;
-        private static Transform _laid;
-        private static float _checkAt;
+        private static ShipItem _laid;                       // on the table, not yet picked up
+        private static Vector3 _laidAt;                      // in the table spot's space
         private static GameObject _holder, _item;
-        private static bool _placed;
-        private static float _readyAt = -1f;
+        private static float _readyAt = -1f, _next;
+        private static bool _otherNoted;
 
         // PrefabsDirectory.Start prefix (before the item list is cached)
         internal static void Register(PrefabsDirectory dir)
@@ -103,48 +103,77 @@ namespace LampOilIsland
             [HarmonyPostfix]
             private static void Postfix(ShipItem __instance)
             {
-                if (_slot < 0 || GameState.modData == null || Taken) return;
+                if (_slot < 0 || GameState.modData == null) return;
+                bool laid = _laid != null && __instance == _laid;
+                if (!laid && Taken) return;
                 SaveablePrefab sp = __instance.GetComponent<SaveablePrefab>();
                 if (sp == null || sp.prefabIndex != _slot) return;
+                if (laid) { sp.RegisterToSave(); _laid = null; }     // from now on it is the game's own saved item
                 GameState.modData[TakenKey] = "1";
                 Plugin.Note("chart: picked up, the silence round the wreck is over.");
             }
         }
 
-        // Wreck.Tick: once the save is loaded, lay the chart on the table if this save never had it
+        // Wreck.Tick: the chart lies on the table while the player is near and has not taken it yet
         internal static void Tick()
         {
-            if (_laid != null && _checkAt > 0f && Time.unscaledTime > _checkAt && WreckTable.Spot != null)
-            {   // where did it end up (physics)
-                _checkAt = 0f;
-                Plugin.Note("chart: 10 s later it is " + (_laid.position - WreckTable.Spot.position).ToString("F2") + " m from the table spot, active=" + _laid.gameObject.activeInHierarchy + ".");
-            }
-            if (GameState.playing && !GameState.currentlyLoading && !ReferenceEquals(_save, GameState.modData))
-            {   // another save was loaded: it may not have had its chart yet
-                _save = GameState.modData; _placed = false; _readyAt = -1f;
-            }
-            if (_placed || WreckTable.Spot == null || _item == null) return;
             if (!GameState.playing || GameState.currentlyLoading || GameState.modData == null) { _readyAt = -1f; return; }
+            if (!ReferenceEquals(_save, GameState.modData)) { Drop(); _save = GameState.modData; _readyAt = -1f; _otherNoted = false; }   // another save
+            if (WreckTable.Spot == null || _item == null) return;
             if (_readyAt < 0f) { _readyAt = Time.unscaledTime + 5f; return; }   // let the save's own items settle first
-            if (Time.unscaledTime < _readyAt) return;
-            // only when the player is at the wreck: far away the item gets lost (world shifts, no physics)
+            if (Time.unscaledTime < _readyAt || Time.unscaledTime < _next) return;
+            _next = Time.unscaledTime + 1f;
             Camera cam = Plugin.MainCam;
-            if (cam == null || (cam.transform.position - WreckTable.Spot.position).sqrMagnitude > PlaceDistance * PlaceDistance) return;
-            _placed = true;
-            string v;
-            if (GameState.modData.TryGetValue(SaveKey, out v) && v == "1") { Plugin.Note("chart: already found in this save, not placed again."); return; }
+            if (cam == null || Taken) return;
 
             Transform s = WreckTable.Spot;
-            GameObject go = UnityEngine.Object.Instantiate(_item, s.position + s.up * 0.03f - s.forward * 0.13f, s.rotation * FlatOnTable);
+            float d = (cam.transform.position - s.position).sqrMagnitude;
+            if (_laid != null)
+            {
+                if (d > Far * Far || (_laid.transform.position - s.TransformPoint(_laidAt)).sqrMagnitude > Slip * Slip) Drop();
+                return;
+            }
+            if (d > Near * Near) return;
+            if (InSave())
+            {
+                if (!_otherNoted) Plugin.Note("chart: this save already has one, none put on the table.");
+                _otherNoted = true;
+                return;
+            }
+            Vector3 pos = s.position + s.up * 0.03f - s.forward * 0.13f;
+            GameObject go = UnityEngine.Object.Instantiate(_item, pos, s.rotation * FlatOnTable);
             go.name = _item.name;
             go.SetActive(true);
-            ShipItem item = go.GetComponent<ShipItem>();
-            if (item != null) item.sold = true;
-            SaveablePrefab sp = go.GetComponent<SaveablePrefab>();
-            if (sp != null) sp.RegisterToSave();
-            GameState.modData[SaveKey] = "1";
-            _laid = go.transform; _checkAt = Time.unscaledTime + 10f;
-            Plugin.Note("chart: placed on the wreck's chart table (registered for saving=" + (sp != null) + ").");
+            _laid = go.GetComponent<ShipItem>();
+            _laid.sold = true;
+            _laidAt = s.InverseTransformPoint(pos);
+            Plugin.Note("chart: put on the wreck's chart table.");
+        }
+
+        // a saved chart from before "ChartTaken" (in hand, inventory, a crate, on a boat); one sunk under the ice does not count
+        private static bool InSave()
+        {
+            SaveLoadManager m = SaveLoadManager.instance;
+            float sea = Island.RootTransform != null ? Island.RootTransform.position.y : 0f;
+            foreach (SaveablePrefab p in m.GetCurrentPrefabs())
+            {
+                if (p == null || p.prefabIndex != _slot) continue;
+                ShipItem i = p.GetComponent<ShipItem>();
+                bool loose = p.GetParentObject() <= 0 && p.currentCrateId <= 0 && (i == null || i.GetCurrentInventorySlot() < 0);
+                if (!loose || p.transform.position.y > sea - 0.5f) return true;
+            }
+            foreach (SaveableObject o in m.GetCurrentObjects())
+            {
+                if (o == null || !o.localItems || !o.localItems.HasLocalItems()) continue;
+                foreach (SavePrefabData c in o.localItems.GetCachedItems()) if (c.prefabIndex == _slot) return true;
+            }
+            return false;
+        }
+
+        private static void Drop()
+        {
+            if (_laid != null) UnityEngine.Object.Destroy(_laid.gameObject);
+            _laid = null;
         }
     }
 }
