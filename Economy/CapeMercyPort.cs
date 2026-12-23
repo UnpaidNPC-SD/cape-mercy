@@ -62,7 +62,7 @@ namespace LampOilIsland
             CfgMissions = cfg.Bind("Port", "Missions", true,
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
             CfgModel = SettingsMenu.Bind("Port", "EconomyModel", EconomyModel.Legacy,
-                "Legacy: Cape Mercy makes and uses a fixed amount of goods every day, and far ports send goods missions here too. Vanilla: its market works like the game's own small ports "
+                "Legacy: Cape Mercy makes and uses a fixed amount of goods every day, and goods missions run to and from far ports too. Vanilla: its market works like the game's own small ports "
                 + "(much slower, with some chance). Can be changed at any time; the present stock stays.");
             CfgReserveDelivery = SettingsMenu.Bind("Port", "ReserveDelivery", true,
                 "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");
@@ -111,6 +111,7 @@ namespace LampOilIsland
                 if (!GameState.playing || Time.unscaledTime < _errorUntil) return;
                 if (!_restored) { Restore(); return; }
                 DailyFlow();
+                SyncDestinations();
                 CapeMercyRecovery.Tick(root, _port);
                 DiagDay();
                 CapeMercyRoutes.StepMissionLog();
@@ -136,7 +137,7 @@ namespace LampOilIsland
             if (_market == null || _market.knownPrices == null || _port == null) return 0;
             foreach (Port p in Port.ports)
             {
-                IslandMarket m = p != null && (object)p != _port && p.region == PortRegion.medi ? p.GetComponent<IslandMarket>() : null;
+                IslandMarket m = p != null && (object)p != _port && (_farDest || p.region == PortRegion.medi) ? p.GetComponent<IslandMarket>() : null;
                 if (m == null || m.knownPrices == null) continue;
                 try { _market.ReceivePriceReports(m.knownPrices); } catch (Exception) { }
             }
@@ -348,6 +349,25 @@ namespace LampOilIsland
             m.allowCurrencyConversion = false;
         }
 
+        private static Port[] _baseDest;   // our office's own destinations, copied from the game's port
+        private static bool _farDest;      // Legacy: the office sends to every game port
+
+        // Legacy: Cape Mercy's missions may go to every port of the game (the limits: CapeMercyDelivery.cs). Vanilla: the copied list.
+        private static void SyncDestinations()
+        {
+            if (_baseDest == null || _farDest != Vanilla) return;
+            var office = _go.GetComponent<IslandMissionOffice>();
+            if (office == null) { _baseDest = null; return; }
+            _farDest = !Vanilla;
+            var list = new List<Port>(_baseDest);
+            if (_farDest)
+                foreach (Port p in Port.ports)
+                    if (p != null && GameSlot(p.portIndex) && p.GetComponent<IslandMarket>() != null && !list.Contains(p)) list.Add(p);
+            CapeMercyRoutes.SetDestinations(_port, office, list.ToArray());
+            int total, ok = SeedReports(out total);
+            Plugin.Note("Cape Mercy missions may go to " + list.Count + " ports (" + CfgModel.Value + "), prices known of " + ok + "/" + total + ".");
+        }
+
         // The missions scroll needs a mission office: Port.GetMissions asks the port's IslandMissionOffice, and the office
         // (in its Awake) takes its destinations from Port.destinationPorts. We copy both from an Aestrin port of the game.
         // (The missions TO Cape Mercy: CapeMercyRoutes.cs.)
@@ -373,6 +393,8 @@ namespace LampOilIsland
             // beyond the game's top reputation limit a mission is never offered (Chronos)
             dest.RemoveAll(p => Mission.GetDistance(_port, p) > CapeMercyRoutes.MaxMissionDistance);
             SetField(_port, "destinationPorts", dest.ToArray());
+            _baseDest = dest.ToArray();
+            _farDest = false;
             var office = _go.AddComponent<IslandMissionOffice>();
             // the sizes of a SMALL game port (80 slots, 5 per mission; only the three region capitals have 160 and 6)
             IslandMissionOffice small = likeOffice;

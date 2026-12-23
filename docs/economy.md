@@ -63,6 +63,9 @@
   soft cap 100 along (seen in game: "8 small Aestrin ports, 42 goods, stops at 33"). `GameSlot` leaves them out; right is 7 / 47 / 16.5.
 - Legacy only: ports of every region offer goods missions to Cape Mercy whatever the reputation there (`FarDeliveryPatch`, a transpiler on
   GenerateMissions: only the goods distance check, not mail; a good's own rep level still counts). To be tested: log line "missions offered here by".
+- Legacy only, the other way: Cape Mercy's office sends goods to every game port (`SyncDestinations`, all regions' price reports seeded), no
+  distance limit. `ShareOut`: a quarter of each good (min 1) goes to the best mission of each far region first, else the near ports,
+  better paid per km, take it all; `Resize` pays only for the goods left. To be tested: log "missions may go to 32 ports", "offers goods missions to".
 - Same in both: prices, the other mission rules, trader boats, ReserveDelivery (own switch).
 - Read from the game's files (level24, 2026-12-23): 25 small ports: soft cap 50, purchase limit 1, no currency conversion;
   7 main ports (0, 6, 9, 12, 15, 20, 21): conversion, purchase limit -5..-15; 0, 9, 15 have soft cap 100. All: cycle 1, wealth 0.001.
@@ -88,7 +91,7 @@
 - Daily log "Cape Mercy missions offered here by: port n (page p)": runs each linked office's GenerateMissions (local + world, 12 pages).
 - Same line: "goods N"; with 0 goods missions it adds "fee F, best <good> G (report day D)": a goods mission needs G > F.
 - The office gives its warehouse goods to missions by pay/km (PruneNoSupplyMissions), so far Cape Mercy got mail only. CapeMercyDelivery.cs gives the best Cape Mercy goods mission its goods first ([Port] ReserveDelivery). To be tested.
-- Cape Mercy's own office follows the game's rules (to be tested): sizes of a small game port (80 slots, 5 per mission, doubled on ocean trips; only Fort Aestrin, Gold Rock City and Dragon Cliffs have 160 / 6), best pay per km first, no region priority. The list of destinations is Fort Aestrin's. New slots start full (6th save field = known size). Log: "Cape Mercy mission warehouse" and "offers goods missions to" with count, good and pay.
+- Cape Mercy's own office follows the game's rules (Vanilla model; Legacy see above) (to be tested): sizes of a small game port (80 slots, 5 per mission, doubled on ocean trips; only Fort Aestrin, Gold Rock City and Dragon Cliffs have 160 / 6), best pay per km first, no region priority. The list of destinations is Fort Aestrin's. New slots start full (6th save field = known size). Log: "Cape Mercy mission warehouse" and "offers goods missions to" with count, good and pay.
 
 ## Recovery point (CapeMercyRecovery.cs) - verified in game: both ropes, boat left alone outside a recovery
 - Passing out after a visit (within 1 km): the player wakes at x -105, z 136, facing 353, the boat's middle at x -104 (both the user's F9 marks), 3 m off the ice edge; tied by the GAME to

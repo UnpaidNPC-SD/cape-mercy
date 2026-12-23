@@ -165,6 +165,7 @@ Choose one in the F1 menu: **Port → EconomyModel**. You can switch at any time
 | Fish made (each kind) | about 0.2 to 1 a day in fishing ports | about 0.6 a day | 2.5 a day |
 | Surplus of imported goods | used up slowly or not at all | the same | used up at full speed |
 | Goods missions to Cape Mercy | – | distance limited by your reputation, as in the base game | from ports in every region, whatever your reputation there |
+| Goods missions from Cape Mercy | – | up to 14 ports, distance limited by your reputation | to ports in every region, whatever your reputation; part of the lamp oil and other exports is kept for far regions |
 
 Daily amounts are averages near an empty shelf; they slow down as the stock approaches its limit. The starting stock
 of the chosen model only applies to a new game.

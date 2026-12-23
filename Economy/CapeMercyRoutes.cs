@@ -312,7 +312,7 @@ namespace LampOilIsland
             return p;
         }
 
-        private static void SetDestinations(Port p, IslandMissionOffice office, Port[] list)
+        internal static void SetDestinations(Port p, IslandMissionOffice office, Port[] list)
         {
             const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
             typeof(Port).GetField("destinationPorts", F).SetValue(p, list);
