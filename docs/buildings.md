@@ -52,7 +52,8 @@
   door 2 (z 1.5, the right-hand door from the hall), 1.45 m high, measures = the game's own inn scroll. Mesh, materials and font are
   looked up by name; the game's main scene (menus) uses them too, so they are always loaded. The game's Tavern + GPButtonTavernSleep
   do price, payment and sleep; trigger = the guest hall. Shown price = raw 75 x the save's crown rate (log "inn sign:" writes it) -
-  reputation discount, so a high price in one save (196 seen) = a high crown rate. Not yet tested in game. Pitfall: do not copy a vanilla
+  reputation discount, so a high price in one save (196 seen) = a high crown rate. Verified in game: the sign's look (straight on the wall, full text).
+  Not yet tested in game: price, button, sleeping, hiding outside the hall. Pitfall: do not copy a vanilla
   tavern: which one is loaded differs per player, and so do the scroll's angle (Gold Rock 88 deg: half sunk in the wall) and raw price. Offline log:
   NO FAULTS (also with the lamps). APPROVED by the user in the game (after the MESH fix).
   FIREPLACE (2026-12-14, user: "a second F9, a fireplace with a chimney, the firebox empty"): on the hall's back wall at house x -1.0
