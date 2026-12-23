@@ -924,7 +924,46 @@ namespace LampOilIsland
                         + "  | island-local x " + loc.x.ToString("F1") + ", z " + loc.z.ToString("F1") + " m"
                         + "  | you face " + facing.ToString("F0") + " deg"
                         + "  | game time " + GameClock());
+            SayLookingAt();
             if (NotificationUi.instance != null) NotificationUi.instance.ShowNotification(text, 6f);
+        }
+
+        // F9, second line: the drawn meshes under the middle of the screen (no colliders needed), the nearest first,
+        // to name whatever the user is looking at. Only meshes whose data can be read; the terrains are not meshes.
+        private static void SayLookingAt()
+        {
+            Ray ray = new Ray(Plugin.MainCam.transform.position, Plugin.MainCam.transform.forward);
+            var hits = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<float, string>>();
+            foreach (MeshFilter f in UnityEngine.Object.FindObjectsOfType<MeshFilter>())
+            {
+                MeshRenderer r = f.GetComponent<MeshRenderer>();
+                Mesh m = f.sharedMesh;
+                float box;
+                if (r == null || !r.enabled || m == null || !m.isReadable || !r.bounds.IntersectRay(ray, out box) || box > 60f) continue;
+                Matrix4x4 inv = f.transform.worldToLocalMatrix;
+                Vector3 o = inv.MultiplyPoint3x4(ray.origin), d = inv.MultiplyVector(ray.direction);   // t stays in world metres
+                Vector3[] v = m.vertices;
+                int[] t = m.triangles;
+                float best = float.MaxValue;
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    Vector3 e1 = v[t[i + 1]] - v[t[i]], e2 = v[t[i + 2]] - v[t[i]], p = Vector3.Cross(d, e2);
+                    float det = Vector3.Dot(e1, p);
+                    if (det == 0f) continue;
+                    Vector3 s = o - v[t[i]], q = Vector3.Cross(s, e1);
+                    float a = Vector3.Dot(s, p) / det, b = Vector3.Dot(d, q) / det, dist = Vector3.Dot(e2, q) / det;
+                    if (a >= 0f && b >= 0f && a + b <= 1f && dist > 0f && dist < best) best = dist;
+                }
+                if (best > 60f) continue;
+                Transform up = f.transform.parent;
+                hits.Add(new System.Collections.Generic.KeyValuePair<float, string>(best, best.ToString("0.0") + " m: '" + f.name + "' in '"
+                    + (up != null ? up.name : "-") + "', mesh '" + m.name + "', material '"
+                    + (r.sharedMaterial != null ? r.sharedMaterial.name : "-") + "', size " + r.bounds.size.ToString("F1")));
+            }
+            hits.Sort((x, y) => x.Key.CompareTo(y.Key));
+            string said = "";
+            for (int i = 0; i < hits.Count && i < 4; i++) said += " | " + hits[i].Value;
+            Plugin.Note("Looking at" + (said.Length > 0 ? said : ": no readable mesh within 60 m"));
         }
     }
 }
