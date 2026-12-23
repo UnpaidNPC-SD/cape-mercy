@@ -497,13 +497,16 @@ namespace LampOilIsland
                         + ", stock stops at " + FullStock().ToString("0.#", CultureInfo.InvariantCulture) + ".");
         }
 
+        // the game's own ports hold 0-33 without 7 and 8: those are free, and mods use them (Terra Incognita 7, Tamarack 8)
+        private static bool GameSlot(int port) { return port >= 0 && port < 34 && port != 7 && port != 8; }
+
         // The game's own small ports of Aestrin. The main ports differ: they sell below an empty shelf (negative limit).
         private static List<IslandMarket> SmallPorts()
         {
             var list = new List<IslandMarket>();
             foreach (Port p in Port.ports)
             {
-                if (p == null || p.region != PortRegion.medi || p.portIndex >= 34) continue;
+                if (p == null || p.region != PortRegion.medi || !GameSlot(p.portIndex)) continue;
                 IslandMarket m = p.GetComponent<IslandMarket>();
                 if (m != null && m.production != null && m.supplyPurchaseLimit > 0f) list.Add(m);
             }
