@@ -7,14 +7,14 @@ namespace LampOilIsland
     // The dead silence round the wreck: every sound of the game (ours, the game's, other mods') fades out as the listener comes near.
     // The game writes AudioListener.volume every frame (AudioVolumeMaster.Update); we only multiply it right after that, so the
     // player's own volume setting is never touched and the sound is back by itself outside the zone, in the menu or without the island.
-    // Picking up the Cape Mercy chart in the wreck ends it for good in that save (WreckChart.Taken): the sounds come back slowly.
+    // Picking up the Cape Mercy chart in the wreck ends it for good in that save (WreckChart.Taken): the sounds come back suddenly.
     internal static class WreckSilence
     {
         private static ConfigEntry<bool> _on;
         private static ConfigEntry<float> _silent, _start, _left;
         private static float _gain = 1f;
         private const float FadeSeconds = 1f;                    // a full change (loading, teleport) takes at least this long
-        private const float ReturnSeconds = 4f;                  // the sounds coming back when the chart is picked up
+        private const float ReturnSeconds = 0.5f;                // the sounds coming back when the chart is picked up
 
         internal static void BindConfig()
         {
