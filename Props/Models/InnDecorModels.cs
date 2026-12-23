@@ -43,8 +43,8 @@ namespace LampOilIsland
 
         private static V3 Bez(V3 a, V3 b, V3 c, double t) { return a * ((1 - t) * (1 - t)) + b * (2 * t * (1 - t)) + c * (t * t); }
 
-        // ------------------------------------------------------------ the chandelier: y 0 = the hub's underside. It is lashed under a tie
-        // beam that runs along z (beam0 / beam1 = the beam's underside and top, half = its half width); no rib lies in the beam's line.
+        // ------------------------------------------------------------ the chandelier: y 0 = the hub's underside. It hangs on a rope under a tie
+        // beam that runs along z (beam0 / beam1 = the beam's underside and top, half = its half width); everything but the lashing stays below beam0.
         public const int Lamps = 3;
         public const double LampDrop = 0.03;      // the lanterns' tops hang at this height
         public const double Reach = 0.80;         // nothing is farther from the middle line
@@ -62,7 +62,7 @@ namespace LampOilIsland
             {
                 double a = 2 * Math.PI * i / 6, wob = 0.03 * Math.Sin(i * 2.4);
                 V3 d = P(Math.Cos(a), 0, Math.Sin(a)), side = P(-Math.Sin(a), 0, Math.Cos(a));
-                V3 p0 = d * 0.08 + V3.Y * 0.09, p1 = d * (0.72 + wob) - V3.Y * 0.06, p2 = d * 0.74 + V3.Y * (0.60 + wob);
+                V3 p0 = d * 0.08 + V3.Y * 0.09, p1 = d * (0.72 + wob) - V3.Y * 0.06, p2 = d * 0.74 + V3.Y * (0.34 + wob);
                 const int N = 12;
                 var pts = new V3[N + 1]; var hw = new double[N + 1]; var hh = new double[N + 1];
                 for (int k = 0; k <= N; k++)
@@ -72,9 +72,9 @@ namespace LampOilIsland
                     hw[k] = 0.034 - 0.018 * t; hh[k] = 0.024 - 0.012 * t;
                 }
                 Tube(m, "bone", pts, hw, hh, side, 8);
-                // a rope from two thirds up the rib to the beam's upper edge
+                // a rope from two thirds up the rib to the knot under the beam
                 V3 at = Bez(p0, p1, p2, 0.78);
-                m.Rod("rope", at, P(Math.Sign(Math.Round(d.x, 3)) * (half + 0.012), beam1 - 0.02, d.z * 0.10), 0.009, 0.009, 5);
+                m.Rod("rope", at, P(0, beam0 - 0.05, 0), 0.009, 0.009, 5);
                 Tube(m, "rope", new[] { Bez(p0, p1, p2, 0.75), Bez(p0, p1, p2, 0.81) }, new[] { 0.032, 0.031 }, new[] { 0.026, 0.025 }, side, 8);
                 if (i % 2 == 0)
                 {
@@ -85,11 +85,13 @@ namespace LampOilIsland
                     m.Rod("rope", on, LampTop(i / 2) - V3.Y * 0.03, 0.009, 0.009, 5);
                 }
             }
-            // the lashing: turns of rope round the hub and the beam
+            // the rope from the hub to the beam, a knot under it and the lashing round it
+            m.Rod("rope", P(0, 0.15, 0), P(0, beam0, 0), 0.017, 0.017, 7);
+            CrabTrapModel.Lathe(m, P(0, beam0 - 0.10, 0), V3.Y, new[] { new[] { 0.0, 0.0 }, new[] { 0.015, 0.03 }, new[] { 0.05, 0.042 }, new[] { 0.09, 0.03 }, new[] { 0.10, 0.0 } }, (a, b) => "rope", 8);
             const double Rr = 0.011;
             for (int i = 0; i < 6; i++)
             {
-                double z = (i - 2.5) * 0.034, y0 = 0.09, y1 = beam1 + Rr, x = half + Rr;
+                double z = (i - 2.5) * 0.034, y0 = beam0 - Rr, y1 = beam1 + Rr, x = half + Rr;
                 V3 a = P(-x, y0, z), b = P(-x, y1, z), e = P(x, y1, z), g = P(x, y0, z);
                 m.Rod("rope", a, b, Rr, Rr, 6); m.Rod("rope", b, e, Rr, Rr, 6); m.Rod("rope", e, g, Rr, Rr, 6); m.Rod("rope", g, a, Rr, Rr, 6);
             }

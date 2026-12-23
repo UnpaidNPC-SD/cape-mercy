@@ -80,7 +80,7 @@ namespace LampOilIsland
                 return ModelPicture(dir, BenchModel.Build(), 420, new V3(0, 0.47, 0), "pad.png", "bench", 520);
             if (Array.IndexOf(args, "inndecor") >= 0)
             {
-                ModelPicture(dir, InnDecorModels.Chandelier(0.216, 0.416, 0.10), 420, new V3(0, 0.3, 0), "fogado_csillar.png", "chandelier", 620);
+                ModelPicture(dir, InnDecorModels.Chandelier(0.476, 0.676, 0.10), 420, new V3(0, 0.3, 0), "fogado_csillar.png", "chandelier", 620);
                 ModelPicture(dir, InnDecorModels.HearthChair(0), 480, new V3(0, 0.48, 0), "fogado_szek.png", "hearth chair", 620);
                 ModelPicture(dir, InnDecorModels.Harpoons(), 440, new V3(0, 0, 0.05), "fogado_szigony.png", "harpoons", 520);
                 ModelPicture(dir, InnDecorModels.Firewood(0.78, 4, 0.36), 800, new V3(0, 0.2, 0.18), "fogado_tuzifa.png", "firewood", 420);

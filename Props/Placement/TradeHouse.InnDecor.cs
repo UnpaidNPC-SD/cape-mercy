@@ -7,7 +7,7 @@ namespace LampOilIsland
     // InnFittings: whale-rib chandelier over the common table, the hearth corner, coat pegs beside the front door, the memorial wall.
     internal static partial class TradeHouse
     {
-        private const float ChanY = 2.44f;     // the chandelier's hub (house y), right under the tie beam; its lanterns hang about 2 m over the floor, over the table
+        private const float ChanY = 2.18f;     // the chandelier's hub (house y); its ribs end below the tie beam (2.656), its lanterns about 1.7 m over the floor, over the table
         private static Dictionary<string, Material> _decorMats;
 
         private static Material DecorMat(string m)
@@ -44,7 +44,7 @@ namespace LampOilIsland
             MakeVillageMaterials();     // the net
             SmallModelMaterials();
 
-            // ---- the chandelier is lashed under the tie beam of the first truss (x -2.25), over the common table
+            // ---- the chandelier hangs on a rope under the tie beam of the first truss (x -2.25), over the common table
             var hub = new Vector3(-2.25f, ChanY, ComTZ);
             Decor("whale rib chandelier", InnDecorModels.Chandelier(2.656 - ChanY, 2.856 - ChanY, 0.10), hub, 0f);
             if (LampsOn)
