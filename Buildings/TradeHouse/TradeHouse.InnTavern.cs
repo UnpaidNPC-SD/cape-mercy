@@ -134,8 +134,6 @@ namespace LampOilIsland
             GameObject c = UnityEngine.Object.Instantiate(root.gameObject, island, false);
             c.name = root.name + " (Cape Mercy inn)";
             c.transform.localScale = root.lossyScale;
-            // the sign faces out of the wall, into the hall: the copy's +z points to +x of the plan
-            c.transform.localRotation = rot * Quaternion.Euler(0f, 90f, 0f);
 
             Tavern mine = c.GetComponentInChildren<Tavern>(true);
             Transform ui = SamePlace(root, src.roomUI.transform, c.transform);
@@ -150,11 +148,18 @@ namespace LampOilIsland
             mine.text = txt.GetComponent<TextMesh>();
             foreach (GPButtonTavernSleep b in c.GetComponentsInChildren<GPButtonTavernSleep>(true)) b.tavern = mine;
 
+            // the scroll faces out of the wall, into the hall: its +z points to +x of the plan. Turn the copy by the SCROLL, not by its
+            // root: the scroll's angle under the root differs per vanilla tavern (Siren Song 2, Eastwind -15, Gold Rock 88 degrees),
+            // and a turned scroll is half sunk in the wall.
+            Quaternion face = island.rotation * rot * Quaternion.Euler(0f, 90f, 0f);
+            float turned = Quaternion.Angle(c.transform.rotation, ui.rotation);
+            c.transform.rotation = face * Quaternion.Inverse(ui.rotation) * c.transform.rotation;
+
             // move the copy so that its scroll is at the door (the scroll hangs at eye height: 1.45 m over the floor)
             Vector3 want = island.TransformPoint(new Vector3(p.x, floor + 1.45f, p.z));
             c.transform.position += want - ui.position;
 
-            return "inn sign: copy of '" + root.name + "' at the guest room door 1; " + where;
+            return "inn sign: copy of '" + root.name + "' at the guest room door 2, scroll turned " + turned.ToString("F0") + " deg in the source, raw price " + mine.rawPrice.ToString("F0") + "; " + where;
         }
     }
 }

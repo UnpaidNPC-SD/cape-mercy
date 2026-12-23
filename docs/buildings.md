@@ -53,7 +53,10 @@
   rawPrice, region medi. Confirmed in the game (2026-12-15): the sign shows on door 2 and works. Pitfall: vanilla taverns exist only
   while their island scene is loaded (~1.8 km; nearest is 40+ km away). So WatchForTavern keeps a hidden template copy from the
   starting islands the main menu loads (log "inn sign: template saved"). Confirmed in the game (2026-12-15): works. Without it: retry every 2 s for 5 minutes. The log line
-  "inn sign:" says whether and when it was placed and where the vanilla parts were. Offline log:
+  "inn sign:" says whether and when it was placed and where the vanilla parts were. Pitfall: which tavern is the template depends on
+  the islands the player's main menu loads, and the scroll's angle under the copied root differs per tavern (Siren Song 2, Eastwind -15,
+  Gold Rock 88 deg): the copy is turned by the scroll itself, else the scroll is half sunk in the wall (player's screenshot; fix not yet
+  tested in game). The raw price differs too (75-125); the shown price = raw x the save's crown rate - reputation discount. Offline log:
   NO FAULTS (also with the lamps). APPROVED by the user in the game (after the MESH fix).
   FIREPLACE (2026-12-14, user: "a second F9, a fireplace with a chimney, the firebox empty"): on the hall's back wall at house x -1.0
   (the user's second F9 = island -73.7, 114.0), 1.5 m wide, 0.6 m deep, hood 0.4 m, breast carries the chimney (same
