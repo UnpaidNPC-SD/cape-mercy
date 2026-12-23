@@ -30,7 +30,7 @@ namespace LampOilIsland
     internal struct OTri { internal O3 a, b, c, n; internal OWeight wa, wb, wc; internal int color, shade; internal OPart part; }
 
     // the pieces that can be worn separately (InuitWearable.cs)
-    internal enum OPart { Coat, Hood, SleeveR, SleeveL, MittenR, MittenL, Trousers, BootR, BootL }
+    internal enum OPart { Coat, Hood, SleeveR, SleeveL, MittenR, MittenL, Trousers, BootR, BootL, HoodDown }
 
     // The Inuit winter clothes (hooded parka, trousers, mittens, mukluks) as flat-shaded triangles in the REFERENCE POSE of the
     // game's modular characters: metres, feet at y = 0, face to +z, the left hand at -x, arms hanging slightly out.

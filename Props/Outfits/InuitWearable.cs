@@ -8,8 +8,8 @@ using UnityEngine;
 
 namespace LampOilIsland
 {
-    // The Inuit clothes for the PLAYER, if the mod "Sailwind Player Model" is installed: five more choices, always the last ones of
-    // their rows, in its Character screen (Hood, Torso, Hips, Legs, Gloves). That mod offers what stands in the part lists of the
+    // The Inuit clothes for the PLAYER, if the mod "Sailwind Player Model" is installed: six more choices, always the last ones of
+    // their rows, in its Character screen (Hood, Torso: two coats, Hips, Legs, Gloves). That mod offers what stands in the part lists of the
     // body it copied from the game, so our pieces are added to those lists; colours and patterns are then its own work. Its colours:
     // Cloth = coat, Trim = the pale inserts and the trousers, Leather = boots, mittens and bands, Metal = the fur.
     // Nothing of that mod is copied or saved; without it this file does nothing. An outfit saved with our pieces and loaded
@@ -83,6 +83,7 @@ namespace LampOilIsland
             {
                 string s = g == c.male ? "_Male" : "_Female";
                 piece(g.torso, "Coat" + s, OPart.Coat, null);
+                piece(g.torso, "CoatHoodDown" + s, OPart.Coat, OPart.HoodDown);   // after the plain one, whose number is in saved outfits
                 piece(g.arm_Upper_Right, "SleeveRight" + s, OPart.SleeveR, null);
                 piece(g.arm_Upper_Left, "SleeveLeft" + s, OPart.SleeveL, null);
                 piece(g.arm_Lower_Right, "NoArmRight" + s, null, null);
@@ -110,7 +111,7 @@ namespace LampOilIsland
                 go.SetActive(false);
                 p.Key.Add(go);
             }
-            return plan.Count + " parts added to the Character screen (the last choice of Hood, Torso, Hips, Legs and Gloves).";
+            return plan.Count + " parts added to the Character screen (the last choice of Hood, Hips, Legs and Gloves, the last two of Torso).";
         }
 
         // Arms (and hands without chosen gloves) are not chosen by the player: that mod takes them by the number of the torso,

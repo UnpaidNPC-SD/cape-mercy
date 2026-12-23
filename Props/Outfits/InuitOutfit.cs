@@ -80,7 +80,7 @@ namespace LampOilIsland
             }
             if (missing.Length > 0) return null;
 
-            if (_tris == null) _tris = InuitOutfitGeom.Build();
+            if (_tris == null) { _tris = InuitOutfitGeom.Build(); _tris.AddRange(InuitOutfitGeom.BuildHoodDown()); }
             var tris = new List<OTri>();
             foreach (OTri t in _tris) if (want(t)) tris.Add(t);
             int n = tris.Count * 3;
@@ -121,7 +121,7 @@ namespace LampOilIsland
         internal static string Dress(Transform body)
         {
             string missing;
-            SkinnedMeshRenderer on = Hang(body, "inuit clothes", t => true,
+            SkinnedMeshRenderer on = Hang(body, "inuit clothes", t => t.part != OPart.HoodDown,
                 t => new Vector2((t.color + 0.5f) / InuitOutfitGeom.Colors, (t.shade + 0.5f) / InuitOutfitGeom.Shades), Cloth(), out missing);
             if (on == null) return "Inuit clothes NOT put on, missing bones:" + missing;
 

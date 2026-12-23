@@ -343,6 +343,7 @@ namespace LampOilIsland
         {
             var faces = new List<Face>();
             List<OTri> tris = InuitOutfitGeom.Build();
+            if (Environment.GetEnvironmentVariable("HOOD_DOWN") != null) { tris.RemoveAll(t => t.part == OPart.Hood); tris.AddRange(InuitOutfitGeom.BuildHoodDown()); }
             foreach (OTri t in tris)
             {
                 float k = InuitOutfitGeom.ShadeK[t.shade];

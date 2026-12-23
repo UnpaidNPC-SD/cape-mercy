@@ -158,7 +158,9 @@ namespace LampOilIsland
                 if (n > first.Count && Inuit.ContainsKey(g.Key))
                 {
                     if (g.Key == "torso") coat = true;
-                    foreach (OPart p in Inuit[g.Key])
+                    IEnumerable<OPart> pieces = Inuit[g.Key];
+                    if (g.Key == "torso" && n > first.Count + 1) pieces = pieces.Concat(new[] { OPart.HoodDown });   // the second coat: hood pushed back
+                    foreach (OPart p in pieces)
                     {
                         string bones;
                         SkinnedMeshRenderer r = InuitOutfit.Hang(body, "Chr_CapeMercy_Inuit_" + p, t => t.part == p, InuitWearable.Cell, mat, out bones);
