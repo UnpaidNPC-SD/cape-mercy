@@ -16,7 +16,7 @@ namespace LampOilIsland
         private static ConfigEntry<float> _cfgKingCrabScale;
         private static readonly List<Vector4> _crabTraps = new List<Vector4>();   // x, z, yaw, level (0/1) + 2 * gear
         private static List<Spot> _kingCrabs = new List<Spot>();
-        private static Material _mBuoy, _mBuoy2, _mTrapStone, _mCrabShell, _mCrabBelly, _mCrabSpine, _mCrabTip, _mCrabEye;
+        private static Material _mBuoy, _mBuoy2, _mTrapStone, _mCrabShell, _mCrabBelly, _mCrabSpine, _mCrabTip, _mCrabEye, _mTrencher, _mPewter;
 
         private static void BindSmallModelsConfig(ConfigFile cfg)
         {
@@ -114,6 +114,8 @@ namespace LampOilIsland
             _mCrabSpine = Lighthouse.Plain("king crab spine", new Color(0.78f, 0.36f, 0.18f), 0f, 0.4f);
             _mCrabTip = Lighthouse.Plain("king crab tip", new Color(0.12f, 0.07f, 0.05f), 0f, 0.5f);
             _mCrabEye = Lighthouse.Plain("king crab eye", new Color(0.03f, 0.03f, 0.03f), 0f, 0.9f);
+            _mTrencher = Lighthouse.Plain("wooden plate", new Color(0.60f, 0.45f, 0.29f), 0f, 0.15f);
+            _mPewter = Lighthouse.Plain("pewter plate", new Color(0.47f, 0.48f, 0.49f), 0.3f, 0.4f);
         }
 
         private static Material SmallMat(string m)
@@ -130,6 +132,8 @@ namespace LampOilIsland
                 case "spine": return _mCrabSpine;
                 case "tip": return _mCrabTip;
                 case "eye": return _mCrabEye;
+                case "trencher": return _mTrencher;
+                case "pewter": return _mPewter;
                 case "iron": return _mIron ?? _mTimber;
                 default: return _mTimber;
             }

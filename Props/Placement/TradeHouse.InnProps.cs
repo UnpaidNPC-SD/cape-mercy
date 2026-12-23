@@ -12,13 +12,13 @@ namespace LampOilIsland
     //   - THE BAR at the user's F9 (house 3.4, 1.85): ONE straight counter (1.0 m high) along z, x 2.6..3.25, z 0.6..4.3
     //     (front wall to a 1 m gap beside the kitchen corner wall; top overhangs 0.12 to the guests). The innkeeper's side is
     //     the pocket east of it (x 3.25..4.65), entered through the gap z -0.4..0.6.
-    //   - THE BAR TOP has two serving boards = the spaces for goods the player can buy (the Economy thread puts the real items
-    //     there; nothing is placed on them here): FOOD board (5 slots along z, guest side), DRINK board (4 slots, behind it). Mugs
+    //   - THE BAR TOP has two serving boards = the slots of goods for sale (InnShop.cs puts the real items there): FOOD board
+    //     (3 slots along z, guest side), DRINK board (5 slots, behind it). Mugs
     //     (mug metal only) stand at the drink board's east end and on the leg, with an unlit lantern.
     //   - back bar: a cabinet + two shelves on the east wall behind the bar: mugs, wine, water and empty bottles.
     //   - a beer barrel (barrel beer) with mugs on it, against the east wall on the guests' side.
-    //   - the dining room: two long tables with chairs (one under each hanging lamp's line: x -2.25 and the back wall), a small
-    //     corner table with two chairs, a clock between the guest doors.
+    //   - the dining room: a 3 m common table with two benches on the fireplace's axis (four plates of food for sale), a small
+    //     table at the back window and one in the front corner with a wall bench (one plate each), a clock between the guest doors.
     // Kept free: the front door's way in, the guest rooms' doors, the kitchen door, the innkeeper's passage, the kitchen corner.
     // The chairs' fronts are a GUESS (the model's front side is unknown): [Inn] ChairTurn.
     // For the Economy thread (house frame, InnToIsland turns them into island-local points): InnFoodSlotLocal(0..4),
@@ -49,13 +49,14 @@ namespace LampOilIsland
         // next to the kitchen for the innkeeper): x BarX0..BarX1 (guests west, innkeeper east), z BarZ0..BarZ1
         private const float BarX0 = 2.6f, BarX1 = 3.25f, BarZ0 = 0.6f, BarZ1 = 4.3f, BarTop = 1.0f;
         private const float BoardY = BarTop + 0.02f;
-        private const float FoodX0 = 2.52f, FoodX1 = 2.88f, FoodZ0 = 1.8f, FoodZ1 = 4.0f;                   // food board (guest side): 5 slots along z
-        private const float DrinkX0 = 2.905f, DrinkX1 = 3.205f, DrinkZ0 = 1.8f, DrinkZ1 = 3.5f;           // drink board (behind it): 4 slots along z
-        private const int FoodSlots = 7, DrinkSlots = 5;
+        private const float FoodX0 = 2.52f, FoodX1 = 2.88f, FoodZ0 = 1.8f, FoodZ1 = 2.75f;                  // food board (guest side): 3 slots along z
+        private const float DrinkX0 = 2.905f, DrinkX1 = 3.205f, DrinkZ0 = 1.8f, DrinkZ1 = 3.5f;           // drink board (behind it): 5 slots along z
+        private const int FoodSlots = 3, DrinkSlots = 5;
 
         // suggested goods for the slots (the Economy thread decides; keys of the game's items).
-        // No smoked fish exists in the game (checked in CapeMercy_shop_survey.txt): the user chose the game's sausage instead (twice).
-        internal static readonly string[] InnFoodGoods = { "bun", "bun", "crab cakes", "cheese", "goat cheese", "sausage", "sausage" };
+        // The bar keeps the buns and a goat cheese; the other food is sold from plates on the tables (PlateOn).
+        // No smoked fish exists in the game (checked in CapeMercy_shop_survey.txt): the user chose the game's sausage instead.
+        internal static readonly string[] InnFoodGoods = { "bun", "bun", "goat cheese" };
         internal static readonly string[] InnDrinkGoods = { "honey beer", "honey beer", "wine", "water bottle", "coco wine" };
 
         internal static Vector3 InnFoodSlotLocal(int i)
@@ -114,7 +115,7 @@ namespace LampOilIsland
             Quaternion none = Quaternion.identity;
             Kind mug = InKind("mug metal"), lantern = InKind("lantern m big"), beer = InKind("barrel beer"),
                  wine = InKind("wine"), water = InKind("water bottle"), empty = InKind("empty bottle"), chair = InKind("chair m large 2"),
-                 table = InKind("table m large"), tableS = InKind("table m small"), clock = InKind("clock m");
+                 tableS = InKind("table m small"), clock = InKind("clock m");
 
             string chairHow = "";
             if (chair != null) { _chairQ = ChairUpright(chair, _cfgInnChairFlip.Value, out chairHow); note += "; chair " + chairHow; }
@@ -193,30 +194,37 @@ namespace LampOilIsland
             }
             else _inMissing += (_inMissing.Length > 0 ? ", " : "") + "barrel beer";
 
-            // ---------------------------------------------------------------- the dining room: two long tables, a corner table, a clock
-            string how;
-            bool flip = _cfgFishTableFlip != null && _cfgFishTableFlip.Value;
-            if (table != null)
-            {
-                Quaternion tq = TableUpright(table, flip, out how);
-                // west table under the west hanging lamp, long side along x: chairs on both long sides
-                Bounds t1 = Put(table, tq, new Vector3(-2.25f, 0f, 0f), true, "", "table m large");
-                ChairAt(chair, t1, 0, -0.45f); ChairAt(chair, t1, 0, 0.45f); ChairAt(chair, t1, 1, -0.45f); ChairAt(chair, t1, 1, 0.45f);
-                Put(mug, Quaternion.Euler(0f, 15f, 0f), new Vector3(-2.7f, t1.max.y, -0.18f), false, "table", "mug metal");
-                Put(mug, Quaternion.Euler(0f, -40f, 0f), new Vector3(-1.85f, t1.max.y, 0.2f), false, "table", "mug metal");
-                // back table by the back wall, east of the fireplace
-                Bounds t2 = Put(table, tq, new Vector3(0.9f, 0f, -2.9f), true, "", "table m large");
-                ChairAt(chair, t2, 0, -0.45f); ChairAt(chair, t2, 0, 0.45f); ChairAt(chair, t2, 1, -0.45f); ChairAt(chair, t2, 1, 0.45f);
-                Put(mug, Quaternion.Euler(0f, 80f, 0f), new Vector3(0.5f, t2.max.y, -2.75f), false, "table", "mug metal");
-                Put(mug, Quaternion.Euler(0f, 0f, 0f), new Vector3(1.4f, t2.max.y, -3.05f), false, "table", "mug metal");
-            }
-            else _inMissing += (_inMissing.Length > 0 ? ", " : "") + "table m large";
+            // ---------------------------------------------------------------- the dining room: the common table, two small tables, a clock
+            _innPlates.Clear();
+            // the common table in front of the fireplace, on its axis: benches on both long sides, one chair at the door end
+            Bounds t1 = CommonTable();
+            LongBench(t1.max.x + 0.26f, t1.center.z); LongBench(t1.min.x - 0.26f, t1.center.z);
+            ChairAt(chair, t1, 0, 0f);
+            note += PlateOn(t1, "sausage", new Vector2(0.24f, -1.05f), 90f, "trencher");
+            note += PlateOn(t1, "crab cakes", new Vector2(-0.24f, -0.5f), 0f, "trencher");
+            note += PlateOn(t1, "cheese", new Vector2(0.24f, 0.55f), 0f, "trencher");
+            note += PlateOn(t1, "cheese", new Vector2(-0.24f, 1.05f), 0f, "pewter");
+            note += PlateOn(t1, null, new Vector2(0.27f, -0.25f), 0f, "pewter");   // used, empty
+            Put(mug, Quaternion.Euler(0f, 15f, 0f), new Vector3(-1.32f, t1.max.y, -1.5f), false, "table", "mug metal");
+            Put(mug, Quaternion.Euler(0f, 80f, 0f), new Vector3(-0.98f, t1.max.y, -0.6f), false, "table", "mug metal");
+            Put(mug, Quaternion.Euler(0f, -40f, 0f), new Vector3(-1.28f, t1.max.y, 0.05f), false, "table", "mug metal");
+            Put(mug, Quaternion.Euler(0f, 120f, 0f), new Vector3(-0.7f, t1.max.y, 0.6f), false, "table", "mug metal");
             if (tableS != null)
             {
-                Quaternion sq = TableUpright(tableS, flip, out how);
-                Bounds t3 = Put(tableS, sq, new Vector3(-3.55f, 0f, 3.4f), true, "", "table m small");
+                string how;
+                Quaternion sq = TableUpright(tableS, _cfgFishTableFlip != null && _cfgFishTableFlip.Value, out how);
+                // by the back window, beside the kitchen corner
+                Bounds t2 = Put(tableS, sq, new Vector3(1.7f, 0f, -3.86f), true, "", "table m small");
+                ChairAt(chair, t2, 0, -0.3f); ChairAt(chair, t2, 3, 0f);
+                note += PlateOn(t2, "crab cakes", new Vector2(-0.25f, 0.05f), 0f, "trencher");
+                Put(mug, Quaternion.Euler(0f, 0f, 0f), new Vector3(t2.center.x + 0.2f, t2.max.y, t2.center.z + 0.1f), false, "table", "mug metal");
+                // the corner under the front window: a bench on the wall, two chairs
+                Bounds t3 = Put(tableS, sq, new Vector3(-3.25f, 0f, 3.3f), true, "", "table m small");
+                PlaceBench(_root, new Vector3(-3.25f, 0f, 4.03f), 180f);
+                _inDone.Add(new Placed { name = "corner bench", b = new Bounds(new Vector3(-3.25f, 0.47f, 4.03f), new Vector3(1.6f, 0.94f, 0.54f)), inside = true, on = "" });
                 ChairAt(chair, t3, 1, 0f); ChairAt(chair, t3, 2, 0f);
-                Put(mug, Quaternion.Euler(0f, 25f, 0f), new Vector3(t3.center.x, t3.max.y, t3.center.z), false, "table", "mug metal");
+                note += PlateOn(t3, "sausage", new Vector2(-0.18f, 0f), 0f, "trencher");
+                Put(mug, Quaternion.Euler(0f, 25f, 0f), new Vector3(t3.center.x + 0.35f, t3.max.y, t3.center.z + 0.12f), false, "table", "mug metal");
             }
             else _inMissing += (_inMissing.Length > 0 ? ", " : "") + "table m small";
             // the clock on the guest wall between the two doors (its depth axis turned to x; its front side is a guess)
@@ -241,9 +249,75 @@ namespace LampOilIsland
                 new KeyValuePair<string, Bounds>("the kitchen corner", new Bounds(new Vector3(3.775f, 1f, -2.35f), new Vector3(1.75f, 2f, 3.9f))),
                 new KeyValuePair<string, Bounds>("the gap beside the kitchen", new Bounds(new Vector3(3.0f, 1f, 0.1f), new Vector3(1.6f, 2f, 1.0f))),
             };
-            return "; fittings: bar at F9 (" + FoodSlots + " food + " + DrinkSlots + " drink slots, free for the Economy thread), " + ", back bar, beer barrel, 2 long tables + 1 small, " + _inN
+            return "; fittings: bar at F9 (" + FoodSlots + " food + " + DrinkSlots + " drink slots), back bar, beer barrel, common table + 2 small tables, " + _innPlates.Count + " plates of food, " + _inN
                    + " game props" + (_inMissing.Length > 0 ? "; NOT FOUND: " + _inMissing : "") + note
                    + "; fittings check: " + CheckRoomFittings(_inDone, -4.4f, 4.65f, 4.3f, keepFree, bays);
+        }
+
+        // ---- the common table and the plates
+        private const float ComTX = -1.0f, ComTZ = -0.5f, ComTW = 1.0f, ComTL = 3.0f, ComTTop = 0.76f;   // middle, width (x), length (z), height
+
+        // a heavy plank table built from boards: four planks on three bearers, two trestles, a long stretcher
+        private static Bounds CommonTable()
+        {
+            const float Th = 0.06f, Gap = 0.008f;
+            float pw = (ComTW - 3f * Gap) / 4f, under = ComTTop - Th;
+            for (int i = 0; i < 4; i++)
+                InBox(_mTimber, new Vector3(ComTX - ComTW * 0.5f + pw * 0.5f + i * (pw + Gap), ComTTop - Th * 0.5f, ComTZ), new Vector3(pw, Th, ComTL), false);
+            foreach (float dz in new[] { -1.1f, 0f, 1.1f })
+                InBox(_mTimber, new Vector3(ComTX, under - 0.035f, ComTZ + dz), new Vector3(ComTW - 0.16f, 0.07f, 0.1f), false);
+            foreach (float dz in new[] { -1.1f, 1.1f })
+            {
+                foreach (float dx in new[] { -0.28f, 0.28f })
+                    InBox(_mTimber, new Vector3(ComTX + dx, (under + 0.01f) * 0.5f, ComTZ + dz), new Vector3(0.1f, under - 0.13f, 0.09f), false);
+                InBox(_mTimber, new Vector3(ComTX, 0.035f, ComTZ + dz), new Vector3(ComTW - 0.2f, 0.07f, 0.12f), false);
+            }
+            InBox(_mTimber, new Vector3(ComTX, 0.3f, ComTZ), new Vector3(0.05f, 0.12f, 2.2f), false);
+            foreach (float dz in new[] { -1.1f, 1.1f })
+                InBox(_mTimber, new Vector3(ComTX, 0.3f, ComTZ + dz), new Vector3(0.6f, 0.1f, 0.05f), false);
+            var b = new Bounds(new Vector3(ComTX, ComTTop * 0.5f, ComTZ), new Vector3(ComTW, ComTTop, ComTL));
+            Solid(Matrix4x4.identity, b.center, b.size);
+            _inDone.Add(new Placed { name = "common table", b = b, inside = true, on = "" });
+            return b;
+        }
+
+        // a backless plank bench along z
+        private static void LongBench(float x, float z)
+        {
+            const float H = 0.45f, W = 0.32f, L = 2.7f;
+            foreach (float dx in new[] { -0.082f, 0.082f })
+                InBox(_mTimber, new Vector3(x + dx, H - 0.0225f, z), new Vector3(0.156f, 0.045f, L), false);
+            foreach (float dz in new[] { -1.05f, 1.05f })
+                InBox(_mTimber, new Vector3(x, (H - 0.045f) * 0.5f, z + dz), new Vector3(W - 0.05f, H - 0.045f, 0.06f), false);
+            InBox(_mTimber, new Vector3(x, 0.2f, z), new Vector3(0.04f, 0.1f, 2.1f), false);
+            var b = new Bounds(new Vector3(x, H * 0.5f, z), new Vector3(W, H, L));
+            Solid(Matrix4x4.identity, b.center, b.size);
+            _inDone.Add(new Placed { name = "long bench", b = b, inside = true, on = "" });
+        }
+
+        private struct PlateGood { public string key; public Vector3 pos; public float yaw; }
+        private static readonly List<PlateGood> _innPlates = new List<PlateGood>();   // the food on the tables (InnShop makes the sale slots)
+
+        // a plate on a table, at = from the table's middle (x, z); food = the item sold from it (null = an empty plate). The plate is
+        // sized to its food (a sausage gets a long one). Returns a fault for the build log when it reaches over the table's edge.
+        private static string PlateOn(Bounds table, string food, Vector2 at, float yaw, string mat)
+        {
+            float rx = 0.14f, rz = 0.14f;
+            Kind k = food != null ? InKind(food) : null;
+            if (food != null && k == null) { if (!_inMissing.Contains(food)) _inMissing += (_inMissing.Length > 0 ? ", " : "") + food; return ""; }
+            if (k != null)
+            {
+                Vector3 s = RotBounds(k, Quaternion.identity).size;
+                rx = Mathf.Max(rx, s.x * 0.5f + 0.05f); rz = Mathf.Max(s.x > 0.4f ? 0.11f : rz, s.z * 0.5f + 0.05f);
+            }
+            SmallModelMaterials();
+            var pos = new Vector3(table.center.x + at.x, table.max.y, table.center.z + at.y);
+            TriModel(_root, "plate", PlateModel.Build(mat, rx, rz), pos, Quaternion.Euler(0f, yaw, 0f), SmallMat, SmallTile, true);
+            if (k != null) _innPlates.Add(new PlateGood { key = food, pos = pos + new Vector3(0f, (float)PlateModel.Floor, 0f), yaw = yaw });
+            bool turned = Mathf.Abs(yaw) == 90f;
+            float hx = turned ? rz : rx, hz = turned ? rx : rz;
+            bool over = pos.x - hx < table.min.x || pos.x + hx > table.max.x || pos.z - hz < table.min.z || pos.z + hz > table.max.z;
+            return over ? "; FAULT: the plate of " + (food ?? "nothing") + " (" + (2f * hx).ToString("F2") + "x" + (2f * hz).ToString("F2") + ") reaches over its table" : "";
         }
 
         // items in a row along z (on the wall side): spread evenly between z0 and z1, standing upright at x, bottom at y

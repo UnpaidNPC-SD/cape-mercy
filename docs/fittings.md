@@ -104,12 +104,15 @@
   Layout, house frame (InnPlan.cs; hall x -4.4..4.65, z -4.3..4.3; kitchen corner x 2.9..4.65, z < -0.4 closed):
   - BAR: ONE straight counter (user: not an L), top 1.0, along z at x 2.6..3.25, z 0.6..4.3 = from the front (entrance) wall to a
     1 m gap beside the kitchen corner wall. Keeper's pocket east of it (x 3.25..4.65), entered through the gap (z -0.4..0.6).
-  - Two serving boards on the top are EMPTY sale slots for the Economy thread: FOOD 5 slots (guest side, along z), DRINK 4 slots.
-  - Anchors (house frame; InnToIsland() gives island-local): InnFoodSlotLocal(0..4), InnDrinkSlotLocal(0..3), InnKeeperLocal,
-    InnFireLocal (middle of the empty firebox). Now 7 food slots and 5 drink slots. Goods: InnFoodGoods (bun, crab cakes,
-    cheese, goat cheese, sausage), InnDrinkGoods (honey beer x2, wine, water bottle, coco wine). No bread, no rice beer (user).
-    Food board order: identical goods side by side (bun x2, crab cakes, cheese, goat cheese, sausage x2).
-    Smoked fish: not in the game (no such key); the user chose the game's sausage instead of it (twice on the food board).
+  - Two serving boards on the top: FOOD 3 slots (bun x2, goat cheese), DRINK 5 slots.
+  - FOOD ON PLATES (2026-12-23, NOT seen in the game yet): `PlateOn(table, food, offset, yaw, material)` puts a plate (PlateModel.cs, sized to
+    the food; picture: BuildingCheck "plate") and a sale slot on a table. Common table: sausage, crab cakes, cheese x2, one empty plate; back
+    window table: crab cakes; front corner: sausage. No fish slices (user's rule). The inn's ShopArea = the whole hall, one keeper: buying is
+    the right-click only (Shopkeeper.TryToSellItem, no window, no distance limit); the game opens a window at the keeper only when the
+    player SELLS, so tables need no keeper of their own.
+  - Anchors (house frame; InnToIsland() gives island-local): InnFoodSlotLocal(0..2), InnDrinkSlotLocal(0..4), InnKeeperLocal,
+    InnFireLocal (middle of the empty firebox). Goods: InnFoodGoods, InnDrinkGoods (honey beer x2, wine, water bottle, coco wine). No bread, no rice beer (user).
+    Smoked fish: not in the game (no such key); the user chose the game's sausage instead of it.
     Spawn height (InnShop.cs ItemLift): items spawn at SpawnDrop 0.06 + ItemLift(key). Bottles are spawned by their middle,
     so they were sunk into the drink board: honey beer +0.10, water bottle +0.12, wine/coco wine +0.21; crab cakes -0.03
     (user: lower by 3 cm). Final values were tuned in the game by the user; change them only after a new test.
@@ -120,8 +123,8 @@
     "Not enough money" = no Medi coins. Old goods bread 0.69 and north fish 0.48 were wider than the 0.44 slots (overlap).
     Check "goods vs slots" in LampOilIsland_report.txt after the next run (sizes of the new goods are not known offline).
   - Game props: mug metal ONLY; back-bar cabinet and
-    two shelves on the east wall; barrel beer in the keeper's pocket (front end) with mugs; 2 x table m large with 4 chair m large 2 each;
-    table m small with 2 chairs; clock m on the guest wall between the doors (z -0.35, y 1.55); lantern m big (unlit) on the leg.
+    two shelves on the east wall; barrel beer in the keeper's pocket (front end) with mugs; the common table (built from boards, 1.0 x 3.0 m,
+    middle x -1.0, z -0.5, on the fireplace's axis) with two long benches and a chair; 2 x table m small (back window; front corner with a PlaceBench); clock m on the guest wall between the doors (z -0.35, y 1.55); lantern m big (unlit) on the leg.
   - FIREPLACE on the hall's back wall (house x -1.0, the user's second F9): hollow firebox (stone floor, iron back plate),
     hood, breast with chimney. [Inn] Fireplace true. The fire: TradeHouse.Fire.cs (docs/effects.md).
   - Knobs (all guesses until seen in the game): ChairTurn 90 (user: turn right), ChairFlip

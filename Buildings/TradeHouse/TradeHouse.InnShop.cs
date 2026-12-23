@@ -7,19 +7,19 @@ namespace LampOilIsland
 {
     // The inn's bar sells real items (user: "put the items the player can buy on the inn's counter"). It uses the game's own
     // shop parts (IL read 2026-12-14):
-    //   - one ShopItemSpawner per slot of the two serving boards: it spawns an UNSOLD item of its prefab at its position (only
+    //   - one ShopItemSpawner per slot of the two serving boards and per plate of food on the tables: it spawns an UNSOLD item of its prefab at its position (only
     //     while the player is within 500 m), and 120 s after the item was bought it spawns a new one;
-    //   - one ShopArea (trigger box over the boards): items inside are "in the shop"; an unsold item carried out of it flies back;
+    //   - one ShopArea (trigger box = the guest hall): items inside are "in the shop"; an unsold item carried out of it flies back;
     //   - one Shopkeeper (trigger box in front of the bar): an unsold item held inside it opens the game's buy window, the price is
     //     the item's value in the region's currency. Its Start needs the island hierarchy of a real island, so Start is skipped
     //     (patch below) and its fields (region, economy, shop) are set here once the Cape Mercy port exists.
     // The goods are InnFoodGoods / InnDrinkGoods (TradeHouse.InnProps.cs). Buying tested in the game 2026-12-15: works.
     internal static partial class TradeHouse
     {
-        // the area (house frame): the boards plus the guests' reach over the bar top
-        private const float ShopAreaX0 = 1.9f, ShopAreaX1 = 3.3f, ShopAreaZ0 = 1.5f, ShopAreaZ1 = 4.2f, ShopAreaY0 = 0.9f, ShopAreaY1 = 2.0f;
+        // the area (house frame): the whole guest hall, because food is also sold from the plates on the tables
+        private const float ShopAreaX0 = -4.35f, ShopAreaX1 = 3.3f, ShopAreaZ0 = -4.25f, ShopAreaZ1 = 4.25f, ShopAreaY0 = 0.2f, ShopAreaY1 = 2.6f;
         // the keeper's trigger: round the innkeeper figure and over the bar top, so a guest can hold an item to him to sell it
-        private const float KeeperX0 = 2.7f, KeeperX1 = 4.4f, KeeperZ0 = 0.9f, KeeperZ1 = 3.4f;
+        private const float KeeperX0 = 2.7f, KeeperX1 = 4.4f, KeeperZ0 = 0.9f, KeeperZ1 = 3.4f, KeeperY0 = 0.9f, KeeperY1 = 2.0f;
         private const float SpawnDrop = 0.06f;   // the item is spawned this high over the board and settles on the counter
         // Bottles are spawned with their origin at the middle (not the base), so they sank into the drink board.
         // Extra lift = about half the bottle's height (sizes from the game report: water 0.36 m, wine 0.53 m).
@@ -59,12 +59,15 @@ namespace LampOilIsland
                     n++;
                 }
 
+                foreach (PlateGood g in _innPlates)
+                    _innSpawners.Add(SaleSlot(InKind(g.key), g.key, g.pos + new Vector3(0f, SpawnDrop + ItemLift(g.key), 0f), Quaternion.Euler(0f, g.yaw, 0f)));
+
                 var ab = new Bounds(); ab.SetMinMax(new Vector3(ShopAreaX0, ShopAreaY0, ShopAreaZ0), new Vector3(ShopAreaX1, ShopAreaY1, ShopAreaZ1));
-                var kb = new Bounds(); kb.SetMinMax(new Vector3(KeeperX0, ShopAreaY0, KeeperZ0), new Vector3(KeeperX1, ShopAreaY1, KeeperZ1));
+                var kb = new Bounds(); kb.SetMinMax(new Vector3(KeeperX0, KeeperY0, KeeperZ0), new Vector3(KeeperX1, KeeperY1, KeeperZ1));
                 ShopCounter("inn", "Inn shop", ab, kb, InnKeeperLocal, _innSpawners);
                 AddNpc("innkeeper", "zw_merch_fa", InnKeeperLocal, -90f, true);   // looks west, at the guests
 
-                return "; shop: " + n + " goods on the bar boards" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
+                return "; shop: " + n + " goods on the bar boards, " + _innPlates.Count + " on plates" + (missing.Length > 0 ? " (NOT FOUND: " + missing + ")" : "");
             }
             catch (System.Exception e)
             {

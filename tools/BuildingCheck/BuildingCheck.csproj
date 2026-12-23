@@ -27,6 +27,7 @@
     <Compile Include="..\..\Props\Models\CrabTrapModel.cs" Link="Shared\CrabTrapModel.cs" />
     <Compile Include="..\..\Props\Models\ToolModels.cs" Link="Shared\ToolModels.cs" />
     <Compile Include="..\..\Props\Models\BenchModel.cs" Link="Shared\BenchModel.cs" />
+    <Compile Include="..\..\Props\Models\PlateModel.cs" Link="Shared\PlateModel.cs" />
     <Compile Include="..\..\Props\Models\ThermometerModel.cs" Link="Shared\ThermometerModel.cs" />
     <Compile Include="..\..\Props\Models\SnowGlobeModel.cs" Link="Shared\SnowGlobeModel.cs" />
     <Compile Include="..\..\Props\Models\SnowGlobeDioramas.cs" Link="Shared\SnowGlobeDioramas.cs" />

@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "tools" || a == "bench" || a == "thermometer" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
+                else if (a == "probe" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "tools" || a == "bench" || a == "plate" || a == "thermometer" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -78,6 +78,8 @@ namespace LampOilIsland
             }
             if (Array.IndexOf(args, "bench") >= 0)
                 return ModelPicture(dir, BenchModel.Build(), 420, new V3(0, 0.47, 0), "pad.png", "bench", 520);
+            if (Array.IndexOf(args, "plate") >= 0)
+                return ModelPicture(dir, PlateModel.Build("timber", 0.32, 0.11), 1400, new V3(0, 0.014, 0), "tanyer.png", "plate", 520);
             if (Array.IndexOf(args, "tools") >= 0)
             {
                 // pickaxe, digging shovel, snow shovel side by side
