@@ -149,7 +149,7 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 
 ### Settings and test keys
 
-Player settings (sound volumes, seasons, weather, aurora, breath) are in the
+Player settings (economy model, sound volumes, seasons, weather, aurora, breath) are in the
 F1 configuration menu (click a **[+]** row to open it) or in the config file.
 
 **F9** shows your position on the island.

@@ -17,7 +17,7 @@ namespace LampOilIsland
         private sealed class Section { internal string Name; internal bool Open; internal readonly List<Row> Rows = new List<Row>(); }
         private static readonly Dictionary<string, Section> _sections = new Dictionary<string, Section>();
 
-        /// <summary>A player setting (bool or float), shown in its section's foldout. min / max: ends of the slider.</summary>
+        /// <summary>A player setting (bool, float or enum), shown in its section's foldout. min / max: ends of the slider.</summary>
         internal static ConfigEntry<T> Bind<T>(string section, string key, T def, string text, float min = 0f, float max = 1f)
         {
             Section s;
@@ -81,6 +81,14 @@ namespace LampOilIsland
                         float v = GUILayout.HorizontalSlider(f.Value, r.Min, r.Max, GUILayout.ExpandWidth(true));
                         if (Mathf.Abs(v - f.Value) > 0.0001f) f.Value = v;
                         GUILayout.Label(f.Value.ToString("0.00"), GUILayout.Width(40f));
+                    }
+                    else if (r.Entry.SettingType.IsEnum)
+                    {
+                        // one button per choice, the chosen one pressed
+                        Array all = Enum.GetValues(r.Entry.SettingType);
+                        int now = Array.IndexOf(all, r.Entry.BoxedValue);
+                        int pick = GUILayout.Toolbar(now, Enum.GetNames(r.Entry.SettingType), GUILayout.ExpandWidth(true));
+                        if (pick != now && pick >= 0) r.Entry.BoxedValue = all.GetValue(pick);
                     }
                     if (GUILayout.Button("Reset", GUILayout.Width(ButtonW))) r.Entry.BoxedValue = r.Entry.DefaultValue;
                     GUILayout.EndHorizontal();

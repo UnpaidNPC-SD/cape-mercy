@@ -52,6 +52,13 @@
   none: CapeMercyPort.SeedReports feeds ReceivePriceReports from every Aestrin market (daily, first time at load).
 - The day log line shows "destination price reports N/M" and the stock: N should be M, stock should grow.
 
+## Two economy models (F1 menu, [Port] EconomyModel; to be tested in the game)
+- Legacy (default): `DailyFlow`, real amounts per day, everything below. Vanilla: `FillProduction` puts the same table into
+  market.production and the game's own EconCycle does the rest (random, very slow, no rum cap, surplus over 33 never used up).
+- Switching is live and keeps the present stock (back to Legacy: rum over 12 is cut to 12). Only a NEW game in Vanilla gets the
+  vanilla start stock (`VanillaStartStock`: 165 warm-up cycles, matched to the -13.4 of the game's small ports).
+- Same in both: prices, the goods table, missions, trader boats, ReserveDelivery (own switch).
+
 ## Island economy table (step 2, to be tuned after play)
 `CapeMercyPort.Economy` holds the good NAME (resolved at runtime; see the "Economy good" log lines), per day (+made / -used) and new-game start stock. Export: lamp oil (slot 45, config), trout, north fish, salmon (+4/day, start 25; salmon added 2026-12-18), water (+4, start 25), rum (+2, start 10, never above 12: `EconEntry.Cap`; both exports since 2026-12-20). Import (negative, start -10..-20 = high price): lumber, logs, iron, fruit (dates, coconuts, bananas, oranges, apples), grain, rice, cheese, beer/wine, tea/coffee, salt, leather, wool, tools, nails, medicine, goods. Config `[Port] ExportMultiplier` / `ImportMultiplier` scale the rates. Saves restore the stored stock, so use a NEW save to see the start stock.
 - Matching is by good name, never by a fixed number: the numbers differ from the trade book's list order (the old number table sold tea where trout was meant). `ResolveSlots` runs once; the log shows `Economy good 'x' -> good index N` per name, and `Economy ERROR` if a name is missing.

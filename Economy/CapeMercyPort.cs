@@ -28,6 +28,10 @@ namespace LampOilIsland
         // the dock's place relative to the island's centre (the bay's southern ice strip)
         private static readonly Vector3 DockLocal = new Vector3(-112f, 0f, 128f);
 
+        // Legacy: the mod's own daily amounts (DailyFlow). Vanilla: the game's own market cycle (IslandMarket.EconCycle).
+        internal enum EconomyModel { Legacy, Vanilla }
+
+        internal static ConfigEntry<EconomyModel> CfgModel;
         internal static ConfigEntry<bool> CfgOn;
         internal static ConfigEntry<float> CfgOilMade, CfgOilStart, CfgDockY, CfgLedgerTurn, CfgLedgerSpread, CfgMadeMult, CfgUsedMult;
         internal static ConfigEntry<bool> CfgGameLedger, CfgMissions, CfgReserveDelivery;
@@ -57,6 +61,9 @@ namespace LampOilIsland
                 + "false = a plain book that opens the trade ledger.");
             CfgMissions = cfg.Bind("Port", "Missions", true,
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
+            CfgModel = SettingsMenu.Bind("Port", "EconomyModel", EconomyModel.Legacy,
+                "Legacy: Cape Mercy makes and uses a fixed amount of goods every day. Vanilla: its stock changes as in the game's own ports "
+                + "(much slower, with some chance). Can be changed at any time; the present stock stays.");
             CfgReserveDelivery = SettingsMenu.Bind("Port", "ReserveDelivery", true,
                 "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");
             CfgLedgerSpread = cfg.Bind("Port", "LedgerSpread", 2.2f,
@@ -170,7 +177,7 @@ namespace LampOilIsland
                         sb.Append(" ").Append(f.Name).Append("=").Append(coll != null ? coll.Count.ToString(CultureInfo.InvariantCulture) : (v == null ? "null" : "set"));
                     }
                 Array produced = GetField(_port, "producedGoodPrefabs") as Array;
-                Plugin.Note("Cape Mercy day " + GameState.day + ": lamp oil stock " + oil.ToString("F2", CultureInfo.InvariantCulture)
+                Plugin.Note("Cape Mercy day " + GameState.day + ": economy " + CfgModel.Value + ", lamp oil stock " + oil.ToString("F2", CultureInfo.InvariantCulture)
                             + ", production " + CfgOilMade.Value.ToString("0.##", CultureInfo.InvariantCulture) + " per day"
                             + ", produced goods " + (produced != null ? produced.Length.ToString(CultureInfo.InvariantCulture) : "?")
                             + ", destination price reports " + destOk + "/" + destTotal
@@ -281,6 +288,7 @@ namespace LampOilIsland
 
                 _market = _go.AddComponent<IslandMarket>();
                 _market.production = new float[65];
+                _vanillaOn = false;   // the production is filled after the restore (DailyFlow)
                 MarketSettings(_market);
                 MissionOffice();
 
@@ -452,7 +460,43 @@ namespace LampOilIsland
             _slotsResolved = true;
         }
 
-        // Real daily amounts by game time. The game's own cycle (market.production) is so slow at normal market speed that
+        private static bool _vanillaOn;   // the market's production is filled in: the game's own cycle does the work
+
+        private static bool Vanilla { get { return CfgModel.Value == EconomyModel.Vanilla; } }
+
+        // The table's amounts in the game's own unit: the game's ports have -0.5 for a good they use a little of.
+        private static void FillProduction(float[] prod, bool on)
+        {
+            ResolveSlots(prod.Length);
+            prod[Plugin.BarrelGoodIndex] = on ? CfgOilMade.Value : 0f;
+            foreach (EconEntry e in Economy)
+                if (e.Slot >= 0 && e.Slot < prod.Length)
+                    prod[e.Slot] = on ? e.PerDay * (e.PerDay > 0f ? CfgMadeMult.Value : CfgUsedMult.Value) : 0f;
+        }
+
+        // New game, Vanilla: the stock the game's ports have after their warm-up. 165 cycles is measured: it gives the
+        // about -13.4 that production -0.5 has in the game's small ports on day 0.
+        private const int WarmUpCycles = 165;
+
+        private static void VanillaStartStock(float[] sup)
+        {
+            var prod = new float[sup.Length];
+            FillProduction(prod, true);
+            float full = FullStock();
+            for (int c = 0; c < WarmUpCycles; c++)
+                for (int i = 0; i < sup.Length; i++)
+                    if (prod[i] != 0f)
+                        sup[i] += prod[i] * UnityEngine.Random.Range(0f, 0.42f) * Mathf.InverseLerp(full, 0f, Mathf.Abs(sup[i]))
+                                  * (prod[i] > 0f ? DebugMarketTracker.marketProductionMult : 1f);
+        }
+
+        // as in the game: full speed at an empty shelf, nothing at a third of the soft cap (33)
+        private static float FullStock()
+        {
+            return (_market.goodsSoftCapOverride != 0f ? _market.goodsSoftCapOverride : DebugMarketTracker.goodsAmountSoftCap) * 0.33f;
+        }
+
+        // Legacy model. Real daily amounts by game time. The game's own cycle (market.production) is so slow at normal market speed that
         // the shelves never filled again, so our market's production stays 0 there and this does the work.
         private static float _flowAt, _flowNext;
 
@@ -466,9 +510,15 @@ namespace LampOilIsland
             float days = Mathf.Clamp((now - _flowAt) / 24f, 0f, 2f);
             _flowAt = now;
             float[] sup = _market.currentSupply;
+            if (Vanilla != _vanillaOn)
+            {
+                _vanillaOn = Vanilla;
+                FillProduction(_market.production, _vanillaOn);
+                Plugin.Note("Cape Mercy economy model: " + CfgModel.Value + ".");
+            }
+            if (_vanillaOn) return;   // _flowAt is kept up to date above, so a switch back does not catch up on days
             if (days <= 0f || sup == null) return;
-            // as in the game: full speed at an empty shelf, nothing at a third of the soft cap (33)
-            float full = (_market.goodsSoftCapOverride != 0f ? _market.goodsSoftCapOverride : DebugMarketTracker.goodsAmountSoftCap) * 0.33f;
+            float full = FullStock();
             if (full <= 0f) return;
             Flow(sup, Plugin.BarrelGoodIndex, CfgOilMade.Value * days, full);
             foreach (EconEntry e in Economy)
@@ -863,9 +913,13 @@ namespace LampOilIsland
             }
             else
             {
-                StartStock(sup);
-                sup[Plugin.BarrelGoodIndex] = CfgOilStart.Value;
-                how = "new start";
+                if (Vanilla) VanillaStartStock(sup);
+                else
+                {
+                    StartStock(sup);
+                    sup[Plugin.BarrelGoodIndex] = CfgOilStart.Value;
+                }
+                how = "new start (" + CfgModel.Value + ")";
             }
             int inOffice = RestoreOffice(storedOffice, officeSize, sup);
             // if the save knew the port under another number, the player's old price report belongs to another port
