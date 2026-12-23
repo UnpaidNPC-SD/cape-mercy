@@ -35,7 +35,7 @@ namespace LampOilIsland
         internal static ConfigEntry<EconomyModel> CfgModel;
         internal static ConfigEntry<bool> CfgOn;
         internal static ConfigEntry<float> CfgOilMade, CfgDockY, CfgLedgerTurn, CfgLedgerSpread, CfgMadeMult, CfgUsedMult;
-        internal static ConfigEntry<bool> CfgGameLedger, CfgMissions, CfgReserveDelivery;
+        internal static ConfigEntry<bool> CfgGameLedger, CfgMissions;
 
         private static GameObject _holder, _go, _ledger;
         private static Port _port;
@@ -64,8 +64,6 @@ namespace LampOilIsland
             CfgModel = SettingsMenu.Bind("Port", "EconomyModel", EconomyModel.Legacy,
                 "Legacy: Cape Mercy badly needs 22 kinds of goods (quick demand), and goods missions run to and from far ports too. Vanilla: it uses "
                 + "almost every good, slowly, and has mission limits like the game's own small ports. Can be changed at any time; the present stock stays.");
-            CfgReserveDelivery = SettingsMenu.Bind("Port", "ReserveDelivery", true,
-                "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");
             CfgLedgerSpread = cfg.Bind("Port", "LedgerSpread", 2.2f,
                 "How far apart the book and the scrolls lie along the counter (1 = as in the game's own port, about 0.8 m; 2.2 = about 1.7 m).");
             CfgLedgerTurn = cfg.Bind("Port", "LedgerTurn", 0f,

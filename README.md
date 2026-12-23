@@ -179,6 +179,7 @@ of the chosen model only applies to a new game.
 | Goods can come from | ports your reputation allows, as in the base game | all 32 ports of the game, whatever your reputation, if there is a profit |
 | Goods worth sending | many kinds, as the island lacks almost everything | mainly the 22 kinds it uses |
 | Pay | lower; stays low for a while once you have stocked the island | recovers faster, as the island uses its 22 goods quickly |
+| Who gets the goods there | the best pay per distance first, as in the base game | every port keeps goods back for its best mission to Cape Mercy |
 | Mail | limited by reputation | the same |
 
 **Missions from Cape Mercy**
@@ -191,8 +192,7 @@ of the chosen model only applies to a new game.
 | Mission warehouse | 80 places | the same |
 | Restocking | slow | the same, but lamp oil is faster |
 
-In both models some goods still need reputation before a port offers them. With the `ReserveDelivery` setting on (default),
-every port keeps goods back for its best mission to Cape Mercy.
+In both models some goods still need reputation before a port offers them.
 
 ### Settings and test keys
 

@@ -65,7 +65,7 @@
 - Legacy only, the other way: Cape Mercy's office sends goods to every game port (`SyncDestinations`, all regions' price reports seeded), no
   distance limit. `ShareOut`: a quarter of each good (min 1) goes to the best mission of each far region first, else the near ports,
   better paid per km, take it all; `Resize` pays only for the goods left. To be tested: log "missions may go to 32 ports", "offers goods missions to".
-- Same in both: prices, the other mission rules, trader boats, ReserveDelivery (own switch).
+- Same in both: prices, the other mission rules, trader boats.
 - Read from the game's files (level24, 2026-12-23): 25 small ports: soft cap 50, purchase limit 1, no currency conversion;
   7 main ports (0, 6, 9, 12, 15, 20, 21): conversion, purchase limit -5..-15; 0, 9, 15 have soft cap 100. All: cycle 1, wealth 0.001.
   finalMarketSpeed 0.0003 = one cycle per ~33 game hours, so production 1 = ~0.15 a day at an empty shelf. The cycle timer is
@@ -91,7 +91,7 @@ drinks -3.9, the rest -5.2. Config `[Port] ExportMultiplier` / `ImportMultiplier
   96, 514, 964, 1286, 1447, 1768, 1929, 2250 (Mission.GetDistance = metres/100); farther destinations (also mail) are skipped.
 - Daily log "Cape Mercy missions offered here by: port n (page p)": runs each linked office's GenerateMissions (local + world, 12 pages).
 - Same line: "goods N"; with 0 goods missions it adds "fee F, best <good> G (report day D)": a goods mission needs G > F.
-- The office gives its warehouse goods to missions by pay/km (PruneNoSupplyMissions), so far Cape Mercy got mail only. CapeMercyDelivery.cs gives the best Cape Mercy goods mission its goods first ([Port] ReserveDelivery). To be tested.
+- The office gives its warehouse goods to missions by pay/km (PruneNoSupplyMissions), so far Cape Mercy got mail only. CapeMercyDelivery.cs gives the best Cape Mercy goods mission its goods first, in the Legacy model only (no switch of its own; Vanilla = the game's order). To be tested.
 - Cape Mercy's own office follows the game's rules (Vanilla model; Legacy see above) (to be tested): sizes of a small game port (80 slots, 5 per mission, doubled on ocean trips; only Fort Aestrin, Gold Rock City and Dragon Cliffs have 160 / 6), best pay per km first, no region priority. The list of destinations is Fort Aestrin's. New slots start full (6th save field = known size). Log: "Cape Mercy mission warehouse" and "offers goods missions to" with count, good and pay.
 
 ## Recovery point (CapeMercyRecovery.cs) - verified in game: both ropes, boat left alone outside a recovery

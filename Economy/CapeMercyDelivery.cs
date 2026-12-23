@@ -7,9 +7,9 @@ using HarmonyLib;
 namespace LampOilIsland
 {
     // The office hands its few warehouse goods out in order of pay per km, so far-away Cape Mercy came last and its
-    // goods missions were pruned (only mail was left). Here the best Cape Mercy goods mission gets its goods first;
-    // then the list goes back into the game's order. Cape Mercy's own office: the game's rules in the Vanilla economy model,
-    // in Legacy the far regions get a share of its goods (ShareOut).
+    // goods missions were pruned (only mail was left). In the Legacy economy model the best Cape Mercy goods mission gets its
+    // goods first; then the list goes back into the game's order. In Cape Mercy's own office the far regions get a share of
+    // its goods (ShareOut). The Vanilla model leaves the game's rules alone.
     // Any error leaves the game's behaviour.
     [HarmonyPatch]
     internal static class CapeMercyDeliveryPatch
@@ -28,15 +28,14 @@ namespace LampOilIsland
 
         static void Prefix(IslandMissionOffice __instance, List<Mission> __0)
         {
-            if (__0 == null) return;
+            if (__0 == null || !FarDeliveryPatch.Legacy) return;
             try
             {
                 if (CapeMercyRoutes.IsCapeMercy(__instance.GetComponent<Port>()))
                 {
-                    if (FarDeliveryPatch.Legacy) ShareOut(__0, __instance.GetData());
+                    ShareOut(__0, __instance.GetData());
                     return;
                 }
-                if (CapeMercyPort.CfgReserveDelivery == null || !CapeMercyPort.CfgReserveDelivery.Value) return;
                 // the list is already sorted, best paying first
                 int i = __0.FindIndex(m => IsGoods(m) && CapeMercyRoutes.IsCapeMercy(m.destinationPort));
                 if (i <= 0) return;
@@ -96,7 +95,7 @@ namespace LampOilIsland
 
         static void Postfix(List<Mission> __result)
         {
-            try { if (__result != null) __result.Sort((a, b) => b.pricePerKm.CompareTo(a.pricePerKm)); }
+            try { if (__result != null && FarDeliveryPatch.Legacy) __result.Sort((a, b) => b.pricePerKm.CompareTo(a.pricePerKm)); }
             catch (Exception e) { Fail(e); }
         }
 
