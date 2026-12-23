@@ -67,11 +67,47 @@ namespace LampOilIsland
                 if (moor != null && CopyMooring(moor, parent.transform, root, new Vector3(foot.x, top, foot.z))) nb++;
             }
             Make(parent.transform, "dock posts", mb.ToMesh("cape mercy dock posts"), wood);
+            int tied = TieSavedRopes();
+            if (tied > 0) Plugin.Note("Cape Mercy dock: " + tied + " saved mooring rope(s) tied to the dock again.");
             int freed = FreeFarRopes(root);
             if (freed > 0) Plugin.Note("Cape Mercy dock: " + freed + " mooring rope(s) of an older save were tied to a far bollard; let go (tie them again).");
             Plugin.Note("Cape Mercy dock: the game's mooring bollard kinds: " + variants);
             return "dock: " + posts + " posts at the ice edge (top " + top.ToString("F2") + " m), wood: " + woodFrom + "; bollards " + nb
                    + " (from the game's '" + (moor != null ? moor.name : "none") + "' bollard)";
+        }
+
+        // Was this rope saved at our dock? Asked while the save loads, before the island may exist, so in the save's own coordinates.
+        internal static bool SavedHere(PickupableBoatMooringRope r)
+        {
+            if (_cfgOn == null || !_cfgOn.Value || r == null || FloatingOriginManager.instance == null) return false;
+            Vector3 local = r.transform.position - FloatingOriginManager.instance.outCurrentOffset - Island.RealCenter();
+            return Flat(local - new Vector3((X0 + X1) * 0.5f, 0f, 147f)) < 100f;
+        }
+
+        // Ropes left lying where they were saved (MooringLoadPatch): each goes onto the nearest free bollard.
+        private static int TieSavedRopes()
+        {
+            int n = 0;
+            foreach (PickupableBoatMooringRope r in UnityEngine.Object.FindObjectsOfType<PickupableBoatMooringRope>())
+                if (TieSaved(r)) n++;
+            return n;
+        }
+
+        internal static bool TieSaved(PickupableBoatMooringRope r)
+        {
+            if (r == null || r.IsMoored() || r.held != null || r.transform.parent != Refs.shiftingWorld) return false;
+            SaveableObject saved = r.GetComponent<SaveableObject>();
+            if (saved == null || !saved.extraSetting || saved.extraValue != 0f) return false;
+            GPButtonDockMooring best = null; float bestD = 15f;
+            foreach (GPButtonDockMooring m in Bollards)
+            {
+                if (m == null || m.spring == null || m.spring.connectedBody != null) continue;
+                float d = Flat(m.transform.position - r.transform.position);
+                if (d < bestD) { best = m; bestD = d; }
+            }
+            if (best == null) return false;
+            r.MoorTo(best);
+            return true;
         }
 
         // A save made before the bollards had index 0 ties the rope to the far bollard our copy came from. A real rope is at most
@@ -177,9 +213,10 @@ namespace LampOilIsland
                 foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) minY = Mathf.Min(minY, r.bounds.min.y);
                 if (minY < float.MaxValue) go.transform.position += Vector3.up * (root.TransformPoint(localSpot).y - minY - 0.01f);
                 // A saved rope stores only its bollard's index in the game's fixed list (Moorings.instance.moorings). The copy
-                // carries its original's index, so after a load the rope would be tied to that far bollard. With 0 the game
-                // keeps the rope where it was saved and ties it again when it touches this bollard (as the game does it for
-                // old saves); Tamarack's shared dock hold keeps the boat still until then.
+                // carries its original's index, so after a load the rope would be tied to that far bollard. With 0 the
+                // game (since its update of 2026-12-23) ties the rope to the nearest bollard of that list, tens of km away:
+                // MooringLoadPatch stops that, the rope lies where it was saved and TieSavedRopes ties it when the dock stands.
+                // Tamarack's shared dock hold keeps the boat still until then.
                 foreach (GPButtonDockMooring gm in go.GetComponentsInChildren<GPButtonDockMooring>(true))
                 {
                     gm.mooringIndex = 0;
@@ -302,4 +339,21 @@ namespace LampOilIsland
         }
     }
 
+
+    // Loading a rope with bollard index 0: the game would tie it to the nearest bollard of its own list, which does not hold ours.
+    [HarmonyLib.HarmonyPatch(typeof(PickupableBoatMooringRope), "ForceMoorToClosest")]
+    internal static class MooringLoadPatch
+    {
+        private static bool Prefix(PickupableBoatMooringRope __instance)
+        {
+            try
+            {
+                if (!CapeMercyDock.SavedHere(__instance)) return true;
+                bool tied = CapeMercyDock.TieSaved(__instance);   // only if the dock stands already
+                Plugin.Note("Cape Mercy dock: saved rope '" + __instance.name + "' " + (tied ? "tied to the dock." : "waits for the dock."));
+                return false;
+            }
+            catch (Exception e) { Plugin.Note("ERROR: a saved mooring rope at Cape Mercy: " + e.Message); return true; }
+        }
+    }
 }
