@@ -61,7 +61,9 @@
   moves by trade). Only a NEW game in Vanilla gets the vanilla start stock (`VanillaStartStock`, 250 cycles).
 - Pitfall: port slots 7 and 8 are not the game's (Terra Incognita, Tamarack); Tamarack counted as a small port brought the big
   soft cap 100 along (seen in game: "8 small Aestrin ports, 42 goods, stops at 33"). `GameSlot` leaves them out; right is 7 / 47 / 16.5.
-- Same in both: prices, missions, trader boats, ReserveDelivery (own switch).
+- Legacy only: ports of every region offer goods missions to Cape Mercy whatever the reputation there (`FarDeliveryPatch`, a transpiler on
+  GenerateMissions: only the goods distance check, not mail; a good's own rep level still counts). To be tested: log line "missions offered here by".
+- Same in both: prices, the other mission rules, trader boats, ReserveDelivery (own switch).
 - Read from the game's files (level24, 2026-12-23): 25 small ports: soft cap 50, purchase limit 1, no currency conversion;
   7 main ports (0, 6, 9, 12, 15, 20, 21): conversion, purchase limit -5..-15; 0, 9, 15 have soft cap 100. All: cycle 1, wealth 0.001.
   finalMarketSpeed 0.0003 = one cycle per ~33 game hours, so production 1 = ~0.15 a day at an empty shelf. The cycle timer is

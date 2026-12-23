@@ -62,7 +62,7 @@ namespace LampOilIsland
             CfgMissions = cfg.Bind("Port", "Missions", true,
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
             CfgModel = SettingsMenu.Bind("Port", "EconomyModel", EconomyModel.Legacy,
-                "Legacy: Cape Mercy makes and uses a fixed amount of goods every day. Vanilla: its market works like the game's own small ports "
+                "Legacy: Cape Mercy makes and uses a fixed amount of goods every day, and far ports send goods missions here too. Vanilla: its market works like the game's own small ports "
                 + "(much slower, with some chance). Can be changed at any time; the present stock stays.");
             CfgReserveDelivery = SettingsMenu.Bind("Port", "ReserveDelivery", true,
                 "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");

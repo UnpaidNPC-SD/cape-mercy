@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 
 namespace LampOilIsland
@@ -57,6 +58,50 @@ namespace LampOilIsland
             if (_failed) return;
             _failed = true;
             Plugin.Note("ERROR in the reserved delivery to Cape Mercy: " + e);
+        }
+    }
+
+    // Legacy economy model: every port may offer goods missions to Cape Mercy, whatever the player's reputation there. The game
+    // limits a mission's distance by the reputation in the origin's region, so the far regions offered nothing.
+    // Only goods to Cape Mercy: mail, other destinations and the reputation some goods need keep the game's rules.
+    [HarmonyPatch]
+    internal static class FarDeliveryPatch
+    {
+        private static Port _to;   // destination of the last distance asked for in GenerateMissions
+
+        static bool Prepare() { return AccessTools.Method(typeof(IslandMissionOffice), "GenerateMissions") != null; }
+
+        static MethodBase TargetMethod() { return AccessTools.Method(typeof(IslandMissionOffice), "GenerateMissions"); }
+
+        // the goods check is "GetDistance(origin, port) > GetMaxDistance(region)", the first use of the limit; the second is mail
+        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var code = new List<CodeInstruction>(instructions);
+            MethodInfo dist = AccessTools.Method(typeof(Mission), "GetDistance", new[] { typeof(Port), typeof(Port) });
+            MethodInfo max = AccessTools.Method(typeof(PlayerReputation), "GetMaxDistance", new[] { typeof(PortRegion) });
+            int atMax = max == null ? -1 : code.FindIndex(x => x.opcode == OpCodes.Call && Equals(x.operand, max));
+            int atDist = dist == null || atMax < 0 ? -1 : code.FindLastIndex(atMax, x => x.opcode == OpCodes.Call && Equals(x.operand, dist));
+            if (atDist < 0)
+            {
+                Plugin.Note("Cape Mercy: the mission distance check was not found: far ports keep the game's limit.");
+                return code;
+            }
+            code[atDist].operand = AccessTools.Method(typeof(FarDeliveryPatch), "Distance");
+            code[atMax].operand = AccessTools.Method(typeof(FarDeliveryPatch), "MaxDistance");
+            return code;
+        }
+
+        private static float Distance(Port from, Port to)
+        {
+            _to = to;
+            return Mission.GetDistance(from, to);
+        }
+
+        private static float MaxDistance(PortRegion region)
+        {
+            if (CapeMercyPort.CfgModel != null && CapeMercyPort.CfgModel.Value == CapeMercyPort.EconomyModel.Legacy && CapeMercyRoutes.IsCapeMercy(_to))
+                return float.MaxValue;
+            return PlayerReputation.GetMaxDistance(region);
         }
     }
 }

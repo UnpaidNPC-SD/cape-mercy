@@ -145,7 +145,7 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 - The lamp oil barrel is a heavy, valuable cargo (base price 12,000) to sell elsewhere.
 - The trade ledger has its own "Far Isles" page, shared with other modded ports that use it.
 - Passing out after a visit brings you and your boat back to the dock at Cape Mercy.
-- Other ports offer missions to Cape Mercy. As in the base game, the farther ones need more reputation.
+- Other ports offer missions to Cape Mercy. How far away depends on the economy model (see below).
 
 #### Two economy models
 
@@ -164,6 +164,7 @@ Choose one in the F1 menu: **Port → EconomyModel**. You can switch at any time
 | Lamp oil made | none | about 0.5 barrels a day | 1.5 barrels a day |
 | Fish made (each kind) | about 0.2 to 1 a day in fishing ports | about 0.6 a day | 2.5 a day |
 | Surplus of imported goods | used up slowly or not at all | the same | used up at full speed |
+| Goods missions to Cape Mercy | – | distance limited by your reputation, as in the base game | from ports in every region, whatever your reputation there |
 
 Daily amounts are averages near an empty shelf; they slow down as the stock approaches its limit. The starting stock
 of the chosen model only applies to a new game.
