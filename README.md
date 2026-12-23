@@ -151,23 +151,23 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 
 Choose one in the F1 menu: **Port → EconomyModel**. You can switch at any time; the current stock is kept.
 
-- **Legacy** (default): Cape Mercy is a busy trading stop. It restocks quickly and pays more for what it lacks, but wants fewer kinds of goods.
-- **Vanilla**: Cape Mercy behaves like one of the game's own small ports. It buys almost everything, but profits are smaller and lamp oil takes time.
+- **Legacy** (default): Cape Mercy is a busy trading stop. It makes the same goods as in Vanilla, but uses up 22 kinds of imports quickly, so their prices recover fast, and it trades by mission with every region.
+- **Vanilla**: Cape Mercy behaves like one of the game's own small ports. It wants almost everything, but only a little of each, and missions are limited by your reputation.
 
 **Market**
 
 | | Small port in the base game | Cape Mercy: Vanilla | Cape Mercy: Legacy |
 |---|---|---|---|
-| How stock changes | the game's market cycle, about every 33 game hours, partly random | the same | fixed daily amounts, no randomness |
-| Stock limit (surplus / shortage) | ±16.5 | ±16.5 | ±33 (rum: at most 12) |
-| Import price at full shortage | about 1.6 × base price | about 1.6 × | about 2.1 × |
-| Import price in a new game | varies | about 1.3 to 1.6 × | about 1.4 to 1.7 × |
+| How stock changes | the game's market cycle, about every 33 game hours, partly random | the same | the same |
+| Stock limit (surplus / shortage) | ±16.5 | ±16.5 | the same |
+| Import price at full shortage | about 1.6 × base price | about 1.6 × | about 1.6 × |
+| Import price in a new game | varies | about 1.3 to 1.6 × | about 1.6 × |
 | Goods it uses | about 41 to 56 kinds | 47 kinds | 22 kinds |
 | Total use | about 5 to 10 units a day | about 6 a day | about 18 a day |
-| Lamp oil made | none | about 0.5 barrels a day | 1.5 barrels a day |
-| Fish made (each kind) | about 0.2 to 1 a day in fishing ports | about 0.6 a day | 2.5 a day |
-| Water / rum made | varies | about 0.6 / 0.3 a day | 4 / 1 a day |
-| Surplus of imported goods | used up slowly or not at all | the same | used up at full speed |
+| Lamp oil made | none | about 0.5 barrels a day | the same |
+| Fish made (each kind) | about 0.2 to 1 a day in fishing ports | about 0.6 a day | the same |
+| Water / rum made | varies | about 0.6 / 0.3 a day | the same |
+| Surplus of imported goods | used up slowly or not at all | the same | the same |
 
 Daily amounts are averages near an empty shelf; they slow down as the stock approaches its limit. The starting stock
 of the chosen model only applies to a new game.
@@ -178,7 +178,7 @@ of the chosen model only applies to a new game.
 |---|---|---|
 | Goods can come from | ports your reputation allows, as in the base game | all 32 ports of the game, whatever your reputation, if there is a profit |
 | Goods worth sending | many kinds, as the island lacks almost everything | mainly the 22 kinds it uses |
-| Pay | lower; stays low for a while once you have stocked the island | can be higher, and recovers faster |
+| Pay | lower; stays low for a while once you have stocked the island | recovers faster, as the island uses its 22 goods quickly |
 | Mail | limited by reputation | the same |
 
 **Missions from Cape Mercy**
@@ -189,7 +189,7 @@ of the chosen model only applies to a new game.
 | Who gets the goods | the best pay per distance first, so mostly near ports | a quarter of each good is kept for each far region, the rest as in Vanilla |
 | Goods per mission | up to 5, or 10 on ocean trips; only 3 without reputation | the same |
 | Mission warehouse | 80 places | the same |
-| Restocking | slow | faster, above all fish and water |
+| Restocking | slow | the same |
 
 In both models some goods still need reputation before a port offers them. With the `ReserveDelivery` setting on (default),
 every port keeps goods back for its best mission to Cape Mercy.

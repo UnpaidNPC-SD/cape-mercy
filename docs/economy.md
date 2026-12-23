@@ -12,7 +12,7 @@
 - CapeMercyPort.cs: port with the Tamarack method (MIT): Port/IslandEconomy/IslandMarket/WarehouseArea
   from code, FIXED slot 40 (`PortIndex`, announced on Discord; known others: Terra Incognita 7, Tamarack 8,
   unknown mod 67). Taken by another port -> not created, log says which. Old saves (slot 34) move to 40 in Restore. Aestrin region, lamp oil
-  production 1.5, starting stock 15 (Legacy), warehouse area 10x8 m at the dock (island-local -112, 128), crate +
+  production 3 (game unit), warehouse area 10x8 m at the dock (island-local -112, 128), crate +
   clickable book (LedgerButton) + PortDude; the stock is in GameState.modData key "CapeMercy.Port".
   The Neverdin test production is OFF (2026-12-12): key renamed to [Test] ProducerPortIndex2, default -1, so only Cape Mercy
   produces lamp oil (an old save may still hold some barrels at Neverdin; the mod no longer raises production there; not yet checked in the game). F8 spawn
@@ -53,12 +53,11 @@
 - The day log line shows "destination price reports N/M" and the stock: N should be M, stock should grow.
 
 ## Two economy models (F1 menu, [Port] EconomyModel; to be tested in the game)
-- Legacy (default): `DailyFlow`, real amounts per day, everything below. Vanilla: `ApplyModel` fills market.production and the
-  game's own EconCycle does the rest (random, slow, no rum cap, a surplus over the stop is never used up). Exports = `EconEntry.Vanilla` and
-  `VanillaOilMade` (own numbers, so tuning Legacy leaves Vanilla alone);
-  uses = the middle value of the game's small Aestrin ports, read from them at runtime; soft cap = theirs (50, stock stops at 16.5).
-- Switching is live and keeps the present stock (back to Legacy: rum over 12 is cut to 12; in Vanilla a stock beyond 16.5 only
-  moves by trade). Only a NEW game in Vanilla gets the vanilla start stock (`VanillaStartStock`, 250 cycles).
+- Both (since 2026-12-23): `ApplyModel` fills market.production and the game's own EconCycle does the rest (random, slow, a surplus over the
+  stop is never used up). Exports = our table; soft cap = the small Aestrin ports' (50, stock stops at 16.5); start stock = 250 cycles (`StartStock`).
+- Legacy (default): uses the table's 22 goods, quickly (1.5 to 0.6 a day). Vanilla: uses the middle value of the small ports (47 goods, slowly).
+- Switching is live and keeps the present stock; a stock beyond 16.5 only moves by trade.
+- The older Legacy (own daily amounts `DailyFlow`, stop at 33, rum cap 12) is in git before this change (c253952).
 - Pitfall: port slots 7 and 8 are not the game's (Terra Incognita, Tamarack); Tamarack counted as a small port brought the big
   soft cap 100 along (seen in game: "8 small Aestrin ports, 42 goods, stops at 33"). `GameSlot` leaves them out; right is 7 / 47 / 16.5.
 - Legacy only: ports of every region offer goods missions to Cape Mercy whatever the reputation there (`FarDeliveryPatch`, a transpiler on
@@ -72,10 +71,12 @@
   finalMarketSpeed 0.0003 = one cycle per ~33 game hours, so production 1 = ~0.15 a day at an empty shelf. The cycle timer is
   not saved: every load starts it again.
 
-## Island economy table (step 2, to be tuned after play)
-`CapeMercyPort.Economy` holds the good NAME (resolved at runtime; see the "Economy good" log lines), per day (+made / -used) and new-game start stock. Tuned 2026-12-23 (exports slower, demand back quicker, so supplying the island pays too; to be tested). Export: lamp oil (slot 45, +1.5, start 15), trout, north fish, salmon (+2.5/day, start 15), water (+4, start 25), rum (+1, start 10, never above 12: `EconEntry.Cap`; both exports since 2026-12-20). Import (lumber, logs -1.5, iron -1, drinks -0.6, the rest -0.8; start -10..-20 = high price): lumber, logs, iron, fruit (dates, coconuts, bananas, oranges, apples), grain, rice, cheese, beer/wine, tea/coffee, salt, leather, wool, tools, nails, medicine, goods. Config `[Port] ExportMultiplier` / `ImportMultiplier` scale the rates. Saves restore the stored stock, so use a NEW save to see the start stock.
-- Matching is by good name, never by a fixed number: the numbers differ from the trade book's list order (the old number table sold tea where trout was meant). `ResolveSlots` runs once; the log shows `Economy good 'x' -> good index N` per name, and `Economy ERROR` if a name is missing.
-- NO export floor (removed: refilled every frame it gave endless goods at a fixed price). EconCycle makes goods FASTEST at stock 0 and stops at |stock| = softCap*0.33 = 33. At normal market speed EconCycle is far too slow (other ports moved 0.02-0.04 units in 2 days), so our market.production stays 0 and `DailyFlow` applies the table as REAL per-day amounts by game time (surplus of an import is used up at full rate). It must refresh our price report each step: the ledger sells at the report price, 0 = free goods. Day log line "Cape Mercy stocks". To be tested. Only `EconEntry.Cap` (rum 12) is enforced.
+## Island economy table
+`CapeMercyPort.Economy` holds the good NAME (resolved at runtime; see the "Economy good" log lines) and the amount in the game's own unit (1 = ~0.15 a day at an
+empty shelf). Exports, both models: lamp oil 3 (slot 45, config), trout, north fish, salmon, water 4, rum 2. Imports, Legacy only: lumber, logs -9.8, iron -6.5,
+drinks -3.9, the rest -5.2. Config `[Port] ExportMultiplier` / `ImportMultiplier` scale them. Saves restore the stored stock: use a NEW save to see the start stock.
+- Matching is by good name, never by a fixed number: the numbers differ from the trade book's list order. The log shows `Economy ERROR` if a name is missing.
+- NO export floor (removed: refilled every frame it gave endless goods at a fixed price).
 - Mission warehouse: the game saves it but loads it before our port exists, so our own save string holds it (5th field, `RestoreOffice`). The office fills ALL its slots from the stock (first half: only goods with rep level 0) and later swaps them. To be tested.
 - Pitfall: `docs/weather-plan.md` may show as uncommitted (another plan, not economy); the deploy then reports `-dirty`, which does not affect the economy build.
 
