@@ -136,7 +136,7 @@ namespace LampOilIsland
         {
             CfgVillageX = Dev.File.Bind("Weather", "VillageShelterX", -103f, "Middle of the wind shelter (the village): metres east of the island's centre.");
             CfgVillageZ = Dev.File.Bind("Weather", "VillageShelterZ", 121f, "Middle of the wind shelter (the village): metres north of the island's centre.");
-            CfgModel = Dev.User.Bind("Weather", "ClimateModel", true,
+            CfgModel = SettingsMenu.Bind("Weather", "ClimateModel", true,
                 "Gjoa Haven climate model inside Cape Mercy: local wind, seasonal clouds, daily cloud states and cloud-linked precipitation. Takes effect at once.");
         }
 

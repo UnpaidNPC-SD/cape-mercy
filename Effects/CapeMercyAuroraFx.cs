@@ -53,12 +53,12 @@ namespace LampOilIsland
             CfgWidth = f.Bind("Aurora", "WidthFactor", 1.2f, "Horizontal width of the curtains (1 = first design; 1.2 after the first game test).");
             CfgRadius = f.Bind("Aurora", "SkyRadiusM", 1500f, "Distance of the main curtain (capped to 40% of the camera's far plane).");
             // player sliders (ConfigurationManager), re-read every frame
-            CfgGlowStrength = Dev.User.Bind("Aurora", "GlowIntensity", 0.55f, new ConfigDescription(
-                "Strength of the aurora glow on the snow, ice and water (0 = none).", new AcceptableValueRange<float>(0f, 2f)));
-            CfgTeal = Dev.User.Bind("Aurora", "ColorTeal", 0.5f, new ConfigDescription(
-                "Main colour of the aurora: 0 = green, 1 = teal (blue-green), 0.5 = drifting patches of both.", new AcceptableValueRange<float>(0f, 1f)));
-            CfgAccent = Dev.User.Bind("Aurora", "ColorAccents", 1f, new ConfigDescription(
-                "Strength of the purple lower fringe and the red tops (0 = none).", new AcceptableValueRange<float>(0f, 1.4f)));
+            CfgGlowStrength = SettingsMenu.Bind("Aurora", "GlowIntensity", 0.55f,
+                "Strength of the aurora glow on the snow, ice and water (0 = none).", 0f, 2f);
+            CfgTeal = SettingsMenu.Bind("Aurora", "ColorTeal", 0.5f,
+                "Main colour of the aurora: 0 = green, 1 = teal (blue-green), 0.5 = drifting patches of both.", 0f, 1f);
+            CfgAccent = SettingsMenu.Bind("Aurora", "ColorAccents", 1f,
+                "Strength of the purple lower fringe and the red tops (0 = none).", 0f, 1.4f);
         }
 
         /// <summary>Draws the aurora: intensity 0..1, activity 0..1, glow on/off. Intensity 0 hides everything.</summary>

@@ -90,7 +90,7 @@
 - Waves (state 2026-12-13): Crest never damps to zero (~15% of open-sea waves stay even over land), and the false
   sea floor is near its maximum. Tests showed: the bay (dock) still reaches 1-3 m crests, the ice sheet W side too.
   Plan left: 3 outer depth cache for the 5 km floe field (the 3.2 km cache misses it), 4 Crest clip surface under the ice.
-- Perf meter (only with DevTools on; PerfMeter.cs, [Environment] PerfMeter, PerfMeterSeconds 10): measures only. Log line "perf: N fps (worst frame), mod X ms/frame [biggest parts], memory MB, gen0 collections, lights". If "mod" is small the fps drop is not ours. The old wave meter was removed.
+- Perf meter (only with DevMode on; PerfMeter.cs, [Environment] PerfMeter, PerfMeterSeconds 10): measures only. Log line "perf: N fps (worst frame), mod X ms/frame [biggest parts], memory MB, gen0 collections, lights". If "mod" is small the fps drop is not ours. The old wave meter was removed.
 - Ice tide (IceTide.cs, [Ice] FollowTide, TideStepM 0.03): only "Cape Mercy ice floes" follow Crest SeaLevel in steps. The
   inner sheet "Cape Mercy ice (uszo)", the wreck and the beacon towers stay (the sheet top is 1.0-1.2 m above the still sea,
   more than the +0.35 m high tide, so no lift is needed). Tested in game: OK (floes follow, inner sheet stays).

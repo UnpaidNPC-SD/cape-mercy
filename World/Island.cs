@@ -134,7 +134,7 @@ namespace LampOilIsland
                 PerfMeter.Mark("WaveCalm");
                 PerfMeter.End();
             }
-            // not a Dev key: the user marks places with it, DevTools on or off
+            // not a Dev key: the user marks places with it, DevMode on or off
             if (CfgWhereKey.Value != KeyCode.None && Input.GetKeyDown(CfgWhereKey.Value))
             {
                 try { SayWhere(); }

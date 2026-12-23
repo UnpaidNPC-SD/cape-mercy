@@ -67,18 +67,18 @@ namespace LampOilIsland
 
         internal static void BindConfig(ConfigFile cfg)
         {
-            CfgOn = cfg.Bind("Season", "Enabled", true,
+            CfgOn = SettingsMenu.Bind("Season", "Enabled", true,
                 "Two seasons at Cape Mercy (winter / summer) by the game's date. Off = always full winter.");
             CfgDays = Dev.File.Bind("Season", "DaysInYear", 92,
                 "Length of the year in game days, used only when the Climate mod is NOT installed "
                 + "(same default as Climate: 92; Climate also allows 365). Minimum 8.");
-            CfgUseClimate = cfg.Bind("Season", "FollowClimateMod", true,
+            CfgUseClimate = SettingsMenu.Bind("Season", "FollowClimateMod", true,
                 "If the Climate mod (com.raddude.climate) is installed, use its 'Days In A Year' setting.");
             CfgForceSnow = cfg.Bind("Season", "ForceSnow", -1f,
-                Dev.InPanel("For testing: -1 = by the date; 0..1 = fixed snow cover (0 = summer, 1 = winter). Back to -1 at every game start."));
+                SettingsMenu.InDevPanel("For testing: -1 = by the date; 0..1 = fixed snow cover (0 = summer, 1 = winter). Back to -1 at every game start."));
             CfgForceSnow.Value = -1f;   // a test switch must not stay on: a left-over 0 removed all the snow of the island
             CfgDayOffset = cfg.Bind("Season", "TestDayOffset", 0,
-                Dev.InPanel("For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date."));
+                SettingsMenu.InDevPanel("For testing: added to the game day before the season is computed (0 = off). It does NOT change the game's date."));
             // these two are the only settings that can take the snow away: say in the log when they move
             CfgForceSnow.SettingChanged += (o, e) => Plugin.Note("Season setting changed: ForceSnow = " + CfgForceSnow.Value.ToString(CultureInfo.InvariantCulture));
             CfgDayOffset.SettingChanged += (o, e) => Plugin.Note("Season setting changed: TestDayOffset = " + CfgDayOffset.Value);

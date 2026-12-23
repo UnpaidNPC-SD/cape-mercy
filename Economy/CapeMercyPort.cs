@@ -57,7 +57,7 @@ namespace LampOilIsland
                 + "false = a plain book that opens the trade ledger.");
             CfgMissions = cfg.Bind("Port", "Missions", true,
                 "Cape Mercy gives missions (a mission office copied from an Aestrin port, with the same destinations).");
-            CfgReserveDelivery = Dev.User.Bind("Port", "ReserveDelivery", true,
+            CfgReserveDelivery = SettingsMenu.Bind("Port", "ReserveDelivery", true,
                 "Every port keeps goods back for one delivery mission to Cape Mercy (if profitable); else the far port gets only mail.");
             CfgLedgerSpread = cfg.Bind("Port", "LedgerSpread", 2.2f,
                 "How far apart the book and the scrolls lie along the counter (1 = as in the game's own port, about 0.8 m; 2.2 = about 1.7 m).");

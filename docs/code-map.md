@@ -27,7 +27,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 
 ## Core
 - Plugin.cs: BepInEx entry, Harmony patches (PrefabsDirectoryStart, GoodsOrderAwake, RefreshGoodsList), calls every `BindConfig` / `Build` / `Tick`.
-- Dev.cs: Dev.File / Dev.User settings (docs/config.md).
+- Dev.cs: Dev.File / Dev.User settings (docs/config.md). SettingsMenu.cs: the foldouts of the F1 menu (`Bind`, `DrawDev`).
 - MenuPrep.cs: background work in the main menu (`AddStep`, `AddPicture`, `Take`, `TakePicture`, `Report`), `Laps` = part times for the log. Begun by `Island.PrepareInMenu` (docs/terrain-ice.md "Preparation in the main menu").
 
 ## World (docs/terrain-ice.md)

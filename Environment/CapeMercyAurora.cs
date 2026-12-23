@@ -50,7 +50,7 @@ namespace LampOilIsland
             CfgRiseH = f.Bind("Aurora", "EventRiseHours", 0.75f, "Forced event: build-up, game hours.");
             CfgPeakH = f.Bind("Aurora", "EventPeakHours", 2.5f, "Forced event: full peak, game hours (shortened late in the night).");
             CfgFadeH = f.Bind("Aurora", "EventFadeHours", 1f, "Forced event: fading, game hours.");
-            CfgGlow = Dev.User.Bind("Aurora", "Glow", true,
+            CfgGlow = SettingsMenu.Bind("Aurora", "Glow", true,
                 "A faint green glow of the aurora on the snow, ice and water (only near Cape Mercy).");
             CfgTrigR = f.Bind("Aurora", "TriggerRadiusM", 25f, "The forced aurora event starts when the player is this close to the monolith (metres; its spot is [Monolith] X / Z).");
             CapeMercyAuroraFx.BindConfig(f);

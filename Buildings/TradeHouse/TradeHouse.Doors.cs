@@ -14,11 +14,11 @@ namespace LampOilIsland
 
         private static void BindDoorsConfig()
         {
-            _cfgDoorPush = Dev.User.Bind("Doors", "PushDistance", 0.10f, new ConfigDescription(
+            _cfgDoorPush = Dev.File.Bind("Doors", "PushDistance", 0.10f, new ConfigDescription(
                 "Swing doors start to give way when you are this close to them (metres).", new AcceptableValueRange<float>(0.02f, 0.4f)));
-            _cfgDoorDelay = Dev.User.Bind("Doors", "CloseDelay", 1.0f, new ConfigDescription(
+            _cfgDoorDelay = Dev.File.Bind("Doors", "CloseDelay", 1.0f, new ConfigDescription(
                 "Swing doors start to fall shut this long after you let go of them (seconds).", new AcceptableValueRange<float>(0f, 30f)));
-            _cfgDoorDamping = Dev.User.Bind("Doors", "Damping", 0.35f, new ConfigDescription(
+            _cfgDoorDamping = Dev.File.Bind("Doors", "Damping", 0.35f, new ConfigDescription(
                 "How soon a swing door stops swinging: 0.1 = swings for long, 1 = falls shut without swinging over.", new AcceptableValueRange<float>(0.1f, 1f)));
         }
 

@@ -70,20 +70,20 @@ namespace LampOilIsland
 
         internal static void BindConfig(ConfigFile cfg)
         {
-            _cfgOn = Dev.User.Bind("Sound", "Enabled", true, "Ice sounds (wind, ice cracks, floes). They play only on the ice and the sea, never on land.");
-            _cfgVolume = Dev.User.Bind("Sound", "Volume", 1f, "Master volume of all Cape Mercy ice sounds (0..1).");
-            _cfgWind = Dev.User.Bind("Sound", "WindVolume", 0.8f, "Wind on the ice sheet.");
-            _cfgFloes = Dev.User.Bind("Sound", "FloeLoopVolume", 0.7f, "Ambient ice loops in the floe field.");
-            _cfgEdge = Dev.User.Bind("Sound", "EdgeVolume", 0.7f, "Ice + ocean loops at the edge of the ice sheet.");
-            _cfgCrack = Dev.User.Bind("Sound", "CrackVolume", 0.9f, "Far ice cracks on the ice sheet.");
-            _cfgHit = Dev.User.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.");
-            _cfgUnder = Dev.User.Bind("Sound", "UnderwaterVolume", 0.8f, "Master of the under-water ice sounds (splash and air bubbles), when the camera is under the water.");
-            _cfgUnderSplash = Dev.User.Bind("Sound", "UnderwaterSplashVolume", 1f, "Splash loops under water at the edge of the ice sheet (sfx\\underwater, Ice_Ocean_Underwater_splash). Multiplies UnderwaterVolume.");
-            _cfgUnderBubbles = Dev.User.Bind("Sound", "UnderwaterBubblesVolume", 1f, "Air bubble loops under water on the ice sheet and its edge, not in the floe field (sfx\\underwater, Ice_Air_Bubbles). Multiplies UnderwaterVolume.");
-            _cfgWhale = Dev.User.Bind("Sound", "WhaleVolume", 0.8f, "Whale song (sfx\\underwater_whale): under water near the floes and below the ice sheet.");
-            _cfgStorm = Dev.User.Bind("Sound", "StormEnabled", true, "Snow storm wind (sfx\\wind\\SnowStorm): heard in a whiteout, also on land and in the village. Needs [Sound] Enabled.");
-            _cfgStormVol = Dev.User.Bind("Sound", "StormVolume", 0.8f, "Volume of the snow storm wind (0..1). Multiplies the master Volume.");
-            _cfgStormMuffle = Dev.User.Bind("Sound", "StormIndoorMuffle", 1f, "How much the storm is muffled under a roof (house, ship cabin): 0 = not at all, 1 = fully (35% volume, dull 'through the wall' sound).");
+            _cfgOn = SettingsMenu.Bind("Sound", "Enabled", true, "Ice sounds (wind, ice cracks, floes). They play only on the ice and the sea, never on land.");
+            _cfgVolume = SettingsMenu.Bind("Sound", "Volume", 1f, "Master volume of all Cape Mercy ice sounds (0..1).");
+            _cfgWind = SettingsMenu.Bind("Sound", "WindVolume", 0.8f, "Wind on the ice sheet.", 0f, 2f);
+            _cfgFloes = SettingsMenu.Bind("Sound", "FloeLoopVolume", 0.7f, "Ambient ice loops in the floe field.", 0f, 2f);
+            _cfgEdge = SettingsMenu.Bind("Sound", "EdgeVolume", 0.7f, "Ice + ocean loops at the edge of the ice sheet.", 0f, 2f);
+            _cfgCrack = SettingsMenu.Bind("Sound", "CrackVolume", 0.9f, "Far ice cracks on the ice sheet.", 0f, 2f);
+            _cfgHit = SettingsMenu.Bind("Sound", "FloeBreakVolume", 0.8f, "Breaking ice in the floe field.", 0f, 2f);
+            _cfgUnder = SettingsMenu.Bind("Sound", "UnderwaterVolume", 0.8f, "Master of the under-water ice sounds (splash and air bubbles), when the camera is under the water.", 0f, 2f);
+            _cfgUnderSplash = SettingsMenu.Bind("Sound", "UnderwaterSplashVolume", 1f, "Splash loops under water at the edge of the ice sheet (sfx\\underwater, Ice_Ocean_Underwater_splash). Multiplies UnderwaterVolume.", 0f, 2f);
+            _cfgUnderBubbles = SettingsMenu.Bind("Sound", "UnderwaterBubblesVolume", 1f, "Air bubble loops under water on the ice sheet and its edge, not in the floe field (sfx\\underwater, Ice_Air_Bubbles). Multiplies UnderwaterVolume.", 0f, 2f);
+            _cfgWhale = SettingsMenu.Bind("Sound", "WhaleVolume", 0.8f, "Whale song (sfx\\underwater_whale): under water near the floes and below the ice sheet.", 0f, 2f);
+            _cfgStorm = SettingsMenu.Bind("Sound", "StormEnabled", true, "Snow storm wind (sfx\\wind\\SnowStorm): heard in a whiteout, also on land and in the village. Needs [Sound] Enabled.");
+            _cfgStormVol = SettingsMenu.Bind("Sound", "StormVolume", 0.8f, "Volume of the snow storm wind (0..1). Multiplies the master Volume.", 0f, 2f);
+            _cfgStormMuffle = SettingsMenu.Bind("Sound", "StormIndoorMuffle", 1f, "How much the storm is muffled under a roof (house, ship cabin): 0 = not at all, 1 = fully (35% volume, dull 'through the wall' sound).");
             _cfgWhaleMin = Dev.File.Bind("Sound", "WhaleMinMinutes", 0.5f, "Shortest wait between whale songs (minutes spent where the whale can be heard).");
             _cfgWhaleMax = Dev.File.Bind("Sound", "WhaleMaxMinutes", 1f, "Longest wait between whale songs (minutes).");
             _cfgEdgeWidth = cfg.Bind("Sound", "EdgeWidth", 70f, "Metres from the ice edge (on both sides) over which the edge sound fades out.");

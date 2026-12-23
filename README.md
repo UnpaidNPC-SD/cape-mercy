@@ -149,13 +149,13 @@ knocking and breaking floes out at sea, and storm wind in a whiteout. Dive under
 
 ### Settings and test keys
 
-Player settings (sound volumes, doors, seasons, weather, aurora, breath) are in the
-F1 configuration menu or in the config file.
+Player settings (sound volumes, seasons, weather, aurora, breath) are in the
+F1 configuration menu (click a **[+]** row to open it) or in the config file.
 
 **F9** shows your position on the island.
 
 The other hotkeys are testing tools, **off by default**. Turn them on in the F1 menu: open the **Developer tools** foldout
-and tick **DevTools**:
+and tick **DevMode**:
 
 | Key | What it does |
 |---|---|
