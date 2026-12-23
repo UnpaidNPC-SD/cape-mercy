@@ -101,6 +101,7 @@
   hall report's "fittings check" (CheckRoomFittings: inside the walls, no overlaps, shelf goods inside one bay, keep-free
   zones). Compiles; NOT seen in the game yet - if crabs/fish look wrong: [MarketHall] KingCrabScale, [FishHouse] BasketFloor.
 - INN FITTINGS (TradeHouse.InnProps.cs, called from BuildInn after BuildModel; [Inn] Props true; independent of [Buildings] Furniture).
+  Whale picture on the kitchen wall: `FramedPicture` (TradeProps.cs, any picture on a wall facing +x or -x), CapeMercy/textures/Painting_Whale.jpg, 0.75 x 1.0 m.
   Layout, house frame (InnPlan.cs; hall x -4.4..4.65, z -4.3..4.3; kitchen corner x 2.9..4.65, z < -0.4 closed):
   - BAR: ONE straight counter (user: not an L), top 1.0, along z at x 2.6..3.25, z 0.6..4.3 = from the front (entrance) wall to a
     1 m gap beside the kitchen corner wall. Keeper's pocket east of it (x 3.25..4.65), entered through the gap (z -0.4..0.6).

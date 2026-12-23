@@ -11,8 +11,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Inn rework (plan approved by the user 2026-12-23): steps 1-2 (common table, benches, plates with food for sale) built, to be tested in the game.
   Next: whale-rib chandelier with 2-3 lamps over the common table (hung from the ridge, bottom ~2.3 m); hearth corner (two chairs with
   hides, kettle, firewood, crossed harpoons above); coat pegs + boots right of the door; memorial wall between the guest doors (clock,
-  bone, old net with floats); framed charcoal picture of a whale among the ice on the kitchen wall between the kitchen door and the bar
-  (dark frame like the trading house picture, about 75 x 100 cm; the user supplies the picture).
+  bone, old net with floats). The user's framed charcoal whale (kitchen wall, `FramedPicture`) is built, to be looked at in the game.
 - Inn: COMPLETE (user 2026-12-15). The game stove behind the bar was removed. Bar buying works in the game (user test 2026-12-15, commit dfdd1cd: every bar item picks up and buys; the copied inn's own shop removed). Fittings done and validated; rest-until-morning sign on guest door 2 works in the game (2026-12-15), now the mod's own sign (no vanilla tavern copied). Open: the raw price is fixed at 75 (no config).
 
 ## Mercury thermometer (docs/thermometer.md)

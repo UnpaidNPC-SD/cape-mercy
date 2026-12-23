@@ -174,40 +174,49 @@ namespace LampOilIsland
         // as an empty sea map before). The boards are drawn by the caller's Flush. Returns a note for the log if the picture is missing.
         private static string WallPainting(List<Placed> done)
         {
-            const float PW = 1.8f, PH = 2.4f, Fr = 0.09f, Deep = 0.045f, Cy = 2.80f, Cz = -1.45f;    // 3 : 4; user: big, two sea maps (0.9) wide
-            string file = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(TradeHouse).Assembly.Location), "CapeMercy"), "textures"), "Painting_Lighthouse.jpg");
+            // 3 : 4; user: big, two sea maps (0.9) wide
+            return FramedPicture(done, "Painting_Lighthouse.jpg", "lighthouse painting", new Vector3(TrX0, 2.80f, -1.45f), 1, 1.8f, 2.4f, 0.09f);
+        }
+
+        // A picture (CapeMercy/textures/<file>) in a dark wooden frame flat on a wall whose face is at x = at.x; side = +1: seen from +x,
+        // -1: seen from -x; at.y / at.z = the picture's middle. The boards wait for the caller's Flush. Returns a note if the file is missing.
+        private static string FramedPicture(List<Placed> done, string fileName, string name, Vector3 at, int side, float pw, float ph, float fr)
+        {
+            const float Deep = 0.045f;
+            string file = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(typeof(TradeHouse).Assembly.Location), "CapeMercy"), "textures"), fileName);
             if (!File.Exists(file)) return "; NO PAINTING (missing " + file + ")";
             var tex = new Texture2D(2, 2, TextureFormat.RGB24, true);
             tex.LoadImage(File.ReadAllBytes(file));
-            tex.name = "cape mercy lighthouse painting";
+            tex.name = "cape mercy " + name;
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.anisoLevel = 4;
             tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
 
             var wood = new Material(_mTimber) { name = "cape mercy picture frame", color = new Color(0.45f, 0.38f, 0.32f) };
-            float x = TrX0 + Deep * 0.5f, hw = PW * 0.5f, hh = PH * 0.5f;
+            float x = at.x + side * Deep * 0.5f, hw = pw * 0.5f, hh = ph * 0.5f;
             foreach (int s in new[] { -1, 1 })
             {
-                Box(wood, new Vector3(x, Cy + s * (hh + Fr * 0.5f), Cz), new Vector3(Deep, Fr, PW + 2f * Fr), false, 1f);
-                Box(wood, new Vector3(x, Cy, Cz + s * (hw + Fr * 0.5f)), new Vector3(Deep, PH, Fr), false, 1f);
+                Box(wood, new Vector3(x, at.y + s * (hh + fr * 0.5f), at.z), new Vector3(Deep, fr, pw + 2f * fr), false, 1f);
+                Box(wood, new Vector3(x, at.y, at.z + s * (hw + fr * 0.5f)), new Vector3(Deep, ph, fr), false, 1f);
             }
 
-            // seen from the room (looking to -x) the picture's right side is +z
-            var mesh = new Mesh { name = "lighthouse painting" };
+            // built as seen from +x (looking to -x the picture's right side is +z); the other side is the same thing turned round
+            var mesh = new Mesh { name = name };
             mesh.vertices = new[] { new Vector3(0f, -hh, -hw), new Vector3(0f, hh, -hw), new Vector3(0f, hh, hw), new Vector3(0f, -hh, hw) };
             mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) };
             mesh.normals = new[] { Vector3.right, Vector3.right, Vector3.right, Vector3.right };
             mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
             mesh.RecalculateBounds();
-            var go = new GameObject("lighthouse painting");
+            var go = new GameObject(name);
             go.transform.SetParent(_root, false);
-            go.transform.localPosition = new Vector3(TrX0 + 0.015f, Cy, Cz);
+            go.transform.localPosition = new Vector3(at.x + side * 0.015f, at.y, at.z);
+            if (side < 0) go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             Material m = Lighthouse.Plain("painting", Color.white, 0f, 0.05f);
             m.mainTexture = tex;
             go.AddComponent<MeshRenderer>().sharedMaterial = m;
 
-            done.Add(new Placed { name = "lighthouse painting", b = new Bounds(new Vector3(x, Cy, Cz), new Vector3(Deep, PH + 2f * Fr, PW + 2f * Fr)), inside = true, on = "wall" });
+            done.Add(new Placed { name = name, b = new Bounds(new Vector3(x, at.y, at.z), new Vector3(Deep, ph + 2f * fr, pw + 2f * fr)), inside = true, on = "wall" });
             return "";
         }
 

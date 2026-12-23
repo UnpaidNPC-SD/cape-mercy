@@ -236,6 +236,9 @@ namespace LampOilIsland
             }
             else _inMissing += (_inMissing.Length > 0 ? ", " : "") + "clock m";
 
+            // the user's charcoal whale on the kitchen wall, between the kitchen door and the bar, at eye height
+            note += FramedPicture(_inDone, "Painting_Whale.jpg", "whale painting", new Vector3(2.9f, 1.62f, -1.02f), -1, 0.75f, 1.0f, 0.06f);
+
             _b.Flush(_root);
             note += InnShop();
 
