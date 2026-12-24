@@ -101,7 +101,7 @@
   hall report's "fittings check" (CheckRoomFittings: inside the walls, no overlaps, shelf goods inside one bay, keep-free
   zones). Compiles; NOT seen in the game yet - if crabs/fish look wrong: [MarketHall] KingCrabScale, [FishHouse] BasketFloor.
 - INN FITTINGS (TradeHouse.InnProps.cs, called from BuildInn after BuildModel; [Inn] Props true; independent of [Buildings] Furniture).
-  Decoration (TradeHouse.InnDecor.cs, models InnDecorModels.cs, picture: BuildingCheck "inndecor"): whale-rib chandelier (on a rope wholly BELOW the west truss's tie beam, user: ribs round the beam look wrong; hub 2.18 m, 3 lanterns,
+  Decoration (TradeHouse.InnDecor.cs, models InnDecorModels.cs, picture: BuildingCheck "inndecor"): whale-rib chandelier (on a rope wholly BELOW the west truss's tie beam, user: ribs round the beam look wrong; hub 2.18 m, verified in game: hangs free, height fine; 3 lanterns,
   ONE real light in the middle; replaces the west truss lamp, the other hall lamp hangs over the bar's guest side), hearth chairs turned 30 deg to the
   fire, bear skin, kettle, firewood, harpoons, coat pegs with two of our parkas + mukluks (Props/Outfits/InuitPegsGeom.cs, picture: OutfitPreview "pegs") + bucket, memorial wall round the clock, narwhal tusk + kegs behind the bar,
   crossed oars, long oars on the trusses. User does not want: dried fish, rolled net on the beams, wool cap, ordinary coats / sea boots.
