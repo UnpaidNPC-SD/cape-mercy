@@ -163,7 +163,7 @@
   (the six figures: from 3 % fog on they wear the game's shader in the same colours, without patterns; back below 2 %).
 - The same clothes for the PLAYER (InuitWearable.cs; verified in game: closed wrists, hood, coat from below, legs when walking, sitting, both boots' colours, old saved outfits unchanged): if the Sailwind Player Model mod is installed, its
   Character screen offers them as the LAST choice of Hood, Hips, Legs and Gloves and the last TWO of Torso (the last = the coat with its hood pushed back,
-  InuitHoodDownGeom.cs, not yet verified in game; new pieces only after the old ones: saved outfits hold numbers); colours and patterns are that mod's own
+  InuitHoodDownGeom.cs, verified in game: man and woman, hair and beard, colours, walking and head turns; new pieces only after the old ones: saved outfits hold numbers); colours and patterns are that mod's own
   (Cloth = coat, Trim = inserts + trousers, Leather = boots, mittens, bands, Metal = fur). Done by adding our parts to the lists of its
   body template (postfix on BodyTemplate.Ensure). Pitfall: arms follow the torso NUMBER modulo the arm count, so AfterLimbs counts
   without our parts, or the player's old outfits would get other arms. Poses: tools\OutfitPreview body.txt out.png head.png walk|sit -0.5
