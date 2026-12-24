@@ -939,7 +939,16 @@ namespace LampOilIsland
                 MeshRenderer r = f.GetComponent<MeshRenderer>();
                 Mesh m = f.sharedMesh;
                 float box;
-                if (r == null || !r.enabled || m == null || !m.isReadable || !r.bounds.IntersectRay(ray, out box) || box > 60f) continue;
+                if (r == null || !r.enabled || m == null || (Plugin.MainCam.cullingMask & (1 << f.gameObject.layer)) == 0
+                    || !r.bounds.IntersectRay(ray, out box) || box > 60f) continue;
+                if (!m.isReadable)
+                {
+                    // no triangles to test: a small one is still worth naming, by its box
+                    if (r.bounds.size.magnitude < 40f)
+                        hits.Add(new System.Collections.Generic.KeyValuePair<float, string>(box, box.ToString("0.0") + " m (box only): '"
+                            + f.name + "', mesh '" + m.name + "', material '" + (r.sharedMaterial != null ? r.sharedMaterial.name : "-") + "'"));
+                    continue;
+                }
                 Matrix4x4 inv = f.transform.worldToLocalMatrix;
                 Vector3 o = inv.MultiplyPoint3x4(ray.origin), d = inv.MultiplyVector(ray.direction);   // t stays in world metres
                 Vector3[] v = m.vertices;
@@ -963,7 +972,26 @@ namespace LampOilIsland
             hits.Sort((x, y) => x.Key.CompareTo(y.Key));
             string said = "";
             for (int i = 0; i < hits.Count && i < 4; i++) said += " | " + hits[i].Value;
-            Plugin.Note("Looking at" + (said.Length > 0 ? said : ": no readable mesh within 60 m"));
+            Plugin.Note("Looking at" + (said.Length > 0 ? said : ": no mesh within 60 m"));
+            // and the ground there: what the ray meets first, its height, and every terrain's height at that point
+            RaycastHit hit;
+            if (_root == null || !Physics.Raycast(ray, out hit, 60f, Plugin.MainCam.cullingMask, QueryTriggerInteraction.Ignore))
+            {
+                Plugin.Note("Aim: no collider within 60 m");
+                return;
+            }
+            Vector3 l = _root.transform.InverseTransformPoint(hit.point);
+            string g = "Aim: " + hit.distance.ToString("0.0") + " m, collider '" + hit.collider.name + "' (layer " + hit.collider.gameObject.layer
+                + "), island-local " + l.ToString("F2");
+            foreach (Terrain ter in Terrain.activeTerrains)
+            {
+                if (ter == null || ter.terrainData == null) continue;
+                Vector3 c = ter.transform.InverseTransformPoint(hit.point), size = ter.terrainData.size;
+                if (c.x < 0f || c.z < 0f || c.x > size.x || c.z > size.z) continue;
+                float y = ter.SampleHeight(hit.point) + ter.transform.position.y;
+                g += " | '" + ter.name + "' " + _root.transform.InverseTransformPoint(new Vector3(hit.point.x, y, hit.point.z)).y.ToString("0.00") + " m";
+            }
+            Plugin.Note(g);
         }
     }
 }
