@@ -623,6 +623,19 @@ namespace LampOilIsland
             var sc = dudeGo.AddComponent<SphereCollider>();
             sc.isTrigger = true;
             sc.radius = house ? 2.2f : 1.8f;
+            if (house)
+            {
+                // mission goods are taken in the whole warehouse room too (same box as the selling area); the child's
+                // collider belongs to the harbour master's rigidbody, so his trigger gets it
+                var whGo = new GameObject("mission goods intake (warehouse)");
+                whGo.layer = 2;
+                whGo.transform.SetParent(dudeGo.transform, false);
+                whGo.transform.localPosition = -(_ledger.transform.localPosition + dudeGo.transform.localPosition);
+                var wh = whGo.AddComponent<BoxCollider>();
+                wh.isTrigger = true;
+                wh.size = TradeHouse.WarehouseSize;
+                wh.center = new Vector3(0f, wh.size.y * 0.5f + 0.02f, 0f);
+            }
             var rb = dudeGo.AddComponent<Rigidbody>();
             rb.isKinematic = true;
             rb.useGravity = false;

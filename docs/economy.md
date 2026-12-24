@@ -45,6 +45,7 @@
 - Reputation limits mission distance, so far ports show these only later.
 
 ## Why lamp oil vanished and the mission board was empty (IL read 2026-12-14, fixed, to be tested)
+- Mission goods are handed in at the counter (2.2 m sphere) and in the whole warehouse room (box child of the port dude; not tested in game). Own goods are sold from the ledger while they lie in the warehouse room.
 - IslandMissionOffice.MarketCycle BUYS goods from its market into goodsInWarehouse (all slots, one unit each,
   needs HasGood = stock >= 1). With the stock lost at every load, 160 slots swallowed all lamp oil;
   now the warehouse is saved, so it fills only once. Destinations beyond the top reputation limit (Chronos) are left out.
