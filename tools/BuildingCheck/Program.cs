@@ -32,7 +32,7 @@ namespace LampOilIsland
                 else if (a == "market") market = true;
                 else if (a == "dwelling" || a == "dwelling1") dwell = 1;
                 else if (a == "dwelling2") dwell = 2;
-                else if (a == "probe" || a == "inndecor" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "tools" || a == "bench" || a == "plate" || a == "thermometer" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
+                else if (a == "probe" || a == "inndecor" || a == "whaleboat" || a == "villagemap" || a == "grid" || a == "crabtrap" || a == "kingcrab" || a == "beacon" || a == "xmastree" || a == "snowman" || a == "tools" || a == "bench" || a == "plate" || a == "thermometer" || a == "globe" || SnowGlobeDioramas.Find(a) != null) { }
                 else if (a == "boat") boat = true;
                 else if (a == "whale") whale = true;
                 else dir = a;
@@ -109,6 +109,11 @@ namespace LampOilIsland
                     foreach (BoatTri t in set[i]) all.Add(new BoatTri { Mat = t.Mat, A = t.A + off, B = t.B + off, C = t.C + off, N = t.N });
                 }
                 return ModelPicture(dir, all, 390, new V3(0, 0.66, 0), "szerszamok.png", "tools", 640);
+            }
+            if (Array.IndexOf(args, "snowman") >= 0)
+            {
+                ModelPicture(dir, SnowmanModel.Remains(true), 420, new V3(0, 0.1, 0.15), "hoember_nyar_ellenorzes.png", "snowman's things in summer", 520);
+                return ModelPicture(dir, SnowmanModel.Build(true), 330, new V3(0, 0.86, 0), "hoember_ellenorzes.png", "snowman", 640);
             }
             if (Array.IndexOf(args, "xmastree") >= 0)
             {
@@ -387,6 +392,7 @@ namespace LampOilIsland
                 case "wool": return "#293340"; case "wooledge": return "#1c242e"; case "capwool": return "#6b2921"; case "leather": return "#2b1c12"; case "leatheredge": return "#4d3621"; case "stone": return "#77787a"; case "buoy": return "#a8322a"; case "buoy2": return "#e8e2d4";
                 case "bone": return "#e3dcc6"; case "ropered": return "#a8322a"; case "snow": return "#f2f4f6"; case "oil": return "#1a1208";
                 case "shell": return "#8a2219"; case "belly": return "#e6cfa8"; case "spine": return "#d0683a"; case "tip": return "#2a1a14"; case "eye": return "#101010";
+                case "coal": return "#232126"; case "branch": return "#7a6650"; case "carrot": return "#e07b28"; case "hat": return "#4a3626"; case "hatband": return "#8a6a48";
                 case "brass": return "#b08a3e"; case "log": return "#6e4a2c"; case "logend": return "#c9a36e";
                 case "lanred": return "#d63a30"; case "langreen": return "#3fa046"; case "lanyellow": return "#f2c230"; case "glass": return "#d6e8ee";
                 default: { string hex; float mt, gl; if (ThermometerModel.Look(mat, out hex, out mt, out gl)) return hex; return SnowGlobeDioramas.Look(mat, out hex, out mt, out gl) ? hex : "#999999"; }

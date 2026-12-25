@@ -68,6 +68,7 @@ namespace LampOilIsland
             CapeMercyDock.BindConfig(cfg);
             Lighthouse.BindConfig(cfg);
             Igloo.BindConfig(cfg);
+            Snowman.BindConfig(cfg);
             Monolith.BindConfig(cfg);
             Thing.BindConfig(cfg);
             PointRandy.BindConfig(cfg);
@@ -746,6 +747,7 @@ namespace LampOilIsland
             Q("igloo", () => { try { Plugin.Note("Cape Mercy " + Igloo.Build(_root.transform) + "."); } catch (Exception e) { Plugin.Note("ERROR: the igloo was not built: " + e); } });
             // all these stand on the dock ice (the tree and its presents, the whale skeleton, the prop showroom): after the ice
             Q("christmas tree", () => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildChristmasTree(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the christmas tree was not built: " + e); } });
+            Q("snowman", () => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + Snowman.Build(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the snowman was not built: " + e); } });
             Q("whale skeleton", () => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + WhaleSkeleton.Build(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the whale skeleton was not built: " + e); } });
             Q("props", () => { try { IslandRange.Land(() => Plugin.Note("Cape Mercy " + TradeHouse.BuildProps(_root.transform) + ".")); } catch (Exception e) { Plugin.Note("ERROR: the prop catalogue failed: " + e); } });
             // the bone lamp posts stand on the dock ice: after the ice (a ray finds its top)

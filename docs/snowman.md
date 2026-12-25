@@ -1,6 +1,6 @@
-# Snowman – design (not built yet)
+# Snowman
 
-Status: PLAN, waiting for the user's go. Drawing: `rajzok\hoember_terv.svg` (`python tools\Drawings\snowman_sheet.py rajzok\hoember_terv.svg`).
+Status: built, to be tested in game. Drawing: `rajzok\hoember_terv.svg` (`python tools\Drawings\snowman_sheet.py rajzok\hoember_terv.svg`).
 
 ## Place
 - User's F9 (2026-12-25): island-local x -36.56, z 50.83, ground 6.05 m, slope about 3.5 deg down to the north; tundra, no path or house within 35 m.
@@ -8,7 +8,7 @@ Status: PLAN, waiting for the user's go. Drawing: `rajzok\hoember_terv.svg` (`py
   cm_ground.bin + the house boxes; rocks not counted).
 
 ## Look
-- Three uneven snowballs (diameters 0.84 / 0.62 / 0.42 m), about 1.5 m over the snow, 1.7 m with the hat (hat height guessed).
+- Three uneven snowballs (diameters 0.84 / 0.62 / 0.42 m), about 1.5 m over the snow, 1.7 m with the hat.
 - Snow: the ground's own snow picture (terrain layer 2 + normal map, Standard shader), as RockSnow makes it.
 - Hat: the user's saved look "Snowman Hat" (Player Model mod): headgear=9 = `Chr_HeadCoverings_Base_Hair_09` (222 vertices), c_primary=6,
   c_secondary=5, c_leather=6, c_metal=1, c_secondary_pat=stripes,128,DBB497.
@@ -20,16 +20,21 @@ Status: PLAN, waiting for the user's go. Drawing: `rajzok\hoember_terv.svg` (`py
 - The spot has snow while the season's snow is above about 0.31: bare for roughly 30 of the 92 days (about day 42 to 73).
 - Bare ground: the body is hidden, hat, carrot, stones and branches lie on the tundra; he is back with the snow.
 
-## Code plan
-- `Landmarks/SnowmanModel.cs`: pure C# `List<BoatTri>` (balls, stones, branches); BuildingCheck argument `snowman` -> `rajzok\hoember_ellenorzes.png`.
-- `Landmarks/Snowman.cs`: `BindConfig` (`[Snowman]` Enabled, X, Z, Bearing in Dev.File), `Build`, `Blocks` (radius 2 m, for IslandRocks), `Tick`.
-- Island.cs: a `Q("snowman", ...)` step inside `IslandRange.Land`. The holder stands at ground height and sinks with the land; only its CHILD moves with the snow
-  (otherwise the new-save bug: a height copied from sunk land).
-- Snow height: new `SnowSurface.Over(x, z)` = the sum already in `Describe()`; read after `SnowSurface.Tick` when the surface was rebuilt.
-- Hat: a copy of `NpcLooks.Source()`, Animator off, everything but the hat removed, sized to the head from its bounds.
+## Code
+- `Landmarks/SnowmanModel.cs`: balls, mound, stones, branches (standing and the summer remains), and the measures of hat and nose. Pictures:
+  `build-check.ps1 -CheckArgs snowman` -> `rajzok\hoember_ellenorzes.png`, `hoember_nyar_ellenorzes.png` (hat and carrot as stand-ins with their real measures).
+- `Landmarks/Snowman.cs`: `[Snowman]` Enabled, X, Z, Bearing (Dev.File); `Build`, `Tick` (after SnowSurface.Tick), `Blocks` (no rocks within 2 m).
+- The holder stands at ground height and sinks with the land (IslandRange); only its children move with the snow (else the new-save bug).
+- Hat: `NpcLooks.Dress(body, "snowman hat")` on a copy of `NpcLooks.Source()`; tried every 5 s until a figure is loaded.
+
+## Measures read from the game's files (2026-12-25)
+- Hat mesh: in cm, upright, front (buckle) at +z, 53.7 wide x 44.8 deep x 29.9 high, brim's middle 13% up; its front and back hang 3.9 cm lower. Used at 1.1x.
+- Carrot mesh: 0.302 m long on z, tip at -0.168, thick end at +0.134, radius 0.036. Used at 0.9x, 0.20 m of it shows.
 
 ## Pitfalls
-- The hat's mesh is not readable: no baking or merging, keep the SkinnedMeshRenderer and the bones.
-- `NpcLooks.Dress` with torso=0 would index -1 at the arms: needs a "hat only" path.
-- The pattern shader has no fog: register the hat with NpcFog, like the NPCs.
-- Not known until it runs: the hat's exact size, the carrot's size and which end is the tip. Log both bounds at build; turn the nose if needed.
+- The hat's mesh is not readable: no baking or merging, it stays skinned; the whole copied figure is turned so that the hat is upright.
+- The snow surface has no collider and the player walks on the ground: the collider reaches 0.6 m below his foot.
+- F8 / ForceSnow change the snow, so they also switch him between standing and melted.
+
+## Not yet verified in game
+- Fit of hat and nose, the hat's colours and band, the snow's look against the ground, standing height in winter, the summer state.

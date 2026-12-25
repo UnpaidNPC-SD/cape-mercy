@@ -107,6 +107,8 @@ namespace LampOilIsland
             catch (Exception e) { Plugin.NoteOnce("ERROR in experimental wind test: " + e); }
             try { CapeMercySnow.Tick(); RockSnow.Tick(); SnowSurface.Tick(); RoofSnow.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the seasonal snow: " + e); }
+            try { Snowman.Tick(); }
+            catch (Exception e) { Plugin.NoteOnce("ERROR in the snowman: " + e); }
             try { CapeMercySnowfall.Tick(); }
             catch (Exception e) { Plugin.NoteOnce("ERROR in the snowfall: " + e); }
             try { CapeMercyWeather.Tick(); }

@@ -68,6 +68,10 @@ namespace LampOilIsland
                 "gloves.c_leather=9E724C;c_secondary_pat=stripes,128,DBB497;torso.c_secondary_pat=none,128,000000;" +
                 "hips.c_secondary_pat=none,128,DBB497;legs.c_secondary_pat=none,128,DBB497;hood.c_primary_pat=none,128,DBD3CD;" +
                 "gloves.c_secondary_pat=none,128,DBB497" },
+            { "snowman hat",   // the user's "Snowman Hat": only the hat, no body (Landmarks/Snowman.cs)
+                "gender=1;head=0;hair=0;eyebrow=0;facialhair=0;headgear=9;torso=0;hips=0;legs=0;hood=0;face=0;back=0;shoulders=0;elbows=0;" +
+                "knees=0;belt=0;gloves=0;c_skin=2;c_hair=2;c_primary=6;c_secondary=5;c_leather=6;c_metal=1;facialhair_none=1;" +
+                "c_secondary_pat=stripes,128,DBB497" },
         };
 
         // part groups of the game's modular character; {0} = Male or Female
@@ -180,7 +184,7 @@ namespace LampOilIsland
                     List<GameObject> l = Parts(body, name, sex);
                     if (l.Count == 0) missing += " forearm"; else { worn[l[0]] = "torso"; if (name.EndsWith("Right", StringComparison.Ordinal)) right.Add(l[0]); }
                 }
-            if (!coat)   // the arms go with the torso, by its number, counted round
+            if (!coat && Num(look, "torso") > 0)   // the arms go with the torso, by its number, counted round
                 foreach (string name in Arms)
                 {
                     List<GameObject> l = Parts(body, name, sex);

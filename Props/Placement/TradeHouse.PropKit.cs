@@ -260,6 +260,17 @@ namespace LampOilIsland
             return q;
         }
 
+        // for landmarks: the bare mesh and materials of a one-piece game item, in the mesh's own axes
+        internal static bool ItemMesh(string key, out Mesh mesh, out Material[] mats)
+        {
+            mesh = null; mats = null;
+            Kind k = ItemKind(key);
+            if (k == null) return false;
+            MeshRenderer r = Looks(k.src)[0];
+            mesh = r.GetComponent<MeshFilter>().sharedMesh; mats = r.sharedMaterials;
+            return true;
+        }
+
         // for landmarks: a static copy of a game item (PROPS_list KEY) under any parent, its bottom at bottom (parent frame)
         internal static string PlaceGameItem(Transform parent, string key, Quaternion rot, Vector3 bottom, bool solid = false)
         {

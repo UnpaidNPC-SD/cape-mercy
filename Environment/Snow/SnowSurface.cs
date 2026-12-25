@@ -54,6 +54,22 @@ namespace LampOilIsland
             return tl;
         }
 
+        /// <summary>The snow surface is wanted (it may not be built yet).</summary>
+        internal static bool On { get { return CfgOn != null && CfgOn.Value && CapeMercySnow.Active; } }
+        /// <summary>Goes up by one every time the surface was made or updated; 0 = not yet.</summary>
+        internal static int Built { get { return _snow != null ? _built : 0; } }
+        private static int _built;
+
+        /// <summary>Height of the snow surface over the ground at island-local (x, z); under 0 where there is no snow.</summary>
+        internal static float Over(float x, float z)
+        {
+            if (_snow == null || _main == null) return 0f;
+            TerrainData md = _main.terrainData;
+            Vector3 lp = _main.transform.localPosition;
+            float u = (x - lp.x) / md.size.x, v = (z - lp.z) / md.size.z;
+            return _std.GetInterpolatedHeight(u, v) - md.GetInterpolatedHeight(u, v);   // both start at the same height
+        }
+
         // for the F9 key: what the surface really is under the camera, to tell a missing layer from a hidden one
         internal static string Describe()
         {
@@ -261,6 +277,7 @@ namespace LampOilIsland
                 IslandRange.Follow(go.transform, _main.transform);
             }
             _snow.Flush();
+            _built++;
             laps.Mark("object");
             Plugin.Note("Snow surface " + (first ? "made" : "updated") + ": " + (100f * snowy / (hr * hr)).ToString("0.0")
                 + "% of the terrain square is " + depth.ToString("0.00") + " m snow deep at most; " + laps + "; " + sw.ElapsedMilliseconds + " ms.");

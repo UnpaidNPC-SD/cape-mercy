@@ -68,6 +68,7 @@ a trade good only (no lantern refill). Design: CAPE_MERCY_design.md.
 | docs/wreck.md | the wreck |
 | docs/thing.md | The Thing easter egg (frozen spider-head) |
 | docs/point_randy.md | Point Randy easter egg (frozen NPC, snow globe) |
+| docs/snowman.md | the snowman above the harbour |
 | docs/snowglobes.md | snow globe collectables (model, item, slots) |
 | docs/thermometer.md | mercury thermometer (item, hanging, temperature reading) |
 | docs/props.md | prop catalogue, showroom |

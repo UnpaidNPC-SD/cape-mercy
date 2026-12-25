@@ -92,6 +92,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - BeaconModel.cs (pure C#, drawn by tools: `-CheckArgs beacon`) + Beacon.cs (docs/beacon.md): `Spots`, `Build`, `BuildFire`, `Tick`.
 - Monolith.cs (docs/monolith.md): easter egg, black slab on the ice + looping hum.
 - Igloo.cs (docs/igloo.md): three closed decorative igloos on the ice sheet.
+- SnowmanModel.cs (pure C#, `-CheckArgs snowman`) + Snowman.cs (docs/snowman.md): the snowman; `Tick` follows SnowSurface.Over / Built. PropKit `ItemMesh` = bare mesh of a game item.
 - Thing.cs (docs/thing.md): easter egg, frozen spider-head in a see-through ice block, pit, tools, loop (CapeMercySfx.EasterEggLoop/PlayNear). TradeHouse.PlaceGameItem: a game item under any parent.
 - Wreck/ (docs/wreck.md): Wreck.cs `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
   WreckSails, WreckIce (ridge, convex outline), WreckCargo (hold cargo), WreckName (painted stern name), WreckTable (chart table in the cabin), WreckChart (chart map item, slot 341, placed once per save).

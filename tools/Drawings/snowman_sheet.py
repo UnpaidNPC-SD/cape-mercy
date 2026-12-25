@@ -19,10 +19,13 @@ def ball(cx, cy, rx, ry, seed):
     add(f'<polygon points="{" ".join(p)}" fill="url(#ball)" stroke="{EDGE}" stroke-width="1.6" stroke-linejoin="round"/>')
 
 def coal(x, y, r): add(f'<polygon points="{x-r:.1f},{y+r*.2:.1f} {x-r*.4:.1f},{y-r*.9:.1f} {x+r*.6:.1f},{y-r*.7:.1f} {x+r:.1f},{y+r*.3:.1f} {x+r*.2:.1f},{y+r:.1f}" fill="{COAL}"/>')
-def hat(cx, brim, s, tilt):
-    add(f'<g transform="rotate({tilt} {cx:.1f} {brim:.1f})"><path d="M{cx-.15*s:.1f} {brim:.1f} L{cx-.125*s:.1f} {brim-.2*s:.1f} Q{cx:.1f} {brim-.27*s:.1f} {cx+.125*s:.1f} {brim-.2*s:.1f} L{cx+.15*s:.1f} {brim:.1f}Z" fill="{HAT}"/>'
-        f'<path d="M{cx-.15*s:.1f} {brim:.1f} L{cx-.144*s:.1f} {brim-.05*s:.1f} H{cx+.144*s:.1f} L{cx+.15*s:.1f} {brim:.1f}Z" fill="{BAND}"/>'
-        f'<ellipse cx="{cx:.1f}" cy="{brim:.1f}" rx="{.27*s:.1f}" ry="{.035*s:.1f}" fill="{HAT}"/></g>')
+def hat(cx, brim, s, tilt, front=True):   # measures of the game's hat x 1.1
+    p = lambda pts: " ".join(f"{cx+a*s:.1f},{brim-b*s:.1f}" for a, b in pts)
+    w, edge = (.295, .012) if front else (.247, -.043)
+    add(f'<g transform="rotate({tilt} {cx:.1f} {brim:.1f})"><polygon points="{p([(-.16,0),(-.165,.08),(-.12,.14),(-.095,.19),(-.09,.28),(-.04,.29),(0,.27),(.04,.29),(.09,.28),(.095,.19),(.12,.14),(.165,.08),(.16,0)])}" fill="{HAT}"/>'
+        f'<polygon points="{p([(-.16,.03),(-.165,.083),(.165,.083),(.16,.03)])}" fill="{BAND}"/>'
+        + (f'<polygon points="{p([(-.05,.02),(-.045,.095),(.045,.095),(.05,.02)])}" fill="none" stroke="#b08a3e" stroke-width="{.014*s:.1f}"/>' if front else "")
+        + f'<path d="M{cx-w*s:.1f} {brim-edge*s:.1f} Q{cx:.1f} {brim-(-.05 if front else .075)*s:.1f} {cx+w*s:.1f} {brim-edge*s:.1f} L{cx+w*s:.1f} {brim-(edge+.02)*s:.1f} Q{cx:.1f} {brim-(-.02 if front else .1)*s:.1f} {cx-w*s:.1f} {brim-(edge+.02)*s:.1f}Z" fill="{HAT}"/></g>')
 def twig(pts, s, cx, gy, w=6):
     for (x1, y1), (x2, y2), k in pts: line(cx + x1 * s, gy - y1 * s, cx + x2 * s, gy - y2 * s, WOOD, w * k, 'stroke-linecap="round"')
 
@@ -35,14 +38,14 @@ def man(cx, gy, s, side=False):
         twig([((0, .97), (-.13, 1.12), 1), ((-.13, 1.12), (-.29, 1.20), .75), ((-.13, 1.12), (-.24, 1.30), .6)], s, cx, gy, s * .023)
         hy = gy - 1.29 * s
         add(f'<polygon points="{cx+.18*s:.1f},{hy-.03*s:.1f} {cx+.41*s:.1f},{hy+.02*s:.1f} {cx+.18*s:.1f},{hy+.03*s:.1f}" fill="{CARROT}" stroke="#a9551a" stroke-width="1"/>')
-        coal(cx + .175 * s, gy - 1.375 * s, .018 * s)
+        coal(cx + .175 * s, gy - 1.345 * s, .018 * s)
         for y, x in ((1.02, .27), (.89, .31), (.76, .285)): coal(cx + x * s, gy - y * s, .02 * s)
     else:
-        for x in (-.075, .075): coal(cx + x * s, gy - 1.37 * s, .022 * s)
+        for x in (-.075, .075): coal(cx + x * s, gy - 1.345 * s, .022 * s)
         for x, y in ((-.095, 1.225), (-.05, 1.197), (0, 1.187), (.05, 1.197), (.095, 1.225)): coal(cx + x * s, gy - y * s, .013 * s)
         for y in (1.03, .89, .75): coal(cx, gy - y * s, .023 * s)
         add(f'<polygon points="{cx-.03*s:.1f},{gy-1.31*s:.1f} {cx+.03*s:.1f},{gy-1.315*s:.1f} {cx+.05*s:.1f},{gy-1.255*s:.1f}" fill="{CARROT}" stroke="#a9551a" stroke-width="1"/>')
-    hat(cx, gy - 1.44 * s, s, -4 if not side else 3)
+    hat(cx, gy - 1.44 * s, s, -5 if not side else -4, not side)
 
 def dim(x, y1, y2, label, left=True):
     line(x, y1, x, y2)
@@ -55,7 +58,7 @@ add(f'<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox
 add(f'<defs><radialGradient id="ball" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="{SNOW}"/><stop offset="1" stop-color="{SHADE}"/></radialGradient></defs>')
 add('<rect width="1600" height="1130" fill="#f3e9d6"/><rect x="14" y="14" width="1572" height="1102" fill="none" stroke="#3b2a1a" stroke-width="2"/>')
 text(40, 60, "Cape Mercy – hóember (terv)", 34)
-text(40, 88, "Méretek méterben, a hó felszínétől. A kalap rajza jelképes: a játékban a mentett „Snowman Hat” kerül rá.", 16)
+text(40, 88, "Méretek méterben, a hó felszínétől. A kalap a mentett „Snowman Hat”, a játékbeli alakjával.", 16)
 
 # front and side
 S, GY = 270, 620

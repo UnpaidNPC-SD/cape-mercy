@@ -35,6 +35,7 @@
     <Compile Include="..\..\Landmarks\WhaleSkeletonModel.cs" Link="Shared\WhaleSkeletonModel.cs" />
     <Compile Include="..\..\Props\Models\KingCrabModel.cs" Link="Shared\KingCrabModel.cs" />
     <Compile Include="..\..\Landmarks\BeaconModel.cs" Link="Shared\BeaconModel.cs" />
+    <Compile Include="..\..\Landmarks\SnowmanModel.cs" Link="Shared\SnowmanModel.cs" />
     <Compile Include="..\..\Landmarks\ChristmasTreeModel.cs" Link="Shared\ChristmasTreeModel.cs" />
   </ItemGroup>
 </Project>
