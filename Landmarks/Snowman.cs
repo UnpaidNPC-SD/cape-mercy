@@ -12,6 +12,7 @@ namespace LampOilIsland
     internal static class Snowman
     {
         private const float StandsFrom = 0.10f;   // snow (m) on the spot from which he stands
+        private const float MoundR = 0.9f, RimUnder = 0.04f;   // the foot of his mound (SnowmanModel.Mound: 0.10 m under his foot) stays this deep in the snow
         private static ConfigEntry<bool> _enabled;
         private static ConfigEntry<float> _x, _z, _bearing;
 
@@ -24,8 +25,8 @@ namespace LampOilIsland
         internal static void BindConfig(ConfigFile cfg)
         {
             _enabled = cfg.Bind("Snowman", "Enabled", true, "Build the snowman.");
-            _x = cfg.Bind("Snowman", "X", -36.56f, "Metres east of the island's centre (the user's F9 spot).");
-            _z = cfg.Bind("Snowman", "Z", 50.83f, "Metres north of the island's centre (the user's F9 spot).");
+            _x = cfg.Bind("Snowman", "X", -39.56f, "Metres east of the island's centre (3 m west of the user's F9 spot: there the snow melts evenly).");
+            _z = cfg.Bind("Snowman", "Z", 50.83f, "Metres north of the island's centre.");
             _bearing = cfg.Bind("Snowman", "Bearing", 340f, "The direction he looks (0 = north). From the spot the bay is in free view at 336..351.");
         }
 
@@ -108,6 +109,12 @@ namespace LampOilIsland
             {
                 over = SnowSurface.Over(_x.Value, _z.Value);
                 state = SnowSurface.Built == 0 ? "waits for the snow surface" : over >= StandsFrom ? "stands" : "melted";
+                // at the edge of a melting patch the snow falls away beside him: he sinks in until no part of the mound hangs in the air
+                for (int i = 0; i < 12; i++)
+                {
+                    float a = i * Mathf.PI / 6f;
+                    over = Mathf.Min(over, SnowSurface.Top(_x.Value + MoundR * Mathf.Sin(a), _z.Value + MoundR * Mathf.Cos(a), _x.Value, _z.Value) + 0.10f - RimUnder);
+                }
             }
             else
             {

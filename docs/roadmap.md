@@ -63,7 +63,7 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Collectibles only; placed at their seven spots (deployed, to be tested). Then: remove the J test key.
 
 ### Snowman (docs/snowman.md)
-- Built at the user's F9 spot, facing the bay (saved hat, carrot nose); deployed, to be tested: hat and nose fit, height on the snow, summer state.
+- In game: hat and nose fit. Moved 3 m west (his mound hung over the edge of a melting snow patch); deployed, to be tested: the new place while the snow melts, summer state.
 
 ### Point Randy (docs/point_randy.md)
 - Design approved: frozen sitting Randy from the game's modular NPC parts, sunk in snow; snow globe on the head later.

@@ -3,8 +3,9 @@
 Status: built, to be tested in game. Drawing: `rajzok\hoember_terv.svg` (`python tools\Drawings\snowman_sheet.py rajzok\hoember_terv.svg`).
 
 ## Place
-- User's F9 (2026-12-25): island-local x -36.56, z 50.83, ground 6.05 m, slope about 3.5 deg down to the north; tundra, no path or house within 35 m.
-- Bearing 340. From there the bay is in free view at 336..351 deg; further left dwelling 2 and the inn hide the harbour (measured on
+- x -39.56, z 50.83 (tundra, no path or house within 35 m): 3 m west of the user's F9 (2026-12-25: x -36.56). On the F9 spot itself the edge of a
+  melting snow patch runs north-south right under him at snow 0.28..0.32, so his mound hung in the air (seen in game).
+- Bearing 340. From there the bay is in free view from about 335 deg on; further left dwelling 2 and the inn hide the harbour (measured on
   cm_ground.bin + the house boxes; rocks not counted).
 
 ## Look
@@ -16,8 +17,9 @@ Status: built, to be tested in game. Drawing: `rajzok\hoember_terv.svg` (`python
 - Eyes, mouth, buttons: small dark faceted stones. Arms: two forked driftwood branches, one raised. One capsule collider.
 
 ## Seasons
-- He stands on the snow surface, sunk 6 cm: 0.6 m over the ground in winter, about 0.3 m at the edge of the snow season.
-- The spot has snow while the season's snow is above about 0.31: bare for roughly 30 of the 92 days (about day 42 to 73).
+- He stands on the snow surface, sunk 6 cm: 0.6 m over the ground in winter, about 0.3 m at the edge of the snow season. Where the snow falls away
+  within 0.9 m he sinks in further, so the foot of the mound is always under the surface (`SnowSurface.Top`).
+- The spot has snow while the season's snow is above about 0.2: bare for roughly 28 of the 92 days (about day 43 to 72).
 - Bare ground: the body is hidden, hat, carrot, stones and branches lie on the tundra; he is back with the snow.
 
 ## Code
@@ -36,5 +38,8 @@ Status: built, to be tested in game. Drawing: `rajzok\hoember_terv.svg` (`python
 - The snow surface has no collider and the player walks on the ground: the collider reaches 0.6 m below his foot.
 - F8 / ForceSnow change the snow, so they also switch him between standing and melted.
 
+## Verified in game (user's picture)
+- He stands, hat and nose fit.
+
 ## Not yet verified in game
-- Fit of hat and nose, the hat's colours and band, the snow's look against the ground, standing height in winter, the summer state.
+- The new place and the mound's foot while the snow melts, the summer state.

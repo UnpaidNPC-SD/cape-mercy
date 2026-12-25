@@ -90,7 +90,7 @@ for cx, title, snow, sub in ((165, "Tél", .60, "60 cm hó"), (445, "Olvadás / 
         add(f'<polygon points="{cx+60},{by-7} {cx+90},{by-3} {cx+60},{by}" fill="{CARROT}"/>')
         for x in (-20, -12, 98, 104, 110): coal(cx + x, by - 3, 3.2)
         line(cx - 45, by - 2, cx + 8, by - 9, WOOD, 3); line(cx - 28, by - 4, cx - 38, by - 14, WOOD, 2)
-text(40, 1095, "A figura mindig a hó tetején áll. Nyáron (a 92 napos évből kb. 30 nap) csak a kellékei hevernek a földön.", 16)
+text(40, 1095, "A figura mindig a hó tetején áll. Nyáron (a 92 napos évből kb. 28 nap) csak a kellékei hevernek a földön.", 16)
 
 # place
 MX, MZ, K = 1055, 775, 3.75
@@ -101,9 +101,9 @@ add(f'<rect x="{X(-150)}" y="{Z(200):.1f}" width="{136*K:.1f}" height="{165*K:.1
 shore = [(-150, 122), (-133, 121), (-122, 120), (-106, 120), (-95, 123), (-85, 125), (-76, 127), (-73, 133), (-71, 141), (-69, 150), (-69, 173), (-63, 175), (-50, 178), (-44, 184), (-38, 200)]
 add('<polygon points="' + " ".join(f"{X(a):.1f},{Z(b):.1f}" for a, b in shore + [(-150, 200)]) + '" fill="#dfeaf1"/>')
 add('<polygon points="' + " ".join(f"{X(a):.1f},{Z(b):.1f}" for a, b in [(-150, 147), (-70, 147), (-69, 173), (-63, 175), (-50, 178), (-44, 184), (-38, 200), (-150, 200)]) + '" fill="#8fb3c6"/>')
-px, pz = -36.56, 50.83
+px, pz = -39.56, 50.83
 def ray(b, d): return X(px + d * math.sin(math.radians(b))), Z(pz + d * math.cos(math.radians(b)))
-a, b = ray(336, 104), ray(351, 126)
+a, b = ray(335, 100), ray(350, 126)
 add(f'<polygon points="{X(px):.1f},{Z(pz):.1f} {a[0]:.1f},{a[1]:.1f} {b[0]:.1f},{b[1]:.1f}" fill="#f2c14e" fill-opacity=".45"/>')
 for n, x, z, w, h, r in (("lakóház", -75, 92, 14, 10, 0), ("lakóház", -117, 92, 14, 10, 0), ("fogadó", -78, 115, 9, 18, 0), ("vásár-csarnok", -96, 106, 18, 10, 0), ("keresk.-ház", -115, 118, 9, 18, 0), ("csónakház", -44, 179.5, 9, 15, 30)):
     add(f'<g transform="rotate({r} {X(x):.1f} {Z(z):.1f})"><rect x="{X(x-w/2):.1f}" y="{Z(z+h/2):.1f}" width="{w*K:.1f}" height="{h*K:.1f}" fill="#9c5a42" stroke="{INK}"/></g>')
@@ -114,9 +114,9 @@ f = ray(340, 66); l, r_ = ray(337.6, 59), ray(342.4, 59)
 add(f'<polygon points="{f[0]:.1f},{f[1]:.1f} {l[0]:.1f},{l[1]:.1f} {r_[0]:.1f},{r_[1]:.1f}" fill="#a3341f"/>')
 text(e[0] + 16, e[1] + 26, "340°", 17, "start", 'fill="#a3341f"')
 add(f'<circle cx="{X(px):.1f}" cy="{Z(pz):.1f}" r="7" fill="#fff" stroke="#a3341f" stroke-width="3"/>')
-text(X(px), Z(pz) + 26, "F9: x −36,6  z 50,8", 14.5, "middle")
+text(X(px), Z(pz) + 26, "x −39,6  z 50,8", 14.5, "middle")
 line(X(-145), Z(41), X(-125), Z(41), INK, 2); text(X(-135), Z(41) - 7, "20 m", 13, "middle")
-text(1055, 802, "Sárga: innen szabad a kilátás az öbölre (336–351°).", 15)
+text(1055, 802, "Sárga: innen szabad a kilátás az öbölre (335–350°).", 15)
 text(1055, 824, "Balrébb a lakóház és a fogadó takarna.", 15)
 text(1055, 880, "Miből készül", 21)
 for i, t in enumerate(("Test: 3 kissé egyenetlen hógolyó, a sziget saját hó-textúrájával", "Kalap: a játék saját alkatrésze, a mentett színekkel, a fejhez méretezve",

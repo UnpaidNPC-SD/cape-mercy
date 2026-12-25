@@ -70,6 +70,16 @@ namespace LampOilIsland
             return _std.GetInterpolatedHeight(u, v) - md.GetInterpolatedHeight(u, v);   // both start at the same height
         }
 
+        /// <summary>What one sees at island-local (x, z), the snow or the bare ground: height over the ground at (x0, z0).</summary>
+        internal static float Top(float x, float z, float x0, float z0)
+        {
+            if (_snow == null || _main == null) return 0f;
+            TerrainData md = _main.terrainData;
+            Vector3 lp = _main.transform.localPosition;
+            return md.GetInterpolatedHeight((x - lp.x) / md.size.x, (z - lp.z) / md.size.z) - md.GetInterpolatedHeight((x0 - lp.x) / md.size.x, (z0 - lp.z) / md.size.z)
+                + Mathf.Max(0f, Over(x, z));
+        }
+
         // for the F9 key: what the surface really is under the camera, to tell a missing layer from a hidden one
         internal static string Describe()
         {
