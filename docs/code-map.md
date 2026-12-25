@@ -95,7 +95,7 @@ Sources are sorted into topic folders (all namespace `LampOilIsland`; the SDK pr
 - SnowmanModel.cs (pure C#, `-CheckArgs snowman`) + Snowman.cs (docs/snowman.md): the snowman; `Tick` follows SnowSurface.Over / Built. PropKit `ItemMesh` = bare mesh of a game item.
 - Thing.cs (docs/thing.md): easter egg, frozen spider-head in a see-through ice block, pit, tools, loop (CapeMercySfx.EasterEggLoop/PlayNear). TradeHouse.PlaceGameItem: a game item under any parent.
 - Wreck/ (docs/wreck.md): Wreck.cs `TryBuild` is ONE ~460-line method; read it by range. `FindBoat`, `CutMast`, `Spar`.
-  WreckSails, WreckIce (ridge, convex outline), WreckCargo (hold cargo), WreckName (painted stern name), WreckTable (chart table in the cabin), WreckChart (chart map item, slot 341, placed once per save).
+  WreckSails, WreckIce (ridge, convex outline), WreckCargo (hold cargo), WreckName (painted stern name), WreckTable (chart table in the cabin), WreckChart (chart map item, fixed slot 341, lies on the table until taken), WreckChartSaves (finds a chart in an old save under slots 340..337).
 
 ## Tools (dotnet run --project tools\<name>; never part of the mod)
 - BuildingCheck (validator, pictures into rajzok\, output last_*_check.txt is not tracked in git), CapeMercyGen (map), FloePreview, SnowPreview.

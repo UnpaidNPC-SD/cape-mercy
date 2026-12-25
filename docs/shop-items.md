@@ -65,7 +65,12 @@ Two kinds of buying in the game:
 - NOT sold anywhere (user): it can only be found, on the wreck's chart table. Code: Landmarks\Wreck\WreckChart.cs.
 - Picture: CapeMercy\cm_chart.png (2048 RGBA, torn transparent edge, north up, +-1650 m; land + inner ice sheet only, no
   floes), made by tools\ChartGen\make_chart.py (game font IMMORTAL, style of "map local E" / "map alankh").
-- Item slot: first free of 341..337 (saves keep it, never reorder; 216 is taken by another mod): a copy of a local map item (ShipItemFoldable, material "map item local E"
+- FIXED item slot 341 (saves keep only the index). Another mod's item there -> it stays, no chart in the wreck (log: 'chart ERROR: item slot 341 is taken').
+- Until 0.8.1 the slot was the first free of 341..337. WreckChartSaves.cs finds a chart stored under 340..337 (save notes + map data + slot not
+  owned by another map, else left alone and logged) and WreckChart's LoadNeeds prefix moves it to 341 before the game makes the items (crates and
+  boats too). If 341 is another mod's, that save's old chart stays in its old, empty slot. modData "CapeMercy.ChartSlot" = the slot in use.
+  Checked on made-up data and read-only on real save files; the move itself NOT yet tested in game. Save Cleaner with "Overwrite file" on (default off) cleans the file before us.
+- The item: a copy of a local map item (ShipItemFoldable, material "map item local E"
   preferred) with our picture as _MainTex and _EmissionMap (texture/material DontUnloadUnusedAsset).
 - Pitfall: the map sheet faces the item's local -Z (not its prefab rotation, that is the scene's); WreckChart.FlatOnTable.
 - Always on the table until picked up (put out within 60 m, taken away over 90 m, not saved); the first pick up registers it for saving and sets
