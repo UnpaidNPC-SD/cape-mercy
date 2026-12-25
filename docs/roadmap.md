@@ -62,6 +62,9 @@ Bugs are tracked separately in [docs/bugs.md](bugs.md).
 - Bone Christmas tree globe (slot 445) verified in game.
 - Collectibles only; placed at their seven spots (deployed, to be tested). Then: remove the J test key.
 
+### Snowman (docs/snowman.md)
+- Planned (drawing rajzok\hoember_terv.svg), not built: at the user's F9 spot, facing the bay, saved hat, carrot nose.
+
 ### Point Randy (docs/point_randy.md)
 - Design approved: frozen sitting Randy from the game's modular NPC parts, sunk in snow; snow globe on the head later.
 - Figure on the rock in game: judge pose/colours, then icicles, snow globe.

@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130" font-family="Georgia, serif" fill="#3b2a1a">
+<defs><radialGradient id="ball" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f4f8fb"/><stop offset="1" stop-color="#cfdde8"/></radialGradient></defs>
+<rect width="1600" height="1130" fill="#f3e9d6"/><rect x="14" y="14" width="1572" height="1102" fill="none" stroke="#3b2a1a" stroke-width="2"/>
+<text x="40.0" y="60.0" font-size="34" text-anchor="start" >Cape Mercy – hóember (terv)</text>
+<text x="40.0" y="88.0" font-size="16" text-anchor="start" >Méretek méterben, a hó felszínétől. A kalap rajza jelképes: a játékban a mentett „Snowman Hat” kerül rá.</text>
+<text x="275.0" y="130.0" font-size="21" text-anchor="middle" >Elölnézet (a kikötő felől)</text>
+<line x1="339.8" y1="355.4" x2="423.5" y2="290.6" stroke="#6e5a45" stroke-width="6.21" stroke-linecap="round"/>
+<line x1="423.5" y1="290.6" x2="469.4" y2="236.6" stroke="#6e5a45" stroke-width="4.6575" stroke-linecap="round"/>
+<line x1="423.5" y1="290.6" x2="474.8" y2="282.5" stroke="#6e5a45" stroke-width="3.726" stroke-linecap="round"/>
+<line x1="401.9" y1="306.8" x2="410.0" y2="260.9" stroke="#6e5a45" stroke-width="3.105" stroke-linecap="round"/>
+<line x1="210.2" y1="360.8" x2="118.4" y2="371.6" stroke="#6e5a45" stroke-width="6.21" stroke-linecap="round"/>
+<line x1="118.4" y1="371.6" x2="64.4" y2="352.7" stroke="#6e5a45" stroke-width="4.6575" stroke-linecap="round"/>
+<line x1="118.4" y1="371.6" x2="75.2" y2="398.6" stroke="#6e5a45" stroke-width="3.726" stroke-linecap="round"/>
+<polygon points="390.7,536.3 387.2,552.0 382.1,567.0 376.1,581.7 367.4,595.4 355.1,606.9 340.8,616.1 325.7,624.0 309.6,630.2 292.5,633.5 275.0,634.4 257.4,634.4 239.2,633.2 221.7,628.5 206.5,619.4 193.9,607.8 183.1,595.1 174.4,581.5 169.0,566.6 166.1,551.5 163.9,536.3 163.2,520.7 166.4,505.2 174.0,491.0 183.9,478.0 194.7,465.6 207.5,454.4 222.8,446.0 239.6,440.2 257.0,436.2 275.0,434.6 292.8,437.1 309.3,443.2 324.6,450.5 339.8,457.7 354.3,466.5 366.6,477.7 376.5,490.7 384.7,504.9 390.1,520.2" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="361.2,382.4 359.6,394.9 355.8,407.0 350.3,418.3 342.5,428.3 332.7,436.4 322.5,443.6 312.2,450.7 300.8,456.8 288.2,460.2 275.0,460.8 261.9,459.9 248.9,457.7 236.5,453.1 225.5,446.1 215.6,438.0 206.3,429.1 199.0,418.6 195.2,406.7 194.0,394.4 193.8,382.4 194.2,370.4 196.6,358.6 201.1,347.2 207.0,336.2 214.4,325.7 224.1,316.9 236.2,311.2 249.1,307.9 262.0,305.5 275.0,304.2 288.1,305.3 300.6,308.7 312.5,313.5 323.9,319.4 333.9,327.3 341.8,337.0 348.2,347.5 354.4,358.3 359.4,369.9" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="329.9,269.0 329.6,277.2 328.4,285.5 325.3,293.4 320.7,300.6 315.3,307.4 308.8,313.3 301.1,317.7 292.5,320.4 283.9,322.4 275.0,323.8 265.9,323.5 257.3,320.9 249.5,316.7 242.3,311.9 235.7,306.5 230.2,300.0 225.8,292.9 221.6,285.5 218.1,277.6 216.5,269.0 217.6,260.3 220.5,252.1 224.2,244.4 228.9,237.1 235.1,231.0 242.2,226.0 249.6,221.5 257.5,217.7 266.1,215.7 275.0,215.8 283.7,216.8 292.4,218.1 301.0,220.4 308.9,224.5 315.9,230.1 321.9,236.5 326.8,243.9 329.5,252.1 330.1,260.7" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="248.8,251.3 252.4,244.8 258.3,245.9 260.7,251.9 255.9,256.0" fill="#26242a"/>
+<polygon points="289.3,251.3 292.9,244.8 298.8,245.9 301.2,251.9 296.4,256.0" fill="#26242a"/>
+<polygon points="245.8,290.0 247.9,286.1 251.5,286.8 252.9,290.3 250.1,292.8" fill="#26242a"/>
+<polygon points="258.0,297.5 260.1,293.7 263.6,294.4 265.0,297.9 262.2,300.3" fill="#26242a"/>
+<polygon points="271.5,300.2 273.6,296.4 277.1,297.1 278.5,300.6 275.7,303.0" fill="#26242a"/>
+<polygon points="285.0,297.5 287.1,293.7 290.6,294.4 292.0,297.9 289.2,300.3" fill="#26242a"/>
+<polygon points="297.1,290.0 299.2,286.1 302.8,286.8 304.2,290.3 301.4,292.8" fill="#26242a"/>
+<polygon points="268.8,343.1 272.5,336.3 278.7,337.6 281.2,343.8 276.2,348.1" fill="#26242a"/>
+<polygon points="268.8,380.9 272.5,374.1 278.7,375.4 281.2,381.6 276.2,385.9" fill="#26242a"/>
+<polygon points="268.8,418.7 272.5,411.9 278.7,413.2 281.2,419.4 276.2,423.7" fill="#26242a"/>
+<polygon points="266.9,266.3 283.1,264.9 288.5,281.2" fill="#e07b28" stroke="#a9551a" stroke-width="1"/>
+<g transform="rotate(-4 275.0 231.2)"><path d="M234.5 231.2 L241.2 177.2 Q275.0 158.3 308.8 177.2 L315.5 231.2Z" fill="#4a3626"/><path d="M234.5 231.2 L236.1 217.7 H313.9 L315.5 231.2Z" fill="#735238"/><ellipse cx="275.0" cy="231.2" rx="72.9" ry="9.5" fill="#4a3626"/></g>
+<path d="M60 620 Q165 610 275 614 T490 620 V654 H60Z" fill="#f4f8fb" stroke="#8ba3b5" stroke-width="1.4"/>
+<text x="740.0" y="130.0" font-size="21" text-anchor="middle" >Oldalnézet (jobbra a kikötő)</text>
+<polygon points="855.7,536.3 852.2,552.0 847.1,567.0 841.1,581.7 832.4,595.4 820.1,606.9 805.8,616.1 790.7,624.0 774.6,630.2 757.5,633.5 740.0,634.4 722.4,634.4 704.2,633.2 686.7,628.5 671.5,619.4 658.9,607.8 648.1,595.1 639.4,581.5 634.0,566.6 631.1,551.5 628.9,536.3 628.2,520.7 631.4,505.2 639.0,491.0 648.9,478.0 659.7,465.6 672.5,454.4 687.8,446.0 704.6,440.2 722.0,436.2 740.0,434.6 757.8,437.1 774.3,443.2 789.6,450.5 804.8,457.7 819.3,466.5 831.6,477.7 841.5,490.7 849.7,504.9 855.1,520.2" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="826.2,382.4 824.6,394.9 820.8,407.0 815.3,418.3 807.5,428.3 797.7,436.4 787.5,443.6 777.2,450.7 765.8,456.8 753.2,460.2 740.0,460.8 726.9,459.9 713.9,457.7 701.5,453.1 690.5,446.1 680.6,438.0 671.3,429.1 664.0,418.6 660.2,406.7 659.0,394.4 658.8,382.4 659.2,370.4 661.6,358.6 666.1,347.2 672.0,336.2 679.4,325.7 689.1,316.9 701.2,311.2 714.1,307.9 727.0,305.5 740.0,304.2 753.1,305.3 765.6,308.7 777.5,313.5 788.9,319.4 798.9,327.3 806.8,337.0 813.2,347.5 819.4,358.3 824.4,369.9" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="794.9,269.0 794.6,277.2 793.4,285.5 790.3,293.4 785.7,300.6 780.3,307.4 773.8,313.3 766.1,317.7 757.5,320.4 748.9,322.4 740.0,323.8 730.9,323.5 722.3,320.9 714.5,316.7 707.3,311.9 700.7,306.5 695.2,300.0 690.8,292.9 686.6,285.5 683.1,277.6 681.5,269.0 682.6,260.3 685.5,252.1 689.2,244.4 693.9,237.1 700.1,231.0 707.2,226.0 714.6,221.5 722.5,217.7 731.1,215.7 740.0,215.8 748.7,216.8 757.4,218.1 766.0,220.4 773.9,224.5 780.9,230.1 786.9,236.5 791.8,243.9 794.5,252.1 795.1,260.7" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<line x1="740.0" y1="358.1" x2="704.9" y2="317.6" stroke="#6e5a45" stroke-width="6.21" stroke-linecap="round"/>
+<line x1="704.9" y1="317.6" x2="661.7" y2="296.0" stroke="#6e5a45" stroke-width="4.6575" stroke-linecap="round"/>
+<line x1="704.9" y1="317.6" x2="675.2" y2="269.0" stroke="#6e5a45" stroke-width="3.726" stroke-linecap="round"/>
+<polygon points="788.6,263.6 850.7,277.1 788.6,279.8" fill="#e07b28" stroke="#a9551a" stroke-width="1"/>
+<polygon points="782.4,249.7 785.3,244.4 790.2,245.3 792.1,250.2 788.2,253.6" fill="#26242a"/>
+<polygon points="807.5,345.7 810.7,339.7 816.1,340.8 818.3,346.2 814.0,350.0" fill="#26242a"/>
+<polygon points="818.3,380.8 821.5,374.8 826.9,375.9 829.1,381.3 824.8,385.1" fill="#26242a"/>
+<polygon points="811.6,415.9 814.8,409.9 820.2,411.0 822.4,416.4 818.0,420.2" fill="#26242a"/>
+<g transform="rotate(3 740.0 231.2)"><path d="M699.5 231.2 L706.2 177.2 Q740.0 158.3 773.8 177.2 L780.5 231.2Z" fill="#4a3626"/><path d="M699.5 231.2 L701.1 217.7 H778.9 L780.5 231.2Z" fill="#735238"/><ellipse cx="740.0" cy="231.2" rx="72.9" ry="9.5" fill="#4a3626"/></g>
+<path d="M525 620 Q630 610 740 614 T955 620 V654 H525Z" fill="#f4f8fb" stroke="#8ba3b5" stroke-width="1.4"/>
+<line x1="512.0" y1="620.0" x2="512.0" y2="166.4" stroke="#3b2a1a" stroke-width="1.2" />
+<line x1="506.0" y1="624.0" x2="518.0" y2="616.0" stroke="#3b2a1a" stroke-width="1.2" />
+<line x1="506.0" y1="170.4" x2="518.0" y2="162.4" stroke="#3b2a1a" stroke-width="1.2" />
+<text x="521.0" y="398.2" font-size="15" text-anchor="start" >≈ 1,7</text>
+<line x1="980.0" y1="620.0" x2="980.0" y2="436.4" stroke="#3b2a1a" stroke-width="1.2" />
+<line x1="974.0" y1="624.0" x2="986.0" y2="616.0" stroke="#3b2a1a" stroke-width="1.2" />
+<line x1="974.0" y1="440.4" x2="986.0" y2="432.4" stroke="#3b2a1a" stroke-width="1.2" />
+<text x="989.0" y="533.2" font-size="15" text-anchor="start" >0,68</text>
+<line x1="980.0" y1="436.4" x2="980.0" y2="317.6" stroke="#3b2a1a" stroke-width="1.2" />
+<line x1="974.0" y1="440.4" x2="986.0" y2="432.4" stroke="#3b2a1a" stroke-width="1.2" />
+<line x1="974.0" y1="321.6" x2="986.0" y2="313.6" stroke="#3b2a1a" stroke-width="1.2" />
+<text x="989.0" y="382.0" font-size="15" text-anchor="start" >0,45</text>
+<line x1="980.0" y1="317.6" x2="980.0" y2="215.0" stroke="#3b2a1a" stroke-width="1.2" />
+<line x1="974.0" y1="321.6" x2="986.0" y2="313.6" stroke="#3b2a1a" stroke-width="1.2" />
+<line x1="974.0" y1="219.0" x2="986.0" y2="211.0" stroke="#3b2a1a" stroke-width="1.2" />
+<text x="989.0" y="271.3" font-size="15" text-anchor="start" >0,38</text>
+<text x="618.5" y="541.3" font-size="15" text-anchor="end" >Ø 0,84</text>
+<text x="648.2" y="387.4" font-size="15" text-anchor="end" >Ø 0,62</text>
+<text x="645.5" y="274.0" font-size="15" text-anchor="end" >Ø 0,42</text>
+<line x1="842.6" y1="274.4" x2="868.0" y2="242.0" stroke="#8a6a44" stroke-width="1" />
+<text x="873.0" y="247.0" font-size="15" text-anchor="start" >répa (150 carrot)</text>
+<line x1="767.0" y1="188.0" x2="822.0" y2="144.8" stroke="#8a6a44" stroke-width="1" />
+<text x="827.0" y="149.8" font-size="15" text-anchor="start" >kalap: Snowman Hat</text>
+<line x1="823.7" y1="379.7" x2="862.0" y2="344.6" stroke="#8a6a44" stroke-width="1" />
+<text x="867.0" y="349.6" font-size="15" text-anchor="start" >fekete kövek</text>
+<line x1="107.6" y1="368.9" x2="70.0" y2="317.6" stroke="#8a6a44" stroke-width="1" />
+<text x="75.0" y="322.6" font-size="15" text-anchor="start" >uszadékfa ágak</text>
+<text x="40.0" y="720.0" font-size="21" text-anchor="start" >Évszakok</text>
+<text x="165.0" y="1064.0" font-size="16" text-anchor="middle" >Tél: 60 cm hó</text>
+<rect x="40" y="1010" width="250" height="30" fill="#a59a72"/>
+<circle cx="73" cy="818.8" r="13.0" fill="#a08c74"/><path d="M49.4 1010 V856.6 Q73 807.0 96.6 856.6 V1010Z" fill="#a08c74"/>
+<line x1="223.3" y1="823.6" x2="259.9" y2="795.2" stroke="#6e5a45" stroke-width="2.714" stroke-linecap="round"/>
+<line x1="259.9" y1="795.2" x2="280.0" y2="771.6" stroke="#6e5a45" stroke-width="2.0355" stroke-linecap="round"/>
+<line x1="259.9" y1="795.2" x2="282.3" y2="791.7" stroke="#6e5a45" stroke-width="1.6283999999999998" stroke-linecap="round"/>
+<line x1="250.5" y1="802.3" x2="254.0" y2="782.3" stroke="#6e5a45" stroke-width="1.357" stroke-linecap="round"/>
+<line x1="166.7" y1="825.9" x2="126.6" y2="830.6" stroke="#6e5a45" stroke-width="2.714" stroke-linecap="round"/>
+<line x1="126.6" y1="830.6" x2="103.0" y2="822.4" stroke="#6e5a45" stroke-width="2.0355" stroke-linecap="round"/>
+<line x1="126.6" y1="830.6" x2="107.7" y2="842.4" stroke="#6e5a45" stroke-width="1.6283999999999998" stroke-linecap="round"/>
+<polygon points="245.6,902.6 244.0,909.5 241.8,916.0 239.2,922.5 235.4,928.5 230.0,933.5 223.8,937.5 217.2,940.9 210.1,943.7 202.6,945.1 195.0,945.5 187.3,945.5 179.4,945.0 171.7,942.9 165.1,938.9 159.6,933.8 154.8,928.3 151.0,922.4 148.7,915.9 147.4,909.3 146.5,902.6 146.1,895.8 147.5,889.0 150.9,882.8 155.2,877.1 159.9,871.7 165.5,866.8 172.2,863.1 179.5,860.6 187.1,858.9 195.0,858.2 202.8,859.3 210.0,861.9 216.7,865.1 223.3,868.3 229.6,872.1 235.0,877.0 239.4,882.7 242.9,888.9 245.3,895.6" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="232.7,835.4 232.0,840.8 230.3,846.1 227.9,851.0 224.5,855.4 220.2,859.0 215.8,862.1 211.3,865.2 206.3,867.9 200.8,869.4 195.0,869.6 189.3,869.2 183.6,868.3 178.2,866.2 173.4,863.2 169.0,859.7 165.0,855.8 161.8,851.2 160.1,846.0 159.6,840.6 159.5,835.4 159.7,830.1 160.7,824.9 162.7,820.0 165.3,815.2 168.5,810.6 172.8,806.7 178.0,804.2 183.7,802.8 189.3,801.8 195.0,801.2 200.7,801.6 206.2,803.2 211.4,805.3 216.4,807.8 220.8,811.3 224.2,815.5 227.0,820.1 229.7,824.8 231.9,829.9" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="219.0,785.8 218.9,789.4 218.3,793.0 217.0,796.5 215.0,799.6 212.6,802.6 209.8,805.2 206.4,807.1 202.7,808.3 198.9,809.1 195.0,809.7 191.0,809.6 187.3,808.5 183.9,806.6 180.7,804.5 177.8,802.2 175.4,799.3 173.5,796.2 171.7,793.0 170.1,789.6 169.4,785.8 169.9,782.0 171.2,778.4 172.8,775.0 174.9,771.9 177.6,769.2 180.7,767.0 183.9,765.0 187.4,763.4 191.1,762.5 195.0,762.5 198.8,763.0 202.6,763.6 206.4,764.6 209.8,766.4 212.9,768.8 215.5,771.6 217.6,774.8 218.8,778.4 219.1,782.2" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="183.6,778.1 185.1,775.2 187.7,775.7 188.7,778.3 186.7,780.1" fill="#26242a"/>
+<polygon points="201.3,778.1 202.8,775.2 205.4,775.7 206.4,778.3 204.4,780.1" fill="#26242a"/>
+<polygon points="182.3,795.0 183.2,793.3 184.7,793.6 185.3,795.1 184.1,796.2" fill="#26242a"/>
+<polygon points="187.6,798.3 188.5,796.6 190.0,796.9 190.6,798.4 189.4,799.5" fill="#26242a"/>
+<polygon points="193.5,799.4 194.4,797.8 195.9,798.1 196.5,799.6 195.3,800.7" fill="#26242a"/>
+<polygon points="199.4,798.3 200.3,796.6 201.8,796.9 202.4,798.4 201.2,799.5" fill="#26242a"/>
+<polygon points="204.7,795.0 205.6,793.3 207.1,793.6 207.7,795.1 206.5,796.2" fill="#26242a"/>
+<polygon points="192.3,818.2 193.9,815.2 196.6,815.8 197.7,818.5 195.5,820.4" fill="#26242a"/>
+<polygon points="192.3,834.7 193.9,831.7 196.6,832.3 197.7,835.0 195.5,836.9" fill="#26242a"/>
+<polygon points="192.3,851.2 193.9,848.3 196.6,848.8 197.7,851.5 195.5,853.4" fill="#26242a"/>
+<polygon points="191.5,784.6 198.5,784.0 200.9,791.1" fill="#e07b28" stroke="#a9551a" stroke-width="1"/>
+<g transform="rotate(-4 195.0 769.3)"><path d="M177.3 769.3 L180.2 745.7 Q195.0 737.4 209.8 745.7 L212.7 769.3Z" fill="#4a3626"/><path d="M177.3 769.3 L178.0 763.4 H212.0 L212.7 769.3Z" fill="#735238"/><ellipse cx="195.0" cy="769.3" rx="31.9" ry="4.1" fill="#4a3626"/></g>
+<rect x="40" y="939.2" width="250" height="70.8" fill="#f4f8fb" stroke="#8ba3b5" stroke-width="1" fill-opacity=".93"/>
+<text x="445.0" y="1064.0" font-size="16" text-anchor="middle" >Olvadás / fagyás: kb. 30 cm hó</text>
+<rect x="320" y="1010" width="250" height="30" fill="#a59a72"/>
+<circle cx="353" cy="818.8" r="13.0" fill="#a08c74"/><path d="M329.4 1010 V856.6 Q353 807.0 376.6 856.6 V1010Z" fill="#a08c74"/>
+<line x1="503.3" y1="856.6" x2="539.9" y2="828.3" stroke="#6e5a45" stroke-width="2.714" stroke-linecap="round"/>
+<line x1="539.9" y1="828.3" x2="560.0" y2="804.7" stroke="#6e5a45" stroke-width="2.0355" stroke-linecap="round"/>
+<line x1="539.9" y1="828.3" x2="562.3" y2="824.7" stroke="#6e5a45" stroke-width="1.6283999999999998" stroke-linecap="round"/>
+<line x1="530.5" y1="835.4" x2="534.0" y2="815.3" stroke="#6e5a45" stroke-width="1.357" stroke-linecap="round"/>
+<line x1="446.7" y1="859.0" x2="406.6" y2="863.7" stroke="#6e5a45" stroke-width="2.714" stroke-linecap="round"/>
+<line x1="406.6" y1="863.7" x2="383.0" y2="855.4" stroke="#6e5a45" stroke-width="2.0355" stroke-linecap="round"/>
+<line x1="406.6" y1="863.7" x2="387.7" y2="875.5" stroke="#6e5a45" stroke-width="1.6283999999999998" stroke-linecap="round"/>
+<polygon points="525.6,935.7 524.0,942.5 521.8,949.1 519.2,955.5 515.4,961.5 510.0,966.5 503.8,970.5 497.2,974.0 490.1,976.7 482.6,978.1 475.0,978.5 467.3,978.5 459.4,978.0 451.7,975.9 445.1,972.0 439.6,966.9 434.8,961.4 431.0,955.4 428.7,948.9 427.4,942.3 426.5,935.7 426.1,928.8 427.5,922.1 430.9,915.8 435.2,910.2 439.9,904.8 445.5,899.9 452.2,896.2 459.5,893.7 467.1,891.9 475.0,891.2 482.8,892.3 490.0,895.0 496.7,898.1 503.3,901.3 509.6,905.1 515.0,910.1 519.4,915.8 522.9,921.9 525.3,928.6" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="512.7,868.4 512.0,873.9 510.3,879.1 507.9,884.1 504.5,888.4 500.2,892.0 495.8,895.1 491.3,898.2 486.3,900.9 480.8,902.4 475.0,902.7 469.3,902.3 463.6,901.3 458.2,899.3 453.4,896.2 449.0,892.7 445.0,888.8 441.8,884.2 440.1,879.0 439.6,873.6 439.5,868.4 439.7,863.2 440.7,858.0 442.7,853.0 445.3,848.2 448.5,843.6 452.8,839.8 458.0,837.3 463.7,835.8 469.3,834.8 475.0,834.2 480.7,834.7 486.2,836.2 491.4,838.3 496.4,840.9 500.8,844.3 504.2,848.6 507.0,853.2 509.7,857.9 511.9,862.9" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="499.0,818.8 498.9,822.4 498.3,826.1 497.0,829.5 495.0,832.7 492.6,835.6 489.8,838.2 486.4,840.1 482.7,841.3 478.9,842.2 475.0,842.8 471.0,842.7 467.3,841.5 463.9,839.7 460.7,837.6 457.8,835.2 455.4,832.4 453.5,829.3 451.7,826.1 450.1,822.6 449.4,818.8 449.9,815.1 451.2,811.5 452.8,808.1 454.9,804.9 457.6,802.2 460.7,800.0 463.9,798.1 467.4,796.4 471.1,795.6 475.0,795.6 478.8,796.0 482.6,796.6 486.4,797.6 489.8,799.4 492.9,801.8 495.5,804.6 497.6,807.9 498.8,811.5 499.1,815.2" fill="url(#ball)" stroke="#8ba3b5" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="463.6,811.1 465.1,808.2 467.7,808.8 468.7,811.4 466.7,813.2" fill="#26242a"/>
+<polygon points="481.3,811.1 482.8,808.2 485.4,808.8 486.4,811.4 484.4,813.2" fill="#26242a"/>
+<polygon points="462.3,828.0 463.2,826.3 464.7,826.6 465.3,828.2 464.1,829.2" fill="#26242a"/>
+<polygon points="467.6,831.3 468.5,829.6 470.0,829.9 470.6,831.5 469.4,832.5" fill="#26242a"/>
+<polygon points="473.5,832.5 474.4,830.8 475.9,831.1 476.5,832.6 475.3,833.7" fill="#26242a"/>
+<polygon points="479.4,831.3 480.3,829.6 481.8,829.9 482.4,831.5 481.2,832.5" fill="#26242a"/>
+<polygon points="484.7,828.0 485.6,826.3 487.1,826.6 487.7,828.2 486.5,829.2" fill="#26242a"/>
+<polygon points="472.3,851.2 473.9,848.3 476.6,848.8 477.7,851.5 475.5,853.4" fill="#26242a"/>
+<polygon points="472.3,867.8 473.9,864.8 476.6,865.3 477.7,868.0 475.5,869.9" fill="#26242a"/>
+<polygon points="472.3,884.3 473.9,881.3 476.6,881.8 477.7,884.6 475.5,886.5" fill="#26242a"/>
+<polygon points="471.5,817.7 478.5,817.1 480.9,824.2" fill="#e07b28" stroke="#a9551a" stroke-width="1"/>
+<g transform="rotate(-4 475.0 802.3)"><path d="M457.3 802.3 L460.2 778.7 Q475.0 770.5 489.8 778.7 L492.7 802.3Z" fill="#4a3626"/><path d="M457.3 802.3 L458.0 796.4 H492.0 L492.7 802.3Z" fill="#735238"/><ellipse cx="475.0" cy="802.3" rx="31.9" ry="4.1" fill="#4a3626"/></g>
+<rect x="320" y="972.2" width="250" height="37.8" fill="#f4f8fb" stroke="#8ba3b5" stroke-width="1" fill-opacity=".93"/>
+<text x="725.0" y="1064.0" font-size="16" text-anchor="middle" >Nyár: nincs hó a ponton</text>
+<rect x="600" y="1010" width="250" height="30" fill="#a59a72"/>
+<circle cx="633" cy="818.8" r="13.0" fill="#a08c74"/><path d="M609.4 1010 V856.6 Q633 807.0 656.6 856.6 V1010Z" fill="#a08c74"/>
+<g transform="rotate(0 745.0 1007.0)"><path d="M725.5 1007.0 L728.8 981.0 Q745.0 972.0 761.2 981.0 L764.5 1007.0Z" fill="#4a3626"/><path d="M725.5 1007.0 L726.3 1000.5 H763.7 L764.5 1007.0Z" fill="#735238"/><ellipse cx="745.0" cy="1007.0" rx="35.0" ry="4.5" fill="#4a3626"/></g>
+<polygon points="785,1003 815,1007 785,1010" fill="#e07b28"/>
+<polygon points="701.8,1007.6 703.7,1004.1 706.9,1004.8 708.2,1008.0 705.6,1010.2" fill="#26242a"/>
+<polygon points="709.8,1007.6 711.7,1004.1 714.9,1004.8 716.2,1008.0 713.6,1010.2" fill="#26242a"/>
+<polygon points="819.8,1007.6 821.7,1004.1 824.9,1004.8 826.2,1008.0 823.6,1010.2" fill="#26242a"/>
+<polygon points="825.8,1007.6 827.7,1004.1 830.9,1004.8 832.2,1008.0 829.6,1010.2" fill="#26242a"/>
+<polygon points="831.8,1007.6 833.7,1004.1 836.9,1004.8 838.2,1008.0 835.6,1010.2" fill="#26242a"/>
+<line x1="680.0" y1="1008.0" x2="733.0" y2="1001.0" stroke="#6e5a45" stroke-width="3" />
+<line x1="697.0" y1="1006.0" x2="687.0" y2="996.0" stroke="#6e5a45" stroke-width="2" />
+<text x="40.0" y="1095.0" font-size="16" text-anchor="start" >A figura mindig a hó tetején áll. Nyáron (a 92 napos évből kb. 30 nap) csak a kellékei hevernek a földön.</text>
+<text x="1320.0" y="130.0" font-size="21" text-anchor="middle" >Hely (észak fent)</text>
+<rect x="1055.0" y="156.2" width="510.0" height="618.8" fill="#e6dfc6" stroke="#3b2a1a"/>
+<polygon points="1055.0,448.8 1118.8,452.5 1160.0,456.2 1220.0,456.2 1261.2,445.0 1298.8,437.5 1332.5,430.0 1343.8,407.5 1351.2,377.5 1358.8,343.8 1358.8,257.5 1381.2,250.0 1430.0,238.8 1452.5,216.2 1475.0,156.2 1055.0,156.2" fill="#dfeaf1"/>
+<polygon points="1055.0,355.0 1355.0,355.0 1358.8,257.5 1381.2,250.0 1430.0,238.8 1452.5,216.2 1475.0,156.2 1055.0,156.2" fill="#8fb3c6"/>
+<polygon points="1480.4,715.6 1321.8,359.4 1406.5,249.0" fill="#f2c14e" fill-opacity=".45"/>
+<g transform="rotate(0 1336.2 561.2)"><rect x="1310.0" y="542.5" width="52.5" height="37.5" fill="#9c5a42" stroke="#3b2a1a"/></g>
+<text x="1336.2" y="595.0" font-size="12.5" text-anchor="middle" >lakóház</text>
+<g transform="rotate(0 1178.8 561.2)"><rect x="1152.5" y="542.5" width="52.5" height="37.5" fill="#9c5a42" stroke="#3b2a1a"/></g>
+<text x="1178.8" y="595.0" font-size="12.5" text-anchor="middle" >lakóház</text>
+<g transform="rotate(0 1325.0 475.0)"><rect x="1308.1" y="441.2" width="33.8" height="67.5" fill="#9c5a42" stroke="#3b2a1a"/></g>
+<text x="1325.0" y="523.8" font-size="12.5" text-anchor="middle" >fogadó</text>
+<g transform="rotate(0 1257.5 508.8)"><rect x="1223.8" y="490.0" width="67.5" height="37.5" fill="#9c5a42" stroke="#3b2a1a"/></g>
+<text x="1257.5" y="542.5" font-size="12.5" text-anchor="middle" >vásár-csarnok</text>
+<g transform="rotate(0 1186.2 463.8)"><rect x="1169.4" y="430.0" width="33.8" height="67.5" fill="#9c5a42" stroke="#3b2a1a"/></g>
+<text x="1186.2" y="512.5" font-size="12.5" text-anchor="middle" >keresk.-ház</text>
+<g transform="rotate(30 1452.5 233.1)"><rect x="1435.6" y="205.0" width="33.8" height="56.2" fill="#9c5a42" stroke="#3b2a1a"/></g>
+<text x="1452.5" y="276.2" font-size="12.5" text-anchor="middle" >csónakház</text>
+<text x="1197.5" y="298.8" font-size="20" text-anchor="middle" font-style="italic">öböl</text>
+<text x="1197.5" y="388.8" font-size="15" text-anchor="middle" font-style="italic">kikötői jég</text>
+<line x1="1480.4" y1="715.6" x2="1403.4" y2="504.2" stroke="#a3341f" stroke-width="3" />
+<polygon points="1395.8,483.1 1396.1,511.1 1413.5,504.7" fill="#a3341f"/>
+<text x="1419.4" y="530.2" font-size="17" text-anchor="start" fill="#a3341f">340°</text>
+<circle cx="1480.4" cy="715.6" r="7" fill="#fff" stroke="#a3341f" stroke-width="3"/>
+<text x="1480.4" y="741.6" font-size="14.5" text-anchor="middle" >F9: x −36,6  z 50,8</text>
+<line x1="1073.8" y1="752.5" x2="1148.8" y2="752.5" stroke="#3b2a1a" stroke-width="2" />
+<text x="1111.2" y="745.5" font-size="13" text-anchor="middle" >20 m</text>
+<text x="1055.0" y="802.0" font-size="15" text-anchor="start" >Sárga: innen szabad a kilátás az öbölre (336–351°).</text>
+<text x="1055.0" y="824.0" font-size="15" text-anchor="start" >Balrébb a lakóház és a fogadó takarna.</text>
+<text x="1055.0" y="880.0" font-size="21" text-anchor="start" >Miből készül</text>
+<text x="1055.0" y="910.0" font-size="15.5" text-anchor="start" >• Test: 3 kissé egyenetlen hógolyó, a sziget saját hó-textúrájával</text>
+<text x="1055.0" y="935.0" font-size="15.5" text-anchor="start" >• Kalap: a játék saját alkatrésze, a mentett színekkel, a fejhez méretezve</text>
+<text x="1055.0" y="960.0" font-size="15.5" text-anchor="start" >• Orr: a játék répája (csak a kinézete, nem felvehető)</text>
+<text x="1055.0" y="985.0" font-size="15.5" text-anchor="start" >• Szem, száj, gomb: kis fekete kövek</text>
+<text x="1055.0" y="1010.0" font-size="15.5" text-anchor="start" >• Kar: két uszadékfa ág, a jobb oldali integet</text>
+<text x="1055.0" y="1035.0" font-size="15.5" text-anchor="start" >• Szilárd: nem lehet átmenni rajta</text>
+</svg>
