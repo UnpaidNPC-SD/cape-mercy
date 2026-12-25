@@ -1,6 +1,6 @@
 # Snowman
 
-Status: built, to be tested in game. Drawing: `rajzok\hoember_terv.svg` (`python tools\Drawings\snowman_sheet.py rajzok\hoember_terv.svg`).
+Status: built and verified in game. Drawing: `rajzok\hoember_terv.svg` (`python tools\Drawings\snowman_sheet.py rajzok\hoember_terv.svg`).
 
 ## Place
 - x -39.56, z 50.83 (tundra, no path or house within 35 m): 3 m west of the user's F9 (2026-12-25: x -36.56). On the F9 spot itself the edge of a
@@ -38,8 +38,7 @@ Status: built, to be tested in game. Drawing: `rajzok\hoember_terv.svg` (`python
 - The snow surface has no collider and the player walks on the ground: the collider reaches 0.6 m below his foot.
 - F8 / ForceSnow change the snow, so they also switch him between standing and melted.
 
-## Verified in game (user's picture)
-- He stands, hat and nose fit.
-
-## Not yet verified in game
-- The new place and the mound's foot while the snow melts, the summer state.
+## Verified in game
+- He stands at the new place, hat and nose fit.
+- While the snow melts (ForceSnow 0.30 to 0.20) the mound sits in the snow and he sinks a little, never floating.
+- Below about 0.18 he disappears and only his things lie on the ground.
