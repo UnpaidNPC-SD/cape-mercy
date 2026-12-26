@@ -24,7 +24,7 @@ namespace LampOilIsland
     //
     // Writes a report: BepInEx\LampOilIsland_report.txt
     // (The plugin GUID is kept unchanged on purpose: changing it would orphan the config file.)
-    [BepInPlugin("hu.lampoilisland.hordo", "Cape Mercy (Lamp Oil Island)", "0.8.1")]
+    [BepInPlugin("hu.lampoilisland.hordo", "Cape Mercy (Lamp Oil Island)", "0.8.2")]
     [BepInDependency(InuitWearable.PlayerModelGuid, BepInDependency.DependencyFlags.SoftDependency)]   // only loaded after it, not needed
     public class Plugin : BaseUnityPlugin
     {
