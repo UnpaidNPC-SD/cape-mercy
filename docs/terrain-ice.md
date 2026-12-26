@@ -120,6 +120,8 @@
 - Only renderers are switched (colliders, port, scripts stay). Past 1800 m: houses, rocks, props, lamps off; terrain and lighthouse stay. Past 10 km: nothing.
 - Land sinks by the game's curvature (from 1800 m, full from 4000 m). Ice, dock, wreck, monolith, beacons do NOT move.
 - New land objects must be built inside `IslandRange.Land(...)` in Island.Build, or they float when the island sinks (Point Randy was left out until after 0.7.1).
+- Pitfall: nothing with loose physics may sink with the land. The curvature drop has no limit (60 km at 250 km) and buoyancy grows with depth cubed. The shops' unsold goods
+  (chip log float) are removed past 1800 m by TradeHouse.ClearFarShops and come back within 500 m; FarShopSpawnPatch stops the spawn at game start from afar.
 - Objects made LATER over a land piece (e.g. the snow surface) go through `IslandRange.Follow(t, like)`. Pitfall: a new save starts far away with the land sunk; the snow surface copied the sunk ground height and stayed underground when the land rose (load near the island was fine). `Terrain.SampleHeight` ignores the terrain's own y, so such an offset does not show in a height difference.
 ## Preparation in the main menu (Core/MenuPrep.cs, internal setting [Loading] PrepareInMenu)
 - While the menu is up, background threads work out what does not depend on the save: heights and layer weights, snow cover sums and

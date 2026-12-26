@@ -9,9 +9,11 @@ namespace LampOilIsland
     //  - far away the LAND sinks under the horizon by the game's curvature formula. The ice, the dock and what stands
     //    on the ice do not move: boats are moored there and the player can be among the floes.
     // Only renderers are switched: colliders and scripts stay, so nothing falls through and the port keeps working.
+    // Exception: the shops' unsold goods are removed past DetailDistance (TradeHouse.ClearFarShops), as the game does with its islands.
     internal static class IslandRange
     {
-        private const float DetailDistance = 1800f, ShapeDistance = 10000f;   // the game's islandLoad / fullySunk
+        internal const float DetailDistance = 1800f;
+        private const float ShapeDistance = 10000f;   // the game's islandLoad / fullySunk
         private const float SinkFrom = 1800f, SinkFull = 4000f;               // nothing moves while the details are on
         private const float CurveRadius = 515662f;                            // IslandHorizon.ApplyNewHorizon
 
@@ -87,6 +89,10 @@ namespace LampOilIsland
             to.y = 0f;
             float d = to.magnitude;
 
+            // 50 m of slack, so the edge does not flicker
+            int level = d > ShapeDistance + (_level == 2 ? -50f : 50f) ? 2 : d > DetailDistance + (_level >= 1 ? -50f : 50f) ? 1 : 0;
+            if (level >= 1 && (level != _level || Time.time >= _next)) TradeHouse.ClearFarShops();   // before the land sinks
+
             float drop = Mathf.Max(0f, d * d / (2f * CurveRadius) - 2f * Mathf.Max(0f, eye.y)) * Mathf.InverseLerp(SinkFrom, SinkFull, d);
             if (Mathf.Abs(drop - _drop) > 0.05f || (drop == 0f && _drop != 0f))
             {
@@ -94,8 +100,6 @@ namespace LampOilIsland
                 Sink(drop);
             }
 
-            // 50 m of slack, so the edge does not flicker
-            int level = d > ShapeDistance + (_level == 2 ? -50f : 50f) ? 2 : d > DetailDistance + (_level >= 1 ? -50f : 50f) ? 1 : 0;
             if (level == _level && (level == 0 || Time.time < _next)) return;    // while hidden: catch what was built since
             _next = Time.time + 5f;
             if (level != _level) Restore();

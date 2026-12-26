@@ -13,6 +13,34 @@ namespace LampOilIsland
         private static readonly HashSet<string> _guardSeen = new HashSet<string>();
         private static readonly AccessTools.FieldRef<ShopItemSpawner, ShipItem> SlotItem = AccessTools.FieldRefAccess<ShopItemSpawner, ShipItem>("item");
 
+        private static readonly AccessTools.FieldRef<ShopItemSpawner, bool> SlotFull = AccessTools.FieldRefAccess<ShopItemSpawner, bool>("itemAvailableAtShop");
+        private static readonly List<ShopItemSpawner> _allSlots = new List<ShopItemSpawner>();    // every sale slot of every shop (SaleSlot)
+
+        // The game unloads a far island with its goods; ours stays and sinks with the curvature (60 km deep at 250 km). A chip log's float
+        // is a loose body outside the island, tied to the log: dragged that deep, its buoyancy (depth cubed) breaks the physics.
+        // So the unsold goods go before the land sinks; the slots put out new ones when the player is within 500 m again.
+        internal static void ClearFarShops()
+        {
+            int n = 0;
+            foreach (ShopItemSpawner sp in _allSlots)
+            {
+                if (sp == null || !SlotFull(sp)) continue;
+                ShipItem it = SlotItem(sp);
+                if (it != null)
+                {
+                    if (it.sold || it.held) continue;            // bought just now: the slot sees to it
+                    it.transform.SetParent(null, true);          // does not sink with the land until it is gone (end of the frame)
+                    UnityEngine.Object.Destroy(it.gameObject);
+                    n++;
+                }
+                SlotItem(sp) = null;
+                SlotFull(sp) = false;
+            }
+            if (n > 0) Plugin.Note("shops: " + n + " unsold goods removed, the player is far.");
+        }
+
+        internal static bool IsOurSlot(ShopItemSpawner sp) { return _allSlots.Contains(sp); }
+
         internal static string ScenePath(Transform t)
         {
             string s = t != null ? t.name : "(none)";
@@ -37,6 +65,18 @@ namespace LampOilIsland
             if (home == null) return false;
             it.transform.SetParent(home.transform, true);
             return true;
+        }
+    }
+
+    // right after a game starts the spawner fills at ANY distance: not ours, the land may be sunk then (ClearFarShops)
+    [HarmonyPatch(typeof(ShopItemSpawner), "SpawnItem")]
+    internal static class FarShopSpawnPatch
+    {
+        private static bool Prefix(ShopItemSpawner __instance)
+        {
+            if (!TradeHouse.IsOurSlot(__instance)) return true;
+            Camera cam = Plugin.MainCam;
+            return cam != null && Vector3.Distance(cam.transform.position, __instance.transform.position) < IslandRange.DetailDistance;
         }
     }
 

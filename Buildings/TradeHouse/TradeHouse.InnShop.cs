@@ -94,6 +94,8 @@ namespace LampOilIsland
             spawner.availableAtNight = true;
             spawner.priceMult = 1f;
             sp.SetActive(true);
+            _allSlots.RemoveAll(o => o == null);
+            _allSlots.Add(spawner);
             return spawner;
         }
 
@@ -145,6 +147,7 @@ namespace LampOilIsland
                 FieldInfo shopAreaField = AccessTools.Field(typeof(ShipItem), "shopArea");
                 FieldInfo itemField = AccessTools.Field(typeof(ShopItemSpawner), "item");
                 if (shopAreaField == null || itemField == null) return;
+                area.itemsForSale.RemoveAll(o => o == null);       // goods removed while the player was far
                 foreach (ShopItemSpawner sp in spawners)
                 {
                     if (sp == null) continue;
