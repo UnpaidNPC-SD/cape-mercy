@@ -19,6 +19,8 @@ Current state only; history = git.
   Renderer there), children removed, the template's BoxCollider kept and resized. Mass 1.2, value 900 (all kinds);
   inventoryScale shrunk by 130/GlassD. A taken slot -> that kind is not made (log ERROR). Heaviest: Christmas tree
   ~18k, king crab ~12k triangles; 3 vertices per triangle, so over 65000 vertices the mesh switches to 32-bit indices.
+- Pitfall: the game's own item list is 390 long, so slots 438-448 (thermometers, globes) exist only because Plugin.GrowItemList lengthens it (after 0.8.2).
+  Before that they were missing for every player without a mod that lengthens the list before us (player log: all 9 'not free').
 - Glass: Lighthouse.GlassMaterial (Standard fade, see effects.md), alpha 0.13; the inside of the far wall drawn first.
 - Test: [Test] SpawnSnowGlobeKey = J (internal cfg) spawns the NEXT kind in front of the player each press (sold, saved).
 - Item physics (game): ShipItem.Awake makes its root collider a trigger; ItemRigidbody (a separate object) copies that

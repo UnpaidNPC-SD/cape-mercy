@@ -14,7 +14,8 @@ namespace LampOilIsland
     internal static class Thermometer
     {
         internal const string KeyC = "thermometer (celsius)", KeyF = "thermometer (fahrenheit)";   // names in the market's code
-        private const int TemplateIndex = 136, SlotC = 438, SlotF = 439;
+        internal const int SlotC = 438, SlotF = 439;
+        private const int TemplateIndex = 136;
         private const float Mass = 0.3f;
         // the pivot is the middle of the whole thing (hand, inventory and physics turn it there); the string's loop is this far above it
         internal const float LoopUp = (float)(-ThermometerModel.BoardBottomY * 0.5);
@@ -47,7 +48,7 @@ namespace LampOilIsland
             {
                 int slot = f ? SlotF : SlotC;
                 if (slot >= d.Length || d[slot] != null)
-                { Plugin.Note("thermometer ERROR: item slot " + slot + " is not free, " + (f ? "Fahrenheit" : "Celsius") + " is NOT made."); continue; }
+                { Plugin.Note("thermometer ERROR: item slot " + slot + " " + Plugin.SlotProblem(d, slot) + ", " + (f ? "Fahrenheit" : "Celsius") + " is NOT made."); continue; }
                 GameObject go = Make(src, slot, f);
                 _items[slot] = go;
                 d[slot] = go;

@@ -268,6 +268,25 @@ namespace LampOilIsland
             return go;
         }
 
+        // The game's own item list has only 390 entries; our highest slots are above that. Without another mod that lengthens
+        // it before us, the snow globes and thermometers had no place (0.8.2 and older). Never shortens; new entries are empty.
+        internal static void GrowItemList(PrefabsDirectory dir)
+        {
+            if (dir.directory == null) return;
+            int need = Thermometer.SlotF + 1, was = dir.directory.Length;
+            foreach (GlobeKind k in SnowGlobeDioramas.All) need = Math.Max(need, k.Slot + 1);
+            if (was >= need) return;
+            Array.Resize(ref dir.directory, need);
+            Note("Item list lengthened from " + was + " to " + need + ".");
+        }
+
+        // for the log: why an item slot cannot be used
+        internal static string SlotProblem(GameObject[] d, int slot)
+        {
+            if (slot >= d.Length) return "is past the end of the item list (" + d.Length + ")";
+            return "is taken by '" + (d[slot] != null ? d[slot].name : "nothing") + "'";
+        }
+
         // Puts it into slot 215 of the item list. Runs BEFORE PrefabsDirectory.Start.
         internal static void RegisterInDirectory(PrefabsDirectory dir)
         {
@@ -558,6 +577,8 @@ namespace LampOilIsland
     {
         private static void Prefix(PrefabsDirectory __instance)
         {
+            try { Plugin.GrowItemList(__instance); }
+            catch (Exception e) { Plugin.Note("ERROR while lengthening the item list: " + e); }
             try { Plugin.RegisterInDirectory(__instance); }
             catch (Exception e) { Plugin.Note("ERROR while extending the item list: " + e); }
             try { WreckChart.Register(__instance); }

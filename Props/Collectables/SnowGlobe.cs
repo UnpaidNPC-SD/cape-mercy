@@ -46,7 +46,7 @@ namespace LampOilIsland
             foreach (GlobeKind k in SnowGlobeDioramas.All)
             {
                 if (k.Slot >= d.Length || d[k.Slot] != null)
-                { Plugin.Note("snow globe ERROR: item slot " + k.Slot + " (" + k.Id + ") is not free, that globe is NOT made."); continue; }
+                { Plugin.Note("snow globe ERROR: item slot " + k.Slot + " (" + k.Id + ") " + Plugin.SlotProblem(d, k.Slot) + ", that globe is NOT made."); continue; }
                 double scale;
                 GameObject go = Make(src, k, SnowGlobeDioramas.Build(k, out scale));
                 _items[k.Slot] = go;
